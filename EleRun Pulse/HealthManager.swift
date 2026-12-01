@@ -82,8 +82,14 @@ final class HealthManager {
                 exportMessage = "Workout saving is not permitted. You can change this in Apple Health › Data Access & Devices › EleRun."
                 return
             }
-            try await HealthWorkoutWriter.save(workout, to: store)
-            exportMessage = "Saved to Apple Health. Exporting this workout again updates the same EleRun workout rather than creating a duplicate."
+            switch try await HealthWorkoutWriter.save(workout, to: store) {
+            case .saved:
+                exportMessage = "Saved to Apple Health. Exporting this workout again updates the same EleRun workout rather than creating a duplicate."
+            case .confirmationUnavailable:
+                exportMessage = "Apple Health finished the save request but could not return the workout for confirmation or route attachment. It may already be saved. Unlock your iPhone and check Apple Health before retrying. Your EleRun journal is safe."
+            case .routeNotSaved:
+                exportMessage = "Your workout was saved to Apple Health, but its route could not be attached. Unlock your iPhone and review route-sharing access before exporting again. Your EleRun route is unchanged."
+            }
         } catch {
             exportMessage = "The workout could not be saved to Apple Health. Your EleRun journal is safe. Check Health permissions and try again."
         }

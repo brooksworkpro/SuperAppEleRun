@@ -3,7 +3,13 @@ import HealthKit
 
 @MainActor
 enum HealthWorkoutWriter {
-    static func save(_ record: WorkoutRecord, to store: HKHealthStore) async throws {
+    enum ExportResult {
+        case saved
+        case confirmationUnavailable
+        case routeNotSaved
+    }
+
+    static func save(_ record: WorkoutRecord, to store: HKHealthStore) async throws -> ExportResult {
         let config = HKWorkoutConfiguration()
         config.activityType = record.training?.stage == 0 || record.title.lowercased().contains("walk") && record.training == nil ? .walking : .running
         config.locationType = record.capture?.mode == .outdoor ? .outdoor : .indoor
@@ -36,14 +42,20 @@ enum HealthWorkoutWriter {
             try await builder.addSamples([sample])
         }
         try await builder.endCollection(at: end)
-        guard let workout = try await builder.finishWorkout() else { return }
+        guard let workout = try await builder.finishWorkout() else { return .confirmationUnavailable }
         let points = captured?.points ?? []
         // Never retime a real GPS route to fit an edited date/duration.
         if originalTiming, points.count > 1, points.allSatisfy({ $0.date >= record.date && $0.date <= end }),
            store.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized {
-            let route = HKWorkoutRouteBuilder(healthStore: store, device: .local())
-            try await route.insertRouteData(points.map(\.location))
-            _ = try await route.finishRoute(with: workout, metadata: nil)
+            do {
+                let route = HKWorkoutRouteBuilder(healthStore: store, device: .local())
+                try await route.insertRouteData(points.map(\.location))
+                _ = try await route.finishRoute(with: workout, metadata: nil)
+            } catch {
+                // The workout is already saved even when its route cannot be attached.
+                return .routeNotSaved
+            }
         }
+        return .saved
     }
 }
