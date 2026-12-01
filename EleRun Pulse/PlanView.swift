@@ -42,7 +42,7 @@ struct PlanView: View {
         return HStack(spacing: 16) {
             VStack(spacing: 4) {
                 Text(date.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.caption.bold()).foregroundStyle(today ? RunStyle.orange : .secondary)
-                Text(date.formatted(.dateTime.day())).font(.title2.bold())
+                Text(date.formatted(.dateTime.day())).font(.title2.weight(.medium)).monospacedDigit()
             }.frame(width: 36)
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 6) {

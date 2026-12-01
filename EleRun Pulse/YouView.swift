@@ -39,7 +39,7 @@ struct YouView: View {
             HStack(spacing: 14) {
                 IconBubble(symbol: "person.crop.circle.fill")
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(store.profile.name.isEmpty ? "Your profile" : store.profile.name).font(.title2.bold())
+                    Text(store.profile.name.isEmpty ? "Your profile" : store.profile.name).font(.title2.weight(.medium)).tracking(-0.4)
                     Text(store.state.isDemo ? "Sample profile · tap to edit" : "Profile, run days & session time").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)

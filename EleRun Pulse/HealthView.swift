@@ -60,7 +60,7 @@ struct HealthView: View {
             VStack(alignment: .leading, spacing: 18) {
                 Eyebrow(text: title).lineLimit(1).minimumScaleFactor(0.7)
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(value).font(.largeTitle.weight(.semibold)).minimumScaleFactor(0.6).lineLimit(1)
+                    Text(value).font(.largeTitle.weight(.medium)).tracking(-1).minimumScaleFactor(0.6).lineLimit(1)
                     Text(unit).font(.caption).foregroundStyle(.secondary)
                 }
                 Rectangle().fill(LinearGradient(colors: [color.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom))

@@ -2,31 +2,23 @@ import SwiftUI
 
 struct RunnerStage: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var lifted = false
     private var bodyColor: Color { RunnerCollectible.color(store.preferences.runnerColor) }
     private var glowColor: Color { RunnerCollectible.color(store.preferences.appTheme) }
     var body: some View {
         GeometryReader { geometry in
             let size = min(geometry.size.width, geometry.size.height)
             ZStack {
-                Circle().fill(RadialGradient(colors: [glowColor.opacity(0.24), .clear], center: .center, startRadius: 5, endRadius: size / 2))
-                Ellipse().fill(Color(red: 0.76, green: 0.73, blue: 0.62).opacity(0.28))
-                    .frame(width: size * 0.64, height: size * 0.13).blur(radius: 10).offset(y: size * 0.39)
-                Ellipse().fill(LinearGradient(colors: [Color(red: 0.87, green: 0.84, blue: 0.74), Color(red: 0.46, green: 0.45, blue: 0.39)], startPoint: .top, endPoint: .bottom))
-                    .overlay(Ellipse().strokeBorder(.white.opacity(0.4), lineWidth: 1.5))
-                    .frame(width: size * 0.6, height: size * 0.08).offset(y: size * 0.37)
-                mascot(size: size * 0.88).offset(y: lifted ? -size * 0.035 : 0)
+                mascot(size: size * 0.94)
+                Capsule().fill(glowColor.opacity(0.45))
+                    .frame(width: size * 0.23, height: 1)
+                    .shadow(color: glowColor.opacity(0.18), radius: 5)
+                    .offset(y: size * 0.45)
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }.accessibilityLabel("Your \(store.preferences.runnerColor.lowercased()) runner, wearing \(store.preferences.headwear.lowercased())")
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { lifted = true }
-            }
     }
     private func mascot(size: Double) -> some View {
         ZStack {
-            Image("runner-mascot").resizable().scaledToFit().colorMultiply(bodyColor)
+            Image("runner-mascot").resizable().scaledToFit().colorMultiply(bodyColor).saturation(0.65)
             if store.preferences.headwear != "Nothing" {
                 headwear.frame(width: size * 0.27, height: size * 0.065).position(x: size * 0.53, y: size * 0.17)
             }

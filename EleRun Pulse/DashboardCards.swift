@@ -36,9 +36,9 @@ struct CardioAgeCard: View {
     }
     private var glow: some View {
         ZStack {
-            Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: breathing ? 22 : 16)
-                .blur(radius: 19).opacity(scheme == .dark ? 0.6 : 0.3)
-            Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: 7).blur(radius: 5).opacity(0.5)
+            Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: breathing ? 16 : 12)
+                .blur(radius: 19).opacity(scheme == .dark ? 0.28 : 0.12)
+            Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: 5).blur(radius: 5).opacity(0.25)
         }.padding(24).accessibilityHidden(true)
     }
 }

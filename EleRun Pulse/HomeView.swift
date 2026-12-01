@@ -44,7 +44,7 @@ struct HomeView: View {
                 Text("\(store.sessionMinutes) min").font(.caption).foregroundStyle(.secondary)
             }
             Text(store.safetyHold ? "Let's put recovery first" : store.todaysKind == .walkRun ? "Walk–run" : "Easy walk")
-                .font(.title.bold())
+                .font(.title.weight(.medium)).tracking(-0.6)
             if store.safetyHold {
                 Text("Your check-in includes warning symptoms. Hold off on exercise and seek medical advice.")
                     .font(.subheadline).foregroundStyle(.secondary)

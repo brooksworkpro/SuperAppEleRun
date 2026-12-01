@@ -18,6 +18,7 @@
 		796A48025E786AB525BB0B5A /* ProfileEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4714FD6B3DAB44690D76EF5A /* ProfileEditor.swift */; };
 		7B6872FAB90ACD8ACD321000 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 858701D5BF3D23EE42AA83C9 /* Theme.swift */; };
 		7FA09E2E9357204F3A3A1275 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C45E34A6AFAF7A4E9DC3288 /* PlanView.swift */; };
+		833F59E769F57E7845B1226A /* AwardEmblem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 482CD3135534FD5E7EF0C2BB /* AwardEmblem.swift */; };
 		A4FC60877AE8342E18592AFE /* RunnerPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67362867773F2AFB4933DDA3 /* RunnerPreferences.swift */; };
 		ACFEBF7D2FA83F3E323CCF7B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843C142C09C84150E9E6F3B8 /* HomeView.swift */; };
 		B82F4DF0EC8E47F5B021F534 /* FitnessTrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A613FEAF8440062B214B08A4 /* FitnessTrendCard.swift */; };
@@ -39,6 +40,7 @@
 		12FFD1798D896C0221B05F5D /* RunnerStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerStage.swift; sourceTree = "<group>"; };
 		20DA8DF0B0D8E61022F571CA /* WorkoutFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutFlowView.swift; sourceTree = "<group>"; };
 		4714FD6B3DAB44690D76EF5A /* ProfileEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditor.swift; sourceTree = "<group>"; };
+		482CD3135534FD5E7EF0C2BB /* AwardEmblem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwardEmblem.swift; sourceTree = "<group>"; };
 		4C45E34A6AFAF7A4E9DC3288 /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanView.swift; sourceTree = "<group>"; };
 		67362867773F2AFB4933DDA3 /* RunnerPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerPreferences.swift; sourceTree = "<group>"; };
 		6B25AE889785FFF3EA50FD7E /* EleRunApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EleRunApp.swift; sourceTree = "<group>"; };
@@ -70,6 +72,7 @@
 			children = (
 				FDDE41EAB8A857D37E3C3977 /* Assets.xcassets */,
 				E1729B8B05151EC69CFF6360 /* AwardCatalog.swift */,
+				482CD3135534FD5E7EF0C2BB /* AwardEmblem.swift */,
 				F49BA09F5009042172A17177 /* CheckInEditor.swift */,
 				FDFDD223A428DAC9E8A6692C /* DashboardCards.swift */,
 				6B25AE889785FFF3EA50FD7E /* EleRunApp.swift */,
@@ -183,6 +186,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FC485A10E11AC6034E08DB88 /* AwardCatalog.swift in Sources */,
+				833F59E769F57E7845B1226A /* AwardEmblem.swift in Sources */,
 				CCF8226A3CAD853DF7E1AFCB /* CheckInEditor.swift in Sources */,
 				D1F327F64B6158FA09B2C95B /* DashboardCards.swift in Sources */,
 				E53863078B0E25BE46728E57 /* EleRunApp.swift in Sources */,
