@@ -14,6 +14,8 @@ struct WorkoutEditor: View {
     @State private var validation: String?
     @State private var deleteConfirmation = false
     @State private var celebrationMessage: String?
+    @State private var rewardBatch: RunnerRevealBatch?
+    @State private var pendingLevelMessage: String?
 
     init(record: WorkoutRecord = WorkoutRecord(date: Date(), title: "Walk & jog", seconds: 1200, effort: .moderate), endingSession: Bool = false) {
         original = record
@@ -57,6 +59,9 @@ struct WorkoutEditor: View {
                 get: { celebrationMessage != nil }, set: { if !$0 { celebrationMessage = nil } }
             )) { Button("Celebrate & continue") { dismiss() } }
             message: { Text(celebrationMessage ?? "") }
+            .fullScreenCover(item: $rewardBatch, onDismiss: finishRewards) { batch in
+                RunnerUnlockReveal(batch: batch)
+            }
         }
     }
 
@@ -129,11 +134,23 @@ struct WorkoutEditor: View {
         record.date = date; record.seconds = minutes * 60
         record.distanceKM = parsedDistance; record.effort = effort; record.note = note
         if store.saveWorkout(record, endingSession: endingSession) {
-            if let message = store.celebration {
-                store.celebration = nil
+            let message = store.celebration
+            store.celebration = nil
+            let pending = store.runnerVault.pending
+            if !store.state.isDemo && !pending.isEmpty {
+                pendingLevelMessage = message
+                rewardBatch = RunnerRevealBatch(items: pending)
+            } else if let message {
                 celebrationMessage = message
             } else { dismiss() }
         }
+    }
+
+    private func finishRewards() {
+        if let message = pendingLevelMessage {
+            pendingLevelMessage = nil
+            celebrationMessage = message
+        } else { dismiss() }
     }
 }
 

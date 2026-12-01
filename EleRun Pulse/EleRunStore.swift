@@ -16,6 +16,7 @@ final class EleRunStore {
         if FileManager.default.fileExists(atPath: fileURL.path) {
             do {
                 state = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: fileURL))
+                if state.runnerVault == nil { _ = commit(state) }
             } catch {
                 preservesUnreadableFile = true
                 errorMessage = "Your saved journal could not be opened. The original is preserved; EleRun will not save over it."
@@ -66,9 +67,11 @@ final class EleRunStore {
         }
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let data = try JSONEncoder().encode(next)
+            var saved = next
+            saved.runnerVault = RunnerVault.synchronized(next)
+            let data = try JSONEncoder().encode(saved)
             try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
-            state = next
+            state = saved
             return true
         } catch {
             errorMessage = "Your changes could not be saved. Please try again; your previous journal is unchanged."
@@ -83,6 +86,7 @@ final class EleRunStore {
         if startFresh {
             next.appearance = state.appearance
             next.preferences = state.preferences
+            next.runnerVault = RunnerVault()
         }
         return commit(next)
     }
@@ -146,6 +150,29 @@ final class EleRunStore {
         var next = state
         next.preferences = preferences
         _ = commit(next)
+    }
+
+    @discardableResult
+    func saveRunnerVault(_ vault: RunnerVault) -> Bool {
+        var next = state
+        next.runnerVault = vault
+        return commit(next)
+    }
+
+    @discardableResult
+    func equipRunnerReward(_ item: RunnerReward) -> Bool {
+        var vault = runnerVault
+        guard vault.owns(item) else { return false }
+        vault.equipped[item.slot.rawValue] = item.id
+        if !vault.acknowledged.contains(item.id) { vault.acknowledged.append(item.id) }
+        return saveRunnerVault(vault)
+    }
+
+    @discardableResult
+    func acknowledgeRunnerRewards(_ ids: [String]) -> Bool {
+        var vault = runnerVault
+        vault.acknowledged = Array(Set(vault.acknowledged + ids)).sorted()
+        return saveRunnerVault(vault)
     }
 
     func setAppearance(_ appearance: Appearance) {

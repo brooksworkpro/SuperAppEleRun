@@ -1,69 +1,153 @@
 import SwiftUI
+import RealityKit
 
 struct RunnerStage: View {
     @Environment(EleRunStore.self) private var store
-    private var bodyColor: Color { RunnerCollectible.color(store.preferences.runnerColor) }
-    private var glowColor: Color { RunnerCollectible.color(store.preferences.appTheme) }
-    var body: some View {
-        GeometryReader { geometry in
-            let size = min(geometry.size.width, geometry.size.height)
-            ZStack {
-                mascot(size: size * 0.94)
-                Capsule().fill(glowColor.opacity(0.45))
-                    .frame(width: size * 0.23, height: 1)
-                    .shadow(color: glowColor.opacity(0.18), radius: 5)
-                    .offset(y: size * 0.45)
-            }.frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.accessibilityLabel("Your \(store.preferences.runnerColor.lowercased()) runner, wearing \(store.preferences.headwear.lowercased())")
-    }
-    private func mascot(size: Double) -> some View {
-        ZStack {
-            Image("runner-mascot").resizable().scaledToFit().colorMultiply(bodyColor).saturation(0.65)
-            if store.preferences.headwear != "Nothing" {
-                headwear.frame(width: size * 0.27, height: size * 0.065).position(x: size * 0.53, y: size * 0.17)
-            }
-            if store.preferences.eyewear != "Nothing" {
-                Image(systemName: "eyeglasses").font(.system(size: size * 0.105, weight: .bold))
-                    .foregroundStyle(store.preferences.eyewear == "Aviators" ? .yellow : .black)
-                    .position(x: size * 0.635, y: size * 0.255)
-            }
-        }.frame(width: size, height: size)
-    }
-    @ViewBuilder private var headwear: some View {
-        if store.preferences.headwear == "Crown" {
-            Image(systemName: "crown.fill").resizable().scaledToFit().foregroundStyle(.yellow).offset(y: -8)
-        } else {
-            Capsule().fill(.white).overlay(Capsule().fill(store.preferences.headwear == "Mint headband" ? RunStyle.green : RunStyle.orange).padding(.vertical, 4))
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    var preview: RunnerReward? = nil
+    var controls = true
+    @State private var moving = true
+    @State private var angle = -0.45
+    @State private var visible = false
+
+    private var loadout: RunnerVault {
+        var vault = store.runnerVault
+        if let preview {
+            vault.equipped[preview.slot.rawValue] = preview.id
+            if !vault.earned.contains(preview.id) { vault.earned.append(preview.id) }
         }
+        return vault
+    }
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            RunnerSceneView(vault: loadout, running: moving && !reduceMotion && visible && scenePhase == .active,
+                            angle: Float(angle))
+                .accessibilityHidden(true)
+            if controls { stageControls }
+        }
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(preview.map { "Runner preview wearing \($0.name)" } ?? "Your equipped runner")
+    }
+
+    private var stageControls: some View {
+        HStack(spacing: 18) {
+            if !reduceMotion {
+                Button { moving.toggle() } label: {
+                    Label(moving ? "Pause" : "Run", systemImage: moving ? "pause" : "play.fill")
+                        .font(.caption.weight(.medium)).frame(minWidth: 70, minHeight: 44)
+                }.accessibilityLabel(moving ? "Pause runner animation" : "Animate runner")
+            } else {
+                Text("Motion reduced").font(.caption).foregroundStyle(.secondary)
+            }
+            Rectangle().fill(.primary.opacity(0.12)).frame(width: 1, height: 14)
+            Button { angle += .pi / 3 } label: {
+                Label("Rotate", systemImage: "rotate.3d").font(.caption.weight(.medium)).frame(minHeight: 44)
+            }.accessibilityLabel("Rotate runner sixty degrees")
+        }
+        .foregroundStyle(.secondary).padding(.horizontal, 16)
+        .background(.ultraThinMaterial, in: Capsule()).padding(.bottom, 2)
     }
 }
 
-struct RunnerCollectible: Identifiable {
-    let name: String
-    let symbol: String
-    let level: Int
-    var id: String { name }
-    static func color(_ name: String) -> Color {
-        switch name {
-        case "Ember": RunStyle.orange
-        case "Sunrise", "Gold": Color(red: 1, green: 0.70, blue: 0.17)
-        case "Ocean": Color(red: 0.2, green: 0.58, blue: 0.90)
-        case "Mint", "Mint headband", "Forest": RunStyle.green
-        case "Rose": Color(red: 0.89, green: 0.32, blue: 0.5)
-        case "Violet", "Twilight": RunStyle.purple
-        default: Color(white: 0.88)
+private struct RunnerSceneView: UIViewRepresentable {
+    let vault: RunnerVault
+    let running: Bool
+    let angle: Float
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeUIView(context: Context) -> ARView {
+        let view = ARView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
+        view.environment.background = .color(.clear)
+        view.isOpaque = false
+        view.backgroundColor = .clear
+        view.isUserInteractionEnabled = false
+        view.renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain]
+        context.coordinator.install(in: view)
+        return view
+    }
+    func updateUIView(_ view: ARView, context: Context) {
+        context.coordinator.configure(vault: vault, running: running, angle: angle)
+    }
+    static func dismantleUIView(_ view: ARView, coordinator: Coordinator) {
+        coordinator.stop()
+        view.scene.anchors.removeAll()
+    }
+
+    @MainActor final class Coordinator: NSObject {
+        private let anchor = AnchorEntity(world: .zero)
+        private let turntable = Entity()
+        private var avatar: RunnerAvatar?
+        private var lastVault: RunnerVault?
+        private var displayLink: CADisplayLink?
+        private var running = false
+        private var phase = 0.17
+        private var lastTime: CFTimeInterval = 0
+        private var yaw: Float = -0.45
+        private var targetYaw: Float = -0.45
+
+        func install(in view: ARView) {
+            let camera = PerspectiveCamera()
+            camera.camera.fieldOfViewInDegrees = 38
+            camera.look(at: [0, 1.0, 0], from: [0.25, 1.38, 3.65], relativeTo: nil)
+            anchor.addChild(camera)
+            let key = DirectionalLight()
+            key.light.intensity = 2400
+            key.light.color = UIColor(white: 1, alpha: 1)
+            key.look(at: [0, 1, 0], from: [-2, 4, 4], relativeTo: nil)
+            anchor.addChild(key)
+            let rim = PointLight()
+            rim.light.intensity = 1000
+            rim.light.color = UIColor(red: 0.72, green: 0.83, blue: 1, alpha: 1)
+            rim.light.attenuationRadius = 8
+            rim.position = [1.3, 2.1, -1.4]
+            anchor.addChild(rim)
+            let fill = PointLight()
+            fill.light.intensity = 550
+            fill.light.attenuationRadius = 7
+            fill.position = [-1.5, 1.2, 2.3]
+            anchor.addChild(fill)
+            anchor.addChild(turntable)
+            view.scene.addAnchor(anchor)
+            let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+            link.preferredFramesPerSecond = 30
+            link.add(to: .main, forMode: .common)
+            displayLink = link
+        }
+
+        func configure(vault: RunnerVault, running: Bool, angle: Float) {
+            if lastVault?.equipped != vault.equipped || avatar == nil {
+                avatar?.root.removeFromParent()
+                let newAvatar = RunnerAvatar(vault: vault)
+                turntable.addChild(newAvatar.root)
+                avatar = newAvatar
+                lastVault = vault
+            }
+            self.running = running
+            targetYaw = angle
+            if !running {
+                avatar?.pose(time: phase, moving: false)
+                yaw = angle
+                turntable.orientation = simd_quatf(angle: yaw, axis: [0, 1, 0])
+            }
+            displayLink?.isPaused = !running
+            lastTime = 0
+        }
+
+        @objc private func tick(_ link: CADisplayLink) {
+            let delta = lastTime == 0 ? 1.0 / 30 : min(0.06, link.timestamp - lastTime)
+            lastTime = link.timestamp
+            if running { phase += delta }
+            yaw += (targetYaw - yaw) * 0.12
+            turntable.orientation = simd_quatf(angle: yaw, axis: [0, 1, 0])
+            avatar?.pose(time: phase, moving: running)
+        }
+        func stop() {
+            displayLink?.invalidate()
+            displayLink = nil
         }
     }
-    static let colors = [RunnerCollectible(name: "Stone", symbol: "circle.fill", level: 1),
-        RunnerCollectible(name: "Ember", symbol: "circle.fill", level: 1), RunnerCollectible(name: "Ocean", symbol: "circle.fill", level: 6),
-        RunnerCollectible(name: "Mint", symbol: "circle.fill", level: 9), RunnerCollectible(name: "Rose", symbol: "circle.fill", level: 12),
-        RunnerCollectible(name: "Violet", symbol: "circle.fill", level: 15), RunnerCollectible(name: "Gold", symbol: "circle.fill", level: 22)]
-    static let headwear = [RunnerCollectible(name: "Nothing", symbol: "circle.slash", level: 1),
-        RunnerCollectible(name: "Mint headband", symbol: "circle.dashed", level: 1), RunnerCollectible(name: "Sweatband", symbol: "line.3.horizontal", level: 1),
-        RunnerCollectible(name: "Crown", symbol: "crown.fill", level: 25)]
-    static let eyewear = [RunnerCollectible(name: "Nothing", symbol: "circle.slash", level: 1),
-        RunnerCollectible(name: "Aviators", symbol: "eyeglasses", level: 1), RunnerCollectible(name: "Sport shades", symbol: "eyeglasses", level: 10)]
-    static let glows = [RunnerCollectible(name: "Ember", symbol: "sparkles", level: 1), RunnerCollectible(name: "Sunrise", symbol: "sunrise.fill", level: 1),
-        RunnerCollectible(name: "Ocean", symbol: "water.waves", level: 6), RunnerCollectible(name: "Forest", symbol: "leaf.fill", level: 10),
-        RunnerCollectible(name: "Rose", symbol: "heart.fill", level: 15), RunnerCollectible(name: "Twilight", symbol: "moon.stars.fill", level: 20)]
 }

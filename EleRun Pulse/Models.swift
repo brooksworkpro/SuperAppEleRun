@@ -157,6 +157,7 @@ struct SavedState: Codable, Equatable {
     var activeSession: ActiveSession?
     var appearance: Appearance = .dark
     var preferences: RunnerPreferences?
+    var runnerVault: RunnerVault?
     var isDemo = false
 }
 

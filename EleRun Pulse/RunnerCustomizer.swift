@@ -4,113 +4,200 @@ struct RunnerCustomizer: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var category = "Gear"
-    @State private var locked: RunnerCollectible?
-    private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 2 : 3)
+    @State private var slot: RunnerSlot? = nil
+    @State private var ownedOnly = false
+    @State private var selected: RunnerReward?
+    @State private var reveal: RunnerRevealBatch?
+    private var vault: RunnerVault { store.runnerVault }
+    private var activity: RunnerActivity { store.runnerActivity }
+    private var items: [RunnerReward] {
+        RunnerCatalog.all.filter { (slot == nil || $0.slot == slot) && (!ownedOnly || vault.owns($0)) }
+            .sorted { $0.tier.rawValue < $1.tier.rawValue }
     }
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 30) {
-                RunnerStage().frame(height: 230).padding(.top, 12)
-                levelCard
-                Picker("Customize", selection: $category) {
-                    ForEach(["Gear", "Colors", "Glow"], id: \.self) { Text($0).tag($0) }
-                }.pickerStyle(.segmented)
-                collection
-                Text("Personalize your runner as you level up. 5 XP per active minute, no speed bonuses. Rest when you need to; your runner will be here.")
-                    .font(.caption).foregroundStyle(.secondary).lineSpacing(3)
-            }.padding(24).padding(.bottom, 20)
-        }.background(RunStyle.canvas(scheme)).navigationTitle("Your runner").navigationBarTitleDisplayMode(.inline)
-            .alert("Unlock requirement", isPresented: Binding(get: { locked != nil }, set: { if !$0 { locked = nil } })) {
-                Button("Got it", role: .cancel) { locked = nil }
-            } message: { Text("\(locked?.name ?? "This collectible") unlocks at level \(locked?.level ?? 1). Keep building your habit at your own pace; no purchases are needed.") }
-    }
-
-    private var levelCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Level \(store.level)").font(.title2.weight(.medium)).tracking(-0.5)
-                Spacer(minLength: 4)
-                Text("\(store.tierName) tier").font(.caption).foregroundStyle(.secondary)
-            }
-            Text(store.levelName).font(.subheadline).foregroundStyle(.secondary)
-            SwiftUI.ProgressView(value: Double(store.totalXP % 500), total: 500).tint(RunStyle.orange)
-            Text("\(store.totalXP % 500) / 500 XP to Level \(store.level + 1)")
-                .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-        }.runCard()
-    }
-
-    @ViewBuilder private var collection: some View {
-        if category == "Gear" {
-            group("Headwear", items: RunnerCollectible.headwear, selection: store.preferences.headwear, key: "headwear")
-            group("Eyewear", items: RunnerCollectible.eyewear, selection: store.preferences.eyewear, key: "eyewear")
-        } else if category == "Colors" {
-            group("Runner color", items: RunnerCollectible.colors, selection: store.preferences.runnerColor, key: "color")
-        } else {
-            group("Runner glow", items: RunnerCollectible.glows, selection: store.preferences.appTheme, key: "glow")
-            Text("A subtle accent beneath your runner. Your app theme and iPhone app icon stay unchanged.")
-                .font(.caption).foregroundStyle(.secondary)
-        }
-    }
-
-    private func group(_ title: String, items: [RunnerCollectible], selection: String, key: String) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(title).font(.title3.weight(.medium)).tracking(-0.3)
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(items) { item in itemButton(item, selected: selection == item.name, key: key) }
-            }
-        }
-    }
-
-    private func itemButton(_ item: RunnerCollectible, selected: Bool, key: String) -> some View {
-        let unlocked = store.level >= item.level
-        return Button { choose(item, key: key) } label: {
-            VStack(spacing: 12) {
-                itemPreview(item, key: key, unlocked: unlocked)
-                Text(item.name).font(.caption.weight(.medium)).multilineTextAlignment(.center).lineLimit(2)
-                Text(selected ? "Selected" : unlocked ? "Available" : "Level \(item.level)")
-                    .font(.caption2).foregroundStyle(.secondary)
-            }.frame(maxWidth: .infinity, minHeight: 110).padding(10)
-                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(selected ? Color.primary.opacity(0.65) : Color.primary.opacity(0.08), lineWidth: 0.8))
-                .overlay(alignment: .topTrailing) {
-                    if selected {
-                        Image(systemName: "checkmark").font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(.primary).padding(10)
+            VStack(alignment: .leading, spacing: 26) {
+                studioHeader
+                RunnerStage().frame(height: 320)
+                loadout
+                if !vault.pending.isEmpty { revealButton }
+                if let next = store.nextRunnerReward { RunnerNextReward(item: next) { selected = next } }
+                collectionHeader
+                categoryPicker
+                LazyVGrid(columns: columns, spacing: 12) {
+                    ForEach(items) { item in
+                        RunnerRewardCard(item: item, vault: vault, activity: activity) { selected = item }
                     }
                 }
-        }.buttonStyle(.plain)
-            .accessibilityLabel("\(item.name), \(selected ? "selected" : unlocked ? "ready" : "unlocks at level \(item.level)")")
-    }
-
-    @ViewBuilder private func itemPreview(_ item: RunnerCollectible, key: String, unlocked: Bool) -> some View {
-        ZStack {
-            if key == "color" || key == "glow" {
-                Circle().fill(RunnerCollectible.color(item.name).gradient)
-                    .saturation(0.65).opacity(unlocked ? 1 : 0.35)
-                    .overlay(Circle().strokeBorder(.white.opacity(0.2), lineWidth: 0.7))
-            } else {
-                Image(systemName: item.symbol).font(.system(size: 25, weight: .light))
-                    .foregroundStyle(unlocked ? Color.primary.opacity(0.75) : Color.secondary.opacity(0.45))
-            }
-            if !unlocked {
-                Image(systemName: "lock.fill").font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(key == "color" || key == "glow" ? .white : Color.secondary)
-            }
-        }.frame(width: 32, height: 32)
-    }
-
-    private func choose(_ item: RunnerCollectible, key: String) {
-        guard store.level >= item.level else { locked = item; return }
-        var preferences = store.preferences
-        switch key {
-        case "headwear": preferences.headwear = item.name
-        case "eyewear": preferences.eyewear = item.name
-        case "color": preferences.runnerColor = item.name
-        default: preferences.appTheme = item.name
+                collectionNote
+            }.padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 32)
         }
-        store.setPreferences(preferences)
+        .background(RunStyle.canvas(scheme)).navigationTitle("Runner studio").navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { NavigationLink { RunnerProgressInfo() } label: { Image(systemName: "info.circle") }.accessibilityLabel("How runner rewards work") } }
+        .sheet(item: $selected) { RunnerRewardDetail(item: $0) }
+        .fullScreenCover(item: $reveal) { RunnerUnlockReveal(batch: $0) }
+    }
+
+    private var studioHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Eyebrow(text: "\(vault.tier.numeral) · \(vault.tier.title) collection")
+            HStack(alignment: .firstTextBaseline) {
+                Text("Built by you.").font(.largeTitle.weight(.medium)).tracking(-1.2)
+                Spacer()
+                soundButton
+            }
+            Text(store.state.isDemo ? "Sample journey · try on your collection" : "Your effort. Your signature.")
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+
+    private var soundButton: some View {
+        Button {
+            var next = vault
+            next.soundEnabled.toggle()
+            _ = store.saveRunnerVault(next)
+        } label: {
+            Image(systemName: vault.soundEnabled ? "speaker.wave.2" : "speaker.slash")
+                .font(.subheadline).frame(width: 44, height: 44)
+        }.buttonStyle(.plain).foregroundStyle(.secondary)
+            .accessibilityLabel(vault.soundEnabled ? "Turn reward sound off" : "Turn reward sound on")
+    }
+
+    private var loadout: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 18) {
+                ForEach(RunnerSlot.allCases) { category in
+                    Button { selected = vault.selection(category) } label: {
+                        VStack(spacing: 7) {
+                            Image(systemName: category.symbol).font(.system(size: 19, weight: .light))
+                                .foregroundStyle(vault.selection(category).color)
+                                .frame(width: 48, height: 44)
+                                .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
+                            Text(category.title).font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }.buttonStyle(.plain).accessibilityLabel("\(category.title): \(vault.selection(category).name). View equipped item.")
+                }
+            }
+        }
+    }
+
+    private var revealButton: some View {
+        Button { reveal = RunnerRevealBatch(items: vault.pending) } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "shippingbox").font(.title3.weight(.light))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(vault.pending.count) new \(vault.pending.count == 1 ? "unlock" : "unlocks")").font(.subheadline.weight(.medium))
+                    Text("Earned from your saved activity. Reveal your gear.").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "arrow.up.right").font(.caption)
+            }.padding(20).background(RunStyle.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(RunStyle.orange.opacity(0.3), lineWidth: 0.7))
+        }.buttonStyle(.plain).foregroundStyle(.primary)
+    }
+
+    private var collectionHeader: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("The collection").font(.title2.weight(.medium)).tracking(-0.6)
+                Text("\(vault.ownedCount) of \(RunnerCatalog.all.count) pieces · seven categories")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button { ownedOnly.toggle() } label: {
+                Text(ownedOnly ? "Owned" : "All pieces").font(.caption.weight(.medium))
+                    .padding(.horizontal, 14).frame(minHeight: 44)
+                    .background(.primary.opacity(0.05), in: Capsule())
+            }.buttonStyle(.plain).accessibilityLabel(ownedOnly ? "Showing owned items. Show all pieces" : "Showing all pieces. Show owned items")
+        }
+    }
+
+    private var categoryPicker: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                categoryButton(nil)
+                ForEach(RunnerSlot.allCases) { category in categoryButton(category) }
+            }
+        }
+    }
+    private func categoryButton(_ category: RunnerSlot?) -> some View {
+        Button { slot = category } label: {
+            Text(category?.title ?? "All").font(.caption.weight(.medium))
+                .padding(.horizontal, 17).frame(minHeight: 44)
+                .foregroundStyle(slot == category ? RunStyle.canvas(scheme) : Color.primary.opacity(0.7))
+                .background(slot == category ? Color.primary : Color.primary.opacity(0.04), in: Capsule())
+        }.buttonStyle(.plain).accessibilityAddTraits(slot == category ? .isSelected : [])
+    }
+    private var collectionNote: some View {
+        Text("Every piece is earned, not bought. Preview anything; equip what you've unlocked. Rest days never take away your collection.")
+            .font(.caption).foregroundStyle(.secondary).lineSpacing(4)
+    }
+}
+
+struct RunnerNextReward: View {
+    @Environment(EleRunStore.self) private var store
+    let item: RunnerReward
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 18) {
+                RunnerItemArt(item: item).frame(width: 76, height: 76)
+                VStack(alignment: .leading, spacing: 9) {
+                    Eyebrow(text: store.runnerVault.trackedID == item.id ? "Your target" : "Within reach")
+                    Text(item.name).font(.headline.weight(.medium)).foregroundStyle(.primary)
+                    SwiftUI.ProgressView(value: store.runnerActivity.progress(item)).tint(RunStyle.orange)
+                    Text(item.requirements.map(\.label).joined(separator: " + "))
+                        .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                }
+                Image(systemName: "arrow.up.right").font(.caption).foregroundStyle(.secondary)
+            }.runCard()
+        }.buttonStyle(.plain)
+    }
+}
+
+struct RunnerRewardDetail: View {
+    @Environment(EleRunStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    let item: RunnerReward
+    private var owned: Bool { store.runnerVault.owns(item) }
+    private var equipped: Bool { store.runnerVault.selection(item.slot).id == item.id }
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    HStack { Eyebrow(text: "\(item.tier.numeral) · \(item.tier.title) / \(item.slot.title)"); Spacer() }
+                    RunnerStage(preview: item).frame(height: 320)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(item.name).font(.largeTitle.weight(.medium)).tracking(-1)
+                        Text(owned ? (equipped ? "Equipped · your current look" : "Owned · ready to equip") : "Preview only · not yet unlocked")
+                            .font(.caption.weight(.medium)).foregroundStyle(item.tier.color)
+                        Text(item.description).font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
+                    }
+                    if !item.starter {
+                        RunnerProgressRows(item: item, activity: store.runnerActivity)
+                        if owned { Text("Permanently in your collection. Your milestones won't be lost if you edit your journal or take time off.").font(.caption).foregroundStyle(.secondary) }
+                    }
+                    action
+                }.padding(24).padding(.bottom, 20)
+            }.background(RunStyle.canvas(scheme)).navigationTitle("Piece preview").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+    private var action: some View {
+        PrimaryButton(title: owned ? (equipped ? "Keep equipped" : "Equip piece") : "Track this unlock") {
+            if owned {
+                if store.equipRunnerReward(item) { dismiss() }
+            } else {
+                var vault = store.runnerVault
+                vault.trackedID = item.id
+                if store.saveRunnerVault(vault) { dismiss() }
+            }
+        }
     }
 }
