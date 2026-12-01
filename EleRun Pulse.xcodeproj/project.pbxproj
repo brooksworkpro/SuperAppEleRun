@@ -1,0 +1,246 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		BA0B875FCE0EA82E00EA91A4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FDDE41EAB8A857D37E3C3977 /* Assets.xcassets */; };
+		F993BDE12BFF0432D8663980 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = EBA3ED1C565632AE65CDC763 /* LaunchScreen.storyboard */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		D1A9E6B9FC820D3213827A11 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		D712F6C23BACBFB31EE4612E /* EleRun Pulse.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "EleRun Pulse.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		DD6CB294B7B44AE98AD9410A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		FDDE41EAB8A857D37E3C3977 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		56F18093AF102EFBC82B2E90 /* EleRun Pulse */ = {
+			isa = PBXGroup;
+			children = (
+				FDDE41EAB8A857D37E3C3977 /* Assets.xcassets */,
+				D1A9E6B9FC820D3213827A11 /* Info.plist */,
+				EBA3ED1C565632AE65CDC763 /* LaunchScreen.storyboard */,
+			);
+			path = "EleRun Pulse";
+			sourceTree = "<group>";
+		};
+		60313B98FA163010EE931ED7 = {
+			isa = PBXGroup;
+			children = (
+				56F18093AF102EFBC82B2E90 /* EleRun Pulse */,
+				A458ABB5860E78E75BE3392B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A458ABB5860E78E75BE3392B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D712F6C23BACBFB31EE4612E /* EleRun Pulse.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		3646B136EA914319B3EC508F /* EleRun Pulse */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BF1BAB1A8A83356BAF94181D /* Build configuration list for PBXNativeTarget "EleRun Pulse" */;
+			buildPhases = (
+				C3E9D6A8F86B3E0E5C7AC90E /* Sources */,
+				E50DAB91910EF9B6CC736DEC /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "EleRun Pulse";
+			packageProductDependencies = (
+			);
+			productName = "EleRun Pulse";
+			productReference = D712F6C23BACBFB31EE4612E /* EleRun Pulse.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		12F18FEDCFFE2F8090A0F921 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 46D2515842B9CF22057FC80C /* Build configuration list for PBXProject "EleRun Pulse" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 60313B98FA163010EE931ED7;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A458ABB5860E78E75BE3392B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				3646B136EA914319B3EC508F /* EleRun Pulse */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		E50DAB91910EF9B6CC736DEC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BA0B875FCE0EA82E00EA91A4 /* Assets.xcassets in Resources */,
+				F993BDE12BFF0432D8663980 /* LaunchScreen.storyboard in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C3E9D6A8F86B3E0E5C7AC90E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		EBA3ED1C565632AE65CDC763 /* LaunchScreen.storyboard */ = {
+			isa = PBXVariantGroup;
+			children = (
+				DD6CB294B7B44AE98AD9410A /* Base */,
+			);
+			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		32E4FD3ACE366C82A1743195 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "EleRun Pulse";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		36571C0CD5802B9F8CFB0C89 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "EleRun Pulse/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.superapp.elerunpulse102215;
+			};
+			name = Debug;
+		};
+		926CF99552A51DB0D7A154A1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "EleRun Pulse";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F0237A33122F98A82E91F0C1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "EleRun Pulse/Info.plist";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.superapp.elerunpulse102215;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		46D2515842B9CF22057FC80C /* Build configuration list for PBXProject "EleRun Pulse" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				926CF99552A51DB0D7A154A1 /* Debug */,
+				32E4FD3ACE366C82A1743195 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BF1BAB1A8A83356BAF94181D /* Build configuration list for PBXNativeTarget "EleRun Pulse" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				36571C0CD5802B9F8CFB0C89 /* Debug */,
+				F0237A33122F98A82E91F0C1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 12F18FEDCFFE2F8090A0F921 /* Project object */;
+}
