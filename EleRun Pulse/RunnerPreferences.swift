@@ -27,13 +27,17 @@ struct RunnerPreferences: Codable, Equatable {
     var eyewear = "Nothing"
     var appTheme = "Ember"
     var planPaused = false
+    var workoutOptions: WorkoutOptions?
+    var startingStage: Int?
+    var healthRequested: Bool?
+    var healthPreferredFields: [String]?
 }
 
 extension EleRunStore {
     var preferences: RunnerPreferences { state.preferences ?? RunnerPreferences() }
     var runDays: [Int] { profile.runDays ?? [2, 4, 6] }
     var sessionMinutes: Int { profile.sessionMinutes ?? 20 }
-    var todaysKind: WorkoutKind { needsEasyDay ? .walk : .walkRun }
+    var todaysKind: WorkoutKind { todayPlan.stage == 0 ? .walk : .walkRun }
     var latestRestingHR: Int {
         state.checkIns.max(by: { $0.date < $1.date })?.restingHR ?? profile.restingHR
     }

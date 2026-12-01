@@ -11,6 +11,7 @@ struct WorkoutEditor: View {
     @State private var distance: String
     @State private var effort: Effort
     @State private var note: String
+    @State private var feeling: WorkoutFeeling?
     @State private var validation: String?
     @State private var deleteConfirmation = false
     @State private var celebrationMessage: String?
@@ -23,9 +24,10 @@ struct WorkoutEditor: View {
         _title = State(initialValue: record.title)
         _date = State(initialValue: record.date)
         _minutes = State(initialValue: record.seconds / 60)
-        _distance = State(initialValue: record.distanceKM.map { String(format: "%.2f", $0) } ?? "")
+        _distance = State(initialValue: record.distanceKM.map { String(format: "%.3f", $0) } ?? "")
         _effort = State(initialValue: record.effort)
         _note = State(initialValue: record.note)
+        _feeling = State(initialValue: record.training?.feeling)
     }
     private var existing: Bool { store.state.workouts.contains { $0.id == original.id } }
 
@@ -34,7 +36,10 @@ struct WorkoutEditor: View {
             Form {
                 if endingSession { finishHero }
                 details
+                if let capture = original.capture { WorkoutCaptureSection(capture: capture) }
                 effortSection
+                if original.training != nil { trainingSection }
+                if existing && !store.state.isDemo && store.health.isAvailable { healthSection }
                 Section("Your notes") { TextField("Something to remember", text: $note, axis: .vertical).lineLimit(2...5) }
                 if endingSession { factSection }
                 if let validation { Section { Text(validation).foregroundStyle(.red) } }
@@ -62,6 +67,9 @@ struct WorkoutEditor: View {
             .fullScreenCover(item: $rewardBatch, onDismiss: finishRewards) { batch in
                 RunnerUnlockReveal(batch: batch)
             }
+            .alert("Apple Health", isPresented: Binding(get: { store.health.exportMessage != nil }, set: { if !$0 { store.health.exportMessage = nil } })) {
+                Button("OK", role: .cancel) { store.health.exportMessage = nil }
+            } message: { Text(store.health.exportMessage ?? "") }
         }
     }
 
@@ -72,14 +80,14 @@ struct WorkoutEditor: View {
                 Text("One workout. A vote for you.").font(.title2.bold())
                 Text("Review what you did, add your distance, and save it to your journey.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                Text("No GPS distance was recorded. Add the distance from your treadmill or tracker below, or leave it blank.")
+                Text((original.capture?.distanceMeters ?? 0) > 0 ? "GPS estimates are included below. Correct distance or active time if needed; your original route stays unchanged." : "No usable GPS distance was recorded. Add a known treadmill or tracker distance below, or leave it blank.")
                     .font(.caption).foregroundStyle(.secondary)
             }.padding(.vertical, 10)
         }
     }
 
     private var details: some View {
-        Section("Your workout · manual entry") {
+        Section("Your reviewed workout") {
             TextField("Workout name", text: $title)
             DatePicker("Date", selection: $date, in: ...Date(), displayedComponents: .date)
             HStack {
@@ -109,6 +117,34 @@ struct WorkoutEditor: View {
         }
     }
 
+    private var trainingSection: some View {
+        Section("How did this session feel?") {
+            Picker("Workout rating", selection: $feeling) {
+                Text("Skip rating").tag(Optional<WorkoutFeeling>.none)
+                ForEach(WorkoutFeeling.allCases) { Text($0.title).tag(Optional($0)) }
+            }
+            Text("This rating adapts your next plan separately from heart-minute intensity. Easy or comfortable sessions may progress slowly; hard or too-much ratings ease it back. Skipping a rating never advances the plan.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private var healthSection: some View {
+        Section("Apple Health") {
+            Button {
+                guard let saved = store.state.workouts.first(where: { $0.id == original.id }) else { return }
+                Task { await store.health.export(saved) }
+            } label: {
+                HStack {
+                    Label("Save saved version to Apple Health", systemImage: "heart")
+                    Spacer()
+                    if store.health.busy { ProgressView() }
+                }
+            }.disabled(store.health.busy)
+            Text("Save your edits here first, then reopen this workout to export the saved version. Exporting again updates the same EleRun workout. Real routes are not retimed if you edit the date or active time.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
     private var factSection: some View {
         let fact = HealthFacts.fact(id: original.id, minutes: minutes)
         return Section("A little science for your finish") {
@@ -132,7 +168,11 @@ struct WorkoutEditor: View {
         var record = original
         record.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         record.date = date; record.seconds = minutes * 60
-        record.distanceKM = parsedDistance; record.effort = effort; record.note = note
+        let unchangedDistance = distance == (original.distanceKM.map { String(format: "%.3f", $0) } ?? "")
+        record.distanceKM = unchangedDistance ? original.distanceKM : parsedDistance
+        record.distanceWasEdited = original.distanceWasEdited == true || (!unchangedDistance && original.capture != nil)
+        record.effort = effort; record.note = note
+        record.training?.feeling = feeling
         if store.saveWorkout(record, endingSession: endingSession) {
             let message = store.celebration
             store.celebration = nil

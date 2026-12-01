@@ -94,8 +94,10 @@ struct YouView: View {
         Section {
             Button { sheet = .fitness } label: { row("Fitness check", detail: "Your VO₂max results & reference estimate", icon: "gauge.with.dots.needle.67percent") }
             Button { requestCheckIn = true } label: { row("Weekly check-in", detail: store.currentCheckIn == nil ? "How has your week felt?" : "Completed · view or edit", icon: "checklist") }
+            NavigationLink { AppleHealthView() } label: { row("Apple Health", detail: store.preferences.healthRequested == true ? "Manage shared data & manual priority" : "Optional · choose what to share", icon: "heart", chevron: false) }
+            NavigationLink { WorkoutSettingsView() } label: { row("Workout & coaching", detail: "GPS, voice, auto-pause & adaptive plan", icon: "slider.horizontal.3", chevron: false) }
         } header: { Text("Health") }
-        footer: { Text("Apple Health is not connected in this version. All measurements are manually entered.") }
+        footer: { Text("Manual entries keep priority unless you explicitly choose a Health field. Workout exports are always your choice.") }
             .listRowBackground(RunStyle.card(scheme))
     }
 

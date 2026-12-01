@@ -89,16 +89,16 @@ struct HomeView: View {
             } else {
                 Text(store.todaysKind == .walkRun ? "Gentle jogs, with room to recover." : "Comfortable movement, at your pace.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                IntervalStrip(kind: store.todaysKind, minutes: store.sessionMinutes)
+                PlanTimeline(phases: store.todayPlan.phases)
                 HStack(spacing: 16) { legend("Jog", color: RunStyle.orange); legend("Walk", color: .primary.opacity(0.28)) }
-                Text(store.needsEasyDay ? "Your check-in suggests taking it easy today. Recovery is progress, too." : "Start gently. Keep a pace where you can still hold a conversation.")
+                Text(store.todayPlan.reason)
                     .font(.caption).padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
                 Button { sheet = .science } label: {
                     Label("Why this run?", systemImage: "info.circle").font(.subheadline.weight(.medium))
                 }
                 PrimaryButton(title: store.state.activeSession == nil ? "Start run" : "Return to workout") { sheet = .workout }
-                Text("Timer + manual distance").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                Text("Outdoor GPS or indoor timer · voice & lock-screen options").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
             }
         }.runCard()
     }

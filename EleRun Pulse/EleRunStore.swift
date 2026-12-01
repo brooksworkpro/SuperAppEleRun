@@ -3,6 +3,9 @@ import Observation
 
 @MainActor @Observable
 final class EleRunStore {
+    static let shared = EleRunStore()
+    @ObservationIgnored lazy var runtime = WorkoutRuntime(journal: self)
+    @ObservationIgnored let health = HealthManager()
     private(set) var state: SavedState
     var errorMessage: String?
     var celebration: String?
@@ -26,11 +29,29 @@ final class EleRunStore {
             state = Self.sampleState()
             _ = commit(state)
         }
+        if var session = state.activeSession {
+            // A relaunched process cannot know movement since its last checkpoint.
+            let last = session.checkpoint ?? session.startedAt
+            session.accumulated = session.elapsed(at: last)
+            session.resumedAt = nil
+            session.autoPaused = false
+            session.recovered = true
+            session.capture?.pauses.append(.init(start: last))
+            var next = state
+            next.activeSession = session
+            _ = commit(next)
+        }
     }
 
-    var profile: RunnerProfile { state.profile }
+    var profile: RunnerProfile { resolvedProfile }
     var workouts: [WorkoutRecord] { state.workouts.sorted { $0.date > $1.date } }
-    var fitnessResults: [FitnessResult] { state.fitnessResults.sorted { $0.date < $1.date } }
+    var fitnessResults: [FitnessResult] {
+        if !state.fitnessResults.isEmpty { return state.fitnessResults.sorted { $0.date < $1.date } }
+        if let reading = healthReading(.vo2) {
+            return [FitnessResult(id: reading.id, date: reading.date, vo2max: reading.value, source: "Apple Health · \(reading.source)")]
+        }
+        return []
+    }
     var cardioAge: Double? {
         guard let latest = fitnessResults.last else { return nil }
         return FitnessScience.cardioAge(vo2max: latest.vo2max, sex: profile.referenceSex)
@@ -60,7 +81,7 @@ final class EleRunStore {
     }
 
     @discardableResult
-    private func commit(_ next: SavedState) -> Bool {
+    func commit(_ next: SavedState) -> Bool {
         guard !preservesUnreadableFile else {
             errorMessage = "Your original journal is preserved. Saving is unavailable until it can be recovered."
             return false
@@ -70,7 +91,7 @@ final class EleRunStore {
             var saved = next
             saved.runnerVault = RunnerVault.synchronized(next)
             let data = try JSONEncoder().encode(saved)
-            try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+            try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             state = saved
             return true
         } catch {
@@ -82,13 +103,31 @@ final class EleRunStore {
     @discardableResult
     func saveProfile(_ profile: RunnerProfile, startFresh: Bool) -> Bool {
         var next = startFresh ? SavedState(profile: profile) : state
-        next.profile = profile
+        var savedProfile = profile
+        if !startFresh {
+            var preferences = preferences
+            var selected = Set(preferences.healthPreferredFields ?? [])
+            let previous = resolvedProfile
+            let changes: [(HealthField, Bool)] = [(.height, profile.heightCM != previous.heightCM),
+                (.weight, profile.weightKG != previous.weightKG), (.waist, profile.waistInches != previous.waistInches),
+                (.restingHR, profile.restingHR != previous.restingHR)]
+            for (field, changed) in changes where changed { selected.remove(field.rawValue) }
+            if selected.contains(HealthField.height.rawValue) { savedProfile.heightCM = state.profile.heightCM }
+            if selected.contains(HealthField.weight.rawValue) { savedProfile.weightKG = state.profile.weightKG }
+            if selected.contains(HealthField.waist.rawValue) { savedProfile.waistInches = state.profile.waistInches }
+            if selected.contains(HealthField.restingHR.rawValue) { savedProfile.restingHR = state.profile.restingHR }
+            preferences.healthPreferredFields = Array(selected)
+            next.preferences = preferences
+        }
+        next.profile = savedProfile
         if startFresh {
             next.appearance = state.appearance
             next.preferences = state.preferences
             next.runnerVault = RunnerVault()
         }
-        return commit(next)
+        guard commit(next) else { return false }
+        if startFresh { runtime.stop() }
+        return true
     }
 
     @discardableResult
@@ -100,6 +139,7 @@ final class EleRunStore {
         if endingSession { next.activeSession = nil }
         let oldLevel = level
         guard commit(next) else { return false }
+        if endingSession { runtime.stop() }
         if level > oldLevel && !state.isDemo {
             celebration = "Level \(level) unlocked. Consistency is your superpower."
         }
@@ -143,7 +183,15 @@ final class EleRunStore {
             next.profile.systolic = systolic
             next.profile.diastolic = diastolic
         }
-        return commit(next)
+        var preferences = preferences
+        var fields = Set(preferences.healthPreferredFields ?? [])
+        if checkIn.weightKG != nil { fields.remove(HealthField.weight.rawValue) }
+        if checkIn.waistInches != nil { fields.remove(HealthField.waist.rawValue) }
+        preferences.healthPreferredFields = Array(fields)
+        next.preferences = preferences
+        guard commit(next) else { return false }
+        if checkIn.warningSymptoms { pauseSession() }
+        return true
     }
 
     func setPreferences(_ preferences: RunnerPreferences) {
@@ -183,29 +231,50 @@ final class EleRunStore {
 
     @discardableResult
     func beginSession(_ kind: WorkoutKind) -> Bool {
-        guard !safetyHold else { return false }
+        guard !safetyHold, state.activeSession == nil else { return false }
+        let plan = trainingPlan(at: .now, walkOnly: kind == .walk)
         var next = state
-        next.activeSession = ActiveSession(startedAt: Date(), kind: kind, resumedAt: Date(), goalMinutes: sessionMinutes)
-        return commit(next)
+        var session = ActiveSession(startedAt: .now, kind: kind, resumedAt: .now, goalMinutes: plan.minutes)
+        session.plan = plan
+        session.options = workoutOptions
+        session.checkpoint = .now
+        session.capture = WorkoutCapture(mode: workoutOptions.mode, startedAt: session.startedAt)
+        next.activeSession = session
+        guard commit(next) else { return false }
+        runtime.attach(to: session)
+        return true
     }
 
     func togglePause() {
-        guard var session = state.activeSession else { return }
-        if session.isPaused { session.resumedAt = Date() }
-        else { session.accumulated = session.elapsed(at: Date()); session.resumedAt = nil }
+        guard let session = state.activeSession else { return }
+        setSessionPaused(!session.isPaused, automatic: false)
+    }
+
+    func setSessionPaused(_ paused: Bool, automatic: Bool) {
+        guard var session = state.activeSession, session.isPaused != paused,
+              paused || !safetyHold else { return }
+        let now = Date.now
+        session.capture = runtime.capture ?? session.capture
+        if paused {
+            session.accumulated = session.elapsed(at: now)
+            session.resumedAt = nil
+        } else { session.resumedAt = now }
+        session.autoPaused = automatic && paused
+        session.checkpoint = now
         var next = state
         next.activeSession = session
-        _ = commit(next)
+        guard commit(next) else { return }
+        runtime.pauseChanged(session, manual: !automatic)
     }
 
     func pauseSession() {
-        if state.activeSession?.isPaused == false { togglePause() }
+        setSessionPaused(true, automatic: false)
     }
 
     func discardSession() {
         var next = state
         next.activeSession = nil
-        _ = commit(next)
+        if commit(next) { runtime.stop() }
     }
 
     private static func sampleState() -> SavedState {

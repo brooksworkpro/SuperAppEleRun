@@ -50,8 +50,8 @@ struct PlanView: View {
                     if today { Text("TODAY").font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.white).padding(5).background(RunStyle.orange, in: Capsule()) }
                 }
                 if scheduled {
-                    IntervalStrip(kind: store.todaysKind, minutes: store.sessionMinutes)
-                    Text("\(store.sessionMinutes) min · warm-up, intervals, cool-down").font(.caption2).foregroundStyle(.secondary)
+                    PlanTimeline(phases: store.trainingPlan(at: date).phases)
+                    Text("\(store.trainingPlan(at: date).minutes) min · \(store.trainingPlan(at: date).title)").font(.caption2).foregroundStyle(.secondary)
                 } else { Text("A little room for recovery.").font(.caption).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 0)
@@ -114,8 +114,8 @@ struct PlanDayView: View {
                 Text(scheduled ? "A little movement.\nA stronger habit." : "Recovery is part\nof your rhythm.").font(.largeTitle.bold())
                 Text(scheduled ? "\(store.sessionMinutes) minutes · gentle walk–run" : "No scheduled workout today.").foregroundStyle(.secondary)
                 if scheduled {
-                    IntervalStrip(kind: store.todaysKind, minutes: store.sessionMinutes)
-                    ForEach(store.todaysKind.phases(minutes: store.sessionMinutes)) { phase in
+                    PlanTimeline(phases: store.trainingPlan(at: date).phases)
+                    ForEach(store.trainingPlan(at: date).phases) { phase in
                         HStack {
                             Text(phase.title).font(.subheadline)
                             Spacer()

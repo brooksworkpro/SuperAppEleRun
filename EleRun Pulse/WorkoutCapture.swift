@@ -1,0 +1,96 @@
+import Foundation
+import CoreLocation
+
+enum RecordingMode: String, Codable, CaseIterable, Identifiable {
+    case outdoor = "Outdoor GPS", indoor = "Indoor / treadmill"
+    var id: String { rawValue }
+}
+
+struct WorkoutOptions: Codable, Equatable {
+    var mode: RecordingMode = .outdoor
+    var voice = true
+    var autoPause = true
+    var encouragement = true
+    var voiceIdentifier: String?
+    var voiceVolume: Double = 1
+}
+
+struct RoutePoint: Codable, Equatable, Identifiable, Sendable {
+    var id = UUID()
+    var latitude: Double
+    var longitude: Double
+    var altitude: Double?
+    var accuracy: Double
+    var date: Date
+    var elapsed: Double
+    var speed: Double?
+    var segment: Int
+    var phase: String
+    var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+    var location: CLLocation {
+        CLLocation(coordinate: coordinate, altitude: altitude ?? 0, horizontalAccuracy: accuracy,
+                   verticalAccuracy: altitude == nil ? -1 : 10, timestamp: date)
+    }
+}
+
+struct WorkoutSplit: Codable, Equatable, Identifiable {
+    var id: Int
+    var seconds: Double
+}
+
+struct WorkoutCapture: Codable, Equatable {
+    var mode: RecordingMode
+    var startedAt: Date?
+    var finishedAt: Date?
+    var recordedSeconds: Double?
+    var points: [RoutePoint] = []
+    var distanceMeters: Double = 0
+    var ascentMeters: Double = 0
+    var splits: [WorkoutSplit] = []
+    var gaps: Int = 0
+    var heartRate: [HeartReading] = []
+    var pauses: [WorkoutPause] = []
+    var averageHR: Double? {
+        guard !heartRate.isEmpty else { return nil }
+        return heartRate.reduce(0) { $0 + $1.bpm } / Double(heartRate.count)
+    }
+}
+
+struct WorkoutPause: Codable, Equatable {
+    var start: Date
+    var end: Date?
+}
+
+struct HeartReading: Codable, Equatable {
+    var date: Date
+    var bpm: Double
+}
+
+struct TrainingFeedback: Codable, Equatable {
+    var stage: Int
+    var plannedSeconds: Double
+    var feeling: WorkoutFeeling?
+}
+
+enum WorkoutFeeling: Int, Codable, CaseIterable, Identifiable {
+    case easy = 1, comfortable, justRight, hard, tooMuch
+    var id: Int { rawValue }
+    var title: String {
+        switch self {
+        case .easy: "Easy"
+        case .comfortable: "Comfortable"
+        case .justRight: "Just right"
+        case .hard: "Hard"
+        case .tooMuch: "Too much"
+        }
+    }
+}
+
+struct TrainingPlan: Codable, Equatable {
+    var stage: Int
+    var title: String
+    var reason: String
+    var phases: [WorkoutPhase]
+    var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
+    var minutes: Int { Int((totalSeconds / 60).rounded()) }
+}

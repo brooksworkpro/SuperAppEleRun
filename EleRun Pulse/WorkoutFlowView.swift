@@ -7,6 +7,8 @@ struct WorkoutFlowView: View {
     @State private var kind: WorkoutKind = .walkRun
     @State private var review: WorkoutRecord?
     @State private var discard = false
+    private var plan: TrainingPlan { store.trainingPlan(at: .now, walkOnly: kind == .walk) }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -27,8 +29,11 @@ struct WorkoutFlowView: View {
                 .confirmationDialog("Discard this workout?", isPresented: $discard, titleVisibility: .visible) {
                     Button("Discard workout", role: .destructive) { store.discardSession(); dismiss() }
                     Button("Keep workout", role: .cancel) { }
-                } message: { Text("This timer session will not be added to your journal.") }
-                .onAppear { kind = store.todaysKind }
+                } message: { Text("This workout and its recorded route will not be added to your journal.") }
+                .onAppear {
+                    kind = store.todaysKind
+                    if let session = store.state.activeSession { store.runtime.attach(to: session) }
+                }
         }
     }
     private var preparation: some View {
@@ -40,83 +45,57 @@ struct WorkoutFlowView: View {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
             planOverview
-            Label("Timer + manual distance", systemImage: "timer").font(.headline)
-            Text("This version times your session. It does not track GPS, detect stops, speak coaching cues, or provide lock-screen controls. Pause manually and enter distance from your treadmill or another tracker when you finish.")
-                .font(.subheadline).foregroundStyle(.secondary)
+            recordingOptions
             if store.safetyHold {
-                Text("Your check-in includes warning symptoms. Pause exercise and seek medical advice before starting.").foregroundStyle(RunStyle.orange)
+                Text("Your check-in includes warning symptoms. Pause exercise and seek medical advice before starting. If severe symptoms are happening now, call local emergency services.").foregroundStyle(RunStyle.orange)
             } else {
-                PrimaryButton(title: "Start \(kind.rawValue.lowercased())") { _ = store.beginSession(kind) }
+                PrimaryButton(title: "Start \(store.workoutOptions.mode == .outdoor ? "outdoor workout" : "indoor workout")") { _ = store.beginSession(kind) }
             }
         }
+    }
+    private var recordingOptions: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Picker("Recording", selection: Binding(get: { store.workoutOptions.mode }, set: { mode in
+                var preferences = store.preferences
+                var options = store.workoutOptions
+                options.mode = mode
+                preferences.workoutOptions = options
+                store.setPreferences(preferences)
+            })) {
+                ForEach(RecordingMode.allCases) { Text($0.rawValue).tag($0) }
+            }.pickerStyle(.segmented)
+            Label(store.workoutOptions.voice ? "Voice coaching on" : "Visual cues only", systemImage: store.workoutOptions.voice ? "speaker.wave.2" : "speaker.slash")
+                .font(.subheadline.weight(.semibold))
+            Text(store.workoutOptions.mode == .outdoor
+                 ? "Starting requests location for route and distance estimates. Optional auto-pause needs reliable GPS plus motion access. Missing GPS never means you stopped; you can pause manually or correct distance afterward."
+                 : "GPS stays off. Pause manually, and enter your treadmill distance when you finish. For reliable indoor voice while locked on iOS 26+, allow Health workout access; otherwise keep EleRun open for cues.")
+                .font(.caption).foregroundStyle(.secondary)
+            NavigationLink { WorkoutSettingsView() } label: { Label("Workout & coaching options", systemImage: "slider.horizontal.3") }
+                .font(.subheadline)
+        }.runCard()
     }
     private var planOverview: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Eyebrow(text: "\(store.sessionMinutes) minutes · conversational effort")
-            IntervalStrip(kind: kind, minutes: store.sessionMinutes)
-            planRow("01", "Warm up", "4 min · gentle walk")
-            planRow("02", kind == .walkRun ? "Find your rhythm" : "Keep it comfortable", "\(store.sessionMinutes - 8) min · \(kind == .walkRun ? "alternating easy jogs & walks" : "easy walk")")
-            planRow("03", "Cool down", "4 min · slow it down")
-            Text("A conservative starting template, not a medical prescription. Adjust or stop if it doesn't feel right.").font(.caption).foregroundStyle(.secondary)
+            Eyebrow(text: "\(plan.minutes) minutes · step \(plan.stage + 1)")
+            Text(plan.title).font(.headline)
+            PlanTimeline(phases: plan.phases)
+            Text(plan.reason).font(.subheadline).foregroundStyle(.secondary)
+            Text("Includes 5-minute warm-up and cool-down walks. A coaching template, not a medical prescription. You can stop or walk at any time.")
+                .font(.caption).foregroundStyle(.secondary)
         }.runCard()
-    }
-    private func planRow(_ number: String, _ title: String, _ detail: String) -> some View {
-        HStack(spacing: 15) {
-            Text(number).font(.caption.monospaced()).foregroundStyle(RunStyle.orange)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(detail).font(.caption).foregroundStyle(.secondary)
-            }
-        }
     }
     private var sessionActions: some View {
         VStack(spacing: 16) {
-            PrimaryButton(title: store.state.activeSession?.isPaused == true ? "Resume workout" : "Pause workout") { store.togglePause() }
-            Button("End Workout", action: endWorkout).font(.headline).frame(maxWidth: .infinity, minHeight: 46)
-            Button("Discard workout", role: .destructive) { discard = true }.font(.caption)
-            Text("Closing this screen keeps the timer saved. Return from Today to resume or finish.")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }
-    }
-    private func endWorkout() {
-        store.pauseSession()
-        guard let session = store.state.activeSession else { return }
-        review = WorkoutRecord(date: session.startedAt, title: session.kind.rawValue, seconds: session.elapsed(at: Date()), effort: .moderate)
-    }
-}
-
-struct ActiveWorkoutPanel: View {
-    let session: ActiveSession
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { timeline in panel(at: timeline.date) }
-    }
-    private func panel(at date: Date) -> some View {
-        let elapsed = session.elapsed(at: date)
-        let phase = session.phase(at: date)
-        let completed = elapsed >= session.totalSeconds
-        return VStack(spacing: 24) {
-            HStack {
-                Label(session.isPaused ? "PAUSED" : completed ? "COMPLETE" : "TIMER WORKOUT", systemImage: session.isPaused ? "pause.circle" : "circle.fill")
-                    .font(.caption.monospaced()).foregroundStyle(RunStyle.orange)
-                Spacer()
-                Text(session.kind.rawValue).font(.caption).foregroundStyle(.secondary)
+            if store.safetyHold {
+                Text("Warning symptoms are recorded. Hold off on resuming and seek medical advice.").font(.callout).foregroundStyle(RunStyle.orange)
+            } else {
+                PrimaryButton(title: store.state.activeSession?.isPaused == true ? "Resume workout" : "Pause workout") { store.togglePause() }
             }
-            ZStack {
-                Circle().stroke(.primary.opacity(0.07), lineWidth: 10)
-                Circle().trim(from: 0, to: elapsed / session.totalSeconds)
-                    .stroke(RunStyle.orange, style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
-                VStack(spacing: 9) {
-                    Text(completed ? "You showed up." : phase.0.title).font(.title2.bold())
-                    Text(WorkoutRecord.clock(elapsed)).font(.system(size: 55, weight: .light)).monospacedDigit()
-                    Text(completed ? "Ready to finish" : "\(WorkoutRecord.clock(phase.0.seconds - phase.1)) left in this phase").font(.caption).foregroundStyle(.secondary)
-                }
-            }.frame(maxWidth: 290).aspectRatio(1, contentMode: .fit).padding(12)
-            Text(completed ? "Take a moment to notice what you accomplished. Finish and save when you're ready." : phase.0.cue)
-                .font(.title3.weight(.medium)).multilineTextAlignment(.center).frame(minHeight: 70)
-            HStack {
-                MetricTile(title: "Goal", value: "\(session.goalMinutes ?? 20)", unit: "minutes")
-                MetricTile(title: "Distance", value: "Manual", unit: "add when finished")
-            }.runCard()
+            Button("End Workout") { review = store.runtime.recordForReview() }
+                .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
+            Button("Discard workout", role: .destructive) { discard = true }.font(.caption)
+            Text("Close keeps this session running or paused as shown. If recording is interrupted by a restart, it restores paused at its last checkpoint.")
+                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }
 }

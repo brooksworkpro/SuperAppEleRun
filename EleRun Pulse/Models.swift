@@ -53,6 +53,10 @@ struct WorkoutRecord: Codable, Identifiable, Equatable {
     var distanceKM: Double?
     var effort: Effort
     var note: String = ""
+    var capture: WorkoutCapture?
+    var training: TrainingFeedback?
+    var endedAt: Date?
+    var distanceWasEdited: Bool?
     var heartMinutes: Double { seconds / 60 * effort.multiplier }
     var pace: String {
         guard let distanceKM, distanceKM > 0 else { return "—" }
@@ -117,7 +121,7 @@ enum WorkoutKind: String, Codable, CaseIterable, Identifiable {
     var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
 }
 
-struct WorkoutPhase: Identifiable {
+struct WorkoutPhase: Codable, Equatable, Identifiable, Sendable {
     let id: Int
     let title: String
     let seconds: Double
@@ -131,8 +135,14 @@ struct ActiveSession: Codable, Identifiable, Equatable {
     var accumulated: Double = 0
     var resumedAt: Date?
     var goalMinutes: Int?
-    var totalSeconds: Double { Double((goalMinutes ?? 20) * 60) }
-    var phases: [WorkoutPhase] { kind.phases(minutes: goalMinutes ?? 20) }
+    var plan: TrainingPlan?
+    var options: WorkoutOptions?
+    var capture: WorkoutCapture?
+    var checkpoint: Date?
+    var autoPaused: Bool?
+    var recovered: Bool?
+    var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
+    var phases: [WorkoutPhase] { plan?.phases ?? kind.phases(minutes: goalMinutes ?? 20) }
     var isPaused: Bool { resumedAt == nil }
     func elapsed(at now: Date) -> Double {
         let extra = resumedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0
@@ -158,6 +168,7 @@ struct SavedState: Codable, Equatable {
     var appearance: Appearance = .dark
     var preferences: RunnerPreferences?
     var runnerVault: RunnerVault?
+    var healthSnapshot: HealthSnapshot?
     var isDemo = false
 }
 

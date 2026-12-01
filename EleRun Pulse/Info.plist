@@ -20,14 +20,40 @@
 	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>EleRun Workout</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>elerun</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>EleRun reads the measurements and recent heart-rate samples you choose to share. Your manual entries keep priority.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>EleRun supports workout sessions while locked and saves reviewed workouts, distance and routes to Apple Health only when you choose to export.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>EleRun records your outdoor workout route and estimates distance while you run or walk, including while your phone is locked.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>EleRun uses movement activity with accurate GPS speed for optional workout auto-pause. Slow walking still counts.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>

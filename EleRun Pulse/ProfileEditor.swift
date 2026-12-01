@@ -18,7 +18,7 @@ struct ProfileEditor: View {
                     nameAndReference
                     measurementCards
                     schedule
-                    Text("Your entries are used by EleRun. Apple Health is not connected in this version.")
+                    Text("Your entries keep priority. You can optionally choose shared measurements in You → Apple Health.")
                         .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
                     if let validation { Text(validation).font(.callout).foregroundStyle(.red) }
                 }.padding(20).padding(.bottom, 20)
