@@ -9,6 +9,7 @@ struct ProfileEditor: View {
     @State private var loaded = false
     @State private var validation: String?
     @State private var habits = ExerciseHabits()
+    @State private var invalidMeasurements: Set<String> = []
     private var units: RunUnits { store.preferences.units }
     private var estimateProfile: RunnerProfile {
         var profile = draft
@@ -35,20 +36,25 @@ struct ProfileEditor: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
-                }.onAppear(perform: load)
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save", action: save).bold().disabled(!invalidMeasurements.isEmpty)
+                    }
+                }
+                .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
+                .onAppear(perform: load)
         }
     }
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Set up your profile").font(.title2.bold())
-            Text("Saving starts your personal journal and removes the sample workouts and fitness results. Replace the starting measurements with your own.")
+            Text("Add your first name and check your age and measurements so EleRun can personalize your experience. Saving starts your own journal and removes only the sample workouts and fitness results.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }.padding(.bottom, 10)
     }
     private var nameAndReference: some View {
         VStack(alignment: .leading, spacing: 14) {
-            TextField("First name", text: $draft.name).textContentType(.givenName)
+            TextField("Your first name", text: $draft.name).textContentType(.givenName)
+                .accessibilityIdentifier("profile.firstName")
                 .font(.headline).padding(20).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
             Picker("Fitness comparison group", selection: $draft.referenceSex) {
                 ForEach(ReferenceSex.allCases.reversed()) { Text($0.rawValue).tag($0) }
@@ -59,15 +65,15 @@ struct ProfileEditor: View {
     }
     private var measurementCards: some View {
         VStack(spacing: 14) {
-            MeasurementStepper(title: "Age", value: intBinding($draft.age), range: 18...90, step: 1, display: "\(draft.age)")
+            MeasurementStepper(title: "Age", value: intBinding($draft.age), range: 18...90, step: 1)
             MeasurementStepper(title: "Height", value: $draft.heightCM, range: 100...230,
-                               step: units == .imperial ? 2.54 : 1, display: units.height(draft.heightCM))
+                               step: units == .imperial ? 2.54 : 1, input: .height(units))
             MeasurementStepper(title: "Weight", value: $draft.weightKG, range: 30...350,
-                               step: units == .imperial ? 0.45359237 : 0.5, display: units.weight(draft.weightKG))
-            MeasurementStepper(title: "Waist", value: $draft.waistInches, range: 18...80, step: 0.5,
-                               display: String(format: "%.1f in", draft.waistInches))
+                               step: units == .imperial ? 0.45359237 : 0.5, input: .weight(units))
+            MeasurementStepper(title: "Waist", value: $draft.waistInches, range: 18...80,
+                               step: units == .imperial ? 0.5 : 0.5 / 2.54, input: .waist(units))
             MeasurementStepper(title: "Resting heart rate", value: intBinding($draft.restingHR), range: 35...130, step: 1,
-                               display: "\(draft.restingHR) bpm", detail: "Your manually entered baseline")
+                               input: .pulse, detail: "Your manually entered baseline")
         }
     }
     private var schedule: some View {
@@ -104,12 +110,15 @@ struct ProfileEditor: View {
     private func load() {
         guard !loaded else { return }
         draft = startFresh ? .fresh : store.profile
+        if store.state.isDemo, draft.name == "Alex" { draft.name = "" }
         habits = draft.exerciseHabits ?? ExerciseHabits()
         loaded = true
     }
     private func save() {
+        guard invalidMeasurements.isEmpty else { return }
         draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !draft.name.isEmpty else { validation = "Please enter your first name."; return }
+        guard draft.hasBasicInfo else { validation = "Please check your age and measurements."; return }
         draft.exerciseHabits = habits
         if startFresh, (20...90).contains(draft.age), ProfileFitnessEstimate.vo2peak(draft) == nil {
             validation = ProfileFitnessEstimate.unavailableReason(draft)
@@ -120,30 +129,3 @@ struct ProfileEditor: View {
     }
 }
 
-struct MeasurementStepper: View {
-    let title: String
-    @Binding var value: Double
-    let range: ClosedRange<Double>
-    let step: Double
-    let display: String
-    var detail: String? = nil
-    var body: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(title).font(.caption).foregroundStyle(.secondary)
-                Text(display).font(.title2.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.7)
-                if let detail { Text(detail).font(.caption2).foregroundStyle(RunStyle.green) }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            control("minus", change: -step)
-            control("plus", change: step)
-        }.runCard()
-    }
-    private func control(_ symbol: String, change: Double) -> some View {
-        Button {
-            value = min(range.upperBound, max(range.lowerBound, ((value + change) * 1000000).rounded() / 1000000))
-        } label: {
-            Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(.primary)
-                .frame(width: 44, height: 44).background(.primary.opacity(0.065), in: Circle())
-        }.buttonStyle(.plain).accessibilityLabel("\(change > 0 ? "Increase" : "Decrease") \(title)")
-    }
-}

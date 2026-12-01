@@ -91,7 +91,7 @@ struct BadgeEmblem: View {
 
     @ViewBuilder private func mark(size s: CGFloat) -> some View {
         Group {
-            if let text = design.text {
+            if let text = badge.category == "Distance" ? badge.number : design.text {
                 VStack(spacing: -s * 0.02) {
                     if !design.symbol.isEmpty && text.count <= 3 {
                         Image(systemName: design.symbol).font(.system(size: s * 0.12, weight: .bold))

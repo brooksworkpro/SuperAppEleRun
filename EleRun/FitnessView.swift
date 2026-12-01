@@ -74,7 +74,7 @@ struct FitnessView: View {
             Image(systemName: kind.symbol).font(.title2).foregroundStyle(RunStyle.orange)
                 .frame(width: 42, height: 48).background(RunStyle.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
             VStack(alignment: .leading, spacing: 5) {
-                Text(kind.title).font(.headline)
+                Text(kind.title(units: store.preferences.units)).font(.headline)
                 Text(kind.method).font(.caption.weight(.medium)).foregroundStyle(RunStyle.orange)
                 Text(kind.subtitle).font(.subheadline).foregroundStyle(.secondary)
                 Text(kind == .cooper ? "Male study group · ages 18–52 in EleRun" : kind == .rockport ? "Study ages 30–69" : "Study ages 18–29")

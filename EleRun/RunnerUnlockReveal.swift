@@ -67,7 +67,7 @@ struct RunnerUnlockReveal: View {
         VStack(spacing: 12) {
             Eyebrow(text: "\(item.tier.numeral) · \(item.tier.title) / \(item.slot.title)")
             Text(item.name).font(.title.weight(.medium)).tracking(-0.8)
-            Text(item.requirements.map(\.label).joined(separator: " + "))
+            Text(item.requirements.map { $0.label(units: store.preferences.units) }.joined(separator: " + "))
                 .font(.subheadline).foregroundStyle(.secondary)
             Text("Unlocked permanently. No expiry. No purchase.").font(.caption).foregroundStyle(.secondary)
         }.multilineTextAlignment(.center).opacity(revealed ? 1 : 0)
@@ -138,7 +138,7 @@ struct RunnerProgressInfo: View {
         VStack(alignment: .leading, spacing: 20) {
             rule("Earning levels", "Each level needs more experience points (XP) than the last. Earn 5 XP per activity minute, counting up to 300 minutes per calendar week; 25 XP for a saved activity of at least 10 minutes once per day; and 40 XP for a weekly check-in. These are app rewards, not health scores.")
             rule("A smaller collection", "Saved walks and runs of at least 10 minutes earn one cosmetic workout credit per local date. All qualifying entered distance counts. Some pieces need active weeks, months or a best streak of two-day weeks; every requirement is shown in the preview.")
-            rule("Your own pace", "Some items unlock after your first few workouts. Others require many months of activity. Poses and app themes unlock at the levels shown in their previews; Victory requires a saved workout of at least 5 km.")
+            rule("Your own pace", "Some items unlock after your first few workouts. Others require many months of activity. Poses and app themes unlock at the levels shown in their previews; Victory requires a saved workout of at least \(store.preferences.units.milestoneDistance(5)).")
             rule("Yours to keep", "Once earned, a cosmetic, pose or theme stays unlocked, even after journal edits or time off. Your earlier earned pieces are kept separately. Spark-to-Solar tiers use saved moving time or distance, whichever path is further along.")
         }.runCard()
     }

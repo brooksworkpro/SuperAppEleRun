@@ -11,6 +11,25 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .cooper: "12-minute run / walk"
         }
     }
+    func title(units: RunUnits) -> String {
+        guard needsPulse, units == .metric else { return title }
+        return "1.609344 km \(self == .rockport ? "walk" : "jog")"
+    }
+    func courseDistance(units: RunUnits) -> String {
+        units == .imperial ? "one measured mile" : "1.609344 km (one measured mile)"
+    }
+    func instructions(units: RunUnits) -> [String] {
+        guard needsPulse else { return instructions }
+        var steps = instructions
+        let distance = units == .imperial ? "one mile (5,280 ft)" : "1.609344 km (the one-mile protocol)"
+        steps[0] = "Use a flat, accurately measured outdoor course of exactly \(distance). Four \(units.elevation(400)) track laps fall \(units.elevation(9.344)) short of this course. Do not use a treadmill."
+        if self == .rockport {
+            steps[2] = "Walk the entire measured course as briskly as you safely can without jogging or running. Start at the course marker and tap Finish course at the end marker. There is no pause."
+        } else {
+            steps[2] = "Jog steadily for the full measured course without walking breaks or sprinting. This is not a race. Start and finish the timer at the measured markers."
+        }
+        return steps
+    }
     var method: String {
         switch self {
         case .rockport: "Rockport · Kline 1987"
@@ -100,6 +119,12 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
     var finishPulse: Int?
     var pulseMethod: String?
     var gpsMeters: Double?
+
+    func validationIssue(units: RunUnits) -> String? {
+        validationIssue?.replacingOccurrences(of: "1.09 miles (about 1,754 m)",
+            with: units.courseDistance(1.09 * 1.609344))
+            .replacingOccurrences(of: "exactly one measured mile", with: "exactly \(kind.courseDistance(units: units))")
+    }
 
     var validationIssue: String? {
         let sex: ReferenceSex = maleStudyGroup ? .male : .female

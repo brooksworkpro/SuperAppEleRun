@@ -45,8 +45,8 @@ struct YouView: View {
     private var profileSection: some View {
         Section {
             Button { sheet = .profile } label: {
-                row(store.profile.name.isEmpty ? "My profile" : store.profile.name,
-                    detail: store.state.isDemo ? "Sample profile · tap to edit" : "Profile, run days & session time", icon: "person.crop.circle")
+                row(store.displayName.isEmpty ? "My profile" : store.displayName,
+                    detail: store.needsProfileSetup ? "Enter your name & basic info" : "Profile, run days & session time", icon: "person.crop.circle")
             }
             NavigationLink { MeasurementsView() } label: { row("My measurements", detail: "Your entries, always editable", icon: "ruler", chevron: false) }
         }.listRowBackground(RunStyle.card(scheme))
@@ -81,8 +81,9 @@ struct YouView: View {
     private var preferencesSection: some View {
         Section("Preferences") {
             Picker("Units", selection: Binding(get: { store.preferences.units }, set: setUnits)) {
-                ForEach(RunUnits.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(RunUnits.allCases) { Text($0.title).tag($0) }
             }
+            Text(store.preferences.units.summary).font(.caption).foregroundStyle(.secondary)
         }.listRowBackground(RunStyle.card(scheme))
     }
 
@@ -155,7 +156,7 @@ struct YouView: View {
     }
     @ViewBuilder private func sheetContent(_ destination: YouSheet) -> some View {
         switch destination {
-        case .profile: ProfileEditor(startFresh: false)
+        case .profile: ProfileEditor(startFresh: store.state.isDemo)
         case .fresh: ProfileEditor(startFresh: true)
         case .fitness: FitnessView()
         case .science: ScienceView()

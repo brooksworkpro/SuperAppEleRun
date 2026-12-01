@@ -27,12 +27,17 @@ struct RunBadge: Identifiable {
         add("check", "Checked In", "checklist", "Complete your first weekly check-in.", !store.state.checkIns.isEmpty)
         add("measured", "Fitness Result", "gauge.with.dots.needle.67percent", "Save an existing lab, field-test or wearable VO₂max result. Profile estimates do not count.", !store.fitnessResults.isEmpty, "Heart")
         let longest = runs.compactMap(\.distanceKM).max() ?? 0
+        let units = store.preferences.units
+        // IDs and physical thresholds remain identical in both display systems.
         for (km, title, label) in [(1.609344, "First Mile", "1"), (5.0, "First 5K", "5K"), (8.04672, "Five Miler", "5mi"),
                                   (10.0, "First 10K", "10K"), (16.09344, "Ten Miler", "10"), (21.0975, "Half Marathon", "½"), (42.195, "Marathoner", "42K")] {
-            add("single-\(label)", title, "road.lanes", "Log at least \(String(format: "%.2f", km)) km in one workout. This is a milestone, not a training recommendation.", longest >= km, "Distance", label)
+            let distance = units.milestoneDistance(km)
+            let name = km >= 21 ? title : "First \(distance)"
+            add("single-\(label)", name, "road.lanes", "Log at least \(distance) in one workout. This is a milestone, not a training recommendation.", longest >= km, "Distance", distance)
         }
         for miles in [5, 10, 25, 50, 100, 150, 200, 250, 300, 400, 500] {
-            add("miles-\(miles)", "\(miles) Miles Total", "shoeprints.fill", "Accumulate \(miles) miles across saved workouts, at your own pace.", store.totalKM / 1.609344 >= Double(miles), "Distance", "\(miles)")
+            let distance = units.milestoneDistance(Double(miles) * 1.609344)
+            add("miles-\(miles)", "\(distance) Total", "shoeprints.fill", "Accumulate \(distance) across saved workouts, at your own pace.", store.totalKM / 1.609344 >= Double(miles), "Distance", distance)
         }
         for count in [5, 10, 25, 50, 100, 200] {
             add("runs-\(count)", "\(count) Runs", "figure.run", "Save \(count) workouts. There is no deadline and no speed bonus.", runs.count >= count, "Consistency", "\(count)")

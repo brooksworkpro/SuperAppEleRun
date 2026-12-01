@@ -2,6 +2,7 @@ import Foundation
 
 struct RunnerActivity {
     private var values: [RunnerMetric: Int] = [:]
+    private(set) var distanceKM: Double = 0
     subscript(_ metric: RunnerMetric) -> Int { values[metric, default: 0] }
 
     init(workouts: [WorkoutRecord], now: Date = Date(), calendar: Calendar = .current) {
@@ -12,6 +13,7 @@ struct RunnerActivity {
         }
         values[.workouts] = days.count
         let km = runs.compactMap(\.distanceKM).filter { $0.isFinite && $0 > 0 }.reduce(0, +)
+        distanceKM = km
         values[.distance] = Int(min(km, Double(Int.max / 2)))
         values[.weeks] = weeks.count
         values[.months] = Set(days.compactMap { calendar.dateInterval(of: .month, for: $0)?.start }).count
@@ -40,7 +42,10 @@ struct RunnerActivity {
         item.requirements.allSatisfy { self[$0.metric] >= $0.target }
     }
     func progress(_ item: RunnerReward) -> Double {
-        item.requirements.map { min(1, Double(self[$0.metric]) / Double(max(1, $0.target))) }.min() ?? 1
+        item.requirements.map {
+            let current = $0.metric == .distance ? distanceKM : Double(self[$0.metric])
+            return min(1, current / Double(max(1, $0.target)))
+        }.min() ?? 1
     }
 }
 

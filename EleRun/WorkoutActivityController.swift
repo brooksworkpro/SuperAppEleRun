@@ -8,16 +8,20 @@ final class WorkoutActivityController {
     private var lastUpdate: Date = .distantPast
     private var previousPhase = ""
     private var previousPaused: Bool?
+    private var previousDistanceUnit = ""
 
     func synchronize(_ session: ActiveSession, distance: String, force: Bool = false) async {
         let now = Date.now
         let phase = session.phase(at: now)
         let elapsed = session.elapsed(at: now)
         let title = elapsed >= session.totalSeconds ? "Ready to finish" : phase.0.title
-        guard force || title != previousPhase || session.isPaused != previousPaused || now.timeIntervalSince(lastUpdate) >= 15 else { return }
+        let distanceUnit = distance.split(separator: " ").last.map(String.init) ?? ""
+        guard force || title != previousPhase || session.isPaused != previousPaused
+            || distanceUnit != previousDistanceUnit || now.timeIntervalSince(lastUpdate) >= 15 else { return }
         lastUpdate = now
         previousPhase = title
         previousPaused = session.isPaused
+        previousDistanceUnit = distanceUnit
         let state = WorkoutActivityAttributes.ContentState(phase: title, paused: session.isPaused, autoPaused: session.autoPaused == true,
             elapsed: elapsed, clockStart: now.addingTimeInterval(-elapsed), clockEnd: now.addingTimeInterval(max(0, session.totalSeconds - elapsed)),
             distance: distance)
@@ -55,6 +59,7 @@ final class WorkoutActivityController {
         lastUpdate = .distantPast
         previousPhase = ""
         previousPaused = nil
+        previousDistanceUnit = ""
     }
 
     private nonisolated static func endActivity(sessionID: String) async {

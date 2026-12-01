@@ -15,6 +15,7 @@ struct RunnerItemArt: View {
 }
 
 struct RunnerRewardCard: View {
+    @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     let item: RunnerReward
     let vault: RunnerVault
@@ -52,16 +53,17 @@ struct RunnerRewardCard: View {
         guard let requirement = item.requirements.first else { return "Ready" }
         switch requirement.metric {
         case .workouts: return "\(requirement.target) workouts"
-        case .distance: return "\(requirement.target) km"
+        case .distance: return store.preferences.units.milestoneDistance(Double(requirement.target))
         case .weeks: return "\(requirement.target) active weeks"
         case .months: return "\(requirement.target) active months"
         case .streak: return "\(requirement.target) two-day weeks"
-        default: return requirement.label
+        default: return requirement.label(units: store.preferences.units)
         }
     }
 }
 
 struct RunnerProgressRows: View {
+    @Environment(EleRunStore.self) private var store
     let item: RunnerReward
     let activity: RunnerActivity
     var body: some View {
@@ -69,15 +71,25 @@ struct RunnerProgressRows: View {
             ForEach(item.requirements, id: \.metric) { requirement in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(requirement.label).font(.subheadline)
+                        Text(requirement.label(units: store.preferences.units)).font(.subheadline)
                         Spacer()
-                        Text("\(min(activity[requirement.metric], requirement.target)) / \(requirement.target)")
+                        Text(progressText(requirement))
                             .font(.caption).monospacedDigit().foregroundStyle(.secondary)
                     }
-                    SwiftUI.ProgressView(value: Double(min(activity[requirement.metric], requirement.target)), total: Double(requirement.target))
+                    SwiftUI.ProgressView(value: progressValue(requirement), total: Double(requirement.target))
                         .tint(RunStyle.orange)
                 }
             }
         }
+    }
+    private func progressValue(_ requirement: RunnerRequirement) -> Double {
+        min(requirement.metric == .distance ? activity.distanceKM : Double(activity[requirement.metric]), Double(requirement.target))
+    }
+    private func progressText(_ requirement: RunnerRequirement) -> String {
+        if requirement.metric == .distance {
+            let units = store.preferences.units
+            return "\(units.milestoneDistance(progressValue(requirement))) / \(units.milestoneDistance(Double(requirement.target)))"
+        }
+        return "\(min(activity[requirement.metric], requirement.target)) / \(requirement.target)"
     }
 }

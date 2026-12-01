@@ -47,6 +47,7 @@ struct RoutePoint: Codable, Equatable, Identifiable, Sendable {
     var speed: Double?
     var segment: Int
     var phase: String
+    var cumulativeDistanceMeters: Double?
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
     var location: CLLocation {
         CLLocation(coordinate: coordinate, altitude: altitude ?? 0, horizontalAccuracy: accuracy,

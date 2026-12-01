@@ -47,10 +47,10 @@ enum RunnerTier: Int, Codable, CaseIterable, Identifiable {
 
 enum RunnerMetric: String, Codable {
     case workouts, distance, weeks, streak, months, dawn, evening, weekends, comeback
-    var unit: String {
+    func unit(_ units: RunUnits) -> String {
         switch self {
         case .workouts: "credited workouts"
-        case .distance: "km saved"
+        case .distance: "\(units.distanceSymbol) saved"
         case .weeks: "active weeks"
         case .streak: "consecutive two-day weeks"
         case .months: "active months"
@@ -65,7 +65,9 @@ enum RunnerMetric: String, Codable {
 struct RunnerRequirement: Codable, Equatable {
     let metric: RunnerMetric
     let target: Int
-    var label: String { "\(target.formatted()) \(metric.unit)" }
+    func label(units: RunUnits) -> String {
+        metric == .distance ? "\(units.milestoneDistance(Double(target))) saved" : "\(target.formatted()) \(metric.unit(units))"
+    }
 }
 
 struct RunnerReward: Identifiable, Equatable {

@@ -15,7 +15,7 @@ struct HomeView: View {
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         let time = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
-        return "\(time), \(store.profile.name.isEmpty ? "runner" : store.profile.name)"
+        return "\(time), \(store.displayName.isEmpty ? "runner" : store.displayName)"
     }
 
     var body: some View {
@@ -24,6 +24,10 @@ struct HomeView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     PageHeader(title: greeting, subtitle: todaySubtitle) { requestCheckIn = true }
                     if store.state.isDemo { DemoBanner { sheet = .profile } }
+                    else if store.needsProfileSetup {
+                        Button("Complete your profile · enter your name & basic info") { sheet = .profile }
+                            .font(.subheadline.weight(.semibold)).runCard()
+                    }
                     CardioAgeCard { sheet = .fitness }
                     FitnessProgressCard()
                     WeekActivityCard()

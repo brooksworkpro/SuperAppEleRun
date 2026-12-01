@@ -58,7 +58,7 @@ struct ActiveWorkoutPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             if let status = runtime.status { Text(status).foregroundStyle(RunStyle.orange) }
             if session.options?.mode == .outdoor {
-                Label(session.isPaused ? "GPS distance paused" : runtime.gps.status, systemImage: "location")
+                Label(session.isPaused ? "GPS distance paused" : runtime.gps.status(units: journal.preferences.units), systemImage: "location")
                 if runtime.gps.denied {
                     Button("Open iPhone Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
@@ -71,7 +71,6 @@ struct ActiveWorkoutPanel: View {
         }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
     }
     private func pace(_ speed: Double) -> String {
-        let meters = journal.preferences.units == .imperial ? 1609.344 : 1000
-        return WorkoutRecord.clock(meters / speed) + (journal.preferences.units == .imperial ? " /mi" : " /km")
+        journal.preferences.units.pace(seconds: 1000 / speed, kilometers: 1)
     }
 }

@@ -51,7 +51,7 @@ struct MeasurementsView: View {
         switch field {
         case .height: store.preferences.units.height(store.profile.heightCM)
         case .weight: store.preferences.units.weight(store.profile.weightKG)
-        case .waist: String(format: "%.1f in", store.profile.waistInches)
+        case .waist: store.preferences.units.waist(store.profile.waistInches)
         case .heart: "\(store.profile.restingHR) bpm"
         case .pressure: store.bloodPressure == "—" ? "Not set" : store.bloodPressure
         case .elevation: store.preferences.units.elevation(store.profile.homeElevationM)
@@ -68,6 +68,8 @@ struct MeasurementEditor: View {
     @State private var systolic = ""
     @State private var diastolic = ""
     @State private var validation: String?
+    @State private var invalidMeasurements: Set<String> = []
+    @State private var loaded = false
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -82,12 +84,16 @@ struct MeasurementEditor: View {
             }.background(RunStyle.canvas(scheme)).navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
-                }.onAppear(perform: load)
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save", action: save).bold().disabled(!invalidMeasurements.isEmpty)
+                    }
+                }
+                .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
+                .onAppear(perform: load)
         }.presentationDetents([.medium, .large])
     }
     private var stepper: some View {
-        MeasurementStepper(title: field.rawValue, value: $number, range: range, step: step, display: display)
+        MeasurementStepper(title: field.rawValue, value: $number, range: range, step: step, input: input)
     }
     private var pressureFields: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -112,24 +118,27 @@ struct MeasurementEditor: View {
     }
     private var step: Double {
         switch field {
-        case .waist: 0.5
+        case .waist: store.preferences.units == .imperial ? 0.5 : 0.5 / 2.54
         case .height: store.preferences.units == .imperial ? 2.54 : 1
         case .weight: store.preferences.units == .imperial ? 0.45359237 : 0.5
         case .elevation: store.preferences.units == .imperial ? 30.48 : 10
         default: 1
         }
     }
-    private var display: String {
+    private var input: MeasurementInput {
+        let units = store.preferences.units
         switch field {
-        case .height: store.preferences.units.height(number)
-        case .weight: store.preferences.units.weight(number)
-        case .waist: String(format: "%.1f in", number)
-        case .heart: "\(Int(number)) bpm"
-        case .elevation: store.preferences.units.elevation(number)
-        case .pressure: ""
+        case .height: return .height(units)
+        case .weight: return .weight(units)
+        case .waist: return .waist(units)
+        case .heart: return .pulse
+        case .elevation: return .elevation(units)
+        case .pressure: return .number
         }
     }
     private func load() {
+        guard !loaded else { return }
+        loaded = true
         switch field {
         case .height: number = store.profile.heightCM
         case .weight: number = store.profile.weightKG
@@ -142,6 +151,7 @@ struct MeasurementEditor: View {
         }
     }
     private func save() {
+        guard invalidMeasurements.isEmpty else { return }
         var profile = store.profile
         switch field {
         case .height: profile.heightCM = number

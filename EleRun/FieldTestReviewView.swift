@@ -22,7 +22,7 @@ struct FieldTestReviewView: View {
             finishHeader
             if kind.needsPulse { pulseSection } else { distanceSection }
             Section("Confirm the attempt") {
-                Toggle(kind == .cooper ? "I completed all 12 minutes and recorded distance at the finish signal on a flat measured course" : "I completed one full measured mile, without breaks or mixing walking and jogging", isOn: $followedProtocol)
+                Toggle(kind == .cooper ? "I completed all 12 minutes and recorded distance at the finish signal on a flat measured course" : "I completed \(kind.courseDistance(units: store.preferences.units)), without breaks or mixing walking and jogging", isOn: $followedProtocol)
                 Text("Do not save if symptoms, a stop, traffic, hills, an unmeasured route, or an interruption changed the test. GPS alone cannot verify the distance.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
@@ -90,7 +90,7 @@ struct FieldTestReviewView: View {
         Section("Measured distance at 12:00") {
             TextField("Distance · \(store.preferences.units == .imperial ? "mi" : "km")", text: $measuredDistance)
                 .keyboardType(.decimalPad).accessibilityIdentifier("fitnessTest.distance")
-            Text("Use course markings or your helper’s lap count, including the final partial lap. On a standard track, distance in meters = completed laps × 400 + final partial lap. Four 400 m laps are 1,600 m, not one mile.")
+            Text("Use course markings or your helper’s lap count, including the final partial lap. Each standard track lap is \(store.preferences.units.courseDistance(0.4)); multiply by completed laps and add the partial lap in the same units. Four laps are \(store.preferences.units.courseDistance(1.6)), not exactly one mile. Use the marked distance without rounding each lap first.")
                 .font(.footnote).foregroundStyle(.secondary)
             if runtime.usesGPS {
                 LabeledContent("GPS reference only", value: store.preferences.units.distance(runtime.gpsMeters / 1000))
@@ -133,7 +133,7 @@ struct FieldTestReviewView: View {
             return
         }
         guard let performance else { validation = "Enter the measured distance at 12:00."; return }
-        if let issue = performance.validationIssue { validation = issue; showEstimate = false; return }
+        if let issue = performance.validationIssue(units: store.preferences.units) { validation = issue; showEstimate = false; return }
         validation = nil
         showEstimate = true
     }
@@ -151,19 +151,21 @@ struct FieldTestReviewView: View {
 }
 
 struct FieldTestEvidenceView: View {
+    @Environment(EleRunStore.self) private var store
     let performance: FieldTestPerformance
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             LabeledContent("Method", value: performance.kind.method)
             LabeledContent("Time", value: performance.timeLabel)
-            LabeledContent("Measured course distance", value: String(format: "%.3f m", performance.measuredMeters))
+            LabeledContent("Measured course distance", value: store.preferences.units.distance(performance.measuredMeters / 1000))
             if let pulse = performance.finishPulse {
                 LabeledContent("Finish pulse", value: "\(pulse) bpm")
                 Text(performance.pulseMethod ?? "Finish pulse").font(.caption)
             }
             LabeledContent("Age at test", value: "\(performance.age)")
             LabeledContent("Study group", value: performance.maleStudyGroup ? "Male" : "Female")
-            if performance.kind.needsPulse { LabeledContent("Weight at test", value: String(format: "%.1f kg", performance.weightKG)) }
+            if performance.kind.needsPulse { LabeledContent("Weight at test", value: store.preferences.units.weight(performance.weightKG)) }
+            Text("Study equation in its published units; EleRun converts your saved measurements automatically.")
             Text(performance.kind.equation)
             Text("The timer was run in EleRun; the measured course and protocol were confirmed by the user. GPS did not determine the calculation. Raw inputs are retained with this result.")
             Link("Original study", destination: performance.kind.researchURL)

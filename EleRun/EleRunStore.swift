@@ -44,6 +44,8 @@ final class EleRunStore {
     }
 
     var profile: RunnerProfile { resolvedProfile }
+    var needsProfileSetup: Bool { state.isDemo || !state.profile.hasBasicInfo }
+    var displayName: String { state.isDemo ? "" : profile.name.trimmingCharacters(in: .whitespacesAndNewlines) }
     var workouts: [WorkoutRecord] { state.workouts.sorted { $0.date > $1.date } }
     var fitnessResults: [FitnessResult] {
         if !state.fitnessResults.isEmpty { return state.fitnessResults.sorted { $0.date < $1.date } }

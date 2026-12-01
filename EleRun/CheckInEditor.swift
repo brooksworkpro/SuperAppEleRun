@@ -23,6 +23,7 @@ struct CheckInEditor: View {
     @State private var diastolic = ""
     @State private var validation: String?
     @State private var loaded = false
+    @State private var invalidMeasurements: Set<String> = []
 
     var body: some View {
         NavigationStack {
@@ -36,10 +37,12 @@ struct CheckInEditor: View {
                         .lineLimit(2...5).padding(18).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 20))
                     if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
                     PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", action: save)
+                        .disabled(!invalidMeasurements.isEmpty)
                 }.padding(20).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
                 .onAppear(perform: load)
         }
     }
@@ -68,11 +71,14 @@ struct CheckInEditor: View {
                 Toggle("Weight", isOn: $addWeight)
                 if addWeight {
                     MeasurementStepper(title: "Weight", value: $weight, range: 30...350,
-                        step: store.preferences.units == .imperial ? 0.45359237 : 0.5, display: store.preferences.units.weight(weight))
+                        step: store.preferences.units == .imperial ? 0.45359237 : 0.5, input: .weight(store.preferences.units))
                 }
                 Divider()
                 Toggle("Waist", isOn: $addWaist)
-                if addWaist { MeasurementStepper(title: "Waist", value: $waist, range: 18...80, step: 0.5, display: String(format: "%.1f in", waist)) }
+                if addWaist {
+                    MeasurementStepper(title: "Waist", value: $waist, range: 18...80,
+                        step: store.preferences.units == .imperial ? 0.5 : 0.5 / 2.54, input: .waist(store.preferences.units))
+                }
                 Divider()
                 Toggle("Blood pressure", isOn: $addPressure)
                 if addPressure {
@@ -84,7 +90,7 @@ struct CheckInEditor: View {
                     }.keyboardType(.numberPad)
                 }
             }.runCard()
-            MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, display: "\(restingHR) bpm", detail: "Entered by you")
+            MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, input: .pulse, detail: "Entered by you")
             Picker("Recovery", selection: $recovery) {
                 ForEach(["Fresh", "Okay", "Tired"], id: \.self) { Text($0).tag($0) }
             }.pickerStyle(.segmented)
@@ -120,6 +126,7 @@ struct CheckInEditor: View {
         systolic = check.systolic.map(String.init) ?? ""; diastolic = check.diastolic.map(String.init) ?? ""
     }
     private func save() {
+        guard invalidMeasurements.isEmpty else { return }
         let s = Int(systolic); let d = Int(diastolic)
         if addPressure {
             guard let s, let d, (60...260).contains(s), (30...160).contains(d), s > d else {

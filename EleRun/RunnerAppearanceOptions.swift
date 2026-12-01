@@ -24,7 +24,9 @@ struct RunnerPose: Identifiable {
     let symbol: String
     let level: Int
     var requires5K = false
-    var label: String { requires5K ? "Earn: First 5K" : level == 1 ? "Ready" : "Level \(level)" }
+    func label(units: RunUnits) -> String {
+        requires5K ? "Earn: \(units.milestoneDistance(5)) workout" : level == 1 ? "Ready" : "Level \(level)"
+    }
     static let all: [RunnerPose] = [
         .init(id: "stride", name: "Stride", symbol: "figure.run", level: 1),
         .init(id: "jog", name: "Easy jog", symbol: "figure.walk", level: 2),

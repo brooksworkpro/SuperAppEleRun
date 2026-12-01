@@ -4,11 +4,33 @@ import SwiftUI
 enum RunUnits: String, Codable, CaseIterable, Identifiable {
     case imperial = "Miles, lb", metric = "Kilometers, kg"
     var id: String { rawValue }
+    var title: String { self == .imperial ? "Imperial" : "Metric" }
+    var summary: String { self == .imperial ? "Miles, feet, pounds, inches" : "Kilometers, meters, kilograms, centimeters" }
+    var distanceSymbol: String { self == .imperial ? "mi" : "km" }
+    var splitName: String { self == .imperial ? "Mile" : "Kilometer" }
+    var metersPerDistance: Double { self == .imperial ? 1609.344 : 1000 }
+    var weightScale: Double { self == .imperial ? 1 / 0.45359237 : 1 }
+    var waistScale: Double { self == .imperial ? 1 : 2.54 }
+    var elevationScale: Double { self == .imperial ? 1 / 0.3048 : 1 }
+    func distanceValue(_ km: Double) -> Double { km * 1000 / metersPerDistance }
     func distance(_ km: Double) -> String {
-        String(format: "%.2f %@", self == .imperial ? km / 1.609344 : km, self == .imperial ? "mi" : "km")
+        String(format: "%.2f %@", distanceValue(km), distanceSymbol)
+    }
+    func milestoneDistance(_ km: Double) -> String {
+        distanceValue(km).formatted(.number.precision(.fractionLength(0...2))) + " " + distanceSymbol
+    }
+    func courseDistance(_ km: Double) -> String {
+        distanceValue(km).formatted(.number.grouping(.never).precision(.fractionLength(0...6))) + " " + distanceSymbol
     }
     func weight(_ kg: Double) -> String {
-        String(format: "%.0f %@", self == .imperial ? kg * 2.2046226 : kg, self == .imperial ? "lb" : "kg")
+        String(format: "%.1f %@", kg * weightScale, self == .imperial ? "lb" : "kg")
+    }
+    func waist(_ inches: Double) -> String {
+        String(format: "%.1f %@", inches * waistScale, self == .imperial ? "in" : "cm")
+    }
+    func pace(seconds: Double, kilometers: Double) -> String {
+        guard kilometers > 0, seconds.isFinite else { return "—" }
+        return WorkoutRecord.clock(seconds / distanceValue(kilometers)) + " /" + distanceSymbol
     }
     func height(_ cm: Double) -> String {
         if self == .metric { return String(format: "%.0f cm", cm) }

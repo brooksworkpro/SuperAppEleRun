@@ -27,7 +27,7 @@ struct FieldTestFlowView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(kind.title).navigationBarTitleDisplayMode(.inline)
+                .navigationTitle(kind.title(units: store.preferences.units)).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) } }
                 .interactiveDismissDisabled(runtime.phase != .ready)
                 .sheet(isPresented: $showProfile) { ProfileEditor(startFresh: store.state.isDemo) }
@@ -78,7 +78,7 @@ struct FieldTestFlowView: View {
     }
     private var instructions: some View {
         Section("Test instructions") {
-            ForEach(Array(kind.instructions.enumerated()), id: \.offset) { index, text in
+            ForEach(Array(kind.instructions(units: store.preferences.units).enumerated()), id: \.offset) { index, text in
                 HStack(alignment: .top, spacing: 12) {
                     Text("\(index + 1)").font(.caption.bold()).foregroundStyle(RunStyle.orange)
                         .frame(width: 22, height: 22).background(RunStyle.orange.opacity(0.12), in: Circle())
@@ -114,7 +114,7 @@ struct FieldTestFlowView: View {
             }
             Toggle("Show optional GPS distance", isOn: $useGPS)
             if useGPS {
-                Text(runtime.gps.hasFix ? runtime.gps.status : "GPS is optional. If it is unavailable, time your measured course without it.")
+                Text(runtime.gps.hasFix ? runtime.gps.status(units: store.preferences.units) : "GPS is optional. If it is unavailable, time your measured course without it.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Text("GPS is only a distance reference, not proof of a measured course. Keep this screen open and the phone unlocked. Leaving the app cancels the attempt. Timing never pauses automatically.")
@@ -146,19 +146,19 @@ struct FieldTestFlowView: View {
                 Image(systemName: kind.symbol).font(.system(size: 64)).foregroundStyle(RunStyle.orange).padding(.top, 20)
                 Text(runtime.timeLabel).font(.system(size: 64, weight: .semibold, design: .rounded)).monospacedDigit()
                     .contentTransition(.numericText()).accessibilityIdentifier("fitnessTest.timer")
-                Text(kind == .cooper ? "Time remaining · ends at 12:00" : "Continuous time · one measured mile").font(.subheadline).foregroundStyle(.secondary)
+                Text(kind == .cooper ? "Time remaining · ends at 12:00" : "Continuous time · \(kind.courseDistance(units: store.preferences.units))").font(.subheadline).foregroundStyle(.secondary)
                 if kind == .cooper {
                     ProgressView(value: min(1, runtime.elapsed / 720)).tint(RunStyle.orange)
                     Text("Your helper should note your measured distance exactly when the timer ends. The phone will vibrate.")
                 } else {
-                    Text("\(kind == .rockport ? "Walk" : "Jog") to your course’s one-mile marker. Tap below at the marker, then measure your finish pulse immediately.")
-                    PrimaryButton(title: "Finish mile") { runtime.finishMile() }
+                    Text("\(kind == .rockport ? "Walk" : "Jog") to the end marker of \(kind.courseDistance(units: store.preferences.units)). Tap below at the marker, then measure your finish pulse immediately.")
+                    PrimaryButton(title: "Finish course") { runtime.finishMile() }
                         .accessibilityIdentifier("fitnessTest.finishMile")
                 }
                 if useGPS {
                     VStack(spacing: 6) {
                         Text("GPS reference: \(store.preferences.units.distance(runtime.gpsMeters / 1000))").font(.headline)
-                        Text(runtime.gps.status).font(.caption).foregroundStyle(.secondary)
+                        Text(runtime.gps.status(units: store.preferences.units)).font(.caption).foregroundStyle(.secondary)
                         Text("Do not finish from GPS alone.").font(.caption).foregroundStyle(.secondary)
                     }.runCard()
                 }

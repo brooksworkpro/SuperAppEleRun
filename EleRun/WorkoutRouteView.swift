@@ -55,10 +55,27 @@ struct WorkoutCaptureSection: View {
                 Text("\(capture.gaps) GPS-quality gaps. Distance and elevation may be incomplete. You can correct the reviewed distance without changing the original route.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            splitRows
+        }
+    }
+    @ViewBuilder private var splitRows: some View {
+        let units = store.preferences.units
+        if units == .imperial, capture.points.count < 2, !capture.splits.isEmpty {
             ForEach(capture.splits) { split in
-                LabeledContent("Kilometer \(split.id)", value: WorkoutRecord.clock(split.seconds))
+                LabeledContent("GPS checkpoint · \(units.distance(Double(split.id)))",
+                    value: WorkoutRecord.clock(capture.splits.filter { $0.id <= split.id }.reduce(0) { $0 + $1.seconds }))
             }
-            if !capture.splits.isEmpty { Text("Recorded GPS kilometer splits, excluding pauses. Edited distance does not recalculate these splits.").font(.caption).foregroundStyle(.secondary) }
+            Text("This older workout saved checkpoints without route points. Times are cumulative; full-mile split times are unavailable.")
+                .font(.caption).foregroundStyle(.secondary)
+        } else {
+            let splits = capture.displaySplits(units: units)
+            ForEach(splits) { split in
+                LabeledContent("\(units.splitName) \(split.id)", value: WorkoutRecord.clock(split.seconds))
+            }
+            if !splits.isEmpty {
+                Text("GPS \(units == .imperial ? "mile" : "kilometer") splits, excluding pauses. Boundary times are interpolated from recorded fixes. Edited distance does not recalculate these splits.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
     }
 }

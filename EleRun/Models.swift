@@ -25,7 +25,15 @@ struct RunnerProfile: Codable, Equatable {
     var diastolic: Int?
     var exerciseHabits: ExerciseHabits?
 
-    static let sample = RunnerProfile(name: "Alex", age: 42, referenceSex: .female,
+    var hasBasicInfo: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (18...90).contains(age)
+            && heightCM.isFinite && (100...230).contains(heightCM)
+            && weightKG.isFinite && (30...350).contains(weightKG)
+            && waistInches.isFinite && (18...80).contains(waistInches)
+            && (35...130).contains(restingHR)
+    }
+
+    static let sample = RunnerProfile(name: "", age: 42, referenceSex: .female,
         heightCM: 170, weightKG: 70, waistInches: 32.5, restingHR: 62, homeElevationM: 120)
     static let fresh = RunnerProfile(name: "", age: 35, referenceSex: .female,
         heightCM: 170, weightKG: 70, waistInches: 32, restingHR: 65, homeElevationM: 0)
@@ -59,9 +67,8 @@ struct WorkoutRecord: Codable, Identifiable, Equatable {
     var endedAt: Date?
     var distanceWasEdited: Bool?
     var heartMinutes: Double { seconds / 60 * effort.multiplier }
-    var pace: String {
-        guard let distanceKM, distanceKM > 0 else { return "—" }
-        return Self.clock(seconds / distanceKM) + " /km"
+    func pace(units: RunUnits) -> String {
+        units.pace(seconds: seconds, kilometers: distanceKM ?? 0)
     }
     static func clock(_ value: Double) -> String {
         let seconds = max(0, Int(value))

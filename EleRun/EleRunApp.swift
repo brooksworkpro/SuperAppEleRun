@@ -26,10 +26,16 @@ struct EleRunApp: App {
     }
 }
 
+private enum RootSheet: String, Identifiable {
+    case workout, setup
+    var id: String { rawValue }
+}
+
 struct RootView: View {
     @Environment(EleRunStore.self) private var store
     @State private var selection = 0
-    @State private var openWorkout = false
+    @State private var sheet: RootSheet?
+    @State private var offeredSetup = false
     var body: some View {
         TabView(selection: $selection) {
             HomeView().tabItem { Label("Today", systemImage: "circle.circle") }.tag(0)
@@ -38,9 +44,21 @@ struct RootView: View {
             AwardsView().tabItem { Label("Awards", systemImage: "medal") }.tag(3)
             YouView().tabItem { Label("You", systemImage: "person.crop.circle") }.tag(4)
         }
-        .sheet(isPresented: $openWorkout) { WorkoutFlowView() }
+        .sheet(item: $sheet) { destination in
+            switch destination {
+            case .workout: WorkoutFlowView()
+            case .setup: ProfileSetupPrompt()
+            }
+        }
+        .task {
+            guard !offeredSetup else { return }
+            offeredSetup = true
+            if store.needsProfileSetup, store.state.activeSession == nil, store.errorMessage == nil, sheet == nil {
+                sheet = .setup
+            }
+        }
         .onOpenURL { url in
-            if url.scheme == "elerun", url.host == "workout" { selection = 0; openWorkout = true }
+            if url.scheme == "elerun", url.host == "workout" { selection = 0; sheet = .workout }
         }
         .alert("Your journal", isPresented: Binding(
             get: { store.errorMessage != nil },

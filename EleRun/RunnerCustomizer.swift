@@ -98,11 +98,11 @@ struct RunnerCustomizer: View {
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(RunnerPose.all) { pose in
                     AppearanceOptionTile(title: pose.name, symbol: pose.symbol, color: RunStyle.orange,
-                                         owned: vault.owns(pose), selected: vault.currentPose == pose.id, caption: pose.label) {
+                                         owned: vault.owns(pose), selected: vault.currentPose == pose.id, caption: pose.label(units: store.preferences.units)) {
                         if vault.owns(pose) {
                             var next = vault; next.poseID = pose.id
                             _ = store.saveRunnerVault(next)
-                        } else { lockedNote = "\(pose.name) unlocks at \(pose.label). This changes only your illustration, not your training plan." }
+                        } else { lockedNote = "\(pose.name): \(pose.label(units: store.preferences.units)). This changes only your illustration, not your training plan." }
                     }
                 }
             }

@@ -6,6 +6,11 @@ import Observation
 final class WorkoutGPS {
     var status = "GPS starts with your outdoor workout"
     var hasFix = false
+    private var accuracyMeters: Double?
+    func status(units: RunUnits) -> String {
+        guard hasFix, let accuracyMeters else { return status }
+        return "GPS recording · accuracy ±\(units.elevation(accuracyMeters))"
+    }
     var onLocation: ((CLLocation) -> Void)?
     var onGap: (() -> Void)?
     private let manager = CLLocationManager()
@@ -49,7 +54,8 @@ final class WorkoutGPS {
                         continue
                     }
                     self.hasFix = true
-                    self.status = "GPS recording · accuracy ±\(Int(location.horizontalAccuracy)) m"
+                    self.accuracyMeters = location.horizontalAccuracy
+                    self.status = "GPS recording"
                     self.onLocation?(location)
                 }
             } catch {
@@ -69,6 +75,7 @@ final class WorkoutGPS {
         if #available(iOS 18, *), let session = service as? CLServiceSession { session.invalidate() }
         service = nil
         hasFix = false
+        accuracyMeters = nil
     }
 }
 
@@ -136,6 +143,6 @@ struct RouteRecorder {
         isGap = false
         capture.points.append(.init(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
             altitude: altitude, accuracy: location.horizontalAccuracy, date: location.timestamp, elapsed: elapsed,
-            speed: freshSpeed, segment: segment, phase: phase))
+            speed: freshSpeed, segment: segment, phase: phase, cumulativeDistanceMeters: capture.distanceMeters))
     }
 }

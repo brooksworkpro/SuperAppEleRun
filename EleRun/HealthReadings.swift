@@ -58,7 +58,7 @@ struct HealthReading: Codable, Equatable {
         switch field {
         case .height: units.height(value)
         case .weight: units.weight(value)
-        case .waist: String(format: "%.1f in", value / 2.54)
+        case .waist: units.waist(value / 2.54)
         case .restingHR: String(format: "%.0f bpm", value)
         case .vo2: String(format: "%.1f ml/kg/min", value)
         }
