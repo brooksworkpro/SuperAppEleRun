@@ -92,15 +92,34 @@ extension EleRunStore {
         return value
     }
     func setHealthPreference(_ field: HealthField, enabled: Bool) {
+        let wasEnabled = usesHealth(field)
         var preferences = preferences
         var fields = Set(preferences.healthPreferredFields ?? [])
         if enabled { fields.insert(field.rawValue) } else { fields.remove(field.rawValue) }
         preferences.healthPreferredFields = Array(fields)
-        setPreferences(preferences)
+        var next = state
+        next.preferences = preferences
+        if field == .vo2, enabled, !wasEnabled, let reading = state.healthSnapshot?.reading(.vo2) {
+            var journey = next.fitnessJourney ?? FitnessJourney()
+            let result = FitnessResult(id: reading.id, date: reading.date, vo2max: reading.value, source: "Apple Health · \(reading.source)")
+            // Opting in starts/restarts the Health baseline without a celebration.
+            journey.rememberHealth(result)
+            journey.celebratedAge = min(journey.celebratedAge ?? 75, FitnessScience.cardioAge(vo2max: reading.value, sex: profile.referenceSex))
+            journey.referenceSex = profile.referenceSex
+            next.fitnessJourney = journey
+        }
+        _ = commit(next)
     }
     func saveHealthSnapshot(_ snapshot: HealthSnapshot?) {
         var next = state
         next.healthSnapshot = snapshot
+        if usesHealth(.vo2), state.fitnessResults.isEmpty, let reading = snapshot?.reading(.vo2) {
+            let result = FitnessResult(id: reading.id, date: reading.date, vo2max: reading.value, source: "Apple Health · \(reading.source)")
+            var journey = next.fitnessJourney ?? FitnessJourney()
+            journey.consider(result, previous: fitnessResults, profile: profile, isDemo: state.isDemo)
+            journey.rememberHealth(result)
+            next.fitnessJourney = journey
+        }
         _ = commit(next)
     }
 }

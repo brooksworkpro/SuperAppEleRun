@@ -18,6 +18,7 @@ struct FitnessView: View {
                             .font(.subheadline).foregroundStyle(.secondary)
                     }.padding(.vertical, 10)
                 }
+                Section { FitnessProgressCard().listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
                 Section("Your current estimate") {
                     LabeledContent("Fitness age", value: store.cardioAge.map { FitnessScience.ageLabel($0) + " years" } ?? "No result yet")
                     LabeledContent("Actual age", value: "\(store.profile.age) years")
@@ -30,7 +31,7 @@ struct FitnessView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("Read the method & research") { showScience = true }
                 }
-                Section("Your fitness results · swipe to delete") {
+                Section(store.state.fitnessResults.isEmpty ? "Available fitness results" : "Your fitness results · swipe to delete") {
                     if store.fitnessResults.isEmpty {
                         Text("Your first result starts your story. Add it when you have a measured or tested value.")
                             .font(.subheadline).foregroundStyle(.secondary)
@@ -46,7 +47,11 @@ struct FitnessView: View {
                             Text("mL/kg/min · estimated fitness age \(FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: result.vo2max, sex: store.profile.referenceSex)))")
                                 .font(.caption2).foregroundStyle(.secondary)
                         }.padding(.vertical, 4)
-                        .swipeActions { Button("Delete", role: .destructive) { store.deleteFitness(result.id) } }
+                        .swipeActions {
+                            if store.state.fitnessResults.contains(where: { $0.id == result.id }) {
+                                Button("Delete", role: .destructive) { store.deleteFitness(result.id) }
+                            }
+                        }
                     }
                 }
             }
@@ -66,7 +71,7 @@ struct FitnessEntryView: View {
     @State private var source = "Laboratory test"
     @State private var date = Date()
     @State private var validation: String?
-    @State private var celebrationMessage: String?
+    @State private var milestone: FitnessMilestone?
 
     var body: some View {
         NavigationStack {
@@ -94,10 +99,7 @@ struct FitnessEntryView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
             }
-            .alert("A milestone worth celebrating", isPresented: Binding(
-                get: { celebrationMessage != nil }, set: { if !$0 { celebrationMessage = nil } }
-            )) { Button("Celebrate & continue") { dismiss() } }
-            message: { Text((celebrationMessage ?? "") + "\n\nFitness age is a reference estimate, not biological age.") }
+            .sheet(item: $milestone, onDismiss: { dismiss() }) { FitnessMilestoneView(milestone: $0) }
         }
     }
 
@@ -106,11 +108,11 @@ struct FitnessEntryView: View {
         guard let number, number.isFinite, (10...90).contains(number) else {
             validation = "Enter a VO₂max result between 10 and 90 mL/kg/min."; return
         }
-        if store.saveFitness(FitnessResult(date: date, vo2max: number, source: source)) {
-            if let message = store.celebration {
-                store.celebration = nil
-                celebrationMessage = message
+        let result = FitnessResult(date: date, vo2max: number, source: source)
+        if store.saveFitness(result) {
+            if let pending = store.state.fitnessJourney?.pending, pending.id == result.id {
+                milestone = pending
             } else { dismiss() }
-        }
+        } else { validation = store.errorMessage ?? "Your result could not be saved. Please try again." }
     }
 }

@@ -88,8 +88,11 @@ struct RouteRecorder {
         lastSplitElapsed = capture.splits.reduce(0) { $0 + $1.seconds }
     }
 
-    mutating func gap() {
-        if !isGap { capture.gaps += 1; segment += 1 }
+    mutating func gap(qualityIssue: Bool = true) {
+        if !isGap {
+            if qualityIssue && capture.mode == .outdoor { capture.gaps += 1 }
+            segment += 1
+        }
         isGap = true
         anchor = nil
         speed = nil

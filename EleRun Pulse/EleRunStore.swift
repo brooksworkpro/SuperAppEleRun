@@ -48,7 +48,10 @@ final class EleRunStore {
     var fitnessResults: [FitnessResult] {
         if !state.fitnessResults.isEmpty { return state.fitnessResults.sorted { $0.date < $1.date } }
         if let reading = healthReading(.vo2) {
-            return [FitnessResult(id: reading.id, date: reading.date, vo2max: reading.value, source: "Apple Health · \(reading.source)")]
+            var results = state.fitnessJourney?.healthResults ?? []
+            results.removeAll { $0.id == reading.id || $0.date > reading.date }
+            results.append(FitnessResult(id: reading.id, date: reading.date, vo2max: reading.value, source: "Apple Health · \(reading.source)"))
+            return results.sorted { $0.date < $1.date }
         }
         return []
     }
@@ -154,16 +157,15 @@ final class EleRunStore {
 
     @discardableResult
     func saveFitness(_ result: FitnessResult) -> Bool {
-        let oldAge = cardioAge
         var next = state
-        next.fitnessResults.append(result)
-        guard commit(next) else { return false }
-        if let oldAge, let newAge = cardioAge, newAge < oldAge - 0.5, !state.isDemo {
-            celebration = newAge <= Double(profile.age) && oldAge > Double(profile.age)
-                ? "A milestone worth celebrating. Your estimated fitness age has reached your age or below!"
-                : "Your estimated fitness age improved. Celebrate the progress, not just the number."
-        }
-        return true
+        var journey = next.fitnessJourney ?? FitnessJourney()
+        // Entered results remain authoritative; do not award a switch from Health.
+        journey.consider(result, previous: state.fitnessResults, profile: profile, isDemo: state.isDemo)
+        next.fitnessJourney = journey
+        if let index = next.fitnessResults.firstIndex(where: { $0.id == result.id }) {
+            next.fitnessResults[index] = result
+        } else { next.fitnessResults.append(result) }
+        return commit(next)
     }
 
     func deleteFitness(_ id: UUID) {

@@ -169,6 +169,7 @@ struct SavedState: Codable, Equatable {
     var preferences: RunnerPreferences?
     var runnerVault: RunnerVault?
     var healthSnapshot: HealthSnapshot?
+    var fitnessJourney: FitnessJourney?
     var isDemo = false
 }
 

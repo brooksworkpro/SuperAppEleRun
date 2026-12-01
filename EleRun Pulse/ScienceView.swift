@@ -66,7 +66,7 @@ struct ScienceView: View {
             Text("Loe and colleagues published HUNT3 aerobic-capacity reference data in 2013. Table 2 reports average VO₂max by sex and age group in a selected healthy Norwegian population.")
                 .font(.subheadline).foregroundStyle(.secondary)
             referenceTable
-            Text("EleRun uses the entered VO₂max result and linearly interpolates between those means, assigning group midpoints 25, 35, 45, 55, 65 and 75. The open-ended 70+ group is represented as 75. This interpolation is EleRun's presentation method—not a clinically validated age equation from the paper.")
+            Text("EleRun uses your entered VO₂max result (or your selected Apple Health fallback when there are no entries) and linearly interpolates between those means, assigning group midpoints 25, 35, 45, 55, 65 and 75. The open-ended 70+ group is represented as 75. This interpolation is EleRun's presentation method—not a clinically validated age equation from the paper.")
                 .font(.subheadline).foregroundStyle(.secondary)
             Text("Estimates at the limits display ≤25 or 75+. We do not extrapolate. The original reference is not representative of all populations, children, or people with cardiovascular disease. A wearable or field-test result adds its own uncertainty.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -92,7 +92,7 @@ struct ScienceView: View {
         VStack(alignment: .leading, spacing: 14) {
             Eyebrow(text: "What we won't pretend to know")
             Text("Honest limits make\nbetter guidance.").font(.title2.bold())
-            Text("• A workout does not automatically lower your estimated age. Only entered fitness results change it.\n\n• Home elevation is recorded, not converted into an unsupported age correction.\n\n• The supplied HUNT non-exercise equation, original Cooper/Rockport derivations, ACSM textbook methods and altitude models need original-source checks before inclusion.\n\n• The provided 12-week simulation is a blueprint artifact, not independent evidence that a coaching engine is safe or effective.\n\n• Department of Defense fitness scores describe occupational performance. They are not interchangeable with a cardiovascular-health diagnosis. No military scoring model is active here.")
+            Text("• A workout does not automatically lower your estimated age. Only fitness results, entered by you or selected from Apple Health, change it.\n\n• The ring compares your first and latest results with your age when it falls inside the reference range. Milestones acknowledge new same-source results, not simulated gains, edits, source switches, or profile changes.\n\n• Home elevation is recorded, not converted into an unsupported age correction.\n\n• EleRun does not administer a maximal running, shuttle, cycle or treadmill test. Published accuracy depends on the exact protocol, population and supervision; a correlation is not an accuracy guarantee for an individual.\n\n• The provided 12-week simulation is a blueprint artifact, not independent evidence that a coaching engine is safe or effective.\n\n• Department of Defense fitness scores describe occupational performance, not a cardiovascular-health diagnosis. No military scoring model is active here.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }.runCard()
     }

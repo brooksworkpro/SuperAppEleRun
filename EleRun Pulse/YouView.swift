@@ -25,6 +25,7 @@ struct YouView: View {
                 timeOffSection
                 healthSection
                 aboutSection
+                supportSection
                 if store.state.isDemo {
                     Section { Button("Start my own journal") { sheet = .fresh } }
                 }
@@ -104,7 +105,12 @@ struct YouView: View {
     private var aboutSection: some View {
         Section("About") {
             Button { sheet = .science } label: { row("How EleRun works", icon: "function") }
-            Button { sheet = .faq } label: { row("Help & support", icon: "questionmark.bubble") }
+        }.listRowBackground(RunStyle.card(scheme))
+    }
+
+    private var supportSection: some View {
+        Section("Support & sharing") {
+            Button { sheet = .faq } label: { row("Help & support", detail: "Search the frequently asked questions", icon: "questionmark.bubble") }
             Button(action: shareEmail) { row("Share EleRun by email", icon: "envelope") }
             ShareLink(item: shareText) { row("Share another way", icon: "square.and.arrow.up") }
         }.listRowBackground(RunStyle.card(scheme))
@@ -112,9 +118,9 @@ struct YouView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Everything stays on this iPhone. No account, no ads, no selling your data.")
-            Text("Consult your doctor prior to exercise. This app is not medical advice.")
-            Text("EleRun · Version 1.0").font(.caption2)
+            Text("Your journal is saved on this iPhone. Sharing with Apple Health and exporting workouts are optional.")
+            Text("Consult your doctor prior to exercise. This app is not health advice.")
+            Text("EleRun · Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown")").font(.caption2)
         }.font(.caption).foregroundStyle(.secondary).listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
     }
 

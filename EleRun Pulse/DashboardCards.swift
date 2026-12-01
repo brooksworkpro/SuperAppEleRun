@@ -6,9 +6,14 @@ struct CardioAgeCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathing = false
     let action: () -> Void
+    private var progress: FitnessProgress { store.fitnessProgress }
+    private var progressColor: Color {
+        if progress.atOwnAge { return RunStyle.green }
+        return progress.improved ? RunStyle.blue : RunStyle.orange
+    }
     private var ringColors: [Color] {
-        [RunStyle.blue, RunStyle.blue.opacity(0.6), .white.opacity(0.7), RunStyle.orange.opacity(0.7),
-         RunStyle.orange, RunStyle.orange.opacity(0.6), .white.opacity(0.5), RunStyle.blue]
+        [RunStyle.blue, RunStyle.blue.opacity(0.6), .white.opacity(0.7), progressColor.opacity(0.7),
+         progressColor, progressColor.opacity(0.6), .white.opacity(0.5), RunStyle.blue]
     }
     var body: some View {
         Button(action: action) {
@@ -18,11 +23,17 @@ struct CardioAgeCard: View {
                 Circle().stroke(AngularGradient(colors: ringColors, center: .center, angle: .degrees(-30)), lineWidth: 2.5)
                     .padding(24)
                 specular
+                Circle().trim(from: 0, to: progress.fraction)
+                    .stroke(progressColor.gradient, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .rotationEffect(.degrees(-90)).padding(34)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.9), value: progress.fraction)
+                    .accessibilityHidden(true)
                 VStack(spacing: 8) {
                     Text("CARDIO AGE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(.secondary)
                     Text(store.cardioAge.map(FitnessScience.ageLabel) ?? "—")
                         .font(.system(size: 112, weight: .ultraLight)).tracking(-6).minimumScaleFactor(0.7)
-                    Text("Real age \(store.profile.age)").font(.subheadline.weight(.medium)).foregroundStyle(RunStyle.positive(scheme))
+                    Text("Real age \(store.profile.age)").font(.subheadline.weight(.medium))
+                        .foregroundStyle(progress.atOwnAge ? RunStyle.positive(scheme) : .secondary)
                     Text(store.cardioAge == nil ? "Add your fitness result" : "Estimated · HUNT reference")
                         .font(.caption2).foregroundStyle(.secondary)
                 }.padding(30)

@@ -44,7 +44,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>EleRun records your outdoor workout route and estimates distance while you run or walk, including while your phone is locked.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>EleRun uses movement activity with accurate GPS speed for optional workout auto-pause. Slow walking still counts.</string>
+	<string>EleRun uses motion and step-stop events for optional indoor and outdoor workout auto-pause and resume. Carry your iPhone to detect your movement.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

@@ -4,38 +4,19 @@ import SwiftUI
 struct WorkoutRouteView: View {
     let capture: WorkoutCapture
     var interactive = false
-    private struct Segment: Identifiable {
-        var id: UUID
-        var jog: Bool
-        var routeSegment: Int
-        var coordinates: [CLLocationCoordinate2D]
-    }
-    private var segments: [Segment] {
-        var result: [Segment] = []
-        for point in capture.points {
-            let jog = point.phase == "Easy jog"
-            if result.last?.routeSegment == point.segment, result.last?.jog == jog {
-                result[result.count - 1].coordinates.append(point.coordinate)
-            } else {
-                // Never join a pause or a low-quality GPS gap with an invented route line.
-                result.append(Segment(id: point.id, jog: jog, routeSegment: point.segment, coordinates: [point.coordinate]))
-            }
-        }
-        return result
-    }
+    private var analysis: RouteSpeedAnalysis { RouteSpeedAnalysis(points: capture.points) }
     var body: some View {
         Map(initialPosition: .automatic, interactionModes: interactive ? .all : []) {
-            ForEach(segments) { segment in
-                if segment.coordinates.count > 1 {
-                    MapPolyline(coordinates: segment.coordinates)
-                        .stroke(segment.jog ? RunStyle.orange : RunStyle.blue, lineWidth: 5)
-                }
+            ForEach(analysis.segments) { segment in
+                MapPolyline(coordinates: segment.coordinates)
+                    .stroke(segment.band.color, style: StrokeStyle(lineWidth: 5, lineCap: .round,
+                        dash: segment.jog ? [] : [6, 5]))
             }
             if let first = capture.points.first { Marker("Start", systemImage: "flag", coordinate: first.coordinate).tint(.green) }
             if let last = capture.points.last { Marker("Finish", systemImage: "flag.checkered", coordinate: last.coordinate).tint(RunStyle.orange) }
         }.mapStyle(.standard(pointsOfInterest: .excludingAll))
             .clipShape(RoundedRectangle(cornerRadius: 18))
-            .accessibilityLabel("Recorded GPS route. Orange indicates jog phases, blue indicates walking; gaps are not connected.")
+            .accessibilityLabel("Recorded GPS route. Blue is slower, green usual, orange faster than your typical speed in this workout. Dashed lines are walks, solid lines jogs. Gray is unclassified; gaps are not connected.")
     }
 }
 
@@ -47,9 +28,14 @@ struct WorkoutCaptureSection: View {
             if capture.points.count > 1 {
                 WorkoutRouteView(capture: capture).frame(height: 210)
                 NavigationLink("Explore route") {
-                    WorkoutRouteView(capture: capture, interactive: true).ignoresSafeArea(edges: .bottom).navigationTitle("Your route")
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            WorkoutRouteView(capture: capture, interactive: true).frame(height: 420)
+                            RouteSpeedLegend(hasSpeedComparison: RouteSpeedAnalysis(points: capture.points).hasSpeedComparison)
+                        }.padding()
+                    }.navigationTitle("Your route")
                 }
-                Text("Orange: jog phases · Blue: walking. Colors describe the plan, not measured intensity.").font(.caption).foregroundStyle(.secondary)
+                RouteSpeedLegend(hasSpeedComparison: RouteSpeedAnalysis(points: capture.points).hasSpeedComparison)
             } else if capture.mode == .outdoor {
                 Text("No usable route was recorded. Location access or GPS quality may have limited this workout; enter a known distance or leave it blank.")
                     .font(.subheadline).foregroundStyle(.secondary)

@@ -25,6 +25,7 @@ struct HomeView: View {
                     PageHeader(title: greeting, subtitle: todaySubtitle) { requestCheckIn = true }
                     if store.state.isDemo { DemoBanner { sheet = .profile } }
                     CardioAgeCard { sheet = .fitness }
+                    FitnessProgressCard()
                     WeekActivityCard()
                     todayCard
                     weeklyButton

@@ -75,25 +75,24 @@ final class WorkoutRuntime {
     }
 
     func prepareBackgroundCoaching() async {
-        guard let journal, journal.workoutOptions.mode == .indoor,
-              journal.workoutOptions.voice || journal.workoutOptions.autoPause else { return }
+        guard let journal, journal.workoutOptions.mode == .indoor else { return }
         if #available(iOS 26, *) { await BackgroundWorkoutSession.requestAccess(health: journal.health.store) }
     }
 
     private func startSensors(_ session: ActiveSession) {
         if session.options?.mode == .outdoor { gps.start() }
         if session.options?.autoPause == true { motion.start() }
-        if #available(iOS 26, *), let journal {
+        if #available(iOS 26, *), let journal, session.options?.mode != .outdoor {
             let background = (backgroundSession as? BackgroundWorkoutSession) ?? BackgroundWorkoutSession()
-            background.onFailure = { [weak self] in self?.status = "Background workout access was interrupted. Outdoor GPS continues; keep EleRun open for indoor voice cues." }
-            background.start(health: journal.health.store, mode: session.options?.mode ?? .indoor, walking: session.kind == .walk)
+            background.onFailure = { [weak self] in self?.status = "Indoor background workout access is unavailable or interrupted. Keep EleRun open for cues and automatic pause/resume." }
+            background.start(health: journal.health.store, mode: .indoor, walking: session.kind == .walk)
             backgroundSession = background
         }
     }
 
     func pauseChanged(_ session: ActiveSession, manual: Bool) {
         guard session.id == sessionID else { attach(to: session); return }
-        recorder?.gap()
+        recorder?.gap(qualityIssue: false)
         stationarySince = nil
         movingSince = nil
         if session.isPaused {

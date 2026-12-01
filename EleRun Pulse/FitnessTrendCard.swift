@@ -19,13 +19,13 @@ struct FitnessTrendCard: View {
             }
             if points.count > 1 {
                 chart.frame(height: 170)
-                Text(String(format: "%@ %.1f years from first entered result", change >= 0 ? "↓" : "↑", abs(change)))
+                Text(store.fitnessProgress.detail)
                     .font(.caption).foregroundStyle(change >= 0 ? RunStyle.green : RunStyle.orange)
             } else {
                 Text("Two results start your trend.").font(.title3.weight(.semibold)).padding(.top, 12)
                 Text("Add a measured VO₂max result in Fitness check.").font(.subheadline).foregroundStyle(.secondary)
             }
-            Text("HUNT reference comparison based only on entered VO₂max. Not a measurement of biological age.")
+            Text("HUNT reference comparison from your entered results, or Apple Health when selected and no entries exist. Not biological age. Endpoints display ≤25 / 75+.")
                 .font(.caption2).foregroundStyle(.secondary)
         }.runCard()
     }
