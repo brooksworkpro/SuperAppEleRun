@@ -1,11 +1,21 @@
 import AVFoundation
 import UIKit
 
+// NotificationCenter removal is thread-safe; this owner also cleans up when
+// the main-actor coach is released from a nonisolated deinitializer.
+private final class AudioObserverTokens {
+    private var values: [NSObjectProtocol] = []
+    func append(_ token: NSObjectProtocol) { values.append(token) }
+    deinit {
+        for token in values { NotificationCenter.default.removeObserver(token) }
+    }
+}
+
 @MainActor
 final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     private let alerts = WorkoutAlerts()
-    private var notifications: [NSObjectProtocol] = []
+    private let notifications = AudioObserverTokens()
     private var cueTask: Task<Void, Never>?
     private var interrupted = false
     private var routeBlocked = false
@@ -43,10 +53,6 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 self?.onInterruption?()
             }
         })
-    }
-
-    deinit {
-        for notification in notifications { NotificationCenter.default.removeObserver(notification) }
     }
 
     func begin(_ options: WorkoutOptions) {
