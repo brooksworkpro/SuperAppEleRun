@@ -41,7 +41,7 @@ struct HealthView: View {
                 Text(store.safetyHold ? "Your check-in includes warning symptoms. Pause exercise and seek medical advice. If symptoms are happening now, call emergency services." : store.state.isDemo ? "You're viewing sample trends. Make it yours on Today to start with your own data." : "Every saved workout and check-in adds to your personal picture.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-        }.runCard().overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(RunStyle.orange.opacity(0.3)))
+        }.runCard().overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(RunStyle.orange.opacity(0.3)))
     }
     private var metrics: some View {
         LazyVGrid(columns: columns, spacing: 12) {

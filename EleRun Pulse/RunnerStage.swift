@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// The same lightweight illustration is used in Awards, the wardrobe and reveals.
 struct RunnerStage: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.colorScheme) private var scheme
     var preview: RunnerReward? = nil
+    var pose: String? = nil
+    var animated = true
     @State private var visible = false
     @State private var paused = false
 
@@ -18,18 +18,18 @@ struct RunnerStage: View {
         }
         return vault
     }
-    private var animating: Bool { visible && scenePhase == .active && !reduceMotion && !paused }
+    private var animating: Bool { animated && visible && scenePhase == .active && !reduceMotion && !paused }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animating)) { timeline in
-            let phase = animating ? timeline.date.timeIntervalSinceReferenceDate * 5.8 : 0.65
-            RunnerAvatar(vault: loadout, phase: phase, dark: scheme == .dark)
+            RunnerAvatar(vault: loadout, phase: animating ? timeline.date.timeIntervalSinceReferenceDate : 0,
+                         animated: animating, glow: store.tierJourney.tier.color, pose: pose)
         }
         .onAppear { visible = true }
         .onDisappear { visible = false }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(preview.map { "Runner preview wearing \($0.name)" } ?? "Your runner, wearing your selected cosmetics")
-        .accessibilityValue(animating ? "Easy jogging" : "Still illustration")
+        .accessibilityValue(animating ? "Running illustration" : "Still illustration")
         .accessibilityAction(named: paused ? "Resume animation" : "Pause animation") { paused.toggle() }
     }
 }

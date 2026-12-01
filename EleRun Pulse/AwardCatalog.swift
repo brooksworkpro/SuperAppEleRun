@@ -52,7 +52,7 @@ struct RunBadge: Identifiable {
         let bestWeek = weekly.values.map { $0.reduce(0) { $0 + $1.heartMinutes } }.max() ?? 0
         add("week", "Healthy Week", "heart.fill", "Log 150 moderate-equivalent minutes in a calendar week, consistent with the WHO activity target. This is not a medical assessment.", bestWeek >= 150, "Heart", "150")
         for level in [3, 5, 10, 12, 15, 20, 25, 30] {
-            add("level-\(level)", level == 3 ? "Warming Up" : "Level \(level)", "chevron.up", "Reach level \(level). Every 500 XP unlocks the next level; there is no speed bonus.", store.level >= level, "Consistency", "\(level)")
+            add("level-\(level)", level == 3 ? "Warming Up" : "Level \(level)", "chevron.up", "Reach level \(level). Levels follow EleRun’s original long-term XP curve; there is no speed bonus.", store.level >= level, "Consistency", "\(level)")
         }
         add("weekend", "Weekend Warrior", "sun.max.fill", "Save an activity on Saturday or Sunday.", runs.contains { calendar.isDateInWeekend($0.date) })
         add("morning", "Early Riser", "sunrise.fill", "Save a workout that starts between 5 am and 9 am, using the workout's entered start time.", runs.contains { (5..<9).contains(calendar.component(.hour, from: $0.date)) })

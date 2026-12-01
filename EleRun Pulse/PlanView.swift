@@ -56,7 +56,7 @@ struct PlanView: View {
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-        }.runCard().overlay(RoundedRectangle(cornerRadius: 26).strokeBorder(today ? RunStyle.orange.opacity(0.7) : .clear, lineWidth: 1.3))
+        }.runCard().overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(today ? RunStyle.orange.opacity(0.7) : .clear, lineWidth: 1.3))
     }
     private var journal: some View {
         VStack(alignment: .leading, spacing: 16) {

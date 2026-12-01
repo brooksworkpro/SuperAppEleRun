@@ -9,6 +9,7 @@ struct HomeView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     @State private var sheet: HomeSheet?
+    @State private var selectedWorkout: WorkoutRecord?
     @State private var checkIn = false
     @State private var requestCheckIn = false
     private var greeting: String {
@@ -21,19 +22,55 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    PageHeader(title: greeting, subtitle: "Today: \(store.todaysKind == .walkRun ? "walk–run" : "easy walk") · \(store.sessionMinutes) min. Easy does it.") { requestCheckIn = true }
+                    PageHeader(title: greeting, subtitle: todaySubtitle) { requestCheckIn = true }
                     if store.state.isDemo { DemoBanner { sheet = .profile } }
                     CardioAgeCard { sheet = .fitness }
                     WeekActivityCard()
-                    workoutCard
+                    todayCard
                     weeklyButton
                 }.padding(.horizontal, 20).padding(.bottom, 28)
             }.background(RunStyle.canvas(scheme))
                 .toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
+                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
         }
+    }
+
+    private var todaysWorkout: WorkoutRecord? {
+        store.workouts.first { Calendar.current.isDateInToday($0.date) && $0.seconds >= 600 }
+    }
+    private var restDay: Bool {
+        store.preferences.planPaused || !store.runDays.contains(Calendar.current.component(.weekday, from: .now))
+    }
+    private var todaySubtitle: String {
+        if store.safetyHold { return "A moment to put your health first." }
+        if store.state.activeSession != nil { return "Your workout is ready when you are." }
+        if todaysWorkout != nil { return "You showed up. Take a moment to recover." }
+        if restDay { return store.preferences.planPaused ? "Your plan is paused. Return when you’re ready." : "Today: rest & recharge. Recovery is part of the plan." }
+        return "Today: \(store.todaysKind == .walkRun ? "walk–run" : "easy walk") · \(store.sessionMinutes) min. Easy does it."
+    }
+    @ViewBuilder private var todayCard: some View {
+        if store.safetyHold || store.state.activeSession != nil {
+            workoutCard
+        } else if let workout = todaysWorkout {
+            VStack(alignment: .leading, spacing: 16) {
+                Eyebrow(text: "Done today", color: RunStyle.positive(scheme))
+                Label("You showed up.", systemImage: "checkmark.circle.fill").font(.title2.bold())
+                Text("\(Int(workout.seconds / 60)) minutes moving. A little recovery goes a long way.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button("View today’s workout") { selectedWorkout = workout }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            }.runCard()
+        } else if restDay {
+            VStack(alignment: .leading, spacing: 16) {
+                Eyebrow(text: store.preferences.planPaused ? "Time off" : "Rest day")
+                Label("Rest & recharge", systemImage: "leaf").font(.title2.bold())
+                Text("Room for recovery. No streak to protect, no workout to make up. Your next scheduled session will be here when you’re ready.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button("Adjust my schedule") { sheet = .profile }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            }.runCard()
+        } else { workoutCard }
     }
 
     private var workoutCard: some View {

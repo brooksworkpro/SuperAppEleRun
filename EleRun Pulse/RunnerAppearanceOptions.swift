@@ -1,0 +1,83 @@
+import SwiftUI
+
+struct AppColorway: Identifiable {
+    let name: String
+    let hex: UInt32
+    let deep: UInt32
+    let level: Int
+    var id: String { name }
+    var color: Color { Color(hex: hex) }
+    static let all: [AppColorway] = [
+        .init(name: "Ember", hex: 0xFF5A1F, deep: 0xE2430C, level: 1),
+        .init(name: "Sunrise", hex: 0xF5A623, deep: 0xD9820A, level: 3),
+        .init(name: "Ocean", hex: 0x1FA2FF, deep: 0x0A78D1, level: 6),
+        .init(name: "Forest", hex: 0x22B573, deep: 0x13874F, level: 10),
+        .init(name: "Midnight Gold", hex: 0xD9A441, deep: 0xA87A22, level: 12),
+        .init(name: "Rose", hex: 0xF0457A, deep: 0xC4245A, level: 15),
+        .init(name: "Twilight", hex: 0x8B5CF6, deep: 0x6435D6, level: 20)
+    ]
+}
+
+struct RunnerPose: Identifiable {
+    let id: String
+    let name: String
+    let symbol: String
+    let level: Int
+    var requires5K = false
+    var label: String { requires5K ? "Earn: First 5K" : level == 1 ? "Ready" : "Level \(level)" }
+    static let all: [RunnerPose] = [
+        .init(id: "stride", name: "Stride", symbol: "figure.run", level: 1),
+        .init(id: "jog", name: "Easy jog", symbol: "figure.walk", level: 2),
+        .init(id: "sprint", name: "Sprint", symbol: "hare.fill", level: 5),
+        .init(id: "victory", name: "Victory", symbol: "figure.arms.open", level: 1, requires5K: true),
+        .init(id: "wave", name: "Wave", symbol: "hand.wave.fill", level: 11)
+    ]
+}
+
+extension RunnerVault {
+    var currentPose: String { poseID ?? "stride" }
+    func owns(_ pose: RunnerPose) -> Bool { pose.id == "stride" || (earnedPoses ?? []).contains(pose.id) }
+    func owns(_ theme: AppColorway) -> Bool { theme.level == 1 || (earnedThemes ?? []).contains(theme.id) }
+}
+
+struct AppearanceOptionTile: View {
+    @Environment(\.colorScheme) private var scheme
+    let title: String
+    let symbol: String?
+    let color: Color
+    let owned: Bool
+    let selected: Bool
+    let caption: String
+    var selectedText = "Wearing"
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 10) {
+                ZStack {
+                    Circle().fill(symbol == nil ? color : color.opacity(0.16)).frame(width: 46, height: 46)
+                    if let symbol {
+                        Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(color)
+                    }
+                    if !owned {
+                        Circle().fill(.black.opacity(0.5)).frame(width: 46, height: 46)
+                        Image(systemName: "lock.fill").font(.caption.bold()).foregroundStyle(.white)
+                    }
+                }.accessibilityHidden(true)
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(owned ? .primary : .secondary)
+                    .multilineTextAlignment(.center).frame(minHeight: 28)
+                Text(selected ? selectedText : owned ? "Ready" : caption)
+                    .font(.caption2).foregroundStyle(selected ? RunStyle.orange : .secondary)
+                    .multilineTextAlignment(.center).frame(minHeight: 24)
+            }
+            .padding(.horizontal, 5).padding(.vertical, 14).frame(maxWidth: .infinity)
+            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(selected ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: selected ? 2 : 1))
+            .overlay(alignment: .topTrailing) {
+                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }
+            }
+        }.buttonStyle(.plain)
+            .accessibilityLabel("\(title), \(selected ? "wearing" : owned ? "ready" : caption)")
+            .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}

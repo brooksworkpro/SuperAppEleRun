@@ -6,17 +6,18 @@ struct CardioAgeCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathing = false
     let action: () -> Void
-    private var improving: Bool { (store.cardioAge ?? 100) <= Double(store.profile.age) }
     private var ringColors: [Color] {
-        [RunStyle.blue.opacity(0.2), RunStyle.blue, .white.opacity(scheme == .dark ? 0.75 : 0.2),
-         improving ? RunStyle.green : RunStyle.orange, RunStyle.orange.opacity(0.4), RunStyle.blue.opacity(0.2)]
+        [RunStyle.blue, RunStyle.blue.opacity(0.6), .white.opacity(0.7), RunStyle.orange.opacity(0.7),
+         RunStyle.orange, RunStyle.orange.opacity(0.6), .white.opacity(0.5), RunStyle.blue]
     }
     var body: some View {
         Button(action: action) {
             ZStack {
                 glow
-                Circle().stroke(AngularGradient(colors: ringColors, center: .center, startAngle: .degrees(-90), endAngle: .degrees(270)), lineWidth: 2)
+                glassBody
+                Circle().stroke(AngularGradient(colors: ringColors, center: .center, angle: .degrees(-30)), lineWidth: 2.5)
                     .padding(24)
+                specular
                 VStack(spacing: 8) {
                     Text("CARDIO AGE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(.secondary)
                     Text(store.cardioAge.map(FitnessScience.ageLabel) ?? "—")
@@ -33,6 +34,17 @@ struct CardioAgeCard: View {
                 guard !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { breathing = true }
             }
+    }
+    private var glassBody: some View {
+        Circle().fill(RadialGradient(colors: scheme == .dark ? [Color(hex: 0x14161B), Color(hex: 0x07080A)] : [.white, Color(hex: 0xEEEEEA)],
+                                    center: UnitPoint(x: 0.45, y: 0.4), startRadius: 0, endRadius: 210)).padding(24)
+    }
+    private var specular: some View {
+        GeometryReader { geo in
+            Ellipse().fill(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.1 : 0.5), .clear], startPoint: .top, endPoint: .bottom))
+                .frame(width: geo.size.width * 0.52, height: geo.size.height * 0.23)
+                .position(x: geo.size.width / 2, y: geo.size.height * 0.25)
+        }.allowsHitTesting(false).accessibilityHidden(true)
     }
     private var glow: some View {
         ZStack {

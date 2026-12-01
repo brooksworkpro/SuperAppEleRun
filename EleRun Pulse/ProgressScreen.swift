@@ -6,107 +6,88 @@ struct AwardsView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var filter = "All"
     @State private var selectedBadge: RunBadge?
-    @State private var selectedReward: RunnerReward?
-    @State private var reveal: RunnerRevealBatch?
     private var badges: [RunBadge] { RunBadge.badges(store: store) }
-    private var vault: RunnerVault { store.runnerVault }
     private var filtered: [RunBadge] { filter == "All" ? badges : badges.filter { $0.category == filter } }
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 18), count: typeSize.isAccessibilitySize ? 2 : 3)
+        Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 2 : 3)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 22) {
                     header
                     overview
-                    if !vault.pending.isEmpty { newUnlocks }
-                    if let next = store.nextRunnerReward { RunnerNextReward(item: next) { selectedReward = next } }
                     filters
-                    LazyVGrid(columns: columns, spacing: 30) {
+                    LazyVGrid(columns: columns, spacing: 22) {
                         ForEach(filtered) { badge in badgeButton(badge) }
                     }
-                }.padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 36)
+                    if filtered.isEmpty {
+                        ContentUnavailableView("More to look forward to", systemImage: "medal", description: Text("Your saved activities will appear here as milestones."))
+                    }
+                }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 30)
             }
             .background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
             .sheet(item: $selectedBadge) { BadgeDetail(badge: $0) }
-            .sheet(item: $selectedReward) { RunnerRewardDetail(item: $0) }
-            .fullScreenCover(item: $reveal) { RunnerUnlockReveal(batch: $0) }
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Eyebrow(text: "EleRun")
-            Text("Awards").font(.largeTitle.weight(.semibold)).tracking(-1.2)
-            Text(store.state.isDemo ? "\(badges.filter(\.earned).count) of \(badges.count) earned · sample journey" : "\(badges.filter(\.earned).count) of \(badges.count) earned")
-                .font(.subheadline).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Image(systemName: "figure.run").foregroundStyle(RunStyle.orange)
+                Text("EleRun").foregroundStyle(.secondary)
+            }.font(.caption.weight(.bold))
+            Text("Awards").font(.system(size: 38, weight: .bold)).tracking(-0.8)
+            Text("\(badges.filter(\.earned).count) of \(badges.count) earned\(store.state.isDemo ? " · sample journey" : "")")
+                .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
         }
     }
 
-    private var overview: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 12) { runnerCard; collectionCard }
-            VStack(spacing: 14) { runnerCard; collectionCard }
+    @ViewBuilder private var overview: some View {
+        if typeSize.isAccessibilitySize {
+            VStack(spacing: 12) { runnerCard; tierCard }
+        } else {
+            HStack(alignment: .top, spacing: 12) { runnerCard; tierCard }
         }
     }
 
     private var runnerCard: some View {
         NavigationLink { RunnerCustomizer() } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                RunnerStage().frame(height: 142).frame(maxWidth: .infinity)
-                Eyebrow(text: "Level \(store.level)")
-                HStack {
-                    Text("Your runner").font(.headline.weight(.medium))
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.caption2)
-                }
-                SwiftUI.ProgressView(value: Double(store.totalXP % 500), total: 500).tint(RunStyle.orange)
-                Text("\(500 - store.totalXP % 500) XP to next level").font(.caption2).foregroundStyle(.secondary)
-            }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.primary.opacity(0.06), lineWidth: 0.7))
-        }.buttonStyle(.plain).foregroundStyle(.primary).accessibilityIdentifier("awards.yourRunner")
+            VStack(alignment: .leading, spacing: 8) {
+                RunnerStage(animated: false).frame(height: 92).frame(maxWidth: .infinity)
+                Eyebrow(text: "Level \(store.level)", color: RunStyle.orange)
+                Text(store.levelName).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
+                SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
+                Text(store.levelJourney.remaining).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }.summaryCard(scheme: scheme)
+        }.buttonStyle(.plain).foregroundStyle(.primary)
+            .accessibilityLabel("Your runner, level \(store.level), \(store.levelName). Customize your runner.")
+            .accessibilityIdentifier("awards.yourRunner")
     }
 
-    private var collectionCard: some View {
-        NavigationLink { RunnerCustomizer() } label: {
-            VStack(alignment: .leading, spacing: 12) {
-                TierEmblem().frame(width: 106, height: 106).frame(height: 142).frame(maxWidth: .infinity)
-                Eyebrow(text: "Your collection")
-                Text(vault.tier.title).font(.headline.weight(.medium))
-                SwiftUI.ProgressView(value: Double(vault.ownedCount), total: Double(RunnerCatalog.all.count))
-                    .tint(Color(red: 0.73, green: 0.67, blue: 0.54))
-                Text("\(vault.ownedCount) of \(RunnerCatalog.all.count) pieces").font(.caption2).foregroundStyle(.secondary)
-            }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))
-            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.primary.opacity(0.06), lineWidth: 0.7))
-        }.buttonStyle(.plain).foregroundStyle(.primary)
-    }
-
-    private var newUnlocks: some View {
-        Button { reveal = RunnerRevealBatch(items: vault.pending) } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "checkmark.seal").font(.title3.weight(.light)).foregroundStyle(RunStyle.orange)
-                Text("\(vault.pending.count) new \(vault.pending.count == 1 ? "piece" : "pieces") earned").font(.subheadline)
-                Spacer()
-                Text("Reveal").font(.caption.weight(.medium))
-                Image(systemName: "chevron.right").font(.caption2)
-            }.padding(18).background(RunStyle.orange.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
-        }.buttonStyle(.plain).foregroundStyle(.primary)
+    private var tierCard: some View {
+        let journey = store.tierJourney
+        return NavigationLink { TierScreen() } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                TierEmblem(tier: journey.tier).frame(width: 92, height: 92).frame(maxWidth: .infinity)
+                Eyebrow(text: "Your tier", color: journey.tier.color)
+                Text(journey.tier.name).font(.headline)
+                SwiftUI.ProgressView(value: journey.fraction).tint(journey.tier.color)
+                Text(journey.next.map { "Next: \($0.name)" } ?? "The top tier").font(.caption).foregroundStyle(.secondary)
+            }.summaryCard(scheme: scheme)
+        }.buttonStyle(.plain).foregroundStyle(.primary).accessibilityIdentifier("awards.yourTier")
     }
 
     private var filters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(["All", "Distance", "Holidays", "Heart", "Consistency", "Comebacks"], id: \.self) { category in
+                ForEach(["All", "Distance", "Holidays", "Heart", "Comebacks", "Consistency"], id: \.self) { category in
                     Button { filter = category } label: {
-                        Text(category).font(.subheadline.weight(.medium)).padding(.horizontal, 16).frame(minHeight: 44)
-                            .foregroundStyle(filter == category ? Color.white : Color.primary.opacity(0.75))
+                        Text(category).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 44)
+                            .foregroundStyle(filter == category ? Color.white : Color.primary)
                             .background(filter == category ? RunStyle.orange : RunStyle.card(scheme), in: Capsule())
+                            .overlay(Capsule().strokeBorder(filter == category ? .clear : RunStyle.hairline(scheme), lineWidth: 1))
                     }.buttonStyle(.plain).accessibilityAddTraits(filter == category ? .isSelected : [])
                 }
             }
@@ -115,13 +96,21 @@ struct AwardsView: View {
 
     private func badgeButton(_ badge: RunBadge) -> some View {
         Button { selectedBadge = badge } label: {
-            VStack(spacing: 12) {
-                BadgeEmblem(badge: badge).aspectRatio(1, contentMode: .fit)
-                Text(badge.title).font(.caption.weight(badge.earned ? .medium : .regular))
-                    .multilineTextAlignment(.center).lineSpacing(2)
-                    .foregroundStyle(badge.earned ? .primary : .secondary).frame(minHeight: 34, alignment: .top)
-            }
+            VStack(spacing: 8) {
+                BadgeEmblem(badge: badge).frame(height: 84)
+                Text(badge.title).font(.caption.weight(.semibold))
+                    .multilineTextAlignment(.center).foregroundStyle(badge.earned ? .primary : .secondary)
+                    .frame(minHeight: 34, alignment: .top)
+            }.frame(maxWidth: .infinity)
         }.buttonStyle(.plain).accessibilityLabel("\(badge.title), \(badge.earned ? "earned" : "locked"). View requirements")
+    }
+}
+
+private extension View {
+    func summaryCard(scheme: ColorScheme) -> some View {
+        self.padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(RunStyle.hairline(scheme).opacity(0.7), lineWidth: 0.5))
     }
 }
 
@@ -131,16 +120,23 @@ struct BadgeDetail: View {
     let badge: RunBadge
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                Capsule().fill(.secondary.opacity(0.3)).frame(width: 28, height: 3).padding(.bottom, 2)
-                BadgeEmblem(badge: badge).frame(width: 172, height: 172)
-                VStack(spacing: 12) {
-                    Eyebrow(text: badge.earned ? "Achievement earned" : "Collection · \(badge.category)")
-                    Text(badge.title).font(.title2.weight(.medium)).tracking(-0.5).multilineTextAlignment(.center)
-                    Text(badge.requirement).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(4)
+            VStack(spacing: 26) {
+                HStack {
+                    Spacer()
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark").font(.subheadline.weight(.semibold)).frame(width: 44, height: 44)
+                            .background(RunStyle.card(scheme), in: Circle())
+                    }.buttonStyle(.plain).accessibilityLabel("Close medal")
                 }
-                PrimaryButton(title: "Got it") { dismiss() }
-            }.padding(28)
-        }.background(RunStyle.canvas(scheme)).presentationDetents([.medium, .large])
+                BadgeEmblem(badge: badge).frame(width: 220, height: 220).padding(.vertical, 24)
+                VStack(spacing: 12) {
+                    Eyebrow(text: badge.category)
+                    Text(badge.title).font(.title.bold()).multilineTextAlignment(.center)
+                    Text(badge.requirement).font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(4)
+                    Label(badge.earned ? "Achievement earned" : "Not yet. You’ll get there.", systemImage: badge.earned ? "checkmark.seal.fill" : "lock.fill")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(badge.earned ? RunStyle.orange : .secondary).padding(.top, 6)
+                }
+            }.padding(24)
+        }.background(RunStyle.canvas(scheme)).presentationDetents([.large])
     }
 }

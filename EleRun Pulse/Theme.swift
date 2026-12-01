@@ -1,26 +1,38 @@
 import SwiftUI
+import Observation
+
+extension Color {
+    init(hex: UInt32) {
+        self.init(.sRGB, red: Double((hex >> 16) & 255) / 255,
+                  green: Double((hex >> 8) & 255) / 255, blue: Double(hex & 255) / 255, opacity: 1)
+    }
+}
+
+@MainActor @Observable
+final class BrandPalette {
+    static let shared = BrandPalette()
+    var name = "Ember"
+    var accent: Color { AppColorway.all.first { $0.name == name }?.color ?? Color(hex: 0xFF5A1F) }
+}
 
 enum RunStyle {
-    static let orange = Color(red: 1, green: 0.32, blue: 0.08)
-    static let green = Color(red: 0.17, green: 0.77, blue: 0.55)
-    static let blue = Color(red: 0.14, green: 0.67, blue: 0.93)
-    static let purple = Color(red: 0.62, green: 0.42, blue: 0.91)
-    static func canvas(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.027, green: 0.030, blue: 0.034) : Color(red: 0.969, green: 0.971, blue: 0.973)
-    }
-    static func card(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(red: 0.066, green: 0.072, blue: 0.080) : .white
-    }
-    static func positive(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? green : Color(red: 0.02, green: 0.44, blue: 0.29)
-    }
+    @MainActor static var orange: Color { BrandPalette.shared.accent }
+    static let green = Color(hex: 0x34C98A)
+    static let blue = Color(hex: 0x2FB6FF)
+    static let purple = Color(hex: 0x8E5CF5)
+    static func canvas(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x0A0A0B : 0xF4F4F1) }
+    static func card(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color(hex: 0x161618) : .white }
+    static func raised(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x222225 : 0xECECE7) }
+    static func hairline(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x2A2A2E : 0xE2E2DC) }
+    static func positive(_ scheme: ColorScheme) -> Color { scheme == .dark ? green : Color(hex: 0x087C4E) }
 }
 
 struct RunCard: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.padding(22).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(.primary.opacity(0.06), lineWidth: 0.7))
+        content.padding(20).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(RunStyle.hairline(scheme).opacity(0.7), lineWidth: 0.5))
     }
 }
 
@@ -30,9 +42,9 @@ extension View {
 
 struct Eyebrow: View {
     let text: String
+    var color: Color = .secondary
     var body: some View {
-        Text(text.uppercased()).font(.caption2.weight(.medium))
-            .tracking(1.8).foregroundStyle(.secondary)
+        Text(text.uppercased()).font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(color)
     }
 }
 
@@ -41,7 +53,7 @@ struct SectionHeading: View {
     var detail: String? = nil
     var body: some View {
         HStack {
-            Text(title).font(.title2.weight(.semibold)).tracking(-0.5)
+            Text(title).font(.title2.bold()).tracking(-0.5)
             Spacer()
             if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
         }
@@ -54,8 +66,9 @@ struct PrimaryButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 18)
-                .foregroundStyle(.black).background(RunStyle.orange, in: Capsule())
+            Text(title).font(.system(size: 19, weight: .semibold))
+                .frame(maxWidth: .infinity).frame(minHeight: 60)
+                .foregroundStyle(.white).background(RunStyle.orange, in: Capsule())
         }.buttonStyle(.plain)
     }
 }
@@ -69,8 +82,7 @@ struct MetricTile: View {
             Eyebrow(text: title)
             Text(value).font(.title2.weight(.medium)).tracking(-0.5).monospacedDigit()
             Text(unit).font(.caption).foregroundStyle(.secondary)
-        }.frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+        }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
     }
 }
 
@@ -95,21 +107,23 @@ struct PageHeader: View {
     var subtitle: String? = nil
     var action: (() -> Void)? = nil
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("EleRun").font(.largeTitle.weight(.semibold)).tracking(-1.2)
+                Text("EleRun").font(.largeTitle.bold())
                 Spacer()
                 if let action {
                     Button(action: action) {
-                        Image(systemName: "checklist").font(.body.weight(.regular))
-                            .frame(width: 44, height: 44).background(.primary.opacity(0.04), in: Circle())
-                            .overlay(Circle().strokeBorder(.primary.opacity(0.08), lineWidth: 0.7))
+                        Image(systemName: "checklist").font(.body.weight(.semibold))
+                            .frame(width: 46, height: 46).background(.ultraThinMaterial, in: Circle())
+                            .overlay(Circle().strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
                     }.buttonStyle(.plain).accessibilityLabel("Weekly check-in")
                 }
             }
-            Eyebrow(text: Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-            Text(title).font(.title.weight(.medium)).tracking(-0.8)
-            if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineSpacing(3) }
+            VStack(alignment: .leading, spacing: 4) {
+                Eyebrow(text: Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                Text(title).font(.title.bold()).tracking(-0.5)
+                if let subtitle { Text(subtitle).font(.body).foregroundStyle(.secondary) }
+            }
         }.padding(.top, 12)
     }
 }

@@ -55,7 +55,7 @@ struct RunnerUnlockReveal: View {
         }.multilineTextAlignment(.center)
     }
     private func revealStage(_ item: RunnerReward) -> some View {
-        RunnerStage(preview: item, controls: false).frame(height: 320)
+        RunnerStage(preview: item).frame(height: 270)
             .scaleEffect(revealed || reduceMotion ? 1 : 0.94)
             .opacity(revealed || reduceMotion ? 1 : 0)
             .overlay(alignment: .bottom) {
@@ -104,50 +104,48 @@ struct RunnerUnlockReveal: View {
 }
 
 struct RunnerProgressInfo: View {
+    @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
+    @State private var selected: RunnerReward?
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 12) {
-                    Eyebrow(text: "A collection for the long run")
-                    Text("Your progress,\nmade tangible.").font(.largeTitle.weight(.medium)).tracking(-1)
-                    Text("70 pieces. Six tiers. No finish line to rush toward.").font(.subheadline).foregroundStyle(.secondary)
-                }
+            VStack(alignment: .leading, spacing: 24) {
+                Text("For the long run.").font(.largeTitle.bold())
+                Text("A considered collection of \(RunnerCatalog.all.count) pieces, with the original EleRun poses and color themes.")
+                    .font(.subheadline).foregroundStyle(.secondary)
                 rules
-                tierGuide
-                Text("These are cosmetic milestones, not training prescriptions. Follow your plan, respect symptoms and rest when you need to. There's no speed bonus, no daily streak to protect and no deadline.")
-                    .font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
+                if let next = store.nextRunnerReward {
+                    Button { selected = next } label: {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Eyebrow(text: store.runnerVault.trackedID == next.id ? "Your tracked unlock" : "Your next unlock")
+                            Text(next.name).font(.headline)
+                            RunnerProgressRows(item: next, activity: store.runnerActivity)
+                        }.runCard()
+                    }.buttonStyle(.plain)
+                }
+                Toggle("Unlock sounds", isOn: Binding(get: { store.runnerVault.soundEnabled }, set: { value in
+                    var vault = store.runnerVault; vault.soundEnabled = value
+                    _ = store.saveRunnerVault(vault)
+                })).runCard()
+                Text("These are cosmetic milestones, not training prescriptions. Respect symptoms, rest when you need to, and never change your exercise just to unlock something. Reduce Motion turns off the running animation.")
+                    .font(.footnote).foregroundStyle(.secondary).lineSpacing(4)
             }.padding(24)
         }.background(RunStyle.canvas(scheme)).navigationTitle("How rewards work").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
+            .sheet(item: $selected) { RunnerRewardDetail(item: $0) }
     }
     private var rules: some View {
         VStack(alignment: .leading, spacing: 20) {
-            rule("Real journal activity", "Saved walks and runs of at least 10 minutes qualify. Workouts give one progression credit per local calendar day, even if you save more than one. Your workout history and XP still work exactly as before.")
-            rule("Distance & special challenges", "Distance is the total entered on qualifying workouts, in kilometers. It isn't GPS-verified. Morning means 5–9 am; evening means 8 pm or later, using the saved start time. Weekend challenges use local dates.")
-            rule("Consistency without daily pressure", "An active week or month needs one qualifying day. A weekly streak needs at least two separate qualifying days each week. Rewards use your best streak, so a break never takes away progress already achieved.")
-            rule("Earn it once. Keep it.", "Unlocked pieces stay yours—even if you edit or delete a workout later. Current progress for locked pieces reflects the journal. Existing equipped cosmetics are carried over to the new collection.")
-            rule("A long horizon", "Early pieces arrive over your first few workouts. The rarest editions require a year, two years or three years of activity. All conditions shown on a piece must be met. Preview any piece and track your own target.")
-            rule("Sound & motion", "Use the speaker in Runner studio to mute reveal sounds. Sound follows your iPhone's silent setting. Pause the character at any time; Reduce Motion turns off running and reveal movement.")
+            rule("Levels that last", "Levels use the original EleRun curve and names, with progressively more XP between them. Earn 5 XP per reported heart minute up to 300 minutes per calendar week, 25 XP for a saved activity of at least 10 minutes once per day, and 40 XP for a check-in each week. No speed or medical-value bonuses.")
+            rule("A smaller collection", "Saved walks and runs of at least 10 minutes earn one cosmetic workout credit per local date. All qualifying entered distance counts. Some pieces need active weeks, months or a best streak of two-day weeks; every requirement is shown in the preview.")
+            rule("Your own pace", "Early pieces arrive over your first few workouts. The rarest pieces take many months or years. Poses and app themes follow the original level milestones; Victory recognizes your first entered 5K workout.")
+            rule("Yours to keep", "Once earned, a cosmetic, pose or theme stays unlocked, even after journal edits or time off. Your earlier earned pieces are kept separately. Spark-to-Solar tiers use saved moving time or distance, whichever path is further along.")
         }.runCard()
-    }
-    private var tierGuide: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text("The editions").font(.title2.weight(.medium))
-            ForEach(RunnerTier.allCases) { tier in
-                HStack(spacing: 16) {
-                    Text(tier.numeral).font(.caption.weight(.medium)).tracking(2).frame(width: 32)
-                    Text(tier.title).font(.subheadline)
-                    Spacer()
-                    Text("\(RunnerCatalog.all.filter { $0.tier == tier }.count) pieces").font(.caption).foregroundStyle(.secondary)
-                }.foregroundStyle(tier.color).padding(.vertical, 5)
-            }
-        }
     }
     private func rule(_ title: String, _ body: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.subheadline.weight(.medium))
-            Text(body).font(.caption).foregroundStyle(.secondary).lineSpacing(4)
+            Text(title).font(.headline)
+            Text(body).font(.footnote).foregroundStyle(.secondary).lineSpacing(4)
         }
     }
 }

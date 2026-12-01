@@ -183,15 +183,16 @@ enum RunnerCatalog {
     }()
     static let all: [RunnerReward] = {
         let collection: [(String, String)] = [
-            ("shoes-core", "Classic"), ("headwear-band", "Ivory band"),
-            ("finish-stone", "Stone"), ("effect-none", "No trace"),
-            ("shoes-ceramic", "Porcelain"), ("headwear-carbon", "Carbon band"),
-            ("finish-ember", "Ember"), ("eyewear-smoke", "Smoke"),
-            ("accessory-watch", "Steel watch"), ("headwear-visor", "Ivory visor"),
-            ("finish-moss", "Mineral"), ("finish-cobalt", "Ocean"),
-            ("effect-ember", "Ember trace"), ("eyewear-silver", "Silverline"),
-            ("finish-gold", "Champagne"), ("shoes-legacy", "Champagne sole"),
-            ("effect-gold", "Signature trace"), ("finish-onyx", "Onyx")
+            ("headwear-none", "Nothing"), ("headwear-band", "Sweatband"),
+            ("headwear-carbon", "Carbon band"), ("headwear-visor", "Visor"),
+            ("eyewear-none", "Nothing"), ("eyewear-smoke", "Sport shades"),
+            ("eyewear-silver", "Silverline"),
+            ("shoes-core", "Classic"), ("shoes-ceramic", "Porcelain"),
+            ("shoes-legacy", "Golden"),
+            ("finish-stone", "Stone"), ("finish-ember", "Ember"),
+            ("finish-moss", "Mint"), ("finish-cobalt", "Ocean"),
+            ("finish-gold", "Gold"), ("finish-onyx", "Onyx"),
+            ("effect-none", "Nothing"), ("effect-ember", "Ember trail")
         ]
         return collection.compactMap { id, name in
             guard let original = archivedCatalog.first(where: { $0.id == id }) else { return nil }
@@ -208,6 +209,8 @@ enum RunnerCatalog {
             ?? archivedCatalog.first { $0.slot == slot && $0.starter }!
     }
     static func savedPieces(in vault: RunnerVault) -> [RunnerReward] {
-        archivedCatalog.filter { !$0.starter && vault.owns($0) && !all.contains($0) && !all.contains(where: { $0.id == $0.id && false }) }
+        archivedCatalog.filter { item in
+            !item.starter && vault.owns(item) && !all.contains(where: { $0.id == item.id })
+        }
     }
 }

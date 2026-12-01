@@ -50,6 +50,9 @@ struct RunnerVault: Codable, Equatable {
     var equipped: [String: String] = [:]
     var trackedID: String?
     var soundEnabled = true
+    var poseID: String?
+    var earnedPoses: [String]?
+    var earnedThemes: [String]?
 
     func owns(_ item: RunnerReward) -> Bool { item.starter || earned.contains(item.id) }
     func selection(_ slot: RunnerSlot) -> RunnerReward {
@@ -70,6 +73,12 @@ struct RunnerVault: Codable, Equatable {
         for item in RunnerCatalog.all where activity.qualifies(item) && !vault.earned.contains(item.id) {
             vault.earned.append(item.id)
         }
+        let level = RewardJourney.level(RewardJourney.xp(workouts: state.workouts, checkIns: state.checkIns))
+        let longest = state.workouts.filter { $0.date <= .now }.compactMap(\.distanceKM).max() ?? 0
+        let poses = RunnerPose.all.filter { $0.requires5K ? longest >= 5 : level >= $0.level }.map(\.id)
+        let themes = AppColorway.all.filter { level >= $0.level }.map(\.id)
+        vault.earnedPoses = Array(Set((vault.earnedPoses ?? []) + poses)).sorted()
+        vault.earnedThemes = Array(Set((vault.earnedThemes ?? []) + themes + [state.preferences?.appTheme ?? "Ember"])).sorted()
         return vault
     }
 
@@ -94,7 +103,7 @@ struct RunnerVault: Codable, Equatable {
 }
 
 extension EleRunStore {
-    var runnerVault: RunnerVault { state.runnerVault ?? RunnerVault.synchronized(state) }
+    var runnerVault: RunnerVault { RunnerVault.synchronized(state) }
     var runnerActivity: RunnerActivity { RunnerActivity(workouts: state.workouts) }
     var nextRunnerReward: RunnerReward? {
         let vault = runnerVault

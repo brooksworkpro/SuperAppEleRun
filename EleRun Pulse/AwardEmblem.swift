@@ -1,169 +1,146 @@
 import SwiftUI
 
-/// Precision-cut silhouettes shared by the collection and the award detail.
-struct MedalSilhouette: InsettableShape {
-    let kind: String
-    var insetAmount: CGFloat = 0
-
-    func inset(by amount: CGFloat) -> MedalSilhouette {
-        var copy = self
-        copy.insetAmount += amount
-        return copy
-    }
-
+/// Original Rork medal outlines, with a fine bevel and inner engraving.
+struct MedalOutline: Shape {
+    let shape: MedalShape
     func path(in rect: CGRect) -> Path {
-        let r = rect.insetBy(dx: insetAmount, dy: insetAmount)
-        switch kind {
-        case "hexagon.fill":
-            return polygon(in: r, points: 6, innerRadius: nil, rotation: -.pi / 2)
-        case "star.fill":
-            return polygon(in: r, points: 5, innerRadius: 0.55, rotation: -.pi / 2)
-        case "seal.fill":
-            return polygon(in: r, points: 16, innerRadius: 0.90, rotation: -.pi / 2)
-        case "shield.fill":
-            return shield(in: r)
-        case "diamond.fill":
-            var path = Path()
-            let points: [CGPoint] = [CGPoint(x: 0.23, y: 0.10), CGPoint(x: 0.77, y: 0.10),
-                CGPoint(x: 1, y: 0.38), CGPoint(x: 0.5, y: 0.94), CGPoint(x: 0, y: 0.38)]
-            path.addLines(points.map { CGPoint(x: r.minX + $0.x * r.width, y: r.minY + $0.y * r.height) })
-            path.closeSubpath()
-            return path
-        case "app.fill":
-            return Path(roundedRect: r, cornerRadius: r.width * 0.22)
-        default:
-            return Path(ellipseIn: r)
+        let w = rect.width, h = rect.height
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * w, y: rect.minY + y * h) }
+        func polygon(_ points: [CGPoint]) -> Path {
+            var path = Path(); path.addLines(points); path.closeSubpath(); return path
         }
-    }
-
-    private func polygon(in rect: CGRect, points: Int, innerRadius: CGFloat?, rotation: Double) -> Path {
-        let count = innerRadius == nil ? points : points * 2
-        let vertices = (0..<count).map { index -> CGPoint in
-            let angle = Double(index) * 2 * .pi / Double(count) + rotation
-            let radius: CGFloat = index.isMultiple(of: 2) ? 1 : (innerRadius ?? 1)
-            return CGPoint(x: rect.midX + cos(angle) * rect.width * 0.5 * radius,
-                           y: rect.midY + sin(angle) * rect.height * 0.5 * radius)
+        func radial(_ count: Int, _ radius: (Int, Double) -> Double) -> Path {
+            polygon((0..<count).map { i in
+                let a = Double(i) / Double(count) * 2 * .pi - .pi / 2
+                let r = radius(i, a)
+                return p(0.5 + cos(a) * r * 0.5, 0.5 + sin(a) * r * 0.5)
+            })
         }
-        var path = Path()
-        path.addLines(vertices)
-        path.closeSubpath()
-        return path
-    }
-
-    private func shield(in r: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: r.midX, y: r.minY))
-        path.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY + r.height * 0.14),
-                          control: CGPoint(x: r.midX + r.width * 0.28, y: r.minY + r.height * 0.12))
-        path.addCurve(to: CGPoint(x: r.midX, y: r.maxY),
-                      control1: CGPoint(x: r.maxX, y: r.minY + r.height * 0.70),
-                      control2: CGPoint(x: r.maxX - r.width * 0.06, y: r.minY + r.height * 0.80))
-        path.addCurve(to: CGPoint(x: r.minX, y: r.minY + r.height * 0.14),
-                      control1: CGPoint(x: r.minX + r.width * 0.06, y: r.minY + r.height * 0.80),
-                      control2: CGPoint(x: r.minX, y: r.minY + r.height * 0.70))
-        path.addQuadCurve(to: CGPoint(x: r.midX, y: r.minY),
-                          control: CGPoint(x: r.midX - r.width * 0.28, y: r.minY + r.height * 0.12))
-        path.closeSubpath()
-        return path
+        switch shape {
+        case .circle: return Path(ellipseIn: rect.insetBy(dx: w * 0.04, dy: h * 0.04))
+        case .roundedSquare: return Path(roundedRect: rect.insetBy(dx: w * 0.07, dy: h * 0.07), cornerRadius: w * 0.24, style: .continuous)
+        case .hexagon: return radial(6) { _, _ in 0.98 }
+        case .octagon:
+            return polygon((0..<8).map { i in
+                let a = Double(i) / 8 * 2 * .pi + .pi / 8
+                return p(0.5 + cos(a) * 0.47, 0.5 + sin(a) * 0.47)
+            })
+        case .star:
+            return polygon((0..<10).map { i in
+                let a = Double(i) / 10 * 2 * .pi - .pi / 2
+                let r: Double = i.isMultiple(of: 2) ? 0.5 : 0.27
+                return p(0.5 + cos(a) * r, 0.54 + sin(a) * r)
+            })
+        case .burst: return radial(32) { i, _ in i.isMultiple(of: 2) ? 1 : 0.84 }
+        case .scallop: return radial(180) { _, a in 0.92 + 0.07 * cos(12 * a) }
+        case .gem: return polygon([p(0.26, 0.1), p(0.74, 0.1), p(0.97, 0.38), p(0.5, 0.95), p(0.03, 0.38)])
+        case .pennant: return polygon([p(0.14, 0.06), p(0.86, 0.06), p(0.86, 0.94), p(0.5, 0.76), p(0.14, 0.94)])
+        case .shield:
+            var path = Path(); path.move(to: p(0.5, 0.04))
+            path.addQuadCurve(to: p(0.9, 0.16), control: p(0.72, 0.15)); path.addLine(to: p(0.9, 0.48))
+            path.addQuadCurve(to: p(0.5, 0.97), control: p(0.88, 0.8))
+            path.addQuadCurve(to: p(0.1, 0.48), control: p(0.12, 0.8)); path.addLine(to: p(0.1, 0.16))
+            path.addQuadCurve(to: p(0.5, 0.04), control: p(0.28, 0.15)); path.closeSubpath(); return path
+        case .heart:
+            var path = Path(); path.move(to: p(0.5, 0.94))
+            path.addCurve(to: p(0.04, 0.36), control1: p(0.2, 0.74), control2: p(0.04, 0.58))
+            path.addCurve(to: p(0.5, 0.2), control1: p(0.04, 0.08), control2: p(0.38, 0.02))
+            path.addCurve(to: p(0.96, 0.36), control1: p(0.62, 0.02), control2: p(0.96, 0.08))
+            path.addCurve(to: p(0.5, 0.94), control1: p(0.96, 0.58), control2: p(0.8, 0.74))
+            path.closeSubpath(); return path
+        }
     }
 }
 
 struct BadgeEmblem: View {
     let badge: RunBadge
-
-    private var alloy: Color {
-        guard badge.earned else { return Color(red: 0.50, green: 0.54, blue: 0.59) }
-        if badge.category == "Heart" { return Color(red: 0.81, green: 0.64, blue: 0.58) }
-        let finishes: [Color] = [Color(red: 0.88, green: 0.76, blue: 0.57),
-            Color(red: 0.71, green: 0.80, blue: 0.85), Color(red: 0.64, green: 0.75, blue: 0.69),
-            Color(red: 0.86, green: 0.68, blue: 0.51)]
-        let index = badge.id.utf8.reduce(0) { $0 + Int($1) } % finishes.count
-        return finishes[index]
-    }
+    private var design: BadgeDesign { BadgeDesign.design(for: badge) }
 
     var body: some View {
-        GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height)
+        GeometryReader { geo in
+            let s = min(geo.size.width, geo.size.height)
             ZStack {
-                MachinedMedal(kind: badge.shape, alloy: alloy, earned: badge.earned)
-                mark(size: side)
+                surface(size: s)
+                mark(size: s).position(x: s / 2, y: s * design.shape.symbolCenter)
                 if !badge.earned {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: max(8, side * 0.08), weight: .medium))
-                        .foregroundStyle(Color(white: 0.76))
-                        .offset(y: side * 0.29)
+                    Image(systemName: "lock.fill").font(.system(size: s * 0.13, weight: .bold))
+                        .foregroundStyle(.white.opacity(0.9)).padding(s * 0.05)
+                        .background(.black.opacity(0.45), in: Circle()).position(x: s / 2, y: s * 0.8)
                 }
-            }
-            .padding(side * 0.055)
-            .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-        .accessibilityHidden(true)
+            }.frame(width: s, height: s).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.aspectRatio(1, contentMode: .fit).accessibilityHidden(true)
     }
 
-    @ViewBuilder private func mark(size: CGFloat) -> some View {
-        let metalInk = badge.earned ? Color(red: 0.98, green: 0.96, blue: 0.90) : Color(white: 0.68)
+    private func surface(size s: CGFloat) -> some View {
+        let outline = MedalOutline(shape: design.shape)
+        let top = Color(hex: badge.earned ? design.top : 0x5C5C63)
+        let bottom = Color(hex: badge.earned ? design.bottom : 0x2B2B30)
+        return outline.fill(LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom))
+            .overlay {
+                outline.stroke(LinearGradient(colors: [.white.opacity(badge.earned ? 0.6 : 0.25), .black.opacity(0.3)], startPoint: .top, endPoint: .bottom), lineWidth: s * 0.045).clipShape(outline)
+            }
+            .overlay {
+                outline.stroke(.white.opacity(badge.earned ? 0.35 : 0.12), lineWidth: max(1, s * 0.012))
+                    .scaleEffect(0.8, anchor: UnitPoint(x: 0.5, y: design.shape.symbolCenter))
+            }
+            .overlay {
+                Ellipse().fill(LinearGradient(colors: [.white.opacity(badge.earned ? 0.3 : 0.08), .clear], startPoint: .top, endPoint: .bottom))
+                    .frame(width: s * 0.9, height: s * 0.5).offset(x: -s * 0.08, y: -s * 0.28).clipShape(outline)
+            }
+    }
+
+    @ViewBuilder private func mark(size s: CGFloat) -> some View {
         Group {
-            if let number = badge.number {
-                VStack(spacing: size * 0.025) {
-                    Image(systemName: badge.symbol).font(.system(size: size * 0.11, weight: .medium))
-                    Text(number).font(.system(size: size * (number.count > 3 ? 0.22 : 0.29), weight: .medium))
-                        .tracking(-size * 0.012).monospacedDigit()
-                }
+            if let text = design.text {
+                VStack(spacing: -s * 0.02) {
+                    if !design.symbol.isEmpty && text.count <= 3 {
+                        Image(systemName: design.symbol).font(.system(size: s * 0.12, weight: .bold))
+                    }
+                    Text(text).font(.system(size: s * (text.count <= 2 ? 0.3 : text.count == 3 ? 0.24 : 0.19), weight: .bold))
+                        .minimumScaleFactor(0.5).lineLimit(1)
+                }.frame(width: s * 0.6)
             } else {
-                Image(systemName: badge.symbol).font(.system(size: size * 0.27, weight: .medium))
+                Image(systemName: design.symbol).font(.system(size: s * design.shape.symbolScale, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
             }
-        }
-        .foregroundStyle(metalInk)
-        .shadow(color: .black.opacity(0.65), radius: 0.6, y: 1)
-        .offset(y: badge.earned ? 0 : -size * 0.015)
-    }
-}
-
-struct MachinedMedal: View {
-    let kind: String
-    let alloy: Color
-    var earned = true
-
-    var body: some View {
-        GeometryReader { geometry in
-            let side = min(geometry.size.width, geometry.size.height)
-            let shape = MedalSilhouette(kind: kind)
-            ZStack {
-                shape.fill(Color(white: 0.12))
-                    .offset(y: side * 0.025)
-                    .shadow(color: .black.opacity(0.26), radius: side * 0.045, y: side * 0.045)
-                metal.mask(shape)
-                shape.strokeBorder(edgeReflection, lineWidth: max(1, side * 0.013))
-                shape.inset(by: side * 0.048).stroke(.black.opacity(0.55), lineWidth: max(1, side * 0.012))
-                metal.brightness(-0.11).mask(shape.inset(by: side * 0.065))
-                shape.inset(by: side * 0.075).stroke(edgeReflection.opacity(0.7), lineWidth: 0.7)
-                shape.inset(by: side * 0.11).stroke(.black.opacity(0.18), lineWidth: 0.5)
-            }
-        }
-    }
-
-    private var metal: some View {
-        Image("award-metal").resizable().scaledToFill()
-            .colorMultiply(alloy).saturation(earned ? 0.65 : 0)
-            .brightness(earned ? -0.03 : -0.24)
-    }
-
-    private var edgeReflection: LinearGradient {
-        LinearGradient(stops: [.init(color: .white.opacity(earned ? 0.80 : 0.30), location: 0),
-            .init(color: .white.opacity(0.16), location: 0.32),
-            .init(color: .black.opacity(0.65), location: 0.53),
-            .init(color: .white.opacity(earned ? 0.42 : 0.16), location: 0.79),
-            .init(color: .black.opacity(0.40), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }.foregroundStyle(.white.opacity(badge.earned ? 1 : 0.35))
+            .shadow(color: .black.opacity(0.3), radius: s * 0.02, y: s * 0.015)
     }
 }
 
 struct TierEmblem: View {
+    var tier: JourneyTier = RewardJourney.tiers[0]
+    var locked = false
     var body: some View {
-        ZStack {
-            MachinedMedal(kind: "diamond.fill", alloy: Color(red: 0.92, green: 0.87, blue: 0.73))
-            Image(systemName: "waveform.path.ecg").font(.title2.weight(.medium))
-                .foregroundStyle(Color(red: 0.99, green: 0.97, blue: 0.90))
-                .shadow(color: .black.opacity(0.5), radius: 1, y: 1)
-        }.padding(6).accessibilityHidden(true)
+        GeometryReader { geo in
+            let s = min(geo.size.width, geo.size.height)
+            let outline = MedalOutline(shape: .gem)
+            let top = locked ? Color(hex: 0x5C5C63) : tier.color
+            let edge = Color(hex: locked ? 0x2B2B30 : tier.edge)
+            ZStack {
+                outline.fill(LinearGradient(colors: [top.opacity(0.95), top, edge], startPoint: .top, endPoint: .bottom))
+                facets.clipShape(outline)
+                outline.stroke(edge.opacity(0.9), lineWidth: max(1, s * 0.02))
+                Image(systemName: locked ? "lock.fill" : "waveform.path.ecg")
+                    .font(.system(size: s * 0.26, weight: .bold)).foregroundStyle(.white.opacity(locked ? 0.6 : 1))
+                    .offset(y: -s * 0.04)
+            }.frame(width: s, height: s).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.aspectRatio(1, contentMode: .fit).accessibilityHidden(true)
+    }
+    private var facets: some View {
+        Canvas { ctx, size in
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x * size.width, y: y * size.height) }
+            var lines = Path(); lines.move(to: p(0.03, 0.38)); lines.addLine(to: p(0.97, 0.38))
+            let pairs = [(p(0.26, 0.1), p(0.36, 0.38)), (p(0.5, 0.1), p(0.36, 0.38)),
+                         (p(0.5, 0.1), p(0.64, 0.38)), (p(0.74, 0.1), p(0.64, 0.38)),
+                         (p(0.36, 0.38), p(0.5, 0.95)), (p(0.64, 0.38), p(0.5, 0.95)),
+                         (p(0.16, 0.38), p(0.5, 0.95)), (p(0.84, 0.38), p(0.5, 0.95))]
+            for (a, b) in pairs { lines.move(to: a); lines.addLine(to: b) }
+            ctx.stroke(lines, with: .color(.white.opacity(0.28)), lineWidth: max(0.6, size.width * 0.008))
+            var light = Path(); light.addLines([p(0.26, 0.1), p(0.5, 0.1), p(0.36, 0.38), p(0.03, 0.38)]); light.closeSubpath()
+            ctx.fill(light, with: .color(.white.opacity(0.22)))
+            var dark = Path(); dark.addLines([p(0.64, 0.38), p(0.97, 0.38), p(0.5, 0.95)]); dark.closeSubpath()
+            ctx.fill(dark, with: .color(.black.opacity(0.18)))
+        }
     }
 }

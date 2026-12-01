@@ -50,8 +50,8 @@ final class EleRunStore {
         return checkIn.energy <= 2 || checkIn.recovery == "Tired" || checkIn.restingHR >= profile.restingHR + 7
     }
     var totalKM: Double { workouts.reduce(0) { $0 + ($1.distanceKM ?? 0) } }
-    var totalXP: Int { Int(workouts.reduce(0) { $0 + $1.seconds / 60 }) * 5 }
-    var level: Int { 1 + totalXP / 500 }
+    var totalXP: Int { RewardJourney.xp(workouts: workouts, checkIns: state.checkIns) }
+    var level: Int { RewardJourney.level(totalXP) }
     var activeDays: Int { Set(workouts.map { Calendar.current.startOfDay(for: $0.date) }).count }
 
     func dayMinutes(_ date: Date) -> Double {

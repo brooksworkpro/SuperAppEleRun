@@ -43,27 +43,8 @@ extension EleRunStore {
            let systolic = check.systolic, let diastolic = check.diastolic { return "\(systolic)/\(diastolic)" }
         return "—"
     }
-    var levelName: String {
-        switch level {
-        case 1: "First Spark"
-        case 2...4: "Warming Up"
-        case 5...9: "Finding Your Stride"
-        case 10...14: "Endurance Mode"
-        case 15...19: "Second Wind"
-        case 20...24: "Heart of Oak"
-        case 25...29: "Lionheart"
-        default: "Legend"
-        }
-    }
-    var tierName: String {
-        switch level {
-        case 1...4: "Spark"
-        case 5...9: "Ember"
-        case 10...14: "Pulse"
-        case 15...19: "Tide"
-        default: "Summit"
-        }
-    }
+    var levelName: String { levelJourney.name }
+    var tierName: String { tierJourney.tier.name }
 }
 
 struct IntervalStrip: View {
