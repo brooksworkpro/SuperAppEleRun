@@ -57,7 +57,9 @@ struct FitnessMilestoneView: View {
     }
     private var celebrationStage: some View {
         ZStack {
-            MilestoneBurst(progress: reduceMotion ? 0.55 : revealed ? 1 : 0, grand: milestone.reachedOwnAge)
+            MilestoneBurst(grand: milestone.reachedOwnAge)
+                .scaleEffect(reduceMotion ? 1 : revealed ? 1 : 0.2)
+                .opacity(reduceMotion ? 0.6 : revealed ? 0 : 1)
                 .animation(reduceMotion ? nil : .easeOut(duration: 2.2), value: revealed)
             Circle().fill(RadialGradient(colors: [accent.opacity(0.25), accent.opacity(0.02)], center: .center, startRadius: 0, endRadius: 110))
                 .frame(width: 200, height: 200)
@@ -115,24 +117,19 @@ struct FitnessMilestoneView: View {
     }
 }
 
-private struct MilestoneBurst: View, Animatable {
-    var progress: Double
+private struct MilestoneBurst: View {
     let grand: Bool
-    var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
-    }
     var body: some View {
         Canvas { context, size in
             let colors = [Color(hex: 0xFF5A1F), Color(hex: 0x2FB6FF), Color(hex: 0x34C98A), Color(hex: 0xCCA04B)]
             let count = grand ? 48 : 24
             for index in 0..<count {
                 let angle = Double(index) * .pi * 2 / Double(count)
-                let radius = (35 + progress * 115) * (index.isMultiple(of: 3) ? 0.8 : 1)
+                let radius: Double = 150 * (index.isMultiple(of: 3) ? 0.8 : 1)
                 let center = CGPoint(x: size.width / 2 + cos(angle) * radius,
                                      y: size.height / 2 + sin(angle) * radius * 0.75)
                 let dot = CGRect(x: center.x, y: center.y, width: index.isMultiple(of: 2) ? 4 : 3, height: 6)
-                context.fill(Path(roundedRect: dot, cornerRadius: 2), with: .color(colors[index % colors.count].opacity(max(0, 1 - progress))))
+                context.fill(Path(roundedRect: dot, cornerRadius: 2), with: .color(colors[index % colors.count]))
             }
         }.allowsHitTesting(false).accessibilityHidden(true)
     }
