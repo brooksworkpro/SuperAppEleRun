@@ -31,7 +31,7 @@ enum RunnerSlot: String, Codable, CaseIterable, Identifiable {
 enum RunnerTier: Int, Codable, CaseIterable, Identifiable {
     case foundation, studio, performance, signature, apex, legacy
     var id: Int { rawValue }
-    var title: String { ["Foundation", "Studio", "Performance", "Signature", "Apex", "Legacy"][rawValue] }
+    var title: String { ["Essentials", "Milestone", "Milestone", "Signature", "Signature", "Legacy"][rawValue] }
     var numeral: String { ["I", "II", "III", "IV", "V", "VI"][rawValue] }
     var color: Color {
         switch self {
@@ -80,19 +80,20 @@ struct RunnerReward: Identifiable, Equatable {
     var color: Color { Color(uiColor: RunnerPalette.color(palette)) }
     var description: String {
         switch slot {
-        case .suit: "Sculpted technical apparel. Precision seams, a tailored silhouette and \(palette.lowercased()) detailing."
-        case .shoes: "Performance-inspired footwear with a distinct sole profile and \(palette.lowercased()) accents."
-        case .headwear: "Low-profile headwear, shaped to follow your runner in motion. Finished in \(palette.lowercased())."
-        case .eyewear: "Wraparound optics with a \(palette.lowercased()) lens treatment. A clean, uninterrupted line."
-        case .accessory: "Purposeful equipment in \(palette.lowercased()). Built into the character, never pasted over it."
-        case .finish: "A \(palette.lowercased()) material treatment for your runner. Light moves naturally across the sculpted surface."
-        case .effect: "A restrained \(palette.lowercased()) motion signature. Visible in stride; quiet when still."
+        case .suit: "A simple athletic layer, carried forward from your earlier collection."
+        case .shoes: "A considered detail in every stride. Clean lines and \(palette.lowercased()) accents."
+        case .headwear: "An understated finishing touch in \(palette.lowercased())."
+        case .eyewear: "A fine silhouette with a \(palette.lowercased()) tint."
+        case .accessory: "A small, personal detail in \(palette.lowercased())."
+        case .finish: "A quiet \(palette.lowercased()) colorway for your runner."
+        case .effect: design == 0 ? "Just you and your stride. No trail or effect." : "A fine \(palette.lowercased()) line that follows your stride. Nothing more."
         }
     }
 }
 
 enum RunnerCatalog {
-    static let all: [RunnerReward] = {
+    // Retired definitions exist only to preserve already-earned journal IDs.
+    private static let archivedCatalog: [RunnerReward] = {
         var result: [RunnerReward] = []
         func add(_ slot: RunnerSlot, _ code: String, _ name: String, _ tier: RunnerTier,
                  _ palette: String, _ design: Int, _ metric: RunnerMetric? = nil, _ target: Int = 0,
@@ -180,6 +181,33 @@ enum RunnerCatalog {
         add(.effect, "archive", "Archive / Ion", .legacy, "Porcelain", 5, .months, 36, .init(metric: .workouts, target: 600))
         return result
     }()
-    static func item(_ id: String) -> RunnerReward? { all.first { $0.id == id } }
-    static func base(_ slot: RunnerSlot) -> RunnerReward { all.first { $0.slot == slot && $0.starter }! }
+    static let all: [RunnerReward] = {
+        let collection: [(String, String)] = [
+            ("shoes-core", "Classic"), ("headwear-band", "Ivory band"),
+            ("finish-stone", "Stone"), ("effect-none", "No trace"),
+            ("shoes-ceramic", "Porcelain"), ("headwear-carbon", "Carbon band"),
+            ("finish-ember", "Ember"), ("eyewear-smoke", "Smoke"),
+            ("accessory-watch", "Steel watch"), ("headwear-visor", "Ivory visor"),
+            ("finish-moss", "Mineral"), ("finish-cobalt", "Ocean"),
+            ("effect-ember", "Ember trace"), ("eyewear-silver", "Silverline"),
+            ("finish-gold", "Champagne"), ("shoes-legacy", "Champagne sole"),
+            ("effect-gold", "Signature trace"), ("finish-onyx", "Onyx")
+        ]
+        return collection.compactMap { id, name in
+            guard let original = archivedCatalog.first(where: { $0.id == id }) else { return nil }
+            return RunnerReward(id: id, name: name, slot: original.slot, tier: original.tier,
+                                palette: original.palette, design: original.design, requirements: original.requirements)
+        }
+    }()
+    static func item(_ id: String) -> RunnerReward? {
+        all.first { $0.id == id } ?? archivedCatalog.first { $0.id == id }
+    }
+    static func base(_ slot: RunnerSlot) -> RunnerReward {
+        if slot == .headwear { return item("headwear-band")! }
+        return all.first { $0.slot == slot && $0.starter }
+            ?? archivedCatalog.first { $0.slot == slot && $0.starter }!
+    }
+    static func savedPieces(in vault: RunnerVault) -> [RunnerReward] {
+        archivedCatalog.filter { !$0.starter && vault.owns($0) && !all.contains($0) && !all.contains(where: { $0.id == $0.id && false }) }
+    }
 }

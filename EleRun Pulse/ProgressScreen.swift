@@ -4,7 +4,6 @@ struct AwardsView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var section = "Runner"
     @State private var filter = "All"
     @State private var selectedBadge: RunBadge?
     @State private var selectedReward: RunnerReward?
@@ -19,156 +18,101 @@ struct AwardsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
+                VStack(alignment: .leading, spacing: 28) {
                     header
-                    Picker("Awards collection", selection: $section) {
-                        Text("Runner").tag("Runner")
-                        Text("Milestones").tag("Milestones")
-                    }.pickerStyle(.segmented)
-                    if section == "Runner" { runnerCollection } else { milestones }
-                }.padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 36)
-            }.background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
-                .sheet(item: $selectedBadge) { BadgeDetail(badge: $0) }
-                .sheet(item: $selectedReward) { RunnerRewardDetail(item: $0) }
-                .fullScreenCover(item: $reveal) { RunnerUnlockReveal(batch: $0) }
+                    overview
+                    if !vault.pending.isEmpty { newUnlocks }
+                    if let next = store.nextRunnerReward { RunnerNextReward(item: next) { selectedReward = next } }
+                    filters
+                    LazyVGrid(columns: columns, spacing: 30) {
+                        ForEach(filtered) { badge in badgeButton(badge) }
+                    }
+                }.padding(.horizontal, 22).padding(.top, 18).padding(.bottom, 36)
+            }
+            .background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
+            .sheet(item: $selectedBadge) { BadgeDetail(badge: $0) }
+            .sheet(item: $selectedReward) { RunnerRewardDetail(item: $0) }
+            .fullScreenCover(item: $reveal) { RunnerUnlockReveal(batch: $0) }
         }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Eyebrow(text: "EleRun · Earned, never bought")
-            HStack(alignment: .firstTextBaseline) {
-                Text("Awards").font(.largeTitle.weight(.semibold)).tracking(-1.2)
-                Spacer()
-                NavigationLink { RunnerProgressInfo() } label: {
-                    Image(systemName: "info.circle").font(.body.weight(.light)).frame(width: 44, height: 44)
-                }.buttonStyle(.plain).foregroundStyle(.secondary).accessibilityLabel("How runner rewards work")
-            }
-            Text(store.state.isDemo ? "Sample collection · built from the demo journal" : "Every session leaves a signature.")
+        VStack(alignment: .leading, spacing: 9) {
+            Eyebrow(text: "EleRun")
+            Text("Awards").font(.largeTitle.weight(.semibold)).tracking(-1.2)
+            Text(store.state.isDemo ? "\(badges.filter(\.earned).count) of \(badges.count) earned · sample journey" : "\(badges.filter(\.earned).count) of \(badges.count) earned")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
     }
 
-    private var runnerCollection: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            runnerHero
-            if !vault.pending.isEmpty { newUnlocks }
-            tierTrack
-            if let next = store.nextRunnerReward { RunnerNextReward(item: next) { selectedReward = next } }
-            signaturePieces
-            Text("Walks count. Rest days belong. Your collection never expires.")
-                .font(.caption).foregroundStyle(.secondary).lineSpacing(3)
+    private var overview: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 12) { runnerCard; collectionCard }
+            VStack(spacing: 14) { runnerCard; collectionCard }
         }
     }
 
-    private var runnerHero: some View {
-        VStack(spacing: 18) {
-            HStack {
-                Eyebrow(text: "\(vault.tier.numeral) · \(vault.tier.title) edition")
-                Spacer()
-                Text("\(vault.ownedCount) / \(RunnerCatalog.all.count) pieces")
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-            }
-            RunnerStage().frame(height: 300)
-            NavigationLink { RunnerCustomizer() } label: {
+    private var runnerCard: some View {
+        NavigationLink { RunnerCustomizer() } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                RunnerStage().frame(height: 142).frame(maxWidth: .infinity)
+                Eyebrow(text: "Level \(store.level)")
                 HStack {
-                    Text("Enter runner studio").font(.subheadline.weight(.medium))
-                    Spacer()
-                    Image(systemName: "arrow.up.right").font(.subheadline)
-                }.padding(.horizontal, 22).frame(minHeight: 56)
-                    .foregroundStyle(scheme == .dark ? .black : .white)
-                    .background(Color.primary, in: Capsule())
-            }.buttonStyle(.plain)
-        }
+                    Text("Your runner").font(.headline.weight(.medium))
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption2)
+                }
+                SwiftUI.ProgressView(value: Double(store.totalXP % 500), total: 500).tint(RunStyle.orange)
+                Text("\(500 - store.totalXP % 500) XP to next level").font(.caption2).foregroundStyle(.secondary)
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.primary.opacity(0.06), lineWidth: 0.7))
+        }.buttonStyle(.plain).foregroundStyle(.primary).accessibilityIdentifier("awards.yourRunner")
+    }
+
+    private var collectionCard: some View {
+        NavigationLink { RunnerCustomizer() } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                TierEmblem().frame(width: 106, height: 106).frame(height: 142).frame(maxWidth: .infinity)
+                Eyebrow(text: "Your collection")
+                Text(vault.tier.title).font(.headline.weight(.medium))
+                SwiftUI.ProgressView(value: Double(vault.ownedCount), total: Double(RunnerCatalog.all.count))
+                    .tint(Color(red: 0.73, green: 0.67, blue: 0.54))
+                Text("\(vault.ownedCount) of \(RunnerCatalog.all.count) pieces").font(.caption2).foregroundStyle(.secondary)
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))
+            .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(.primary.opacity(0.06), lineWidth: 0.7))
+        }.buttonStyle(.plain).foregroundStyle(.primary)
     }
 
     private var newUnlocks: some View {
         Button { reveal = RunnerRevealBatch(items: vault.pending) } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12).fill(RunStyle.orange.opacity(0.1)).frame(width: 44, height: 44)
-                    Image(systemName: "shippingbox").font(.title3.weight(.light)).foregroundStyle(RunStyle.orange)
-                }
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("\(vault.pending.count) new \(vault.pending.count == 1 ? "piece" : "pieces") unlocked").font(.subheadline.weight(.medium))
-                    Text("Open your collection.").font(.caption).foregroundStyle(.secondary)
-                }
+            HStack(spacing: 12) {
+                Image(systemName: "checkmark.seal").font(.title3.weight(.light)).foregroundStyle(RunStyle.orange)
+                Text("\(vault.pending.count) new \(vault.pending.count == 1 ? "piece" : "pieces") earned").font(.subheadline)
                 Spacer()
-                Image(systemName: "arrow.up.right").font(.caption)
-            }.padding(18).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 20))
-                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(RunStyle.orange.opacity(0.25), lineWidth: 0.7))
+                Text("Reveal").font(.caption.weight(.medium))
+                Image(systemName: "chevron.right").font(.caption2)
+            }.padding(18).background(RunStyle.orange.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
         }.buttonStyle(.plain).foregroundStyle(.primary)
     }
 
-    private var tierTrack: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("The long game").font(.subheadline.weight(.medium))
-                Spacer()
-                Text("Six editions").font(.caption).foregroundStyle(.secondary)
-            }
-            HStack(spacing: 8) {
-                ForEach(RunnerTier.allCases) { tier in
-                    VStack(spacing: 8) {
-                        Capsule().fill(tier.rawValue <= vault.tier.rawValue ? tier.color : Color.primary.opacity(0.08)).frame(height: 3)
-                        Text(tier.numeral).font(.caption2).tracking(1)
-                            .foregroundStyle(tier.rawValue <= vault.tier.rawValue ? tier.color : .secondary)
-                    }.frame(maxWidth: .infinity)
-                }
-            }
-            Text("\(vault.tier.title) is your highest earned edition. Each piece has its own milestone.")
-                .font(.caption).foregroundStyle(.secondary).lineSpacing(3)
-        }.padding(.vertical, 4)
-    }
-
-    private var signaturePieces: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Text("Worth the journey").font(.title3.weight(.medium)).tracking(-0.4)
-                Spacer()
-                NavigationLink("All 70") { RunnerCustomizer() }.font(.caption)
-            }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    ForEach(["suit-titanium", "shoes-legacy", "effect-archive"], id: \.self) { id in
-                        if let item = RunnerCatalog.item(id) {
-                            RunnerRewardCard(item: item, vault: vault, activity: store.runnerActivity) { selectedReward = item }
-                                .frame(width: 158)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private var milestones: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            HStack {
-                Text("Your milestones").font(.title2.weight(.medium)).tracking(-0.5)
-                Spacer()
-                Text("\(badges.filter(\.earned).count) / \(badges.count)").font(.caption).foregroundStyle(.secondary)
-            }
-            filters
-            LazyVGrid(columns: columns, spacing: 30) {
-                ForEach(filtered) { badge in badgeButton(badge) }
-            }
-            Text("Your original achievement collection. Every award reflects your saved journal—not a reason to push past your limits.")
-                .font(.caption).foregroundStyle(.secondary).lineSpacing(3)
-        }
-    }
     private var filters: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(["All", "Distance", "Holidays", "Heart", "Consistency", "Comebacks"], id: \.self) { category in
                     Button { filter = category } label: {
-                        Text(category).font(.caption.weight(.medium)).padding(.horizontal, 16).frame(minHeight: 44)
-                            .foregroundStyle(filter == category ? RunStyle.canvas(scheme) : Color.primary.opacity(0.7))
-                            .background(filter == category ? Color.primary : RunStyle.card(scheme), in: Capsule())
+                        Text(category).font(.subheadline.weight(.medium)).padding(.horizontal, 16).frame(minHeight: 44)
+                            .foregroundStyle(filter == category ? Color.white : Color.primary.opacity(0.75))
+                            .background(filter == category ? RunStyle.orange : RunStyle.card(scheme), in: Capsule())
                     }.buttonStyle(.plain).accessibilityAddTraits(filter == category ? .isSelected : [])
                 }
             }
         }
     }
+
     private func badgeButton(_ badge: RunBadge) -> some View {
         Button { selectedBadge = badge } label: {
             VStack(spacing: 12) {

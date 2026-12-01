@@ -1,113 +1,67 @@
-import RealityKit
-import UIKit
-import simd
+import SwiftUI
 
-@MainActor enum RunnerEquipment {
-    static func dress(_ avatar: RunnerAvatar, vault: RunnerVault) {
-        shoes(avatar, item: vault.selection(.shoes))
-        headwear(avatar.head, item: vault.selection(.headwear))
-        eyewear(avatar.head, item: vault.selection(.eyewear))
-        equipment(avatar, item: vault.selection(.accessory))
-    }
-
-    private static func shoes(_ avatar: RunnerAvatar, item: RunnerReward) {
-        let upper = RunnerGeometry.material(RunnerPalette.color(item.palette), metal: item.design == 4 ? 0.6 : 0.1, roughness: 0.4)
-        let sole = RunnerGeometry.material(RunnerPalette.color(item.design == 0 ? "Slate" : "Porcelain"), roughness: 0.6)
-        let carbon = RunnerGeometry.material(RunnerPalette.color("Obsidian"), metal: 0.4)
-        for foot in avatar.feet {
-            let height: Float = item.design >= 3 ? 0.067 : 0.043
-            let length: Float = item.design == 2 ? 0.27 : 0.25
-            RunnerGeometry.box(foot, at: [0, -0.015, 0.05], size: [0.115, height, length], material: sole, radius: 0.018)
-            RunnerGeometry.ellipsoid(foot, at: [0, 0.027, 0.055], size: [0.058, 0.053, length * 0.48], material: upper)
-            if item.design >= 3 {
-                RunnerGeometry.box(foot, at: [0, -0.016, 0.055], size: [0.119, 0.009, length * 0.94], material: carbon, radius: 0.004)
-                RunnerGeometry.box(foot, at: [0, 0.006, -0.07], size: [0.095, 0.08, 0.035], material: upper)
-            }
-            if item.design == 2 {
-                for z: Float in [-0.035, 0.015, 0.065, 0.115] {
-                    RunnerGeometry.box(foot, at: [0, -0.044, z], size: [0.106, 0.014, 0.02], material: carbon, radius: 0.003)
-                }
-            }
-            for z: Float in [0.01, 0.033, 0.056] {
-                RunnerGeometry.box(foot, at: [0, 0.072, z], size: [0.063, 0.007, 0.007], material: sole, radius: 0.002)
-            }
+/// Small, flat details follow the illustration's moving points.
+enum RunnerEquipment {
+    static func shoe(_ context: inout GraphicsContext, at ankle: CGPoint, angle: Double, item: RunnerReward) {
+        var local = context
+        local.translateBy(x: ankle.x, y: ankle.y)
+        local.rotate(by: .radians(angle))
+        var shape = Path()
+        shape.move(to: CGPoint(x: -10, y: -8))
+        shape.addQuadCurve(to: CGPoint(x: 5, y: -6), control: CGPoint(x: -2, y: -3))
+        shape.addQuadCurve(to: CGPoint(x: 22, y: 4), control: CGPoint(x: 21, y: -3))
+        shape.addQuadCurve(to: CGPoint(x: 17, y: 12), control: CGPoint(x: 25, y: 12))
+        shape.addLine(to: CGPoint(x: -8, y: 12))
+        shape.addQuadCurve(to: CGPoint(x: -13, y: 5), control: CGPoint(x: -14, y: 11))
+        shape.closeSubpath()
+        let upper = item.palette == "Graphite" ? Color(white: 0.76) : item.palette == "Champagne" ? Color(red: 0.91, green: 0.87, blue: 0.76) : item.color
+        local.fill(shape, with: .color(upper))
+        RunnerGeometry.line(&local, from: CGPoint(x: -6, y: 8), to: CGPoint(x: 16, y: 8), width: 2.5, color: .black.opacity(0.28))
+        if item.design > 0 {
+            RunnerGeometry.line(&local, from: CGPoint(x: 2, y: -1), to: CGPoint(x: 7, y: 1), width: 2, color: .white.opacity(0.7))
         }
     }
 
-    private static func headwear(_ head: Entity, item: RunnerReward) {
-        guard item.design > 0 else { return }
-        let material = RunnerGeometry.material(RunnerPalette.color(item.palette), metal: item.design == 5 ? 0.7 : 0.1)
-        if item.design == 1 || item.design == 5 {
-            RunnerGeometry.band(head, at: [0, 0.055, 0], radius: 0.111, thickness: item.design == 5 ? 0.008 : 0.014, material: material)
-            if item.design == 5 {
-                for x: Float in [-0.065, -0.035, 0, 0.035, 0.065] {
-                    let detail = RunnerGeometry.box(head, at: [x, 0.066, 0.104], size: [0.014, 0.032, 0.008], material: material, radius: 0.003)
-                    detail.orientation = simd_quatf(angle: x * -3, axis: [0, 0, 1])
-                }
-            }
-        } else {
-            RunnerGeometry.band(head, at: [0, 0.063, 0], radius: 0.112, thickness: 0.013, material: material)
-            if item.design == 3 || item.design == 4 {
-                RunnerGeometry.surface(head, at: .zero, rings: [
-                    [0.06, 0.116, 0.116], [0.11, 0.10, 0.10], [0.15, 0.055, 0.055], [0.17, 0.001, 0.001]
-                ], material: material)
-            }
-            if item.design != 4 {
-                let brim = RunnerGeometry.box(head, at: [0, 0.062, 0.135], size: [0.23, 0.014, 0.14], material: material, radius: 0.006)
-                brim.orientation = simd_quatf(angle: 0.1, axis: [1, 0, 0])
-            }
+    static func headwear(_ context: inout GraphicsContext, item: RunnerReward) {
+        guard item.design != 0 else { return }
+        let color = item.id == "headwear-band" ? Color(red: 0.91, green: 0.89, blue: 0.82) : item.color
+        if item.design == 3 || item.design == 4 {
+            var cap = Path()
+            cap.move(to: CGPoint(x: 112, y: 59))
+            cap.addQuadCurve(to: CGPoint(x: 155, y: 57), control: CGPoint(x: 130, y: 25))
+            cap.closeSubpath()
+            context.fill(cap, with: .color(color))
+        }
+        RunnerGeometry.line(&context, from: CGPoint(x: 113, y: 59), to: CGPoint(x: 154, y: 54), width: 6, color: color)
+        if item.design == 2 || item.design == 3 {
+            RunnerGeometry.line(&context, from: CGPoint(x: 144, y: 55), to: CGPoint(x: 166, y: 58), width: 4, color: color)
         }
     }
 
-    private static func eyewear(_ head: Entity, item: RunnerReward) {
-        guard item.design > 0 else { return }
-        let frame = RunnerGeometry.material(RunnerPalette.color("Obsidian"), metal: 0.4, roughness: 0.24)
-        let lens = RunnerGeometry.material(RunnerPalette.color(item.palette), metal: 0.8, roughness: 0.12)
-        let y: Float = 0.012
-        if item.design == 3 {
-            RunnerGeometry.box(head, at: [0, y, 0.106], size: [0.226, 0.066, 0.055], material: frame, radius: 0.026)
-            RunnerGeometry.box(head, at: [0, y + 0.002, 0.134], size: [0.206, 0.048, 0.014], material: lens, radius: 0.014)
-        } else {
-            for x: Float in [-0.057, 0.057] {
-                RunnerGeometry.box(head, at: [x, y, 0.111], size: [0.108, item.design == 2 ? 0.041 : 0.053, 0.04], material: frame, radius: 0.016)
-                RunnerGeometry.box(head, at: [x, y + 0.002, 0.134], size: [0.095, 0.035, 0.01], material: lens, radius: 0.004)
-            }
-            RunnerGeometry.box(head, at: [0, y + 0.009, 0.123], size: [0.036, 0.008, 0.013], material: frame, radius: 0.003)
-        }
-        for x: Float in [-0.111, 0.111] {
-            RunnerGeometry.box(head, at: [x, y + 0.012, 0.025], size: [0.009, 0.012, 0.16], material: frame, radius: 0.004)
-        }
+    static func eyewear(_ context: inout GraphicsContext, item: RunnerReward) {
+        guard item.design != 0 else { return }
+        RunnerGeometry.line(&context, from: CGPoint(x: 135, y: 66), to: CGPoint(x: 155, y: 65), width: 3, color: item.color)
+        context.fill(Path(roundedRect: CGRect(x: 142, y: 64, width: 14, height: 8), cornerRadius: 3), with: .color(item.color))
+        RunnerGeometry.line(&context, from: CGPoint(x: 146, y: 65), to: CGPoint(x: 152, y: 65), width: 1, color: .white.opacity(0.5))
     }
 
-    private static func equipment(_ avatar: RunnerAvatar, item: RunnerReward) {
-        guard item.design > 0 else { return }
-        let material = RunnerGeometry.material(RunnerPalette.color(item.palette), metal: item.design == 1 ? 0.7 : 0.1)
-        let black = RunnerGeometry.material(RunnerPalette.color("Obsidian"), roughness: 0.6)
-        switch item.design {
-        case 1:
-            let arm = avatar.elbows[0]
-            RunnerGeometry.band(arm, at: [0, -0.205, 0], radius: 0.038, thickness: 0.009, material: black)
-            RunnerGeometry.box(arm, at: [-0.033, -0.205, 0.015], size: [0.025, 0.063, 0.057], material: material, radius: 0.009)
-            RunnerGeometry.box(arm, at: [-0.047, -0.205, 0.015], size: [0.003, 0.046, 0.04], material: black, radius: 0.001)
-        case 2:
-            RunnerGeometry.band(avatar.torso, at: [0, 0.10, 0], radius: 0.168, thickness: 0.018, material: material, depth: 0.72)
-            RunnerGeometry.box(avatar.torso, at: [0, 0.10, 0.132], size: [0.14, 0.065, 0.035], material: material)
-        case 3:
-            for arm in avatar.elbows {
-                for y: Float in [-0.18, -0.20, -0.22, -0.24] {
-                    RunnerGeometry.band(arm, at: [0, y, 0], radius: 0.035, thickness: 0.007, material: material)
-                }
-            }
-        case 4:
-            for hand in avatar.hands { hand.model?.materials = [material] }
-        default:
-            for x: Float in [-0.126, 0.126] {
-                RunnerGeometry.box(avatar.torso, at: [x, 0.34, 0.118], size: [0.065, 0.31, 0.045], material: material, radius: 0.021)
-            }
-            RunnerGeometry.box(avatar.torso, at: [0, 0.34, 0.14], size: [0.25, 0.02, 0.016], material: black, radius: 0.003)
-            if item.design == 6 {
-                RunnerGeometry.box(avatar.torso, at: [0, 0.34, -0.15], size: [0.24, 0.35, 0.095], material: material, radius: 0.03)
-            }
+    static func watch(_ context: inout GraphicsContext, at wrist: CGPoint, angle: Double, item: RunnerReward) {
+        guard item.design != 0 else { return }
+        var local = context
+        local.translateBy(x: wrist.x - 4 * sin(angle), y: wrist.y - 4 * cos(angle))
+        local.rotate(by: .radians(-angle))
+        local.fill(Path(roundedRect: CGRect(x: -10, y: -5, width: 20, height: 6), cornerRadius: 2), with: .color(item.color))
+        local.fill(Path(roundedRect: CGRect(x: -4, y: -7, width: 8, height: 9), cornerRadius: 2), with: .color(Color(white: 0.18)))
+    }
+
+    static func trace(_ context: inout GraphicsContext, item: RunnerReward, phase: Double) {
+        guard item.design != 0 else { return }
+        for index in 0..<2 {
+            let y = 157.0 + Double(index) * 12
+            var path = Path()
+            path.move(to: CGPoint(x: 26, y: y))
+            path.addQuadCurve(to: CGPoint(x: 80, y: y - 3), control: CGPoint(x: 56, y: y + sin(phase) * 3))
+            context.stroke(path, with: .linearGradient(Gradient(colors: [.clear, item.color.opacity(0.55)]), startPoint: CGPoint(x: 26, y: y), endPoint: CGPoint(x: 80, y: y)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
         }
     }
 }

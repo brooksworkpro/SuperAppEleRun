@@ -98,7 +98,7 @@ extension EleRunStore {
     var runnerActivity: RunnerActivity { RunnerActivity(workouts: state.workouts) }
     var nextRunnerReward: RunnerReward? {
         let vault = runnerVault
-        if let id = vault.trackedID, let tracked = RunnerCatalog.item(id), !vault.owns(tracked) { return tracked }
+        if let id = vault.trackedID, let tracked = RunnerCatalog.all.first(where: { $0.id == id }), !vault.owns(tracked) { return tracked }
         let activity = runnerActivity
         return RunnerCatalog.all.filter { !vault.owns($0) }.sorted {
             let left = activity.progress($0)
