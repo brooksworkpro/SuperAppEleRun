@@ -46,7 +46,7 @@ targets:
     deploymentTarget: '17.0'
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.superapp.elerunpulse102215
+        PRODUCT_BUNDLE_IDENTIFIER: app.rork.7j5j2p2uu7hr0fcg8wx53
         LD_RUNPATH_SEARCH_PATHS: ['$(inherited)', '@executable_path/Frameworks']
     sources:
       - path: EleRun Pulse
@@ -54,7 +54,7 @@ targets:
       path: EleRun Pulse/Info.plist
       properties:
         CFBundleDevelopmentRegion: $(DEVELOPMENT_LANGUAGE)
-        CFBundleDisplayName: $(PRODUCT_NAME)
+        CFBundleDisplayName: EleRun
         CFBundleExecutable: $(EXECUTABLE_NAME)
         CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
         CFBundleInfoDictionaryVersion: 6.0

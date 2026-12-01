@@ -1,0 +1,162 @@
+import Foundation
+
+enum ReferenceSex: String, Codable, CaseIterable, Identifiable {
+    case female = "Female", male = "Male"
+    var id: String { rawValue }
+}
+
+enum Appearance: String, Codable, CaseIterable, Identifiable {
+    case system = "System", light = "Light", dark = "Dark"
+    var id: String { rawValue }
+}
+
+struct RunnerProfile: Codable, Equatable {
+    var name: String
+    var age: Int
+    var referenceSex: ReferenceSex
+    var heightCM: Double
+    var weightKG: Double
+    var waistInches: Double
+    var restingHR: Int
+    var homeElevationM: Double
+
+    static let sample = RunnerProfile(name: "Alex", age: 42, referenceSex: .female,
+        heightCM: 170, weightKG: 70, waistInches: 32.5, restingHR: 62, homeElevationM: 120)
+    static let fresh = RunnerProfile(name: "", age: 35, referenceSex: .female,
+        heightCM: 170, weightKG: 70, waistInches: 32, restingHR: 65, homeElevationM: 0)
+}
+
+enum Effort: String, Codable, CaseIterable, Identifiable {
+    case light = "Light", moderate = "Moderate", vigorous = "Vigorous"
+    var id: String { rawValue }
+    var multiplier: Double {
+        switch self { case .light: 0; case .moderate: 1; case .vigorous: 2 }
+    }
+    var guidance: String {
+        switch self {
+        case .light: "Easy breathing. You could sing."
+        case .moderate: "You can talk, but not sing."
+        case .vigorous: "Only a few words before a breath."
+        }
+    }
+}
+
+struct WorkoutRecord: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var date: Date
+    var title: String
+    var seconds: Double
+    var distanceKM: Double?
+    var effort: Effort
+    var note: String = ""
+    var heartMinutes: Double { seconds / 60 * effort.multiplier }
+    var pace: String {
+        guard let distanceKM, distanceKM > 0 else { return "—" }
+        return Self.clock(seconds / distanceKM) + " /km"
+    }
+    static func clock(_ value: Double) -> String {
+        let seconds = max(0, Int(value))
+        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+    }
+}
+
+struct FitnessResult: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var date: Date
+    var vo2max: Double
+    var source: String
+}
+
+struct WeeklyCheckIn: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var date: Date
+    var energy: Int
+    var recovery: String
+    var restingHR: Int
+    var warningSymptoms: Bool
+    var note: String
+}
+
+enum WorkoutKind: String, Codable, CaseIterable, Identifiable {
+    case walkRun = "Walk & jog", walk = "Easy walk"
+    var id: String { rawValue }
+    var phases: [WorkoutPhase] {
+        var result = [WorkoutPhase(id: 0, title: "Warm up", seconds: 240, cue: "Walk gently. Let your breathing find its rhythm.")]
+        if self == .walkRun {
+            for round in 0..<6 {
+                result.append(WorkoutPhase(id: 1 + round * 2, title: "Easy jog", seconds: 60,
+                    cue: "Keep it conversational. Short steps, relaxed shoulders."))
+                result.append(WorkoutPhase(id: 2 + round * 2, title: "Walk", seconds: 60,
+                    cue: "Recover at your own pace. Walking is part of the plan."))
+            }
+        } else {
+            result.append(WorkoutPhase(id: 1, title: "Easy walk", seconds: 720,
+                cue: "Choose a comfortable pace. You should still be able to talk."))
+        }
+        result.append(WorkoutPhase(id: 20, title: "Cool down", seconds: 240,
+            cue: "Slow your steps gradually and let your breathing settle."))
+        return result
+    }
+    var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
+}
+
+struct WorkoutPhase: Identifiable {
+    let id: Int
+    let title: String
+    let seconds: Double
+    let cue: String
+}
+
+struct ActiveSession: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var startedAt: Date
+    var kind: WorkoutKind
+    var accumulated: Double = 0
+    var resumedAt: Date?
+    var isPaused: Bool { resumedAt == nil }
+    func elapsed(at now: Date) -> Double {
+        let extra = resumedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0
+        return min(kind.totalSeconds, accumulated + extra)
+    }
+    func phase(at now: Date) -> (WorkoutPhase, Double) {
+        var remaining = elapsed(at: now)
+        for phase in kind.phases {
+            if remaining < phase.seconds { return (phase, remaining) }
+            remaining -= phase.seconds
+        }
+        return (kind.phases.last!, kind.phases.last!.seconds)
+    }
+}
+
+struct SavedState: Codable, Equatable {
+    var schemaVersion = 1
+    var profile: RunnerProfile
+    var workouts: [WorkoutRecord] = []
+    var fitnessResults: [FitnessResult] = []
+    var checkIns: [WeeklyCheckIn] = []
+    var activeSession: ActiveSession?
+    var appearance: Appearance = .dark
+    var isDemo = false
+}
+
+// An EleRun comparison, not a clinically validated biological-age calculation.
+// Loe et al. 2013, Table 2. Interpolate sex-specific VO2max means at decade midpoints.
+enum FitnessScience {
+    static func cardioAge(vo2max: Double, sex: ReferenceSex) -> Double {
+        let means: [Double] = sex == .female
+            ? [43.0, 40.0, 38.4, 34.4, 31.1, 28.3]
+            : [54.4, 49.1, 47.2, 42.6, 39.2, 35.3]
+        if vo2max >= means[0] { return 25 }
+        if vo2max <= means[5] { return 75 }
+        for index in 0..<5 where vo2max <= means[index] && vo2max >= means[index + 1] {
+            let fraction = (means[index] - vo2max) / (means[index] - means[index + 1])
+            return 25 + Double(index) * 10 + fraction * 10
+        }
+        return 75
+    }
+    static func ageLabel(_ age: Double) -> String {
+        if age <= 25 { return "≤25" }
+        if age >= 75 { return "75+" }
+        return "\(Int(age.rounded()))"
+    }
+}

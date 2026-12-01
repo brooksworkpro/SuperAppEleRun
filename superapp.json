@@ -1,0 +1,11 @@
+{
+  "apps": [
+    {
+      "path": ".",
+      "framework": "swift",
+      "settings": {
+        "iosBundleId": "app.rork.7j5j2p2uu7hr0fcg8wx53"
+      }
+    }
+  ]
+}

@@ -7,15 +7,47 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		095B8E4B6DE7C2CC355E1871 /* ProgressScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04F62FF6A519DB575B9662DC /* ProgressScreen.swift */; };
+		2D3FCCAE42009BCCD95BFE0B /* ScienceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5BAD5C776ACD91992587591 /* ScienceView.swift */; };
+		4CCC4B46199C937B02577C96 /* YouView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA62D5B37BBCC63506C7FF3B /* YouView.swift */; };
+		51BD42FC65D8B706EF81C1F3 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D76AF7BA674C98989CBDFEC8 /* Models.swift */; };
+		5FE3C72AF9FA87C08790F9C1 /* WorkoutFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DA8DF0B0D8E61022F571CA /* WorkoutFlowView.swift */; };
+		76555BE4844A80DB63323994 /* FitnessView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5D50DBFA7CF8EAB5661C6CC /* FitnessView.swift */; };
+		796A48025E786AB525BB0B5A /* ProfileEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4714FD6B3DAB44690D76EF5A /* ProfileEditor.swift */; };
+		7B6872FAB90ACD8ACD321000 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 858701D5BF3D23EE42AA83C9 /* Theme.swift */; };
+		ACFEBF7D2FA83F3E323CCF7B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843C142C09C84150E9E6F3B8 /* HomeView.swift */; };
+		B82F4DF0EC8E47F5B021F534 /* FitnessTrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A613FEAF8440062B214B08A4 /* FitnessTrendCard.swift */; };
 		BA0B875FCE0EA82E00EA91A4 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FDDE41EAB8A857D37E3C3977 /* Assets.xcassets */; };
+		CCF8226A3CAD853DF7E1AFCB /* CheckInEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F49BA09F5009042172A17177 /* CheckInEditor.swift */; };
+		D1F327F64B6158FA09B2C95B /* DashboardCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDFDD223A428DAC9E8A6692C /* DashboardCards.swift */; };
+		DA19CEB9976893B680B8B853 /* FAQView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C170BB31E7EA6B4E0F24CA72 /* FAQView.swift */; };
+		DC477593558B01106129E01C /* EleRunStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B238BFCC4CD68AB6AEA96418 /* EleRunStore.swift */; };
+		E53863078B0E25BE46728E57 /* EleRunApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B25AE889785FFF3EA50FD7E /* EleRunApp.swift */; };
+		F6772035CCB82E033E399BAC /* WorkoutEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F7F390EB7BE94EAC91F1532 /* WorkoutEditor.swift */; };
 		F993BDE12BFF0432D8663980 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = EBA3ED1C565632AE65CDC763 /* LaunchScreen.storyboard */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		04F62FF6A519DB575B9662DC /* ProgressScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressScreen.swift; sourceTree = "<group>"; };
+		20DA8DF0B0D8E61022F571CA /* WorkoutFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutFlowView.swift; sourceTree = "<group>"; };
+		4714FD6B3DAB44690D76EF5A /* ProfileEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditor.swift; sourceTree = "<group>"; };
+		6B25AE889785FFF3EA50FD7E /* EleRunApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EleRunApp.swift; sourceTree = "<group>"; };
+		7F7F390EB7BE94EAC91F1532 /* WorkoutEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutEditor.swift; sourceTree = "<group>"; };
+		843C142C09C84150E9E6F3B8 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		858701D5BF3D23EE42AA83C9 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		A5BAD5C776ACD91992587591 /* ScienceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScienceView.swift; sourceTree = "<group>"; };
+		A5D50DBFA7CF8EAB5661C6CC /* FitnessView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessView.swift; sourceTree = "<group>"; };
+		A613FEAF8440062B214B08A4 /* FitnessTrendCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FitnessTrendCard.swift; sourceTree = "<group>"; };
+		B238BFCC4CD68AB6AEA96418 /* EleRunStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EleRunStore.swift; sourceTree = "<group>"; };
+		C170BB31E7EA6B4E0F24CA72 /* FAQView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FAQView.swift; sourceTree = "<group>"; };
+		CA62D5B37BBCC63506C7FF3B /* YouView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouView.swift; sourceTree = "<group>"; };
 		D1A9E6B9FC820D3213827A11 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		D712F6C23BACBFB31EE4612E /* EleRun Pulse.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = "EleRun Pulse.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		D76AF7BA674C98989CBDFEC8 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		DD6CB294B7B44AE98AD9410A /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
+		F49BA09F5009042172A17177 /* CheckInEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckInEditor.swift; sourceTree = "<group>"; };
 		FDDE41EAB8A857D37E3C3977 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		FDFDD223A428DAC9E8A6692C /* DashboardCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardCards.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -23,7 +55,23 @@
 			isa = PBXGroup;
 			children = (
 				FDDE41EAB8A857D37E3C3977 /* Assets.xcassets */,
+				F49BA09F5009042172A17177 /* CheckInEditor.swift */,
+				FDFDD223A428DAC9E8A6692C /* DashboardCards.swift */,
+				6B25AE889785FFF3EA50FD7E /* EleRunApp.swift */,
+				B238BFCC4CD68AB6AEA96418 /* EleRunStore.swift */,
+				C170BB31E7EA6B4E0F24CA72 /* FAQView.swift */,
+				A613FEAF8440062B214B08A4 /* FitnessTrendCard.swift */,
+				A5D50DBFA7CF8EAB5661C6CC /* FitnessView.swift */,
+				843C142C09C84150E9E6F3B8 /* HomeView.swift */,
 				D1A9E6B9FC820D3213827A11 /* Info.plist */,
+				D76AF7BA674C98989CBDFEC8 /* Models.swift */,
+				4714FD6B3DAB44690D76EF5A /* ProfileEditor.swift */,
+				04F62FF6A519DB575B9662DC /* ProgressScreen.swift */,
+				A5BAD5C776ACD91992587591 /* ScienceView.swift */,
+				858701D5BF3D23EE42AA83C9 /* Theme.swift */,
+				7F7F390EB7BE94EAC91F1532 /* WorkoutEditor.swift */,
+				20DA8DF0B0D8E61022F571CA /* WorkoutFlowView.swift */,
+				CA62D5B37BBCC63506C7FF3B /* YouView.swift */,
 				EBA3ED1C565632AE65CDC763 /* LaunchScreen.storyboard */,
 			);
 			path = "EleRun Pulse";
@@ -113,6 +161,22 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CCF8226A3CAD853DF7E1AFCB /* CheckInEditor.swift in Sources */,
+				D1F327F64B6158FA09B2C95B /* DashboardCards.swift in Sources */,
+				E53863078B0E25BE46728E57 /* EleRunApp.swift in Sources */,
+				DC477593558B01106129E01C /* EleRunStore.swift in Sources */,
+				DA19CEB9976893B680B8B853 /* FAQView.swift in Sources */,
+				B82F4DF0EC8E47F5B021F534 /* FitnessTrendCard.swift in Sources */,
+				76555BE4844A80DB63323994 /* FitnessView.swift in Sources */,
+				ACFEBF7D2FA83F3E323CCF7B /* HomeView.swift in Sources */,
+				51BD42FC65D8B706EF81C1F3 /* Models.swift in Sources */,
+				796A48025E786AB525BB0B5A /* ProfileEditor.swift in Sources */,
+				095B8E4B6DE7C2CC355E1871 /* ProgressScreen.swift in Sources */,
+				2D3FCCAE42009BCCD95BFE0B /* ScienceView.swift in Sources */,
+				7B6872FAB90ACD8ACD321000 /* Theme.swift in Sources */,
+				F6772035CCB82E033E399BAC /* WorkoutEditor.swift in Sources */,
+				5FE3C72AF9FA87C08790F9C1 /* WorkoutFlowView.swift in Sources */,
+				4CCC4B46199C937B02577C96 /* YouView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -167,7 +231,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.superapp.elerunpulse102215;
+				PRODUCT_BUNDLE_IDENTIFIER = app.rork.7j5j2p2uu7hr0fcg8wx53;
 			};
 			name = Debug;
 		};
@@ -215,7 +279,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.superapp.elerunpulse102215;
+				PRODUCT_BUNDLE_IDENTIFIER = app.rork.7j5j2p2uu7hr0fcg8wx53;
 			};
 			name = Release;
 		};
