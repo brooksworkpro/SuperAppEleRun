@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum YouSheet: String, Identifiable {
-    case profile, fresh, fitness, science, faq
+    case profile, fresh, fitness, science, faq, tips
     var id: String { rawValue }
 }
 
@@ -67,10 +67,14 @@ struct YouView: View {
             Label {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Free. For every step.").font(.headline)
-                    Text("No subscription or purchases.").font(.caption).foregroundStyle(.secondary)
+                    Text("Every feature is free. Tips are optional.").font(.caption).foregroundStyle(.secondary)
                 }
             } icon: { Image(systemName: "checkmark.seal.fill").foregroundStyle(RunStyle.orange) }
                 .padding(.vertical, 5)
+            Button { sheet = .tips } label: {
+                row("Support EleRun", detail: "Help keep the lights on · optional one-time tip", icon: "heart")
+            }
+            .accessibilityIdentifier("you.supportEleRun")
         }.listRowBackground(RunStyle.card(scheme))
     }
 
@@ -156,6 +160,7 @@ struct YouView: View {
         case .fitness: FitnessView()
         case .science: ScienceView()
         case .faq: FAQView()
+        case .tips: TipJarView()
         }
     }
 }

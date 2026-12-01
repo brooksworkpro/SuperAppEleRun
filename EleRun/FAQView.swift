@@ -52,7 +52,7 @@ private struct FAQItem: Identifiable {
     static let categories = ["Getting started", "Workouts & coaching", "Results & progress", "Your journal"]
     static let all: [FAQItem] = [
         FAQItem(id: "free", category: "Getting started", title: "Is EleRun free?",
-            answer: "Yes. Every feature in this version is free, with no subscription, purchase, payment details, or Pro unlock. Nothing renews or charges you later automatically."),
+            answer: "Yes. Every feature is free. Optional one-time tips help support EleRun, but never unlock features, badges or rewards. There are no subscriptions or automatic renewals. To leave a tip, open You and tap Support EleRun beneath Free. For every step. Apple handles checkout and shows the price in your local currency. These tips support the developer; they are not charitable donations."),
         FAQItem(id: "demo", category: "Getting started", title: "Why are there already workouts?",
             answer: "Your first launch includes a clearly labeled sample journey. Tap Make it yours on Today, or Start my own journal on You, to enter your own details. Only saving that form clears the sample workouts and fitness results. Editing samples does not turn them into verified personal progress."),
         FAQItem(id: "plan", category: "Getting started", title: "How do I choose my plan and schedule?",

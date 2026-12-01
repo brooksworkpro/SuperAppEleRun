@@ -3,9 +3,10 @@ import SwiftUI
 @main
 struct EleRunApp: App {
     @State private var store = EleRunStore.shared
+    @State private var tips = TipJarStore()
     var body: some Scene {
         WindowGroup {
-            RootView().environment(store)
+            RootView().environment(store).environment(tips)
                 .preferredColorScheme(colorScheme).tint(RunStyle.orange)
                 .onChange(of: store.preferences.appTheme, initial: true) { _, name in
                     BrandPalette.shared.name = name

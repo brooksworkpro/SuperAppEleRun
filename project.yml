@@ -39,6 +39,11 @@ settings:
       SWIFT_COMPILATION_MODE: wholemodule
       ENABLE_NS_ASSERTIONS: NO
 
+packages:
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios.git
+    exactVersion: 5.106.0
+
 targets:
   EleRun:
     type: application
@@ -54,6 +59,8 @@ targets:
     dependencies:
       - target: EleRunWidgets
         embed: true
+      - package: RevenueCat
+        product: RevenueCat
     entitlements:
       path: EleRun/EleRun.entitlements
       properties:
