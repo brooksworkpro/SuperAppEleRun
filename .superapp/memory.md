@@ -2,7 +2,7 @@
 
 ## Project
 - EleRun is a native SwiftUI iPhone running/walking and heart-fitness app. Exact bundle ID: `app.rork.7j5j2p2uu7hr0fcg8wx53`.
-- Project/target folder remains `EleRun Pulse`; user-facing name is EleRun. `project.yml` is authoritative; never edit generated project files.
+- User explicitly renamed the entire project from EleRun Pulse to EleRun. Project/target/product/shared scheme/source folder are `EleRun`, with `EleRun.xcodeproj`. User-facing name remains EleRun. `project.yml` is authoritative; regenerate with XcodeGen, never hand-edit generated project files. Keep the existing app/widget bundle IDs, journal path and preferences unchanged.
 - Neon orange branding, native UI, light/dark appearance, fully free access for now, evidence-based coaching. Supplied brand image is used verbatim as app icon.
 - User explicitly wants original Rork code as the closest blueprint for screens, logic and design, not an invented robotic/3D direction. Source is now accessible at https://github.com/brooksworkpro/rork-elerun. Read-only checkout: `.superapp/reference/rork-elerun`, ignored by git. Original native Swift lives in `ios-justrun/EleRun` there.
 - Premium, restrained presentation. Original screenshots and actual Swift source outrank previous speculative designs. Original source includes a rounded 2D runner, gradient/beveled medals, Spark-to-Solar gems, and simple segmented customization.

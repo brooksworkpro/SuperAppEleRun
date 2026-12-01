@@ -15,10 +15,10 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "3646B136EA914319B3EC508F"
-               BuildableName = "EleRun Pulse.app"
-               BlueprintName = "EleRun Pulse"
-               ReferencedContainer = "container:EleRun Pulse.xcodeproj">
+               BlueprintIdentifier = "1C2DD4C693AEE54E7FBB6DC1"
+               BuildableName = "EleRun.app"
+               BlueprintName = "EleRun"
+               ReferencedContainer = "container:EleRun.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -32,10 +32,10 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3646B136EA914319B3EC508F"
-            BuildableName = "EleRun Pulse.app"
-            BlueprintName = "EleRun Pulse"
-            ReferencedContainer = "container:EleRun Pulse.xcodeproj">
+            BlueprintIdentifier = "1C2DD4C693AEE54E7FBB6DC1"
+            BuildableName = "EleRun.app"
+            BlueprintName = "EleRun"
+            ReferencedContainer = "container:EleRun.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
@@ -55,10 +55,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3646B136EA914319B3EC508F"
-            BuildableName = "EleRun Pulse.app"
-            BlueprintName = "EleRun Pulse"
-            ReferencedContainer = "container:EleRun Pulse.xcodeproj">
+            BlueprintIdentifier = "1C2DD4C693AEE54E7FBB6DC1"
+            BuildableName = "EleRun.app"
+            BlueprintName = "EleRun"
+            ReferencedContainer = "container:EleRun.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
       <CommandLineArguments>
@@ -74,10 +74,10 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3646B136EA914319B3EC508F"
-            BuildableName = "EleRun Pulse.app"
-            BlueprintName = "EleRun Pulse"
-            ReferencedContainer = "container:EleRun Pulse.xcodeproj">
+            BlueprintIdentifier = "1C2DD4C693AEE54E7FBB6DC1"
+            BuildableName = "EleRun.app"
+            BlueprintName = "EleRun"
+            ReferencedContainer = "container:EleRun.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>
