@@ -6,14 +6,14 @@ Native iPhone running/walking app named EleRun. Exact bundle identifier: `app.ro
 ### Blueprint received
 - Rork manifest with JustRun / EleRun and EleRun Legal entries.
 - 12-week coaching-engine simulation report and science-sources 1.1 notes.
-- One square orange-on-black brand image; no Rork Swift source or screen screenshots were attached. The report is behavior reference, not executable engine code or independent clinical validation. Do not claim source-level parity.
+- Square orange-on-black brand image plus a follow-up set of screen screenshots covering Today, Plan, Health, Awards, Your runner, You, Profile, Measurements and weekly check-in. Use these as the visual blueprint; no Rork Swift source was supplied. The report is behavior reference, not executable engine code or independent clinical validation. Do not claim source-level parity.
 - Full texts for several original equations are unavailable as explicitly marked by the supplied notes. Do not invent coefficients, validation, health effects, or clinical certainty.
 
 ## Now
 Build a complete local first experience without Cloud or third-party dependencies:
 - Exact app name/bundle ID and supplied brand artwork as app icon.
 - Polished Today dashboard: prominent responsive cardio-age ring, biological-age comparison, transparent estimate label, weekly moderate-equivalent heart minutes with daily bars, today's gentle walk-run plan, weekly check-in, editable demo state.
-- Fully functional Today, Progress, and You destinations for this local core loop. Progress includes editable/deletable saved workouts, fitness-age trend, and earned local distance/session/consistency achievements.
+- Screenshot-led five destinations: Today, Plan, Health, Awards, and You. Match the near-black/ember palette, edge-to-edge glowing cardio-age ring, rounded cards, measurement steppers and dot-rating check-in. Rehome existing editable/deletable workouts in Plan and fitness-age trends in Health. Expand the functional local awards collection with requirement details and a saved runner customizer. Only show working local settings; do not reproduce fake Health connections, Pro, or unavailable coaching controls.
 - Working manual/indoor workout timer: warm-up, walk/jog intervals, cool-down, explicit pause/resume, End Workout, duration/distance/effort review, Finished saving, optional manual distance. Persist active timing and saved sessions. Never suggest GPS, auto-pause, voice, or sensors are active in this slice.
 - Create/edit/delete manual workouts. Weighted activity minutes are based on user-reported light/moderate/vigorous effort, not automatically inferred from pace.
 - Editable measurements at any time: age, reference sex, height, weight, waist using stable 0.5-inch steps, resting HR, home elevation. Optional externally measured/test VO2max entries with source labels and history. User-entered values are the authoritative values; no Apple Health integration yet.

@@ -1,0 +1,80 @@
+import SwiftUI
+
+struct RunBadge: Identifiable {
+    let id: String
+    let title: String
+    let symbol: String
+    let shape: String
+    let color: Color
+    let earned: Bool
+    let requirement: String
+    var category = "Consistency"
+    var number: String? = nil
+
+    @MainActor static func badges(store: EleRunStore) -> [RunBadge] {
+        let runs = store.workouts
+        let calendar = Calendar.current
+        var badges: [RunBadge] = []
+        let shapes = ["circle.fill", "hexagon.fill", "shield.fill", "star.fill", "seal.fill", "diamond.fill", "app.fill"]
+        let colors = [RunStyle.orange, RunStyle.blue, RunStyle.green, RunStyle.purple, Color.pink, Color.yellow]
+        func add(_ id: String, _ title: String, _ symbol: String, _ requirement: String, _ earned: Bool,
+                 _ category: String = "Consistency", _ number: String? = nil) {
+            let index = badges.count
+            badges.append(RunBadge(id: id, title: title, symbol: symbol, shape: shapes[index % shapes.count],
+                color: colors[index % colors.count], earned: earned, requirement: requirement, category: category, number: number))
+        }
+        add("first", "Day One", "shoeprints.fill", "Save your first workout. Every journey starts somewhere.", !runs.isEmpty)
+        add("check", "Checked In", "checklist", "Complete your first weekly check-in.", !store.state.checkIns.isEmpty)
+        add("measured", "Measured", "gauge.with.dots.needle.67percent", "Save an externally measured VO₂max result in Fitness check.", !store.fitnessResults.isEmpty, "Heart")
+        let longest = runs.compactMap(\.distanceKM).max() ?? 0
+        for (km, title, label) in [(1.609344, "First Mile", "1"), (5.0, "First 5K", "5K"), (8.04672, "Five Miler", "5mi"),
+                                  (10.0, "First 10K", "10K"), (16.09344, "Ten Miler", "10"), (21.0975, "Half Marathon", "½"), (42.195, "Marathoner", "42K")] {
+            add("single-\(label)", title, "road.lanes", "Log at least \(String(format: "%.2f", km)) km in one workout. This is a milestone, not a training recommendation.", longest >= km, "Distance", label)
+        }
+        for miles in [5, 10, 25, 50, 100, 150, 200, 250, 300, 400, 500] {
+            add("miles-\(miles)", "\(miles) Miles Total", "shoeprints.fill", "Accumulate \(miles) miles across saved workouts, at your own pace.", store.totalKM / 1.609344 >= Double(miles), "Distance", "\(miles)")
+        }
+        for count in [5, 10, 25, 50, 100, 200] {
+            add("runs-\(count)", "\(count) Runs", "figure.run", "Save \(count) workouts. There is no deadline and no speed bonus.", runs.count >= count, "Consistency", "\(count)")
+        }
+        for count in [4, 12, 26, 52] {
+            add("checks-\(count)", "\(count) Check-ins", "checklist", "Complete a check-in in \(count) different calendar weeks.", store.state.checkIns.count >= count, "Consistency", "\(count)")
+        }
+        let minutes = runs.reduce(0) { $0 + $1.seconds / 60 }
+        for hours in [10, 24, 50, 100] {
+            add("hours-\(hours)", "\(hours) Hours Moving", "clock.fill", "Accumulate \(hours) hours of saved activity. Rest when you need to.", minutes >= Double(hours * 60), "Consistency", "\(hours)h")
+        }
+        let heartMinutes = runs.reduce(0) { $0 + $1.heartMinutes }
+        for total in [100, 500, 1000, 2500, 5000, 10000] {
+            add("heart-\(total)", "\(total.formatted()) Heart Minutes", "heart.fill", "Log \(total.formatted()) moderate-equivalent heart minutes in total. This measures reported activity, not a change in heart health.", heartMinutes >= Double(total), "Heart", total >= 1000 ? "\(total / 1000)K" : "\(total)")
+        }
+        let weekly = Dictionary(grouping: runs) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? calendar.startOfDay(for: $0.date) }
+        let bestWeek = weekly.values.map { $0.reduce(0) { $0 + $1.heartMinutes } }.max() ?? 0
+        add("week", "Healthy Week", "heart.fill", "Log 150 moderate-equivalent minutes in a calendar week, consistent with the WHO activity target. This is not a medical assessment.", bestWeek >= 150, "Heart", "150")
+        for level in [3, 5, 10, 12, 15, 20, 25, 30] {
+            add("level-\(level)", level == 3 ? "Warming Up" : "Level \(level)", "chevron.up", "Reach level \(level). Every 500 XP unlocks the next level; there is no speed bonus.", store.level >= level, "Consistency", "\(level)")
+        }
+        add("weekend", "Weekend Warrior", "sun.max.fill", "Save an activity on Saturday or Sunday.", runs.contains { calendar.isDateInWeekend($0.date) })
+        add("morning", "Early Riser", "sunrise.fill", "Save a workout that starts between 5 am and 9 am, using the workout's entered start time.", runs.contains { (5..<9).contains(calendar.component(.hour, from: $0.date)) })
+        add("evening", "After Dark", "moon.stars.fill", "Save a workout starting at 8 pm or later, using its entered start time. Stay visible and choose a safe place.", runs.contains { calendar.component(.hour, from: $0.date) >= 20 })
+        for (months, title) in [([12, 1, 2], "Winter Runner"), ([3, 4, 5], "Spring Runner"), ([6, 7, 8], "Summer Runner"), ([9, 10, 11], "Fall Runner")] {
+            add(title, title, title == "Winter Runner" ? "snowflake" : "leaf.fill", "Log activity in \(title.lowercased().replacingOccurrences(of: " runner", with: "")). Calendar seasons use Northern Hemisphere months.", runs.contains { months.contains(calendar.component(.month, from: $0.date)) }, "Holidays")
+        }
+        for (month, day, title, symbol) in calendarAwards {
+            add("date-\(month)-\(day)", title, symbol, "Save a workout on \(month)/\(day), using your local calendar. Any year counts; no extra distance is required.", runs.contains { calendar.component(.month, from: $0.date) == month && calendar.component(.day, from: $0.date) == day }, "Holidays")
+        }
+        let ordered = runs.sorted { $0.date < $1.date }
+        let gaps = zip(ordered, ordered.dropFirst()).map { pair in calendar.dateComponents([.day], from: pair.0.date, to: pair.1.date).day ?? 0 }
+        add("back", "Back at It", "arrow.uturn.up", "Save an activity after at least 7 days between workouts. Welcome back, at your own pace.", gaps.contains { $0 >= 7 }, "Comebacks")
+        add("comeback", "The Comeback", "arrow.counterclockwise", "Save an activity after at least 30 days between workouts. Recovery and life both deserve room.", gaps.contains { $0 >= 30 }, "Comebacks")
+        return badges.sorted { $0.earned && !$1.earned }
+    }
+
+    private static let calendarAwards: [(Int, Int, String, String)] = [
+        (1, 1, "New Year, Same You", "sparkles"), (2, 14, "Be Mine", "heart.fill"), (2, 29, "Leap Day", "hare.fill"),
+        (3, 14, "Pi Day", "number"), (3, 17, "St. Patrick's Run", "leaf.fill"), (4, 22, "Earth Day", "globe.americas.fill"),
+        (6, 21, "June Solstice", "sun.max.fill"), (7, 4, "Fourth of July", "star.fill"), (9, 18, "Air Force Birthday", "airplane"),
+        (9, 29, "World Heart Day", "heart.fill"), (10, 31, "Halloween Run", "theatermasks.fill"),
+        (11, 11, "Veterans Day", "star.fill"), (12, 25, "Christmas Run", "tree.fill"), (12, 31, "Last Run of the Year", "sparkles")
+    ]
+}

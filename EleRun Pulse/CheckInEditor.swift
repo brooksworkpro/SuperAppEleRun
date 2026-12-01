@@ -3,95 +3,157 @@ import SwiftUI
 struct CheckInEditor: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var overall = 3
     @State private var energy = 3
-    @State private var recovery = "Okay"
+    @State private var sleep = 3
+    @State private var mood = 3
     @State private var restingHR = 65
-    @State private var warnings = false
+    @State private var recovery = "Okay"
+    @State private var chest = false
+    @State private var dizzy = false
+    @State private var pain = false
     @State private var note = ""
+    @State private var addWeight = false
+    @State private var addWaist = false
+    @State private var addPressure = false
+    @State private var weight = 70.0
+    @State private var waist = 32.0
+    @State private var systolic = ""
+    @State private var diastolic = ""
+    @State private var validation: String?
     @State private var loaded = false
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("A little check-in.\nA more personal next step.").font(.title2.bold())
-                        Text("Listen to your body before chasing a number.").font(.subheadline).foregroundStyle(.secondary)
-                    }.padding(.vertical, 8)
-                }
-                energySection
-                Section("Recovery") {
-                    Picker("How recovered do you feel?", selection: $recovery) {
-                        Text("Fresh").tag("Fresh")
-                        Text("Okay").tag("Okay")
-                        Text("Tired").tag("Tired")
-                    }.pickerStyle(.segmented)
-                    Stepper("Resting heart rate: \(restingHR) bpm", value: $restingHR, in: 35...150)
-                    Text("A higher resting rate may reflect many things. A rise of 7 bpm triggers an easy-day suggestion only; this is a cautious coaching rule of thumb, not a diagnosis.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                safetySection
-                Section("Anything else?") {
-                    TextField("How has your week felt?", text: $note, axis: .vertical).lineLimit(3...6)
-                }
-                Section {
-                    PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", symbol: "checkmark", action: save)
-                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                }
-            }
-            .navigationTitle("Weekly check-in").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-            .onAppear(perform: load)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    introduction
+                    ratings
+                    optionalMeasurements
+                    safety
+                    TextField("Anything else we should know?", text: $note, axis: .vertical)
+                        .lineLimit(2...5).padding(18).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 20))
+                    if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
+                    PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", action: save)
+                }.padding(20).padding(.bottom, 20)
+            }.background(RunStyle.canvas(scheme))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                .onAppear(perform: load)
         }
     }
-
-    private var energySection: some View {
-        Section("Your energy today") {
-            HStack(spacing: 8) {
-                ForEach(1...5, id: \.self) { value in
-                    Button { energy = value } label: {
-                        VStack(spacing: 8) {
-                            Image(systemName: value <= 2 ? "battery.25percent" : value == 3 ? "battery.50percent" : "battery.100percent")
-                                .font(.title2)
-                            Text("\(value)").font(.caption.bold())
-                        }
-                        .foregroundStyle(energy == value ? Color.black : .primary)
-                        .frame(maxWidth: .infinity).padding(.vertical, 13)
-                        .background(energy == value ? RunStyle.orange : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
-                    }
-                    .buttonStyle(.plain).accessibilityLabel("Energy \(value) of 5")
-                    .accessibilityAddTraits(energy == value ? .isSelected : [])
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("WEEKLY CHECK-IN · ABOUT A MINUTE").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(RunStyle.orange)
+            Text("How was your week?").font(.largeTitle.bold()).tracking(-0.6)
+            Text("A moment to listen to your body.").font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+    private var ratings: some View {
+        VStack(spacing: 18) {
+            DotRating(title: "Overall, I've felt good", low: "Rough", high: "Great", value: $overall)
+            Divider()
+            DotRating(title: "Energy", low: "Drained", high: "Full", value: $energy)
+            Divider()
+            DotRating(title: "Sleep", low: "Poor", high: "Rested", value: $sleep)
+            Divider()
+            DotRating(title: "Mood", low: "Low", high: "Bright", value: $mood)
+        }.runCard()
+    }
+    private var optionalMeasurements: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Eyebrow(text: "Optional measurements")
+            VStack(spacing: 14) {
+                Toggle("Weight", isOn: $addWeight)
+                if addWeight {
+                    MeasurementStepper(title: "Weight", value: $weight, range: 30...350,
+                        step: store.preferences.units == .imperial ? 0.45359237 : 0.5, display: store.preferences.units.weight(weight))
                 }
-            }
-            HStack { Text("Running low"); Spacer(); Text("Ready to go") }
-                .font(.caption).foregroundStyle(.secondary)
+                Divider()
+                Toggle("Waist", isOn: $addWaist)
+                if addWaist { MeasurementStepper(title: "Waist", value: $waist, range: 18...80, step: 0.5, display: String(format: "%.1f in", waist)) }
+                Divider()
+                Toggle("Blood pressure", isOn: $addPressure)
+                if addPressure {
+                    HStack {
+                        TextField("Systolic", text: $systolic)
+                        Text("/")
+                        TextField("Diastolic", text: $diastolic)
+                        Text("mmHg").foregroundStyle(.secondary)
+                    }.keyboardType(.numberPad)
+                }
+            }.runCard()
+            MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, display: "\(restingHR) bpm", detail: "Entered by you")
+            Picker("Recovery", selection: $recovery) {
+                ForEach(["Fresh", "Okay", "Tired"], id: \.self) { Text($0).tag($0) }
+            }.pickerStyle(.segmented)
         }
     }
-
-    private var safetySection: some View {
-        Section("Before you move") {
-            Toggle("Recent chest discomfort, fainting, dizziness, or unusual shortness of breath?", isOn: $warnings)
-            if warnings {
-                Label("Pause exercise and seek medical advice before your next workout.", systemImage: "exclamationmark.heart")
-                    .foregroundStyle(RunStyle.orange)
-                Text("If symptoms are happening now, severe, or include chest pain, contact local emergency services immediately. Do not use this app to decide whether symptoms are safe.")
-                    .font(.footnote)
+    private var safety: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Eyebrow(text: "Anything we should know?")
+            VStack(spacing: 16) {
+                Toggle("Chest pain or pressure", isOn: $chest)
+                Divider()
+                Toggle("Dizziness or feeling faint", isOn: $dizzy)
+                Divider()
+                Toggle("Pain that changes how I move", isOn: $pain)
+            }.runCard()
+            if chest || dizzy || pain {
+                Text("Pause exercise and seek medical advice before your next workout. If chest pain, faintness, or severe symptoms are happening now, call local emergency services. Do not use EleRun to decide whether symptoms are safe.")
+                    .font(.callout).foregroundStyle(RunStyle.orange).padding(16).background(RunStyle.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
             }
         }
     }
-
     private func load() {
         guard !loaded else { return }
         loaded = true
-        if let checkIn = store.currentCheckIn {
-            energy = checkIn.energy; recovery = checkIn.recovery
-            restingHR = checkIn.restingHR; warnings = checkIn.warningSymptoms; note = checkIn.note
-        } else { restingHR = store.profile.restingHR }
+        weight = store.profile.weightKG; waist = store.profile.waistInches; restingHR = store.profile.restingHR
+        guard let check = store.currentCheckIn else { return }
+        overall = check.overall ?? 3; energy = check.energy; sleep = check.sleep ?? 3; mood = check.mood ?? 3
+        restingHR = check.restingHR; recovery = check.recovery; note = check.note
+        chest = check.chestPain ?? check.warningSymptoms; dizzy = check.dizziness ?? false; pain = check.movementPain ?? false
+        addWeight = check.weightKG != nil; weight = check.weightKG ?? weight
+        addWaist = check.waistInches != nil; waist = check.waistInches ?? waist
+        addPressure = check.systolic != nil && check.diastolic != nil
+        systolic = check.systolic.map(String.init) ?? ""; diastolic = check.diastolic.map(String.init) ?? ""
     }
-
     private func save() {
-        let checkIn = WeeklyCheckIn(date: Date(), energy: energy, recovery: recovery,
-            restingHR: restingHR, warningSymptoms: warnings, note: note)
-        if store.saveCheckIn(checkIn) { dismiss() }
+        let s = Int(systolic); let d = Int(diastolic)
+        if addPressure {
+            guard let s, let d, (60...260).contains(s), (30...160).contains(d), s > d else {
+                validation = "Please check the blood-pressure reading before saving."; return
+            }
+        }
+        var check = WeeklyCheckIn(date: store.currentCheckIn?.date ?? Date(), energy: energy, recovery: recovery,
+            restingHR: restingHR, warningSymptoms: chest || dizzy || pain, note: note)
+        check.overall = overall; check.sleep = sleep; check.mood = mood
+        check.weightKG = addWeight ? weight : nil; check.waistInches = addWaist ? waist : nil
+        check.systolic = addPressure ? s : nil; check.diastolic = addPressure ? d : nil
+        check.chestPain = chest; check.dizziness = dizzy; check.movementPain = pain
+        if store.saveCheckIn(check) { dismiss() }
+    }
+}
+
+struct DotRating: View {
+    let title: String
+    let low: String
+    let high: String
+    @Binding var value: Int
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title).font(.headline)
+            HStack(spacing: 0) {
+                Text(low).font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(1...5, id: \.self) { number in
+                    Button { value = number } label: {
+                        Circle().fill(number <= value ? RunStyle.orange : Color.primary.opacity(0.1)).frame(width: 20, height: 20)
+                            .frame(minWidth: 31, minHeight: 44)
+                    }.buttonStyle(.plain).accessibilityLabel("\(title): \(number) of 5").accessibilityAddTraits(number == value ? .isSelected : [])
+                }
+                Text(high).font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
     }
 }

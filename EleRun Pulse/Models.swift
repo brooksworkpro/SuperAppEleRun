@@ -19,6 +19,10 @@ struct RunnerProfile: Codable, Equatable {
     var waistInches: Double
     var restingHR: Int
     var homeElevationM: Double
+    var runDays: [Int]?
+    var sessionMinutes: Int?
+    var systolic: Int?
+    var diastolic: Int?
 
     static let sample = RunnerProfile(name: "Alex", age: 42, referenceSex: .female,
         heightCM: 170, weightKG: 70, waistInches: 32.5, restingHR: 62, homeElevationM: 120)
@@ -75,22 +79,35 @@ struct WeeklyCheckIn: Codable, Identifiable, Equatable {
     var restingHR: Int
     var warningSymptoms: Bool
     var note: String
+    var overall: Int?
+    var sleep: Int?
+    var mood: Int?
+    var weightKG: Double?
+    var waistInches: Double?
+    var systolic: Int?
+    var diastolic: Int?
+    var chestPain: Bool?
+    var dizziness: Bool?
+    var movementPain: Bool?
 }
 
 enum WorkoutKind: String, Codable, CaseIterable, Identifiable {
     case walkRun = "Walk & jog", walk = "Easy walk"
     var id: String { rawValue }
-    var phases: [WorkoutPhase] {
+    var phases: [WorkoutPhase] { phases(minutes: 20) }
+    func phases(minutes: Int) -> [WorkoutPhase] {
+        let mainSeconds = Double(max(1, minutes - 8) * 60)
         var result = [WorkoutPhase(id: 0, title: "Warm up", seconds: 240, cue: "Walk gently. Let your breathing find its rhythm.")]
         if self == .walkRun {
-            for round in 0..<6 {
-                result.append(WorkoutPhase(id: 1 + round * 2, title: "Easy jog", seconds: 60,
+            let rounds = 6
+            for round in 0..<rounds {
+                result.append(WorkoutPhase(id: 1 + round * 2, title: "Easy jog", seconds: mainSeconds / 12,
                     cue: "Keep it conversational. Short steps, relaxed shoulders."))
-                result.append(WorkoutPhase(id: 2 + round * 2, title: "Walk", seconds: 60,
+                result.append(WorkoutPhase(id: 2 + round * 2, title: "Walk", seconds: mainSeconds / 12,
                     cue: "Recover at your own pace. Walking is part of the plan."))
             }
         } else {
-            result.append(WorkoutPhase(id: 1, title: "Easy walk", seconds: 720,
+            result.append(WorkoutPhase(id: 1, title: "Easy walk", seconds: mainSeconds,
                 cue: "Choose a comfortable pace. You should still be able to talk."))
         }
         result.append(WorkoutPhase(id: 20, title: "Cool down", seconds: 240,
@@ -113,18 +130,21 @@ struct ActiveSession: Codable, Identifiable, Equatable {
     var kind: WorkoutKind
     var accumulated: Double = 0
     var resumedAt: Date?
+    var goalMinutes: Int?
+    var totalSeconds: Double { Double((goalMinutes ?? 20) * 60) }
+    var phases: [WorkoutPhase] { kind.phases(minutes: goalMinutes ?? 20) }
     var isPaused: Bool { resumedAt == nil }
     func elapsed(at now: Date) -> Double {
         let extra = resumedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0
-        return min(kind.totalSeconds, accumulated + extra)
+        return min(totalSeconds, accumulated + extra)
     }
     func phase(at now: Date) -> (WorkoutPhase, Double) {
         var remaining = elapsed(at: now)
-        for phase in kind.phases {
+        for phase in phases {
             if remaining < phase.seconds { return (phase, remaining) }
             remaining -= phase.seconds
         }
-        return (kind.phases.last!, kind.phases.last!.seconds)
+        return (phases.last!, phases.last!.seconds)
     }
 }
 
@@ -136,6 +156,7 @@ struct SavedState: Codable, Equatable {
     var checkIns: [WeeklyCheckIn] = []
     var activeSession: ActiveSession?
     var appearance: Appearance = .dark
+    var preferences: RunnerPreferences?
     var isDemo = false
 }
 

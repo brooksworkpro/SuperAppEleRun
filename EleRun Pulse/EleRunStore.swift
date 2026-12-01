@@ -80,7 +80,10 @@ final class EleRunStore {
     func saveProfile(_ profile: RunnerProfile, startFresh: Bool) -> Bool {
         var next = startFresh ? SavedState(profile: profile) : state
         next.profile = profile
-        if startFresh { next.appearance = state.appearance }
+        if startFresh {
+            next.appearance = state.appearance
+            next.preferences = state.preferences
+        }
         return commit(next)
     }
 
@@ -130,7 +133,19 @@ final class EleRunStore {
         var next = state
         next.checkIns.removeAll { weekInterval.contains($0.date) }
         next.checkIns.append(checkIn)
+        if let weight = checkIn.weightKG { next.profile.weightKG = weight }
+        if let waist = checkIn.waistInches { next.profile.waistInches = waist }
+        if let systolic = checkIn.systolic, let diastolic = checkIn.diastolic {
+            next.profile.systolic = systolic
+            next.profile.diastolic = diastolic
+        }
         return commit(next)
+    }
+
+    func setPreferences(_ preferences: RunnerPreferences) {
+        var next = state
+        next.preferences = preferences
+        _ = commit(next)
     }
 
     func setAppearance(_ appearance: Appearance) {
@@ -143,7 +158,7 @@ final class EleRunStore {
     func beginSession(_ kind: WorkoutKind) -> Bool {
         guard !safetyHold else { return false }
         var next = state
-        next.activeSession = ActiveSession(startedAt: Date(), kind: kind, resumedAt: Date())
+        next.activeSession = ActiveSession(startedAt: Date(), kind: kind, resumedAt: Date(), goalMinutes: sessionMinutes)
         return commit(next)
     }
 

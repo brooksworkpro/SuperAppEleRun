@@ -6,8 +6,7 @@ struct EleRunApp: App {
     var body: some Scene {
         WindowGroup {
             RootView().environment(store)
-                .preferredColorScheme(colorScheme)
-                .tint(RunStyle.orange)
+                .preferredColorScheme(colorScheme).tint(RunStyle.orange)
         }
     }
     private var colorScheme: ColorScheme? {
@@ -24,9 +23,11 @@ struct RootView: View {
     @State private var selection = 0
     var body: some View {
         TabView(selection: $selection) {
-            HomeView().tabItem { Label("Today", systemImage: "sun.max.fill") }.tag(0)
-            ProgressViewScreen().tabItem { Label("Progress", systemImage: "chart.xyaxis.line") }.tag(1)
-            YouView().tabItem { Label("You", systemImage: "person.crop.circle") }.tag(2)
+            HomeView().tabItem { Label("Today", systemImage: "record.circle") }.tag(0)
+            PlanView().tabItem { Label("Plan", systemImage: "calendar") }.tag(1)
+            HealthView().tabItem { Label("Health", systemImage: "heart.text.clipboard.fill") }.tag(2)
+            AwardsView().tabItem { Label("Awards", systemImage: "medal.fill") }.tag(3)
+            YouView().tabItem { Label("You", systemImage: "person.crop.circle.fill") }.tag(4)
         }
         .alert("Your journal", isPresented: Binding(
             get: { store.errorMessage != nil },

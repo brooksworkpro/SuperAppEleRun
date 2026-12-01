@@ -52,7 +52,7 @@ struct ScienceView: View {
             Text("Can you talk,\nbut not sing?").font(.title2.bold())
             Text("The AHA describes moderate activity as breathing harder while still being able to talk. Vigorous activity makes talking much more difficult. Pace alone cannot tell us your individual effort.")
                 .font(.subheadline).foregroundStyle(.secondary)
-            Text("Today's 20-minute walk/jog or easy-walk option is an EleRun starting template, not a protocol proven for every individual. Check-ins suggesting fatigue select the easy option. Warning symptoms block the workout recommendation.")
+            Text("The walk/jog or easy-walk session uses your chosen duration and is an EleRun starting template, not a protocol proven for every individual. Check-ins suggesting fatigue select the easy option. Warning symptoms block the workout recommendation. Choosing a longer session is a preference, not a recommendation to increase your training dose.")
                 .font(.subheadline).foregroundStyle(.secondary)
             Text("A resting-rate rise of 7 bpm is a cautious rule of thumb from the supplied blueprint. It is not a validated diagnostic threshold. Medications and health conditions can change heart-rate responses.")
                 .font(.caption).foregroundStyle(.secondary)
