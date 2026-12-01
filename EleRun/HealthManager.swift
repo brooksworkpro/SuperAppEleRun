@@ -7,6 +7,7 @@ final class HealthManager {
     let store = HKHealthStore()
     var busy = false
     var message: String?
+    var accessFailure: HealthAccessFailure?
     var exportMessage: String?
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
@@ -17,15 +18,22 @@ final class HealthManager {
     func connect(journal: EleRunStore) async {
         guard isAvailable, !busy else { return }
         busy = true
+        message = nil
+        accessFailure = nil
         defer { busy = false }
         do {
-            try await store.requestAuthorization(toShare: [HKObjectType.workoutType()], read: readTypes)
+            // Reading measurements must not depend on permission to save workouts.
+            // Indoor coaching and reviewed exports request write access separately.
+            try await store.requestAuthorization(toShare: [], read: readTypes)
             var preferences = journal.preferences
             preferences.healthRequested = true
             journal.setPreferences(preferences)
             await refresh(journal: journal)
         } catch {
-            message = "Apple Health could not be opened. Your journal and manual entries are unchanged. Try again or review access in the Health app."
+            accessFailure = HealthAccessFailure(error: error)
+            let systemError = error as NSError
+            NSLog("EleRun Health authorization failed (%@ %ld): %@",
+                  systemError.domain, systemError.code, systemError.localizedDescription)
         }
     }
 
@@ -42,7 +50,7 @@ final class HealthManager {
             guard journal.preferences.healthRequested == true else { return }
             journal.saveHealthSnapshot(HealthSnapshot(refreshedAt: .now, readings: readings))
             message = readings.isEmpty
-                ? "No recent shared samples were returned. Health keeps read permissions private; review Data Access & Devices in Apple Health if you expected data."
+                ? "No recent shared samples were returned. Apple keeps read permissions private. To review sharing, open Health → your profile picture → Apps → EleRun."
                 : "Available samples refreshed. Your entries keep priority unless you explicitly choose Apple Health for a field."
         } catch {
             // Do not continue showing old imported values as freshly authorized after a failed read.
@@ -92,6 +100,45 @@ final class HealthManager {
             }
         } catch {
             exportMessage = "The workout could not be saved to Apple Health. Your EleRun journal is safe. Check Health permissions and try again."
+        }
+    }
+}
+
+struct HealthAccessFailure {
+    let title: String
+    let recovery: String
+    let diagnostic: String
+
+    init(error: any Error) {
+        let systemError = error as NSError
+        diagnostic = "\(systemError.domain) · \(systemError.code)\n\(systemError.localizedDescription)"
+        let code = systemError.domain == HKErrorDomain ? HKError.Code(rawValue: systemError.code) : nil
+
+        if systemError.localizedDescription.localizedCaseInsensitiveContains("entitlement") {
+            title = "This app version needs a Health access fix"
+            recovery = "iOS reports that this installed version is missing required app permissions for Apple Health. A corrected app build is needed. Deleting EleRun or changing Health switches will not fix this."
+            return
+        }
+
+        switch code {
+        case .some(.errorDatabaseInaccessible):
+            title = "Unlock your iPhone to use Health"
+            recovery = "Health data is locked right now. Unlock your iPhone, return to this screen and try again."
+        case .some(.errorHealthDataRestricted):
+            title = "Health access is restricted on this iPhone"
+            recovery = "A device restriction is preventing Health access. If this is a managed iPhone, check with its administrator. Your manual journal still works."
+        case .some(.errorHealthDataUnavailable):
+            title = "Health is unavailable right now"
+            recovery = "Open Apple's Health app to check that it is available on this device, then return to EleRun and try again."
+        case .some(.errorUserCanceled):
+            title = "Health access request canceled"
+            recovery = "No new access request was completed. You can try again whenever you are ready."
+        case .some(.errorInvalidArgument):
+            title = "EleRun's Health request could not be completed"
+            recovery = "iOS rejected the request. The error details below can help identify what needs correcting in the app. You do not need to delete EleRun."
+        default:
+            title = "Health access was not completed"
+            recovery = "iOS could not complete the permission request. Keep your iPhone unlocked and try again. If you already chose permissions, review them in Health using the instructions below."
         }
     }
 }

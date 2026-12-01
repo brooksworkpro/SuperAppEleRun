@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AppleHealthView: View {
     @Environment(EleRunStore.self) private var journal
-    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     private var health: HealthManager { journal.health }
 
     var body: some View {
@@ -10,6 +10,8 @@ struct AppleHealthView: View {
             introduction
             if health.isAvailable {
                 connection
+                if let failure = health.accessFailure { accessFailureSection(failure) }
+                permissionHelp
                 if journal.preferences.healthRequested == true {
                     ForEach(HealthField.allCases) { field in fieldSection(field) }
                     Section {
@@ -27,6 +29,10 @@ struct AppleHealthView: View {
             }.font(.subheadline)
         }.navigationTitle("Apple Health").navigationBarTitleDisplayMode(.inline)
             .task { await health.refresh(journal: journal) }
+            .onChange(of: scenePhase) { _, phase in
+                guard phase == .active, !health.busy else { return }
+                Task { await health.refresh(journal: journal) }
+            }
     }
     private var introduction: some View {
         Section {
@@ -44,13 +50,40 @@ struct AppleHealthView: View {
                 Task { await health.connect(journal: journal) }
             } label: {
                 HStack {
-                    Text(journal.preferences.healthRequested == true ? "Review requested Health access" : "Choose Health access")
+                    Text(health.accessFailure == nil ? "Choose Health access" : "Try Health access again")
                     Spacer()
                     if health.busy { ProgressView() }
                 }
-            }.disabled(health.busy)
-            Text("An access request is not proof that read permission was granted. Apple keeps read choices private; only samples actually returned appear below.")
-            Text("On iOS 26 or later, allowing workout access also supports a workout session for indoor coaching while locked. It does not save a workout until you export your reviewed record.")
+            }
+            .disabled(health.busy || scenePhase != .active)
+            .accessibilityIdentifier("health.requestAccess")
+            Text("Choose which measurements and heart-rate data EleRun may read. Workout saving is requested separately, only when needed.")
+            Text("Apple keeps read choices private. Only samples actually returned appear below; completing the request does not confirm that data was shared.")
+        }.font(.subheadline)
+    }
+
+    private func accessFailureSection(_ failure: HealthAccessFailure) -> some View {
+        Section {
+            Label(failure.title, systemImage: "exclamationmark.triangle")
+                .font(.headline)
+            Text(failure.recovery).font(.subheadline)
+            Text("Your profile, workouts and manual entries are unchanged.")
+                .font(.caption).foregroundStyle(.secondary)
+            DisclosureGroup("Error details") {
+                Text(failure.diagnostic)
+                    .font(.caption.monospaced())
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("health.accessErrorDetails")
+            }
+        }
+    }
+
+    private var permissionHelp: some View {
+        Section("Change Health permissions") {
+            Text("Open the Health app, tap your profile picture, then under Privacy choose Apps → EleRun. Turn on only the data you want to share.")
+            Text("iOS may not show the permission sheet again after you have made your choices. If EleRun is not listed, return here and choose Health access first.")
+            Text("After changing permissions, return to EleRun to refresh available data.")
+            Link("Apple's Health access instructions", destination: URL(string: "https://support.apple.com/en-us/108779")!)
         }.font(.subheadline)
     }
     private func fieldSection(_ field: HealthField) -> some View {
@@ -78,6 +111,7 @@ struct AppleHealthView: View {
         preferences.healthPreferredFields = []
         journal.setPreferences(preferences)
         journal.saveHealthSnapshot(nil)
-        health.message = "Health data is no longer used in EleRun. To revoke permissions, open Apple Health › Data Access & Devices › EleRun."
+        health.accessFailure = nil
+        health.message = "Health data is no longer used in EleRun. To revoke permissions, open Health → your profile picture → Apps → EleRun."
     }
 }
