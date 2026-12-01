@@ -7,6 +7,7 @@ struct RunnerStage: View {
     var preview: RunnerReward? = nil
     var pose: String? = nil
     var animated = true
+    var colors: [String: UInt32]? = nil
     @State private var visible = false
     @State private var paused = false
 
@@ -14,7 +15,11 @@ struct RunnerStage: View {
         var vault = store.runnerVault
         if let preview {
             vault.equipped[preview.slot.rawValue] = preview.id
+            vault.gearColors?[preview.slot.rawValue] = nil
             if !vault.earned.contains(preview.id) { vault.earned.append(preview.id) }
+        }
+        if let colors {
+            vault.gearColors = (vault.gearColors ?? [:]).merging(colors) { _, new in new }
         }
         return vault
     }

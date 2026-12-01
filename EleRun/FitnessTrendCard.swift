@@ -43,7 +43,9 @@ struct FitnessTrendCard: View {
                 .foregroundStyle(Color.secondary.opacity(0.5)).lineStyle(StrokeStyle(dash: [4, 4]))
         }.chartYScale(domain: lowerBound...upperBound)
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
-            .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { AxisGridLine(); AxisValueLabel() } }
+            .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) {
+                AxisGridLine(); AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
+            } }
     }
     private var lowerBound: Double { max(0, min(Double(store.profile.age), points.map(\.age).min() ?? 25) - 4) }
     private var upperBound: Double { max(Double(store.profile.age), points.map(\.age).max() ?? 75) + 4 }

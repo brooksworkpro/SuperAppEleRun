@@ -8,10 +8,8 @@ struct RunnerAvatar: View {
     let glow: Color
     var pose: String? = nil
 
-    private var bodyColor: Color {
-        let finish = vault.selection(.finish)
-        return finish.palette == "Stone" ? Color(hex: 0x8E8E93) : finish.color
-    }
+    @Environment(\.colorScheme) private var scheme
+    private var bodyColor: Color { vault.color(.finish) }
 
     var body: some View {
         Canvas { context, size in
@@ -66,7 +64,15 @@ struct RunnerAvatar: View {
 
     private func draw(in ctx: inout GraphicsContext, size s: CGFloat) {
         pedestal(&ctx, size: s)
-        trail(&ctx, size: s)
+        RunnerTrails.draw(&ctx, size: s, item: vault.selection(.effect), color: vault.color(.effect), phase: animated ? phase : 0)
+        ctx.drawLayer { figure in
+            // A neutral edge separates even Onyx/custom black from a dark canvas.
+            figure.addFilter(.shadow(color: scheme == .dark ? .white.opacity(0.65) : .black.opacity(0.3), radius: s * 0.005))
+            drawFigure(in: &figure, size: s)
+        }
+    }
+
+    private func drawFigure(in ctx: inout GraphicsContext, size s: CGFloat) {
         let a = angles
         let width = s * 0.1
         let length = s * 0.135
@@ -94,8 +100,11 @@ struct RunnerAvatar: View {
         shoe(&ctx, at: nearLeg.2, angle: nearLeg.3, size: s, shaded: false)
         let r = s * 0.095
         ctx.fill(Path(ellipseIn: CGRect(x: head.x - r, y: head.y - r, width: r * 2, height: r * 2)), with: .color(bodyColor))
-        RunnerEquipment.face(&ctx, head: head, radius: r, item: vault.selection(.eyewear))
-        RunnerEquipment.headwear(&ctx, head: head, radius: r, item: vault.selection(.headwear))
+        let hex = vault.colorHex(.finish)
+        let luminance = Double((hex >> 16) & 255) * 0.21 + Double((hex >> 8) & 255) * 0.72 + Double(hex & 255) * 0.07
+        let ink: Color = luminance < 80 ? .white.opacity(0.85) : .black.opacity(0.75)
+        RunnerEquipment.face(&ctx, head: head, radius: r, item: vault.selection(.eyewear), color: vault.color(.eyewear), ink: ink)
+        RunnerEquipment.headwear(&ctx, head: head, radius: r, item: vault.selection(.headwear), color: vault.color(.headwear))
         let nearArm = limb(shoulder, a.nearArm, length: length)
         ctx.stroke(nearArm.0, with: .color(bodyColor), style: armStroke)
         wristband(&ctx, from: nearArm.1, to: nearArm.2, width: width, shaded: false)
@@ -108,19 +117,34 @@ struct RunnerAvatar: View {
         path.move(to: CGPoint(x: foot.x - forward.x * s * 0.015, y: foot.y - forward.y * s * 0.015))
         path.addLine(to: CGPoint(x: foot.x + forward.x * s * 0.07, y: foot.y + forward.y * s * 0.07))
         let item = vault.selection(.shoes)
-        let color = item.id == "shoes-core" ? Color(hex: 0xF5F5F2) : item.color
-        let stroke = StrokeStyle(lineWidth: s * 0.095, lineCap: .round)
+        let color = vault.color(.shoes)
+        let width = s * (item.design == 3 ? 0.078 : item.design == 4 ? 0.11 : 0.095)
+        let stroke = StrokeStyle(lineWidth: width, lineCap: .round)
+        ctx.stroke(path, with: .color(.gray.opacity(0.7)), style: StrokeStyle(lineWidth: width + s * 0.009, lineCap: .round))
         ctx.stroke(path, with: .color(color), style: stroke)
-        if shaded { ctx.stroke(path, with: .color(.black.opacity(0.22)), style: stroke) }
+        if item.design == 4 {
+            RunnerGeometry.line(&ctx, from: foot, to: CGPoint(x: foot.x, y: foot.y - s * 0.055), width: s * 0.065, color: color)
+        }
+        if shaded { ctx.stroke(path, with: .color(.black.opacity(0.15)), style: stroke) }
         let start = CGPoint(x: foot.x + forward.x * s * 0.005 + forward.y * s * 0.03, y: foot.y + forward.y * s * 0.005 - forward.x * s * 0.03 + s * 0.032)
         let end = CGPoint(x: foot.x + forward.x * s * 0.06 + forward.y * s * 0.03, y: foot.y + forward.y * s * 0.06 - forward.x * s * 0.03 + s * 0.032)
-        RunnerGeometry.line(&ctx, from: start, to: end, width: s * 0.018, color: bodyColor.opacity(0.8))
+        RunnerGeometry.line(&ctx, from: start, to: end, width: s * 0.012, color: .black.opacity(0.25))
+        if item.design == 2 {
+            for i in 0..<3 {
+                let x = start.x + (end.x - start.x) * CGFloat(i) / 3
+                let y = start.y + (end.y - start.y) * CGFloat(i) / 3
+                RunnerGeometry.line(&ctx, from: CGPoint(x: x, y: y), to: CGPoint(x: x, y: y + s * 0.015), width: s * 0.009, color: color)
+            }
+        }
+        if item.design == 3 {
+            RunnerGeometry.line(&ctx, from: foot, to: CGPoint(x: foot.x + forward.x * s * 0.045, y: foot.y + forward.y * s * 0.045), width: s * 0.009, color: .white.opacity(0.6))
+        }
     }
 
     private func wristband(_ ctx: inout GraphicsContext, from mid: CGPoint, to end: CGPoint, width: CGFloat, shaded: Bool) {
         let band = vault.selection(.headwear)
         guard band.design == 1 else { return }
-        let color = band.id == "headwear-band" ? Color(hex: 0xF5F5F2) : band.color
+        let color = vault.color(.headwear)
         let start = CGPoint(x: mid.x + (end.x - mid.x) * 0.62, y: mid.y + (end.y - mid.y) * 0.62)
         let finish = CGPoint(x: mid.x + (end.x - mid.x) * 0.8, y: mid.y + (end.y - mid.y) * 0.8)
         var p = Path(); p.move(to: start); p.addLine(to: finish)
@@ -153,13 +177,4 @@ struct RunnerAvatar: View {
         ctx.stroke(ellipse, with: .color(.white.opacity(0.28)), lineWidth: 1)
     }
 
-    private func trail(_ ctx: inout GraphicsContext, size s: CGFloat) {
-        let item = vault.selection(.effect)
-        guard item.design != 0 else { return }
-        let rect = CGRect(x: s * 0.02, y: s * 0.57, width: s * 0.34, height: s * 0.04)
-        ctx.drawLayer { layer in
-            layer.addFilter(.blur(radius: s * 0.015))
-            layer.fill(Path(roundedRect: rect, cornerRadius: s * 0.02), with: .linearGradient(Gradient(colors: [item.color.opacity(0), item.color.opacity(0.5)]), startPoint: rect.origin, endPoint: CGPoint(x: rect.maxX, y: rect.midY)))
-        }
-    }
 }

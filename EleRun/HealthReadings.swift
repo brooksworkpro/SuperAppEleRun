@@ -60,7 +60,7 @@ struct HealthReading: Codable, Equatable {
         case .weight: units.weight(value)
         case .waist: units.waist(value / 2.54)
         case .restingHR: String(format: "%.0f bpm", value)
-        case .vo2: String(format: "%.1f ml/kg/min", value)
+        case .vo2: String(format: "%.0f ml/kg/min", value)
         }
     }
 }

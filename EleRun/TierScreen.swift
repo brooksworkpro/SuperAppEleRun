@@ -28,7 +28,7 @@ struct TierScreen: View {
             Text(journey.tier.name).font(.largeTitle.bold())
             Text(journey.tier.blurb).font(.subheadline).foregroundStyle(.secondary)
             HStack {
-                Text(String(format: "%.1f hours moving", journey.hours))
+                Text(String(format: "%.0f hours moving", journey.hours))
                 Spacer()
                 Text(store.preferences.units.distance(journey.miles * 1.609344))
             }.font(.caption).monospacedDigit().foregroundStyle(.secondary)

@@ -28,7 +28,7 @@ struct AppleHealthView: View {
                 Text("Local edits and deletions do not automatically change Apple Health. Export again to update an EleRun workout, or manage it in Health.")
             }.font(.subheadline)
         }.navigationTitle("Apple Health").navigationBarTitleDisplayMode(.inline)
-            .task { await health.refresh(journal: journal) }
+            .task { await health.prepare(journal: journal) }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active, !health.busy else { return }
                 Task { await health.refresh(journal: journal) }
@@ -39,7 +39,7 @@ struct AppleHealthView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: "heart.fill").font(.largeTitle).foregroundStyle(.pink)
                 Text("Your data. Your choice.").font(.title2.bold())
-                Text("Health access is optional. Values you entered remain in place. Choose which fields may use shared Health samples; editing a value in EleRun returns it to manual priority.")
+                Text("Health access is optional. Allow the data you want to share in Apple’s popup; EleRun loads recent readings and uses them automatically. You can keep individual fields manual below, and editing a measurement returns that field to manual priority.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }.padding(.vertical, 8)
         }
@@ -57,7 +57,7 @@ struct AppleHealthView: View {
             }
             .disabled(health.busy || scenePhase != .active)
             .accessibilityIdentifier("health.requestAccess")
-            Text("Choose which measurements and heart-rate data EleRun may read. Workout saving is requested separately, only when needed.")
+            Text("Grant access in the system popup. Available readings are loaded and selected automatically; no need to type them again. Workout saving is requested separately, only when needed.")
             Text("Apple keeps read choices private. Only samples actually returned appear below; completing the request does not confirm that data was shared.")
         }.font(.subheadline)
     }
@@ -109,6 +109,7 @@ struct AppleHealthView: View {
         var preferences = journal.preferences
         preferences.healthRequested = false
         preferences.healthPreferredFields = []
+        UserDefaults.standard.set(false, forKey: "healthAutomaticFields-v2")
         journal.setPreferences(preferences)
         journal.saveHealthSnapshot(nil)
         health.accessFailure = nil

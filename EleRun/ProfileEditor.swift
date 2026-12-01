@@ -69,7 +69,7 @@ struct ProfileEditor: View {
             MeasurementStepper(title: "Height", value: $draft.heightCM, range: 100...230,
                                step: units == .imperial ? 2.54 : 1, input: .height(units))
             MeasurementStepper(title: "Weight", value: $draft.weightKG, range: 30...350,
-                               step: units == .imperial ? 0.45359237 : 0.5, input: .weight(units))
+                               step: units == .imperial ? 0.45359237 : 1, input: .weight(units))
             MeasurementStepper(title: "Waist", value: $draft.waistInches, range: 18...80,
                                step: units == .imperial ? 0.5 : 0.5 / 2.54, input: .waist(units))
             MeasurementStepper(title: "Resting heart rate", value: intBinding($draft.restingHR), range: 35...130, step: 1,

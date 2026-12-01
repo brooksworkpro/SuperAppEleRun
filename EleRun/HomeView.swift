@@ -23,6 +23,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     PageHeader(title: greeting, subtitle: todaySubtitle) { requestCheckIn = true }
+                    HomeBackupCard()
                     if store.state.isDemo { DemoBanner { sheet = .profile } }
                     else if store.needsProfileSetup {
                         Button("Complete your profile · enter your name & basic info") { sheet = .profile }

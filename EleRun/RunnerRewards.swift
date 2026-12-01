@@ -88,7 +88,7 @@ struct RunnerReward: Identifiable, Equatable {
         case .eyewear: "A fine silhouette with a \(palette.lowercased()) tint."
         case .accessory: "A small, personal detail in \(palette.lowercased())."
         case .finish: "A quiet \(palette.lowercased()) colorway for your runner."
-        case .effect: design == 0 ? "Just you and your stride. No trail or effect." : "A fine \(palette.lowercased()) line that follows your stride. Nothing more."
+        case .effect: design == 0 ? "Just you and your stride. No trail or effect." : "A subtle animated effect in \(palette.lowercased()). Change its color in Colors. Motion follows your iPhone’s Reduce Motion setting."
         }
     }
 }
@@ -186,21 +186,41 @@ enum RunnerCatalog {
     static let all: [RunnerReward] = {
         let collection: [(String, String)] = [
             ("headwear-none", "Nothing"), ("headwear-band", "Sweatband"),
-            ("headwear-carbon", "Carbon band"), ("headwear-visor", "Visor"),
-            ("eyewear-none", "Nothing"), ("eyewear-smoke", "Sport shades"),
-            ("eyewear-silver", "Silverline"),
-            ("shoes-core", "Classic"), ("shoes-ceramic", "Porcelain"),
+            ("headwear-carbon", "Carbon band"), ("headwear-visor", "Beanie"), ("headwear-cap", "Everyday cap"),
+            ("eyewear-none", "Nothing"), ("eyewear-smoke", "Sport shades"), ("eyewear-ice", "Round frames"),
+            ("eyewear-copper", "Aviators"), ("eyewear-cobalt", "Wraparound"),
+            ("eyewear-night", "Night rounds"), ("eyewear-silver", "Silverline"), ("eyewear-gold", "Golden shield"),
+            ("shoes-core", "Classic"), ("shoes-ceramic", "Porcelain"), ("shoes-ember", "Road runners"),
+            ("shoes-glacier", "Low tops"), ("shoes-velocity", "Race shoes"), ("shoes-moss", "Trail shoes"),
+            ("shoes-violet", "Prism racers"), ("shoes-chrome", "High tops"), ("shoes-apex", "Carbon runners"),
             ("shoes-legacy", "Golden"),
-            ("finish-stone", "Stone"), ("finish-ember", "Ember"),
-            ("finish-moss", "Mint"), ("finish-cobalt", "Ocean"),
-            ("finish-gold", "Gold"), ("finish-onyx", "Onyx"),
-            ("effect-none", "Nothing"), ("effect-ember", "Ember trail")
+            ("effect-none", "Nothing"), ("effect-ember", "Ember ribbon"), ("effect-glacier", "Glacier dust"),
+            ("effect-moss", "Mint breeze"), ("effect-cobalt", "Ocean current"), ("effect-violet", "Violet stardust"),
+            ("effect-copper", "Rose pulse"), ("effect-silver", "Silver slipstream"), ("effect-gold", "Golden ripple"),
+            ("effect-archive", "Ion orbit")
         ]
-        return collection.compactMap { id, name in
+        var items = collection.compactMap { id, name -> RunnerReward? in
             guard let original = archivedCatalog.first(where: { $0.id == id }) else { return nil }
             return RunnerReward(id: id, name: name, slot: original.slot, tier: original.tier,
                                 palette: original.palette, design: original.design, requirements: original.requirements)
         }
+        for color in RunnerSolidColor.all {
+            let original = archivedCatalog.first { $0.id == color.id }
+            items.append(RunnerReward(id: color.id, name: color.name, slot: .finish,
+                tier: original?.tier ?? .foundation, palette: color.palette, design: 0,
+                requirements: original?.requirements ?? []))
+        }
+        let extra: [(String, String, String, Int, Int)] = [
+            ("fireflies", "Fireflies", "Champagne", 6, 3), ("comet", "Comet", "Glacier", 7, 10),
+            ("petals", "Petal drift", "Copper", 8, 20), ("echo", "Echo", "Amethyst", 9, 40),
+            ("spark", "Spark steps", "Ember", 10, 60), ("rain", "Quiet rain", "Cobalt", 11, 80),
+            ("aurora", "Aurora", "Moss", 12, 120), ("constellation", "Constellation", "Titanium", 13, 180)
+        ]
+        for (code, name, palette, design, workouts) in extra {
+            items.append(RunnerReward(id: "effect-\(code)", name: name, slot: .effect, tier: .studio,
+                palette: palette, design: design, requirements: [.init(metric: .workouts, target: workouts)]))
+        }
+        return items
     }()
     static func item(_ id: String) -> RunnerReward? {
         all.first { $0.id == id } ?? archivedCatalog.first { $0.id == id }

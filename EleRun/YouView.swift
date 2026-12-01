@@ -76,6 +76,7 @@ struct YouView: View {
                 row("Support EleRun", detail: "Help keep the lights on · optional one-time tip", icon: "heart")
             }
             .accessibilityIdentifier("you.supportEleRun")
+            ExternalSupportLink()
         }.listRowBackground(RunStyle.card(scheme))
     }
 
@@ -105,7 +106,7 @@ struct YouView: View {
             NavigationLink { AppleHealthView() } label: { row("Apple Health", detail: store.preferences.healthRequested == true ? "Manage shared data & manual priority" : "Optional · choose what to share", icon: "heart", chevron: false) }
             NavigationLink { WorkoutSettingsView() } label: { row("Workout & coaching", detail: "GPS, voice, auto-pause & adaptive plan", icon: "slider.horizontal.3", chevron: false) }
         } header: { Text("Health") }
-        footer: { Text("Manual entries keep priority unless you explicitly choose a Health field. Workout exports are always your choice.") }
+        footer: { Text("Shared Health readings are used automatically after setup. Editing a measurement makes that field manual again. Workout exports are always your choice.") }
             .listRowBackground(RunStyle.card(scheme))
     }
 

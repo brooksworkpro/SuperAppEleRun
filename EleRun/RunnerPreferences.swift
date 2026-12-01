@@ -14,19 +14,21 @@ enum RunUnits: String, Codable, CaseIterable, Identifiable {
     var elevationScale: Double { self == .imperial ? 1 / 0.3048 : 1 }
     func distanceValue(_ km: Double) -> Double { km * 1000 / metersPerDistance }
     func distance(_ km: Double) -> String {
-        String(format: "%.2f %@", distanceValue(km), distanceSymbol)
+        let value = distanceValue(km)
+        if value > 0 && value < 1 { return "<1 " + distanceSymbol }
+        return String(format: "%.0f %@", value, distanceSymbol)
     }
-    func milestoneDistance(_ km: Double) -> String {
-        distanceValue(km).formatted(.number.precision(.fractionLength(0...2))) + " " + distanceSymbol
-    }
+    func milestoneDistance(_ km: Double) -> String { distance(km) }
     func courseDistance(_ km: Double) -> String {
-        distanceValue(km).formatted(.number.grouping(.never).precision(.fractionLength(0...6))) + " " + distanceSymbol
+        // Use smaller units, not rounded miles/km, for accurately measured courses.
+        self == .metric ? String(format: "%.0f m", km * 1000) : String(format: "%.0f ft", km * 1000 / 0.3048)
     }
     func weight(_ kg: Double) -> String {
-        String(format: "%.1f %@", kg * weightScale, self == .imperial ? "lb" : "kg")
+        String(format: "%.0f %@", kg * weightScale, self == .imperial ? "lb" : "kg")
     }
     func waist(_ inches: Double) -> String {
-        String(format: "%.1f %@", inches * waistScale, self == .imperial ? "in" : "cm")
+        let half = (inches * waistScale * 2).rounded() / 2
+        return half.formatted(.number.precision(.fractionLength(0...1))) + " " + (self == .imperial ? "in" : "cm")
     }
     func pace(seconds: Double, kilometers: Double) -> String {
         guard kilometers > 0, seconds.isFinite else { return "—" }

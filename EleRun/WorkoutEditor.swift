@@ -19,9 +19,10 @@ struct WorkoutEditor: View {
     @State private var pendingLevelMessage: String?
     @State private var distanceUnits = RunUnits.metric
     @State private var distancePrepared = false
-    private var distanceUnit: String { distanceUnits == .imperial ? "mi" : "km" }
+    private var distanceUnit: String { distanceUnits == .imperial ? "ft" : "m" }
+    private var distanceScale: Double { distanceUnits == .imperial ? 1000 / 0.3048 : 1000 }
     private var originalDistanceText: String {
-        original.distanceKM.map { String(format: "%.3f", distanceUnits == .imperial ? $0 / 1.609344 : $0) } ?? ""
+        original.distanceKM.map { String(format: "%.0f", $0 * distanceScale) } ?? ""
     }
 
     init(record: WorkoutRecord = WorkoutRecord(date: Date(), title: "Walk & jog", seconds: 1200, effort: .moderate), endingSession: Bool = false) {
@@ -30,7 +31,7 @@ struct WorkoutEditor: View {
         _title = State(initialValue: record.title)
         _date = State(initialValue: record.date)
         _minutes = State(initialValue: record.seconds / 60)
-        _distance = State(initialValue: record.distanceKM.map { String(format: "%.3f", $0) } ?? "")
+        _distance = State(initialValue: record.distanceKM.map { String(format: "%.0f", $0 * 1000) } ?? "")
         _effort = State(initialValue: record.effort)
         _note = State(initialValue: record.note)
         _feeling = State(initialValue: record.training?.feeling)
@@ -105,14 +106,14 @@ struct WorkoutEditor: View {
             HStack {
                 Text("Active time")
                 Spacer()
-                TextField("Minutes", value: $minutes, format: .number.precision(.fractionLength(0...2)))
-                    .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                TextField("Minutes", value: $minutes, format: .number.precision(.fractionLength(0)))
+                    .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 Text("min").foregroundStyle(.secondary)
             }
             HStack {
                 Text("Distance")
                 Spacer()
-                TextField("Optional", text: $distance).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                TextField("Optional", text: $distance).keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 Text(distanceUnit).foregroundStyle(.secondary)
             }
         }
@@ -171,13 +172,13 @@ struct WorkoutEditor: View {
     private func save() {
         let input = distance.trimmingCharacters(in: .whitespacesAndNewlines)
         let entered = Double(input.replacingOccurrences(of: ",", with: "."))
-        let parsedDistance = entered.map { distanceUnits == .imperial ? $0 * 1.609344 : $0 }
+        let parsedDistance = entered.map { $0 / distanceScale }
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               minutes.isFinite, minutes >= 1.0 / 60, minutes <= 1440 else {
             validation = "Add a workout name and an active time from 1 second to 24 hours."; return
         }
-        if !input.isEmpty && (parsedDistance == nil || !parsedDistance!.isFinite || parsedDistance! <= 0 || parsedDistance! > 500) {
-            validation = "Enter a distance above 0 and up to \(distanceUnits == .imperial ? "310.68 mi" : "500 km"), or leave it blank."; return
+        if distance != originalDistanceText && !input.isEmpty && (entered == nil || entered?.rounded() != entered || parsedDistance == nil || !parsedDistance!.isFinite || parsedDistance! <= 0 || parsedDistance! > 500) {
+            validation = "Enter a whole distance above 0 and up to \(Int((500 * distanceScale).rounded(.down))) \(distanceUnit), or leave it blank."; return
         }
         var record = original
         record.title = title.trimmingCharacters(in: .whitespacesAndNewlines)

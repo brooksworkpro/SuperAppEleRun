@@ -23,7 +23,8 @@ enum MeasurementInput: Equatable {
         }
     }
     var isFeetAndInches: Bool { self == .height(.imperial) }
-    var isWholeNumber: Bool { self == .number || self == .pulse }
+    var isWaist: Bool { if case .waist = self { return true }; return false }
+    var isWholeNumber: Bool { !isWaist }
 }
 
 struct InvalidMeasurementsKey: PreferenceKey {
@@ -90,7 +91,7 @@ struct MeasurementStepper: View {
     private func numberField(_ binding: Binding<String>, index: Int, label: String) -> some View {
         TextField("0", text: binding)
             .font(.title2.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.6)
-            .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : .decimalPad)
+            .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : input.isWaist ? .decimalPad : .numberPad)
             .focused($focus, equals: index)
             .padding(.vertical, 6).padding(.horizontal, 5)
             .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 7))
@@ -99,16 +100,18 @@ struct MeasurementStepper: View {
     private var enteredValue: Double? {
         guard let number = parse(text) else { return nil }
         if input.isFeetAndInches {
-            guard number.rounded() == number, let remaining = parse(inches), (0..<12).contains(remaining) else { return nil }
+            guard number.rounded() == number, let remaining = parse(inches), remaining.rounded() == remaining, (0..<12).contains(remaining) else { return nil }
             return (number * 12 + remaining) * 2.54
         }
         if input.isWholeNumber, number.rounded() != number { return nil }
+        if input.isWaist, abs(number * 2 - (number * 2).rounded()) > 0.000001 { return nil }
         return number / input.scale
     }
     private var inputError: String? {
         guard prepared else { return nil }
         guard let number = enteredValue else {
-            return input.isFeetAndInches ? "Enter feet and inches (inches must be less than 12)." : "Enter a valid \(input.isWholeNumber ? "whole " : "")number."
+            if input.isWaist { return "Enter a whole number or a half step, such as 32 or 32.5." }
+            return input.isFeetAndInches ? "Enter whole feet and inches (inches must be less than 12)." : "Enter a valid whole number."
         }
         // Small tolerance avoids rejecting an exact converted boundary due to floating-point rounding.
         guard number >= range.lowerBound - 0.000001, number <= range.upperBound + 0.000001 else {
@@ -126,7 +129,8 @@ struct MeasurementStepper: View {
         return number
     }
     private func formatted(_ number: Double) -> String {
-        number.formatted(.number.grouping(.never).precision(.fractionLength(0...2)))
+        let rounded = input.isWaist ? (number * 2).rounded() / 2 : number.rounded()
+        return rounded.formatted(.number.grouping(.never).precision(.fractionLength(0...(input.isWaist ? 1 : 0))))
     }
     private func applyEntry() {
         guard prepared, focus != nil, inputError == nil, let number = enteredValue else { return }
@@ -134,16 +138,31 @@ struct MeasurementStepper: View {
     }
     private func refresh() {
         if input.isFeetAndInches {
-            let total = (value / 2.54 * 100).rounded() / 100
+            let total = (value / 2.54).rounded()
             let feet = floor(total / 12)
             text = formatted(feet)
             inches = formatted(total - feet * 12)
-        } else { text = formatted(value * input.scale) }
+        } else {
+            let quantum = input.isWaist ? 0.5 : 1.0
+            let lower = ceil(range.lowerBound * input.scale / quantum) * quantum
+            let upper = floor(range.upperBound * input.scale / quantum) * quantum
+            let display = min(upper, max(lower, (value * input.scale / quantum).rounded() * quantum))
+            text = formatted(display)
+        }
     }
     private func control(_ symbol: String, change: Double) -> some View {
         Button {
             focus = nil
-            value = min(range.upperBound, max(range.lowerBound, value + change))
+            if input.isFeetAndInches {
+                let total = (value / 2.54).rounded() + (change > 0 ? 1 : -1)
+                value = min(floor(range.upperBound / 2.54), max(ceil(range.lowerBound / 2.54), total)) * 2.54
+                refresh()
+                return
+            }
+            let displayed = (value * input.scale / (input.isWaist ? 0.5 : 1)).rounded() * (input.isWaist ? 0.5 : 1)
+            let lower = ceil(range.lowerBound * input.scale / (input.isWaist ? 0.5 : 1)) * (input.isWaist ? 0.5 : 1)
+            let upper = floor(range.upperBound * input.scale / (input.isWaist ? 0.5 : 1)) * (input.isWaist ? 0.5 : 1)
+            value = min(upper, max(lower, displayed + change * input.scale)) / input.scale
             refresh()
         } label: {
             Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(.primary)

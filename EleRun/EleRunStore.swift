@@ -226,6 +226,7 @@ final class EleRunStore {
         var vault = runnerVault
         guard vault.owns(item) else { return false }
         vault.equipped[item.slot.rawValue] = item.id
+        vault.gearColors?[item.slot.rawValue] = nil
         if !vault.acknowledged.contains(item.id) { vault.acknowledged.append(item.id) }
         return saveRunnerVault(vault)
     }

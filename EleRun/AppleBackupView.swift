@@ -41,51 +41,31 @@ struct AppleBackupSection: View {
     }
 }
 
-private struct AppleBackupButton: View {
+struct AppleBackupButton: View {
     @Environment(CloudBackupStore.self) private var backup
-    @Environment(\.colorScheme) private var scheme
-    @State private var nonce = ""
+    @State private var authorizing = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SignInWithAppleButton(.signIn) { request in
-                let alphabet = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._")
-                var random = SystemRandomNumberGenerator()
-                nonce = String((0..<32).map { _ in alphabet.randomElement(using: &random)! })
-                request.requestedScopes = [.email]
-                request.nonce = SHA256.hash(data: Data(nonce.utf8)).map { String(format: "%02x", $0) }.joined()
-            } onCompletion: { result in handle(result) }
-            .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
-            .frame(height: 50).clipShape(RoundedRectangle(cornerRadius: 12))
-            .disabled(backup.busy)
-            if backup.busy { ProgressView("Connecting…").font(.caption) }
+            NativeAppleSignIn(onCredential: { token, nonce, appleID in
+                backup.signInDiagnostic = nil
+                Task { await backup.signIn(token: token, nonce: nonce, appleID: appleID) }
+            }, onFailure: { message, diagnostic in
+                backup.message = message
+                backup.signInDiagnostic = diagnostic
+            }, authorizing: $authorizing)
+            .frame(height: 50).disabled(backup.busy)
+            if backup.busy || authorizing { ProgressView("Connecting…").font(.caption) }
             if let message = backup.message { Text(message).font(.caption).foregroundStyle(.secondary) }
+            if let diagnostic = backup.signInDiagnostic {
+                DisclosureGroup("Sign-in error details") {
+                    Text(diagnostic).font(.caption.monospaced()).textSelection(.enabled)
+                }.font(.caption)
+            }
             #if targetEnvironment(simulator)
-            Button("Continue on this device") { backup.simulatorNotice = true }.font(.caption)
-            if backup.simulatorNotice {
-                Text("You can use every feature here without signing in. To try Apple backup, use EleRun on a real iPhone. No cloud backup has been created.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+            Text("Apple sign-in needs a real iPhone. You can continue without an account in this simulator.")
+                .font(.caption).foregroundStyle(.secondary)
             #endif
-        }
-    }
-    private func handle(_ result: Result<ASAuthorization, any Error>) {
-        switch result {
-        case .success(let authorization):
-            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
-                  let data = credential.identityToken, let token = String(data: data, encoding: .utf8), !nonce.isEmpty else {
-                backup.message = "Apple couldn’t finish signing in. Please try again."
-                return
-            }
-            let rawNonce = nonce
-            nonce = ""
-            let appleID = credential.user
-            Task { await backup.signIn(token: token, nonce: rawNonce, appleID: appleID) }
-        case .failure(let error):
-            nonce = ""
-            if (error as? ASAuthorizationError)?.code != .canceled {
-                backup.message = "Apple sign-in couldn’t finish. Check your connection and try again. Your journal is still on this phone."
-            }
         }
     }
 }

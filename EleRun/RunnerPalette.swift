@@ -1,23 +1,40 @@
 import SwiftUI
 import UIKit
 
+struct RunnerSolidColor: Identifiable {
+    let id: String
+    let name: String
+    let palette: String
+    let hex: UInt32
+    var color: Color { Color(hex: hex) }
+
+    static let all: [RunnerSolidColor] = [
+        .init(id: "finish-stone", name: "Stone", palette: "Stone", hex: 0x8E8E93),
+        .init(id: "finish-ember", name: "Ember", palette: "Ember", hex: 0xFF5A1F),
+        .init(id: "finish-moss", name: "Mint", palette: "Moss", hex: 0x34C98A),
+        .init(id: "finish-cobalt", name: "Ocean", palette: "Cobalt", hex: 0x247BDA),
+        .init(id: "finish-gold", name: "Gold", palette: "Champagne", hex: 0xD4AA52),
+        .init(id: "finish-onyx", name: "Onyx", palette: "Obsidian", hex: 0x151921),
+        .init(id: "finish-glacier", name: "Glacier", palette: "Glacier", hex: 0x86D7E5),
+        .init(id: "finish-rose", name: "Rose", palette: "Copper", hex: 0xE96D9E),
+        .init(id: "finish-prism", name: "Violet", palette: "Amethyst", hex: 0x9772E8),
+        .init(id: "finish-silver", name: "Silver", palette: "Titanium", hex: 0xB6C4D4),
+        .init(id: "finish-porcelain", name: "Porcelain", palette: "Porcelain", hex: 0xF4F3E9),
+        .init(id: "finish-red", name: "Cherry", palette: "Cherry", hex: 0xD9404C)
+    ]
+}
+
 enum RunnerPalette {
-    static func color(_ name: String) -> UIColor {
-        switch name {
-        case "Graphite": UIColor(red: 0.12, green: 0.15, blue: 0.19, alpha: 1)
-        case "Obsidian": UIColor(red: 0.045, green: 0.055, blue: 0.075, alpha: 1)
-        case "Stone": UIColor(red: 0.67, green: 0.70, blue: 0.72, alpha: 1)
-        case "Slate": UIColor(red: 0.28, green: 0.36, blue: 0.43, alpha: 1)
-        case "Ember": UIColor(red: 0.98, green: 0.29, blue: 0.10, alpha: 1)
-        case "Glacier": UIColor(red: 0.56, green: 0.78, blue: 0.82, alpha: 1)
-        case "Cobalt": UIColor(red: 0.14, green: 0.35, blue: 0.74, alpha: 1)
-        case "Moss": UIColor(red: 0.32, green: 0.51, blue: 0.43, alpha: 1)
-        case "Amethyst": UIColor(red: 0.48, green: 0.35, blue: 0.65, alpha: 1)
-        case "Copper": UIColor(red: 0.72, green: 0.40, blue: 0.29, alpha: 1)
-        case "Titanium": UIColor(red: 0.63, green: 0.70, blue: 0.77, alpha: 1)
-        case "Champagne": UIColor(red: 0.81, green: 0.66, blue: 0.43, alpha: 1)
-        case "Porcelain": UIColor(red: 0.88, green: 0.90, blue: 0.88, alpha: 1)
-        default: UIColor.lightGray
-        }
+    static func hex(_ name: String) -> UInt32 {
+        let canonical = name == "Graphite" ? "Obsidian" : name == "Slate" ? "Stone" : name
+        return RunnerSolidColor.all.first { $0.palette == canonical }?.hex ?? 0x8E8E93
     }
+    static func color(_ name: String) -> UIColor { UIColor(Color(hex: hex(name))) }
+}
+
+extension RunnerVault {
+    func colorHex(_ slot: RunnerSlot) -> UInt32 {
+        gearColors?[slot.rawValue] ?? RunnerPalette.hex(selection(slot).palette)
+    }
+    func color(_ slot: RunnerSlot) -> Color { Color(hex: colorHex(slot)) }
 }

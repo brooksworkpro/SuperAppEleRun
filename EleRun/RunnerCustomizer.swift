@@ -7,7 +7,9 @@ struct RunnerCustomizer: View {
     @State private var section = Section.gear
     @State private var selected: RunnerReward?
     @State private var reveal: RunnerRevealBatch?
-    @State private var lockedNote: String?
+    @State private var appearancePreview: RunnerAppearancePreview?
+    @State private var colorTarget = RunnerSlot.finish
+    @State private var customColor = false
     private var vault: RunnerVault { store.runnerVault }
 
     private enum Section: String, CaseIterable, Identifiable {
@@ -43,9 +45,8 @@ struct RunnerCustomizer: View {
         } }
         .sheet(item: $selected) { RunnerRewardDetail(item: $0) }
         .fullScreenCover(item: $reveal) { RunnerUnlockReveal(batch: $0) }
-        .alert("Not unlocked yet", isPresented: Binding(get: { lockedNote != nil }, set: { if !$0 { lockedNote = nil } })) {
-            Button("OK", role: .cancel) { }
-        } message: { Text(lockedNote ?? "") }
+        .sheet(item: $appearancePreview) { RunnerAppearancePreviewView(preview: $0) }
+        .sheet(isPresented: $customColor) { RunnerCustomColorView(target: colorTarget) }
     }
 
     private var progressCard: some View {
@@ -72,7 +73,7 @@ struct RunnerCustomizer: View {
             slotGrid(.eyewear, title: "Eyewear")
             slotGrid(.shoes, title: "Shoes")
             slotGrid(.effect, title: "Trails")
-        case .colors: slotGrid(.finish, title: "Colors")
+        case .colors: colorCollection
         case .poses: poses
         case .themes: themes
         }
@@ -92,6 +93,38 @@ struct RunnerCustomizer: View {
         }
     }
 
+    private var colorCollection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Solid colors").font(.title2.bold())
+            Picker("Apply color to", selection: $colorTarget) {
+                ForEach(RunnerSlot.colorTargets) { Text($0.colorTitle).tag($0) }
+            }
+            Text("Pick a part to color. Gear has all 12 colors plus the custom wheel; runner color unlocks keep their requirements.")
+                .font(.caption).foregroundStyle(.secondary)
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(RunnerSolidColor.all) { color in
+                    if colorTarget == .finish, let item = RunnerCatalog.item(color.id) {
+                        RunnerRewardCard(item: item, vault: vault, activity: store.runnerActivity) {
+                            if vault.owns(item) { _ = store.equipRunnerReward(item) }
+                            else { selected = item }
+                        }
+                    } else {
+                        AppearanceOptionTile(title: color.name, symbol: nil, color: color.color, owned: true,
+                            selected: vault.colorHex(colorTarget) == color.hex, caption: "Ready") {
+                            var next = vault
+                            if next.gearColors == nil { next.gearColors = [:] }
+                            next.gearColors?[colorTarget.rawValue] = color.hex
+                            _ = store.saveRunnerVault(next)
+                        }
+                    }
+                }
+                ColorWheelTile { customColor = true }
+            }
+            Text("Selecting a new gear style restores its original color. Nothing is purchased or unlocked by choosing a color.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
     private var poses: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Poses").font(.title2.bold())
@@ -102,7 +135,7 @@ struct RunnerCustomizer: View {
                         if vault.owns(pose) {
                             var next = vault; next.poseID = pose.id
                             _ = store.saveRunnerVault(next)
-                        } else { lockedNote = "\(pose.name): \(pose.label(units: store.preferences.units)). This changes only your illustration, not your training plan." }
+                        } else { appearancePreview = .pose(pose) }
                     }
                 }
             }
@@ -120,7 +153,7 @@ struct RunnerCustomizer: View {
                         if vault.owns(theme) {
                             var next = store.preferences; next.appTheme = theme.name
                             store.setPreferences(next)
-                        } else { lockedNote = "The \(theme.name) theme unlocks at Level \(theme.level)." }
+                        } else { appearancePreview = .theme(theme) }
                     }
                 }
             }
@@ -128,7 +161,7 @@ struct RunnerCustomizer: View {
     }
 
     private var collectionNote: some View {
-        Text(store.state.isDemo ? "Sample journey · try on the pieces earned by these example activities." : "A small collection, earned over time. Preview locked pieces, wear what you’ve earned. Rest days never take away your collection.")
+        Text(store.state.isDemo ? "Sample journey · preview every piece and try on earned styles. Distances are rounded for display; unlocks use the recorded distance." : "Preview locked pieces and wear what you’ve earned. Rest days never take away your collection. Distances are rounded for display; unlocks use the recorded distance.")
             .font(.footnote).foregroundStyle(.secondary).lineSpacing(3)
     }
 

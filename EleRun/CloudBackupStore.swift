@@ -14,6 +14,7 @@ final class CloudBackupStore {
     private(set) var offline = false
     private(set) var needsSignIn = false
     var message: String?
+    var signInDiagnostic: String?
     var deleted = false
     #if targetEnvironment(simulator)
     var simulatorNotice = false
@@ -62,7 +63,7 @@ final class CloudBackupStore {
 
     func signIn(token: String, nonce: String, appleID: String) async {
         guard !busy, !storageFailed else { return }
-        busy = true; message = nil; deleted = false
+        busy = true; message = nil; signInDiagnostic = nil; deleted = false
         do {
             let account = try await api.signIn(token: token, nonce: nonce, appleID: appleID)
             if let owner = checkpoint?.owner, owner != account.id {
@@ -79,7 +80,7 @@ final class CloudBackupStore {
         } catch {
             busy = false
             message = error.localizedDescription
-            status = "Sign-in not finished"
+            status = signedIn ? "Signed in · backup needs attention" : "Sign-in not finished"
         }
     }
 

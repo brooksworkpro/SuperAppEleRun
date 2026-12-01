@@ -89,8 +89,8 @@ targets:
           indoor and outdoor workout auto-pause and resume. Carry your iPhone to
           detect your movement.
         NSHealthShareUsageDescription: EleRun reads the measurements and recent
-          heart-rate samples you choose to share. Your manual entries keep
-          priority.
+          heart-rate samples you choose to share and uses available readings
+          automatically. You can keep any field manual in Apple Health settings inside EleRun.
         NSHealthUpdateUsageDescription: EleRun supports workout sessions while locked
           and saves reviewed workouts, distance and routes to Apple Health only
           when you choose to export.

@@ -23,6 +23,8 @@ struct RunnerRewardDetail: View {
                         Text(owned ? "Yours to keep, even when you take time off." : "All requirements must be met. There’s no deadline; follow your own pace.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
+                    Text("Change this piece’s color in Your runner → Colors. Every gear style supports all 12 solid colors and the custom wheel.")
+                        .font(.caption).foregroundStyle(.secondary)
                     action
                 }.padding(24).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme)).navigationTitle("Your runner").navigationBarTitleDisplayMode(.inline)

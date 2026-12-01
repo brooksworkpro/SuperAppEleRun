@@ -87,7 +87,7 @@ struct FitnessView: View {
     private var currentEstimate: some View {
         Section("Your current estimate") {
             if let vo2 = store.currentVO2 {
-                LabeledContent(store.isProfileEstimate ? "Profile VO₂peak estimate" : "Current VO₂max value", value: String(format: "%.1f mL/kg/min", vo2))
+                LabeledContent(store.isProfileEstimate ? "Profile VO₂peak estimate" : "Current VO₂max value", value: String(format: "%.0f mL/kg/min", vo2))
             }
             LabeledContent("Cardio-age comparison", value: store.cardioAge.map { FitnessScience.ageLabel($0) + " years" } ?? "Complete your profile")
             LabeledContent("Based on", value: store.fitnessSourceLabel)
@@ -117,7 +117,7 @@ struct FitnessView: View {
     private func resultRow(_ result: FitnessResult) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
-                Text(String(format: "%.1f", result.vo2max)).font(.title3.bold())
+                Text(String(format: "%.0f", result.vo2max)).font(.title3.bold())
                 Text("mL/kg/min").font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Text(result.date, style: .date).font(.caption).foregroundStyle(.secondary)
@@ -146,7 +146,7 @@ private struct FitnessResultDetailView: View {
         NavigationStack {
             List {
                 Section {
-                    Text(String(format: "%.1f", result.vo2max)).font(.system(size: 48, weight: .semibold, design: .rounded)).foregroundStyle(RunStyle.orange)
+                    Text(String(format: "%.0f", result.vo2max)).font(.system(size: 48, weight: .semibold, design: .rounded)).foregroundStyle(RunStyle.orange)
                     Text("VO₂max value · mL/kg/min").font(.subheadline)
                     Text(result.source)
                     LabeledContent("Date", value: result.date.formatted(date: .abbreviated, time: .shortened))
@@ -178,7 +178,7 @@ struct FitnessEntryView: View {
         NavigationStack {
             Form {
                 Section("An existing result") {
-                    TextField("VO₂max · mL/kg/min", text: $value).keyboardType(.decimalPad)
+                    TextField("VO₂max · mL/kg/min", text: $value).keyboardType(.numberPad)
                     Picker("Result source", selection: $source) {
                         Text("Laboratory test").tag("Laboratory test")
                         Text("Other field test").tag("Field-test estimate")
@@ -205,8 +205,8 @@ struct FitnessEntryView: View {
         }
     }
     private func save() {
-        guard let number = Double(value.replacingOccurrences(of: ",", with: ".")), number.isFinite, (10...90).contains(number) else {
-            validation = "Enter a VO₂max result between 10 and 90 mL/kg/min."; return
+        guard let number = Double(value), number.isFinite, number.rounded() == number, (10...90).contains(number) else {
+            validation = "Enter a whole VO₂max result between 10 and 90 mL/kg/min."; return
         }
         let name = methodName.trimmingCharacters(in: .whitespacesAndNewlines)
         if source == "Field-test estimate", name.isEmpty {

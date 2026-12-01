@@ -12,17 +12,17 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
     func title(units: RunUnits) -> String {
-        guard needsPulse, units == .metric else { return title }
-        return "1.609344 km \(self == .rockport ? "walk" : "jog")"
+        guard needsPulse else { return title }
+        return "One-mile \(self == .rockport ? "walk" : "jog")"
     }
     func courseDistance(units: RunUnits) -> String {
-        units == .imperial ? "one measured mile" : "1.609344 km (one measured mile)"
+        "one measured mile (1,760 yd)"
     }
     func instructions(units: RunUnits) -> [String] {
         guard needsPulse else { return instructions }
         var steps = instructions
-        let distance = units == .imperial ? "one mile (5,280 ft)" : "1.609344 km (the one-mile protocol)"
-        steps[0] = "Use a flat, accurately measured outdoor course of exactly \(distance). Four \(units.elevation(400)) track laps fall \(units.elevation(9.344)) short of this course. Do not use a treadmill."
+        let distance = "one mile (1,760 yd / 5,280 ft)"
+        steps[0] = "Use a flat, accurately measured outdoor course of exactly \(distance). Four 400 m track laps are short of one mile. Use the marked mile endpoint, not a rounded conversion or GPS. Do not use a treadmill."
         if self == .rockport {
             steps[2] = "Walk the entire measured course as briskly as you safely can without jogging or running. Start at the course marker and tap Finish course at the end marker. There is no pause."
         } else {
@@ -63,13 +63,13 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
     var instructions: [String] {
         switch self {
         case .rockport:
-            ["Use a flat, accurately measured outdoor mile (1,609.344 m). Four 400 m laps are 9.344 m short of a mile. Do not use a treadmill.",
+            ["Use a flat, accurately measured outdoor mile (1,760 yd). Four 400 m laps are short of a mile. Do not use a treadmill.",
              "Warm up with at least five minutes of easy walking. Know how you will measure your pulse before you start.",
              "Walk the entire mile as briskly as you safely can without jogging or running. Start at the course marker and tap Finish mile at the end marker. There is no pause.",
              "Measure your pulse immediately at the finish using a monitor, or count for 10 seconds and enter the count. Do not use your resting pulse.",
              "Cool down with easy walking if you feel well. The original study used repeated walks; a single app attempt is a less controlled estimate."]
         case .byuJog:
-            ["Use a flat, accurately measured outdoor mile (1,609.344 m), not a treadmill. Four 400 m laps are not a full mile.",
+            ["Use a flat, accurately measured outdoor mile (1,760 yd), not a treadmill. Four 400 m laps are not a full mile.",
              "Warm up for at least five minutes. This test is for people who already jog comfortably. Prepare to measure your finish pulse.",
              "Jog steadily for the full mile without walking breaks or sprinting. This is not a race. Start and finish the timer at the measured markers.",
              "The study required at least 8 minutes for men or 9 minutes for women, and a heart rate no higher than 180 bpm. These are equation limits, not safe heart-rate targets. Do not force your pace to get a score.",
@@ -121,8 +121,8 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
     var gpsMeters: Double?
 
     func validationIssue(units: RunUnits) -> String? {
-        validationIssue?.replacingOccurrences(of: "1.09 miles (about 1,754 m)",
-            with: units.courseDistance(1.09 * 1.609344))
+        validationIssue?.replacingOccurrences(of: "about 1,754 m",
+            with: "about \(units.courseDistance(1.09 * 1.609344))")
             .replacingOccurrences(of: "exactly one measured mile", with: "exactly \(kind.courseDistance(units: units))")
     }
 
@@ -148,7 +148,7 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
         } else {
             guard abs(elapsedSeconds - 720) < 0.01 else { return "The Cooper test requires a full, uninterrupted 12 minutes." }
             guard measuredMeters / 1609.344 >= 1.09 else {
-                return "Cooper’s original paper marked the lowest distance estimates as unreliable. EleRun does not calculate below 1.09 miles (about 1,754 m). Keep your profile estimate; do not push harder to get a score."
+                return "Cooper’s original paper marked the lowest distance estimates as unreliable. EleRun does not calculate below that published distance limit (about 1,754 m). Keep your profile estimate; do not push harder to get a score."
             }
         }
         guard let value = rawEstimate, value.isFinite, (10...90).contains(value) else {

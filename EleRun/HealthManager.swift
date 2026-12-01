@@ -15,6 +15,30 @@ final class HealthManager {
         Set(HealthField.allCases.map { $0.type as HKObjectType } + [HKQuantityType(.heartRate)])
     }
 
+    /// Called when the user enters a Health feature, never at cold app launch.
+    func prepare(journal: EleRunStore) async {
+        guard isAvailable, !busy, journal.preferences.healthRequested != false else { return }
+        do {
+            let status = try await store.statusForAuthorizationRequest(toShare: [], read: readTypes)
+            if journal.preferences.healthRequested == nil || status == .shouldRequest {
+                await connect(journal: journal)
+            } else {
+                adoptAutomaticFields(journal)
+                await refresh(journal: journal)
+            }
+        } catch {
+            accessFailure = HealthAccessFailure(error: error)
+        }
+    }
+
+    private func adoptAutomaticFields(_ journal: EleRunStore) {
+        // Setup choice is per phone. Later manual edits still opt a field out.
+        let key = "healthAutomaticFields-v2"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        for field in HealthField.allCases { journal.setHealthPreference(field, enabled: true) }
+        UserDefaults.standard.set(true, forKey: key)
+    }
+
     func connect(journal: EleRunStore) async {
         guard isAvailable, !busy else { return }
         busy = true
@@ -29,6 +53,7 @@ final class HealthManager {
             preferences.healthRequested = true
             journal.setPreferences(preferences)
             await refresh(journal: journal)
+            adoptAutomaticFields(journal)
         } catch {
             accessFailure = HealthAccessFailure(error: error)
             let systemError = error as NSError
@@ -51,7 +76,7 @@ final class HealthManager {
             journal.saveHealthSnapshot(HealthSnapshot(refreshedAt: .now, readings: readings))
             message = readings.isEmpty
                 ? "No recent shared samples were returned. Apple keeps read permissions private. To review sharing, open Health → your profile picture → Apps → EleRun."
-                : "Available samples refreshed. Your entries keep priority unless you explicitly choose Apple Health for a field."
+                : "Shared readings refreshed and used automatically for selected fields. Your saved manual entries remain available."
         } catch {
             // Do not continue showing old imported values as freshly authorized after a failed read.
             journal.saveHealthSnapshot(nil)

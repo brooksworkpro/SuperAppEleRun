@@ -12,6 +12,7 @@ struct TipJarView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     introduction
+                    ExternalSupportLink()
                     content
                     reassurance
                 }

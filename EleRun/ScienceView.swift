@@ -68,7 +68,7 @@ struct ScienceView: View {
             Text("A fitness estimate without a test").font(.title2.bold())
             Text("Researchers at the Norwegian University of Science and Technology developed a HUNT equation that estimates peak oxygen use from age, waist size, resting heart rate and usual exercise habits. Peak oxygen use, called VO₂peak, describes aerobic fitness.")
             Text("EleRun uses this equation when you have no entered fitness result or selected Apple Health VO₂max reading. The activity answers describe how often, how long and how hard you usually exercise—not the workout you intend to do.")
-            Text("The equation was developed in healthy Norwegian adults. Its reported standard error was 5.70 mL/kg/min for men and 5.14 for women. These are study error figures, not a guaranteed range for your result. Illness, medicines and differences from the study population can affect accuracy.")
+            Text("The equation was developed in healthy Norwegian adults. Its reported standard error was about 6 mL/kg/min for men and 5 for women (rounded here). These are study error figures, not a guaranteed range for your result. Illness, medicines and differences from the study population can affect accuracy.")
                 .foregroundStyle(.secondary)
             Text("A lab VO₂max result measures oxygen use during exercise. A profile or wearable estimate does not. Entering an existing result is optional and takes priority over the profile estimate.")
                 .foregroundStyle(.secondary)
@@ -117,15 +117,15 @@ struct ScienceView: View {
     }
     private var referenceTable: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Average VO₂max · mL/kg/min").font(.caption.weight(.semibold))
+            Text("Average VO₂max · mL/kg/min (rounded)").font(.caption.weight(.semibold))
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
                 GridRow { Text("Age group"); Text("Female"); Text("Male") }.bold()
-                GridRow { Text("20–29"); Text("43.0"); Text("54.4") }
-                GridRow { Text("30–39"); Text("40.0"); Text("49.1") }
-                GridRow { Text("40–49"); Text("38.4"); Text("47.2") }
-                GridRow { Text("50–59"); Text("34.4"); Text("42.6") }
-                GridRow { Text("60–69"); Text("31.1"); Text("39.2") }
-                GridRow { Text("70+"); Text("28.3"); Text("35.3") }
+                GridRow { Text("20–29"); Text("43"); Text("54") }
+                GridRow { Text("30–39"); Text("40"); Text("49") }
+                GridRow { Text("40–49"); Text("38"); Text("47") }
+                GridRow { Text("50–59"); Text("34"); Text("43") }
+                GridRow { Text("60–69"); Text("31"); Text("39") }
+                GridRow { Text("70+"); Text("28"); Text("35") }
             }.font(.caption.monospacedDigit())
             Text("EleRun assigns the group averages to ages 25, 35, 45, 55, 65 and 75. The open-ended 70+ group is represented by 75.").font(.caption)
         }.foregroundStyle(.secondary).accessibilityElement(children: .combine)

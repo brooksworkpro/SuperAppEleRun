@@ -51,8 +51,8 @@ struct HealthView: View {
                    detail: "Latest entered reading", target: .measurements)
             metric("Blood pressure", value: store.bloodPressure, unit: "", color: RunStyle.purple,
                    detail: store.bloodPressure == "—" ? "Add a cuff reading" : "Entered reading · mmHg", target: .measurements)
-            metric("Waist to height", value: String(format: "%.2f", store.profile.waistInches * 2.54 / store.profile.heightCM), unit: "", color: RunStyle.green,
-                   detail: "Your waist ÷ your height", target: .measurements)
+            metric("Waist to height", value: String(format: "%.0f", store.profile.waistInches * 2.54 / store.profile.heightCM * 100), unit: "%", color: RunStyle.green,
+                   detail: "Waist as a percentage of height", target: .measurements)
         }
     }
     private func metric(_ title: String, value: String, unit: String, color: Color, detail: String, target: HealthSheet) -> some View {

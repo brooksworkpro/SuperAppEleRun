@@ -71,7 +71,7 @@ struct CheckInEditor: View {
                 Toggle("Weight", isOn: $addWeight)
                 if addWeight {
                     MeasurementStepper(title: "Weight", value: $weight, range: 30...350,
-                        step: store.preferences.units == .imperial ? 0.45359237 : 0.5, input: .weight(store.preferences.units))
+                        step: store.preferences.units == .imperial ? 0.45359237 : 1, input: .weight(store.preferences.units))
                 }
                 Divider()
                 Toggle("Waist", isOn: $addWaist)

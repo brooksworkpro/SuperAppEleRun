@@ -33,12 +33,14 @@ struct EleRunApp: App {
 }
 
 private enum RootSheet: String, Identifiable {
-    case workout, setup
+    case workout, setup, welcome
     var id: String { rawValue }
 }
 
 struct RootView: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(CloudBackupStore.self) private var backup
+    @AppStorage("appleBackupWelcomeSeen-v1") private var welcomeSeen = false
     @State private var selection = 0
     @State private var sheet: RootSheet?
     @State private var offeredSetup = false
@@ -54,14 +56,20 @@ struct RootView: View {
             switch destination {
             case .workout: WorkoutFlowView()
             case .setup: ProfileSetupPrompt()
+            case .welcome: BackupWelcomeView().onDisappear { welcomeSeen = true }
             }
         }
         .task {
             guard !offeredSetup else { return }
             offeredSetup = true
-            if store.needsProfileSetup, store.state.activeSession == nil, store.errorMessage == nil, sheet == nil {
+            if !welcomeSeen, !backup.signedIn, store.state.activeSession == nil, store.errorMessage == nil {
+                sheet = .welcome
+            } else if store.needsProfileSetup, store.state.activeSession == nil, store.errorMessage == nil, sheet == nil {
                 sheet = .setup
             }
+        }
+        .onChange(of: selection) { _, tab in
+            if tab == 2 { Task { await store.health.prepare(journal: store) } }
         }
         .onOpenURL { url in
             if url.scheme == "elerun", url.host == "workout" { selection = 0; sheet = .workout }

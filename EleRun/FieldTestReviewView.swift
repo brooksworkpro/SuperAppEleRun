@@ -88,9 +88,9 @@ struct FieldTestReviewView: View {
     }
     private var distanceSection: some View {
         Section("Measured distance at 12:00") {
-            TextField("Distance · \(store.preferences.units == .imperial ? "mi" : "km")", text: $measuredDistance)
-                .keyboardType(.decimalPad).accessibilityIdentifier("fitnessTest.distance")
-            Text("Use course markings or your helper’s lap count, including the final partial lap. Each standard track lap is \(store.preferences.units.courseDistance(0.4)); multiply by completed laps and add the partial lap in the same units. Four laps are \(store.preferences.units.courseDistance(1.6)), not exactly one mile. Use the marked distance without rounding each lap first.")
+            TextField("Distance · \(store.preferences.units == .imperial ? "ft" : "m")", text: $measuredDistance)
+                .keyboardType(.numberPad).accessibilityIdentifier("fitnessTest.distance")
+            Text("Use the marked total distance in \(store.preferences.units == .imperial ? "feet" : "meters"), including the final partial lap. Have your helper record it at 12:00. A standard track is 400 m per lap; four laps are not exactly one mile. Do not round each lap’s conversion before adding them.")
                 .font(.footnote).foregroundStyle(.secondary)
             if runtime.usesGPS {
                 LabeledContent("GPS reference only", value: store.preferences.units.distance(runtime.gpsMeters / 1000))
@@ -100,7 +100,7 @@ struct FieldTestReviewView: View {
     private func estimateSection(_ performance: FieldTestPerformance, estimate: Double) -> some View {
         Section("Your field-test estimate") {
             VStack(alignment: .leading, spacing: 6) {
-                Text(String(format: "%.1f", estimate)).font(.system(size: 46, weight: .semibold, design: .rounded)).foregroundStyle(RunStyle.orange)
+                Text(String(format: "%.0f", estimate)).font(.system(size: 46, weight: .semibold, design: .rounded)).foregroundStyle(RunStyle.orange)
                 Text("estimated VO₂max · mL/kg/min").font(.subheadline)
                 Text("Cardio-age comparison: \(FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: estimate, sex: profile.referenceSex))) years")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -119,8 +119,8 @@ struct FieldTestReviewView: View {
     private var performance: FieldTestPerformance? {
         let meters: Double
         if kind == .cooper {
-            guard let distance = Double(measuredDistance.replacingOccurrences(of: ",", with: ".")), distance.isFinite else { return nil }
-            meters = distance * (store.preferences.units == .imperial ? 1609.344 : 1000)
+            guard let distance = Double(measuredDistance), distance.isFinite, distance.rounded() == distance else { return nil }
+            meters = distance * (store.preferences.units == .imperial ? 0.3048 : 1)
         } else { meters = 1609.344 }
         return FieldTestPerformance(kind: kind, age: profile.age, maleStudyGroup: profile.referenceSex == .male,
             weightKG: profile.weightKG, elapsedSeconds: runtime.elapsed, measuredMeters: meters,
@@ -157,7 +157,7 @@ struct FieldTestEvidenceView: View {
         VStack(alignment: .leading, spacing: 10) {
             LabeledContent("Method", value: performance.kind.method)
             LabeledContent("Time", value: performance.timeLabel)
-            LabeledContent("Measured course distance", value: store.preferences.units.distance(performance.measuredMeters / 1000))
+            LabeledContent("Measured course distance", value: performance.kind.needsPulse ? "1 mile · 1,760 yd" : store.preferences.units.courseDistance(performance.measuredMeters / 1000))
             if let pulse = performance.finishPulse {
                 LabeledContent("Finish pulse", value: "\(pulse) bpm")
                 Text(performance.pulseMethod ?? "Finish pulse").font(.caption)

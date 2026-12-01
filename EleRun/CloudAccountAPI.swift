@@ -111,7 +111,14 @@ actor CloudAccountAPI {
         if let bearer { request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization") }
         let (data, response) = try await network.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw BackupError.requestFailed }
-        if http.statusCode == 401 || http.statusCode == 400 && path == "auth/v1/token" { throw BackupError.signInAgain }
+        if path == "auth/v1/token", !(200..<300).contains(http.statusCode) {
+            let grant = query.first { $0.name == "grant_type" }?.value
+            if grant == "refresh_token", http.statusCode == 400 || http.statusCode == 401 { throw BackupError.signInAgain }
+            struct Failure: Decodable { let error_code: String? }
+            let code = (try? JSONDecoder().decode(Failure.self, from: data))?.error_code
+            throw AppleTokenExchangeError(status: http.statusCode, code: code)
+        }
+        if http.statusCode == 401 { throw BackupError.signInAgain }
         guard (200..<300).contains(http.statusCode) else { throw BackupError.requestFailed }
         return data
     }

@@ -38,7 +38,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>EleRun reads the measurements and recent heart-rate samples you choose to share. Your manual entries keep priority.</string>
+	<string>EleRun reads the measurements and recent heart-rate samples you choose to share and uses available readings automatically. You can keep any field manual in Apple Health settings inside EleRun.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>EleRun supports workout sessions while locked and saves reviewed workouts, distance and routes to Apple Health only when you choose to export.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

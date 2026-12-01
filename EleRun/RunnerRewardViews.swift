@@ -5,6 +5,7 @@ struct RunnerItemArt: View {
     var body: some View {
         ZStack {
             Circle().fill(item.slot == .finish ? item.color : item.color.opacity(0.16))
+                .overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1))
             if item.slot != .finish {
                 Image(systemName: item.design == 0 && item.slot != .shoes ? "circle.slash" : item.slot.symbol)
                     .font(.system(size: 22, weight: .semibold))
@@ -22,7 +23,9 @@ struct RunnerRewardCard: View {
     let activity: RunnerActivity
     let action: () -> Void
     private var owned: Bool { vault.owns(item) }
-    private var equipped: Bool { vault.selection(item.slot).id == item.id }
+    private var equipped: Bool {
+        vault.selection(item.slot).id == item.id && (item.slot != .finish || vault.gearColors?[item.slot.rawValue] == nil)
+    }
 
     var body: some View {
         Button(action: action) {

@@ -57,7 +57,7 @@ struct ProfileEstimatePreview: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Automatic fitness estimate", systemImage: "gauge.with.dots.needle.67percent").font(.headline)
             if let vo2 {
-                LabeledContent("Aerobic fitness", value: String(format: "%.1f mL/kg/min", vo2))
+                LabeledContent("Aerobic fitness", value: String(format: "%.0f mL/kg/min", vo2))
                 LabeledContent("Estimated cardio age", value: FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: vo2, sex: profile.referenceSex)))
                 Text("Calculated from age, waist, resting pulse and exercise habits. This estimates peak oxygen use (VO₂peak); it is not a measured VO₂max or the age of your heart.")
                     .font(.caption).foregroundStyle(.secondary)
