@@ -29,7 +29,7 @@ final class EleRunStore {
             }
         } else {
             state = Self.sampleState()
-            _ = commit(state)
+            if commit(state) { JournalRestoreGuard.markNewSample(state) }
         }
         if var session = state.activeSession {
             // A relaunched process cannot know movement since its last checkpoint.

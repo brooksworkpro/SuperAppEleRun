@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00B3E3BB39F8EB897225D9F3 /* JournalRestoreGuard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 73BF79C4AA455E86EF00E62F /* JournalRestoreGuard.swift */; };
 		015A27C927855EBD57FB711A /* james_warmup.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1F2A1BC62FADDADD788441C0 /* james_warmup.mp3 */; };
 		01812027063EC5DF0069DCF1 /* james_encourage_9.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 2BDA8E2145AD807FDE7045F7 /* james_encourage_9.mp3 */; };
 		03E501C0742772A66C68E6B1 /* DashboardCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37CC9C6CB8C26293843A05F5 /* DashboardCards.swift */; };
@@ -333,6 +334,7 @@
 		6FEAC30139CBBBA13276AE95 /* james_jog_4.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_jog_4.mp3; sourceTree = "<group>"; };
 		70DC055FE9FD23E70D9081B9 /* sarah_encourage_1.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_encourage_1.mp3; sourceTree = "<group>"; };
 		724D1D35971FAD15969F477A /* sarah_paused.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_paused.mp3; sourceTree = "<group>"; };
+		73BF79C4AA455E86EF00E62F /* JournalRestoreGuard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalRestoreGuard.swift; sourceTree = "<group>"; };
 		743ABF5E05FD893D1CAA040A /* ScienceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScienceView.swift; sourceTree = "<group>"; };
 		75387B7E411C312E016F4796 /* james_encourage_16.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_encourage_16.mp3; sourceTree = "<group>"; };
 		78C39B3D9FB446D3857F32CB /* sarah_paused_2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_paused_2.mp3; sourceTree = "<group>"; };
@@ -479,6 +481,7 @@
 				2CD3DA684E0AE6C654B2B9D8 /* HealthWorkoutWriter.swift */,
 				C218C2370718312D6E854925 /* HomeView.swift */,
 				84A8B3156020050794C21025 /* Info.plist */,
+				73BF79C4AA455E86EF00E62F /* JournalRestoreGuard.swift */,
 				F5046A647CD1E23C336AFB0B /* MeasurementStepper.swift */,
 				2DF40C9B85E0F631D27E088C /* MeasurementsView.swift */,
 				54733AA4F742A88A41944A2E /* Models.swift */,
@@ -929,6 +932,7 @@
 				5B01AB45FADD1C2C07A32ADA /* HealthView.swift in Sources */,
 				083320144DDE4A3B11A69711 /* HealthWorkoutWriter.swift in Sources */,
 				182840C9229A8175F78DD6FB /* HomeView.swift in Sources */,
+				00B3E3BB39F8EB897225D9F3 /* JournalRestoreGuard.swift in Sources */,
 				4BDE8696A6E22095F49C92EA /* MeasurementStepper.swift in Sources */,
 				F3F50B03D015D4D56DD634E4 /* MeasurementsView.swift in Sources */,
 				CC73E7C61D489AC672EB410E /* Models.swift in Sources */,

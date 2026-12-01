@@ -32,6 +32,7 @@ final class CloudBackupStore {
     @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var revocationTask: Task<Void, Never>?
     @ObservationIgnored private var conflictRevision: Int?
+    @ObservationIgnored private var revoked = false
     @ObservationIgnored private let checkpointURL = URL.applicationSupportDirectory
         .appending(path: "EleRun/cloud-checkpoint-v1.json")
 
@@ -103,7 +104,10 @@ final class CloudBackupStore {
         }
         busy = true; message = nil; status = "Syncing…"
         let currentGeneration = generation
-        defer { busy = false }
+        defer {
+            busy = false
+            if revoked { Task { await self.signOut() } }
+        }
         do {
             for _ in 0..<3 {
                 let remote = try await api.fetchBackup()
@@ -112,10 +116,8 @@ final class CloudBackupStore {
                 let proposed: JournalJSON
                 if let remote {
                     _ = try remote.payload.savedState()
-                    if checkpoint?.base == nil && journal.state.isDemo {
+                    if checkpoint?.base == nil && JournalRestoreGuard.canReplace(journal.state) {
                         proposed = remote.payload
-                    } else if checkpoint?.base == nil && remote.payload["isDemo"] == .bool(true) && !journal.state.isDemo {
-                        proposed = phone
                     } else {
                         var merge = JournalMerge(preferPhone: preferPhone ?? true)
                         proposed = merge.combine(base: checkpoint?.base, phone: phone, cloud: remote.payload) ?? phone
@@ -142,6 +144,7 @@ final class CloudBackupStore {
                 var pending = JournalMerge()
                 let rebased = pending.combine(base: phone, phone: latest, cloud: accepted) ?? latest
                 var restored = try rebased.savedState()
+                restored.preferences?.healthRequested = journal.preferences.healthRequested
                 if latest == phone { pauseRestoredSession(&restored) }
                 if restored != journal.state {
                     applying = true
@@ -177,6 +180,7 @@ final class CloudBackupStore {
     func signOut() async {
         guard !busy else { return }
         busy = true
+        revoked = false
         generation = UUID(); scheduled?.cancel(); scheduled = nil
         do {
             try await api.signOut()
@@ -246,7 +250,10 @@ final class CloudBackupStore {
         }
         revocationTask = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: ASAuthorizationAppleIDProvider.credentialRevokedNotification) {
-                await self?.signOut()
+                guard let self else { return }
+                self.revoked = true
+                self.generation = UUID()
+                if !self.busy { await self.signOut() }
             }
         }
     }

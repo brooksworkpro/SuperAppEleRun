@@ -34,7 +34,10 @@ indirect enum JournalJSON: Codable, Equatable, Sendable {
         return id
     }
     static func snapshot(_ state: SavedState) throws -> JournalJSON {
-        try JSONDecoder().decode(Self.self, from: JSONEncoder().encode(state))
+        var transferable = state
+        // Health permission prompts are per-device, not a synced grant.
+        transferable.preferences?.healthRequested = nil
+        return try JSONDecoder().decode(Self.self, from: JSONEncoder().encode(transferable))
     }
     func savedState() throws -> SavedState {
         guard self["schemaVersion"] == .number(1) else { throw BackupError.newerJournal }
@@ -50,9 +53,11 @@ struct JournalMerge {
         if phone == cloud { return phone }
         if phone == base { return cloud }
         if cloud == base { return phone }
-        if path == "healthSnapshot", phone != nil, cloud != nil {
-            conflicts.insert("Health readings")
-            return preferPhone ? phone : cloud
+        if path == "healthSnapshot", let phone, let cloud,
+           case .number(let localDate) = phone["refreshedAt"], case .number(let remoteDate) = cloud["refreshedAt"] {
+            // Imported snapshots are caches, not manual measurements. Use the
+            // fresher complete sample instead of splicing its value/source/date.
+            return localDate >= remoteDate ? phone : cloud
         }
         if case .object(let local) = phone, case .object(let remote) = cloud {
             let original: [String: JournalJSON]
