@@ -4,6 +4,7 @@
 - EleRun is a native SwiftUI iPhone running/walking and heart-fitness app. Exact bundle ID: `app.rork.7j5j2p2uu7hr0fcg8wx53`.
 - Project/target folder remains `EleRun Pulse`; user-facing name is EleRun. `project.yml` is authoritative; never edit generated project files.
 - User wants neon orange branding, native UI, light/dark appearance, fully free access for now, and evidence-based coaching. Supplied brand image is used verbatim as app icon.
+- Visual preference: premium, elegant, high-end “Tesla of cardio apps,” never cartoony/playful. Real-feeling sophisticated awards, generous spacing, minimal runner presentation and restrained effects; design-only requests must preserve working functionality.
 - Blueprint attachments: Rork manifest, 12-week simulation report, science-source notes, and a follow-up set of original app screenshots. Original Swift source has not been supplied.
 - Screenshots define Today/Plan/Health/Awards/You, near-black rounded cards, large thin glowing orange/blue cardio-age ring, measurement steppers, dot-rating check-in, collectible medals and runner customization.
 - Advanced GPS, voice, Apple Health, lock-screen and legal-web requirements remain staged in `.superapp/plans/current.md`.
@@ -22,7 +23,8 @@
 - Seven-beat RHR rule is a cautious heuristic. Warning symptoms prompt appropriate seek-care guidance.
 - JSON journal uses protected Application Support storage. Preserve unreadable files instead of reseeding/overwriting. Session timestamps restore elapsed/pause time without claiming background tracking. This remains an intentionally single-device app, no Cloud needed for these features.
 - XP retains 5 per active minute and 500 per level. Awards derive from saved entries: distance, sessions, check-ins, heart minutes, time, calendar events, comebacks and levels. No medically desirable resting-HR or BP values are rewarded. Fixed-date calendar badges use local dates; seasonal labels use Northern Hemisphere months. Counts are not copied from screenshots.
-- Generated runner-mascot artwork is shared across Awards/customizer, with natural running anatomy, locally persisted headband/eyewear/body color/glow. Reduced Motion disables floating animation. Glow changes runner stage only, not global theme or alternate app icons. Locks show requirements when tapped, no paywalls.
+- Awards use a restrained gallery, precision-cut medal silhouettes, a shared photoreal brushed-metal material, fine engraved rims, muted alloy finishes and no animated glows. Rendering lives in AwardEmblem.swift; catalog identity, requirements, earned logic and saved data stay unchanged.
+- Runner customizer keeps all persisted headwear/eyewear/body-color/glow selections and unlock levels. Uses the actual alpha-cutout runner-cutout.png (the original JPEG had a baked checkerboard); no podium, radial backdrop or floating animation. Glow is a subtle accent beneath the runner, not a global theme or alternate app icon. Awards links to customization without a mascot hero. Locks show requirements when tapped, no paywalls.
 - One consolidated medical line on You. Source details/limitations stay in relevant fitness/science contexts; do not copy repeated screenshot disclaimers everywhere.
 
 ## Pitfalls
