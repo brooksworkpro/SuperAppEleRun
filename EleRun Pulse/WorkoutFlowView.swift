@@ -49,7 +49,12 @@ struct WorkoutFlowView: View {
             if store.safetyHold {
                 Text("Your check-in includes warning symptoms. Pause exercise and seek medical advice before starting. If severe symptoms are happening now, call local emergency services.").foregroundStyle(RunStyle.orange)
             } else {
-                PrimaryButton(title: "Start \(store.workoutOptions.mode == .outdoor ? "outdoor workout" : "indoor workout")") { _ = store.beginSession(kind) }
+                PrimaryButton(title: "Start \(store.workoutOptions.mode == .outdoor ? "outdoor workout" : "indoor workout")") {
+                    Task {
+                        await store.runtime.prepareBackgroundCoaching()
+                        _ = store.beginSession(kind)
+                    }
+                }
             }
         }
     }
@@ -67,8 +72,8 @@ struct WorkoutFlowView: View {
             Label(store.workoutOptions.voice ? "Voice coaching on" : "Visual cues only", systemImage: store.workoutOptions.voice ? "speaker.wave.2" : "speaker.slash")
                 .font(.subheadline.weight(.semibold))
             Text(store.workoutOptions.mode == .outdoor
-                 ? "Starting requests location for route and distance estimates. Optional auto-pause needs reliable GPS plus motion access. Missing GPS never means you stopped; you can pause manually or correct distance afterward."
-                 : "GPS stays off. Pause manually, and enter your treadmill distance when you finish. For reliable indoor voice while locked on iOS 26+, allow Health workout access; otherwise keep EleRun open for cues.")
+                 ? "GPS estimates route and distance. Auto-pause watches motion throughout warm-up, jogs, walks and cool-down; carry your iPhone. Lost GPS alone never pauses a workout."
+                 : "GPS stays off. Enter treadmill miles or kilometers at the end. Carry your iPhone for auto-pause. On iOS 26+, allow workout access for locked-screen coaching; no workout is exported until you choose to export it.")
                 .font(.caption).foregroundStyle(.secondary)
             NavigationLink { WorkoutSettingsView() } label: { Label("Workout & coaching options", systemImage: "slider.horizontal.3") }
                 .font(.subheadline)
@@ -88,8 +93,8 @@ struct WorkoutFlowView: View {
         VStack(spacing: 16) {
             if store.safetyHold {
                 Text("Warning symptoms are recorded. Hold off on resuming and seek medical advice.").font(.callout).foregroundStyle(RunStyle.orange)
-            } else {
-                PrimaryButton(title: store.state.activeSession?.isPaused == true ? "Resume workout" : "Pause workout") { store.togglePause() }
+            } else if let session = store.state.activeSession, session.elapsed(at: .now) < session.totalSeconds {
+                PrimaryButton(title: session.isPaused ? "Resume workout" : "Pause workout") { store.togglePause() }
             }
             Button("End Workout") { review = store.runtime.recordForReview() }
                 .font(.headline).frame(maxWidth: .infinity, minHeight: 46)

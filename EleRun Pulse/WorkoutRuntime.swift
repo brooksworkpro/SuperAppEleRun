@@ -5,6 +5,8 @@ import Observation
 @MainActor @Observable
 final class WorkoutRuntime {
     let gps = WorkoutGPS()
+    let motion = WorkoutMotion()
+    @ObservationIgnored private var lastLocation: CLLocation?
     var distanceMeters: Double = 0
     var currentSpeed: Double?
     var currentHR: HeartReading?
@@ -34,8 +36,11 @@ final class WorkoutRuntime {
         gps.onLocation = { [weak self] in self?.received($0) }
         gps.onGap = { [weak self] in
             self?.recorder?.gap()
-            self?.stationarySince = nil
-            self?.movingSince = nil
+            self?.lastLocation = nil
+        }
+        motion.onChange = { [weak self] in self?.detectStop() }
+        coach.onFailure = { [weak self] in
+            self?.status = "Audio cue unavailable. Check output volume and route in Control Center, or pause and try Preview in coaching options."
         }
         coach.onInterruption = { [weak self] in
             self?.status = "Audio interrupted · workout paused. Resume when you are ready."
@@ -69,8 +74,15 @@ final class WorkoutRuntime {
         }
     }
 
+    func prepareBackgroundCoaching() async {
+        guard let journal, journal.workoutOptions.mode == .indoor,
+              journal.workoutOptions.voice || journal.workoutOptions.autoPause else { return }
+        if #available(iOS 26, *) { await BackgroundWorkoutSession.requestAccess(health: journal.health.store) }
+    }
+
     private func startSensors(_ session: ActiveSession) {
-        if session.options?.mode == .outdoor { gps.start(autoPause: session.options?.autoPause == true) }
+        if session.options?.mode == .outdoor { gps.start() }
+        if session.options?.autoPause == true { motion.start() }
         if #available(iOS 26, *), let journal {
             let background = (backgroundSession as? BackgroundWorkoutSession) ?? BackgroundWorkoutSession()
             background.onFailure = { [weak self] in self?.status = "Background workout access was interrupted. Outdoor GPS continues; keep EleRun open for indoor voice cues." }
@@ -88,24 +100,30 @@ final class WorkoutRuntime {
             if recorder?.capture.pauses.last?.end != nil || recorder?.capture.pauses.isEmpty == true {
                 recorder?.capture.pauses.append(.init(start: .now))
             }
-            if session.autoPaused != true { gps.stop() }
-            coach.speak(session.autoPaused == true ? "You appear to have stopped. Auto-paused. Resume manually if you are still moving." : "Workout paused. Take your time.", priority: true)
+            if session.autoPaused != true { gps.stop(); motion.stop() }
+            if !ended {
+                coach.speak(session.autoPaused == true ? "Auto-paused. Take your time; your workout will resume when you start moving again." : "Workout paused. Take your time.", priority: true)
+            }
         } else {
             if let last = recorder?.capture.pauses.indices.last, recorder?.capture.pauses[last].end == nil {
                 recorder?.capture.pauses[last].end = .now
             }
-            if manual { manualGraceUntil = .now.addingTimeInterval(25); coach.resumePermission(); status = nil }
+            if manual { manualGraceUntil = .now.addingTimeInterval(5); coach.resumePermission(); status = nil }
             startSensors(session)
             coach.speak("Resuming your workout. Ease back in at a comfortable pace.", priority: true)
         }
-        if #available(iOS 26, *), let background = backgroundSession as? BackgroundWorkoutSession { background.setPaused(session.isPaused) }
+        if #available(iOS 26, *), let background = backgroundSession as? BackgroundWorkoutSession {
+            // Keep motion monitoring alive during automatic stops so it can resume.
+            background.setPaused(session.isPaused && session.autoPaused != true)
+        }
         persist(force: true)
         Task { await updateActivity(force: true) }
     }
 
     private func received(_ location: CLLocation) {
         guard let journal, let session = journal.state.activeSession, session.id == sessionID else { return }
-        detectStop(location, session: session)
+        lastLocation = location
+        detectStop()
         guard let updated = journal.state.activeSession, !updated.isPaused,
               updated.elapsed(at: .now) < updated.totalSeconds else { return }
         recorder?.accept(location, elapsed: updated.elapsed(at: location.timestamp), phase: updated.phase(at: location.timestamp).0.title)
@@ -114,30 +132,37 @@ final class WorkoutRuntime {
         persist(force: false)
     }
 
-    private func detectStop(_ location: CLLocation, session: ActiveSession) {
-        guard session.options?.autoPause == true, gps.motionAllowed, Date.now >= manualGraceUntil,
-              let motionDate = gps.motionDate, Date.now.timeIntervalSince(motionDate) < 90,
-              location.horizontalAccuracy <= 20, location.speedAccuracy >= 0, location.speedAccuracy <= 0.7,
-              location.speed >= 0, session.elapsed(at: .now) >= 20 else {
-            stationarySince = nil
-            movingSince = nil
-            return
-        }
+    private func detectStop() {
+        guard let session = journal?.state.activeSession, session.id == sessionID,
+              session.options?.autoPause == true, !ended, Date.now >= manualGraceUntil,
+              session.elapsed(at: .now) >= 5, session.elapsed(at: .now) < session.totalSeconds else { return }
         let now = Date.now
+        let reliableLocation = lastLocation.flatMap { location -> CLLocation? in
+            guard now.timeIntervalSince(location.timestamp) < 8, location.horizontalAccuracy <= 25,
+                  location.speed >= 0, location.speedAccuracy >= 0, location.speedAccuracy <= 1.5 else { return nil }
+            return location
+        }
+        let gpsMoving = reliableLocation.map { $0.speed >= 0.65 } ?? false
         if !session.isPaused {
-            if gps.stationary && !gps.moving && location.speed < 0.25 {
+            // Lost GPS is never evidence of a stop. Hardware motion/step-stop evidence is required.
+            if motion.stopped && !gpsMoving {
                 stationarySince = stationarySince ?? now
-                if now.timeIntervalSince(stationarySince!) >= 12 { journal?.setSessionPaused(true, automatic: true) }
+                if let since = stationarySince, now.timeIntervalSince(since) >= 4 {
+                    journal?.setSessionPaused(true, automatic: true)
+                }
             } else { stationarySince = nil }
         } else if session.autoPaused == true {
-            if gps.moving || location.speed >= 0.5 {
+            if motion.onFoot || gpsMoving {
                 movingSince = movingSince ?? now
-                if now.timeIntervalSince(movingSince!) >= 3 { journal?.setSessionPaused(false, automatic: true) }
+                if let since = movingSince, now.timeIntervalSince(since) >= 1.5 {
+                    journal?.setSessionPaused(false, automatic: true)
+                }
             } else { movingSince = nil }
         }
     }
 
     private func tick() async {
+        detectStop()
         guard let journal, let session = journal.state.activeSession, session.id == sessionID else { return }
         let elapsed = session.elapsed(at: .now)
         if let reading = currentHR, Date.now.timeIntervalSince(reading.date) > 60 { currentHR = nil }
@@ -146,7 +171,7 @@ final class WorkoutRuntime {
                 if !ended {
                     ended = true
                     journal.pauseSession()
-                    coach.speak("Your planned workout is complete. Walk gently if you need to, then open EleRun to review and save. Well done for showing up.", priority: true)
+                    coach.finish()
                 }
             } else { cue(session) }
             if journal.preferences.healthRequested == true && Date.now.timeIntervalSince(lastHeartQuery) >= 15 {
@@ -170,8 +195,7 @@ final class WorkoutRuntime {
             coach.transition(phase.0)
         } else if remaining <= 5 && remaining > 0 && !warned.contains(phase.0.id) {
             warned.insert(phase.0.id)
-            coach.speak("Five seconds until your next phase.")
-            coach.tone()
+            coach.speak("Next change in five seconds.")
         } else if phase.0.seconds >= 60 && phase.1 >= phase.0.seconds / 2 && !halfway.contains(phase.0.id) {
             halfway.insert(phase.0.id)
             coach.tone()
@@ -221,6 +245,8 @@ final class WorkoutRuntime {
         loop?.cancel()
         loop = nil
         gps.stop()
+        motion.stop()
+        lastLocation = nil
         coach.stop()
         if #available(iOS 26, *), let background = backgroundSession as? BackgroundWorkoutSession { background.end() }
         backgroundSession = nil

@@ -17,6 +17,12 @@ struct WorkoutEditor: View {
     @State private var celebrationMessage: String?
     @State private var rewardBatch: RunnerRevealBatch?
     @State private var pendingLevelMessage: String?
+    @State private var distanceUnits = RunUnits.metric
+    @State private var distancePrepared = false
+    private var distanceUnit: String { distanceUnits == .imperial ? "mi" : "km" }
+    private var originalDistanceText: String {
+        original.distanceKM.map { String(format: "%.3f", distanceUnits == .imperial ? $0 / 1.609344 : $0) } ?? ""
+    }
 
     init(record: WorkoutRecord = WorkoutRecord(date: Date(), title: "Walk & jog", seconds: 1200, effort: .moderate), endingSession: Bool = false) {
         original = record
@@ -53,6 +59,12 @@ struct WorkoutEditor: View {
             }
             .navigationTitle(endingSession ? "You made it happen." : existing ? "Edit workout" : "Log a workout")
             .navigationBarTitleDisplayMode(.inline)
+            .onAppear {
+                guard !distancePrepared else { return }
+                distanceUnits = store.preferences.units
+                distance = originalDistanceText
+                distancePrepared = true
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(endingSession ? "Back" : "Cancel") { dismiss() } }
             }
@@ -101,7 +113,7 @@ struct WorkoutEditor: View {
                 Text("Distance")
                 Spacer()
                 TextField("Optional", text: $distance).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                Text("km").foregroundStyle(.secondary)
+                Text(distanceUnit).foregroundStyle(.secondary)
             }
         }
     }
@@ -157,18 +169,20 @@ struct WorkoutEditor: View {
     }
 
     private func save() {
-        let parsedDistance = distance.isEmpty ? nil : Double(distance.replacingOccurrences(of: ",", with: "."))
+        let input = distance.trimmingCharacters(in: .whitespacesAndNewlines)
+        let entered = Double(input.replacingOccurrences(of: ",", with: "."))
+        let parsedDistance = entered.map { distanceUnits == .imperial ? $0 * 1.609344 : $0 }
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               minutes.isFinite, minutes >= 1.0 / 60, minutes <= 1440 else {
             validation = "Add a workout name and an active time from 1 second to 24 hours."; return
         }
-        if !distance.isEmpty && (parsedDistance == nil || !parsedDistance!.isFinite || parsedDistance! <= 0 || parsedDistance! > 500) {
-            validation = "Enter a distance above 0 and up to 500 km, or leave it blank."; return
+        if !input.isEmpty && (parsedDistance == nil || !parsedDistance!.isFinite || parsedDistance! <= 0 || parsedDistance! > 500) {
+            validation = "Enter a distance above 0 and up to \(distanceUnits == .imperial ? "310.68 mi" : "500 km"), or leave it blank."; return
         }
         var record = original
         record.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         record.date = date; record.seconds = minutes * 60
-        let unchangedDistance = distance == (original.distanceKM.map { String(format: "%.3f", $0) } ?? "")
+        let unchangedDistance = distance == originalDistanceText
         record.distanceKM = unchangedDistance ? original.distanceKM : parsedDistance
         record.distanceWasEdited = original.distanceWasEdited == true || (!unchangedDistance && original.capture != nil)
         record.effort = effort; record.note = note
@@ -183,6 +197,8 @@ struct WorkoutEditor: View {
             } else if let message {
                 celebrationMessage = message
             } else { dismiss() }
+        } else {
+            validation = store.errorMessage ?? "This workout could not be saved. Your review is still here; please try again."
         }
     }
 

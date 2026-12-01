@@ -1,5 +1,4 @@
 import CoreLocation
-import CoreMotion
 import Foundation
 import Observation
 
@@ -7,22 +6,16 @@ import Observation
 final class WorkoutGPS {
     var status = "GPS starts with your outdoor workout"
     var hasFix = false
-    var motionStatus = "Motion is used only for optional auto-pause"
-    var stationary = false
-    var moving = false
-    var motionDate: Date?
     var onLocation: ((CLLocation) -> Void)?
     var onGap: (() -> Void)?
     private let manager = CLLocationManager()
-    private let motion = CMMotionActivityManager()
     private var task: Task<Void, Never>?
     private var background: CLBackgroundActivitySession?
     private var service: Any?
 
     var denied: Bool { manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted }
-    var motionAllowed: Bool { CMMotionActivityManager.authorizationStatus() == .authorized }
 
-    func start(autoPause: Bool) {
+    func start() {
         guard task == nil else { return }
         guard !denied, CLLocationManager.locationServicesEnabled() else {
             status = "Location unavailable · timer continues, add distance later"
@@ -35,7 +28,6 @@ final class WorkoutGPS {
             manager.requestWhenInUseAuthorization()
         }
         background = CLBackgroundActivitySession()
-        if autoPause { startMotion() }
         task = Task { [weak self] in
             do {
                 for try await update in CLLocationUpdate.liveUpdates(.fitness) {
@@ -68,27 +60,6 @@ final class WorkoutGPS {
         }
     }
 
-    private func startMotion() {
-        guard CMMotionActivityManager.isActivityAvailable() else {
-            motionStatus = "Auto-pause unavailable on this device · pause manually"
-            return
-        }
-        guard CMMotionActivityManager.authorizationStatus() != .denied else {
-            motionStatus = "Motion access is off · pause manually"
-            return
-        }
-        motion.startActivityUpdates(to: .main) { [weak self] activity in
-            guard let activity else { return }
-            let still = activity.stationary && activity.confidence != .low
-            let onFoot = (activity.walking || activity.running) && activity.confidence != .low
-            Task { @MainActor in
-                self?.stationary = still
-                self?.moving = onFoot
-                self?.motionDate = .now
-                self?.motionStatus = "Motion-assisted auto-pause · slow walking still counts"
-            }
-        }
-    }
 
     func stop() {
         task?.cancel()
@@ -97,11 +68,7 @@ final class WorkoutGPS {
         background = nil
         if #available(iOS 18, *), let session = service as? CLServiceSession { session.invalidate() }
         service = nil
-        motion.stopActivityUpdates()
         hasFix = false
-        stationary = false
-        moving = false
-        motionDate = nil
     }
 }
 

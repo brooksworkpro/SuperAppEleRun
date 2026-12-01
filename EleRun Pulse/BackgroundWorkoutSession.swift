@@ -10,8 +10,12 @@ final class BackgroundWorkoutSession: NSObject, HKWorkoutSessionDelegate {
     var onFailure: (() -> Void)?
 
     func start(health: HKHealthStore, mode: RecordingMode, walking: Bool) {
-        guard session == nil, HKHealthStore.isHealthDataAvailable(),
-              health.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else { return }
+        guard session == nil else { return }
+        guard HKHealthStore.isHealthDataAvailable(),
+              health.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else {
+            onFailure?()
+            return
+        }
         do {
             let config = HKWorkoutConfiguration()
             config.activityType = walking ? .walking : .running
@@ -21,6 +25,12 @@ final class BackgroundWorkoutSession: NSObject, HKWorkoutSessionDelegate {
             self.session = session
             session.startActivity(with: .now)
         } catch { onFailure?() }
+    }
+    static func requestAccess(health: HKHealthStore) async {
+        guard HKHealthStore.isHealthDataAvailable(),
+              health.authorizationStatus(for: HKObjectType.workoutType()) == .notDetermined else { return }
+        do { try await health.requestAuthorization(toShare: [HKObjectType.workoutType()], read: []) }
+        catch { NSLog("EleRun background workout permission was not granted.") }
     }
     func setPaused(_ paused: Bool) {
         if paused { session?.pause() } else { session?.resume() }

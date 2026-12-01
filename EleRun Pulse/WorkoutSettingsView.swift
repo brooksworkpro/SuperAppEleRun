@@ -15,11 +15,9 @@ struct WorkoutSettingsView: View {
                 }
                 Text("Outdoor workouts request location only when you start. Indoor workouts keep GPS off and let you enter treadmill distance after finishing.")
                     .font(.caption).foregroundStyle(.secondary)
-                if journal.workoutOptions.mode == .outdoor {
-                    Toggle("Motion-assisted auto-pause", isOn: option(\.autoPause))
-                    Text("Pauses only when reliable GPS speed and stationary motion agree. Weak or missing GPS is never treated as stillness. Slow walking counts; pause manually if motion access is unavailable.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+                Toggle("Automatic pause & resume", isOn: option(\.autoPause))
+                Text("Works in every phase using motion and step-stop events, with GPS movement as an outdoor cross-check. Carry your iPhone: leaving it on a treadmill shelf cannot detect your steps. Motion permission is required; lost GPS alone never means you stopped.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
             voiceSection
             trainingSection
@@ -49,9 +47,9 @@ struct WorkoutSettingsView: View {
                 LabeledContent("Voice level") { Slider(value: option(\.voiceVolume), in: 0.2...1).frame(maxWidth: 160) }
                 Button("Preview voice") {
                     speaker.begin(journal.workoutOptions)
-                    speaker.speak("I'll guide the phase changes and remind you to keep it comfortable. Your pace is yours to choose.", priority: true)
+                    speaker.preview()
                 }
-                Text("Music is gently ducked during speech, then restored. Voice cannot exceed your iPhone's output volume; adjust it with the side buttons. Cues use installed iPhone voices and do not need a microphone.")
+                Text("A clear two-note tone and strong vibration lead each phase cue. Music apps are ducked only during cues, then restored; spoken podcasts may pause briefly. Set Voice level to maximum for full relative loudness, then use your iPhone's volume buttons. iOS and your audio route control final volume and may suppress background vibration.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

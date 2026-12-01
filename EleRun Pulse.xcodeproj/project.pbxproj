@@ -10,6 +10,7 @@
 		095B8E4B6DE7C2CC355E1871 /* ProgressScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04F62FF6A519DB575B9662DC /* ProgressScreen.swift */; };
 		0E89E0B02E21AAA56AE84B99 /* TrainingEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34C46FC458DC507346D92D72 /* TrainingEngine.swift */; };
 		0FF284C1E176EB1D1A270857 /* VoiceCoach.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3028ABDAD04597BE6036AC5 /* VoiceCoach.swift */; };
+		1454899FB8D6B395B71809DA /* WorkoutMotion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7482977503A7B156D1281BE9 /* WorkoutMotion.swift */; };
 		152896EB9EAD16D3C7DB26FD /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB3E46A50804E123FADA0225 /* WorkoutActivityAttributes.swift */; };
 		17C42D0FF2DC0AB9A534BEEA /* WorkoutRouteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F76B2E6FF3C063F05E344C4C /* WorkoutRouteView.swift */; };
 		1928B2E6DDA72B06D843EF52 /* WorkoutGPS.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C8571C136F3B09D49A6B43A /* WorkoutGPS.swift */; };
@@ -28,6 +29,7 @@
 		4CCC4B46199C937B02577C96 /* YouView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA62D5B37BBCC63506C7FF3B /* YouView.swift */; };
 		4CD4355D5C84F27A603ADBA6 /* RunnerEquipment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C9269817BC3BC3135062166 /* RunnerEquipment.swift */; };
 		4F5DE8EB75E3586E10EE9DD5 /* BackgroundWorkoutSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202178C9D942E2D5A3C70C04 /* BackgroundWorkoutSession.swift */; };
+		511CAD28B1C1EB858C20C8CE /* CoachPhrases.swift in Sources */ = {isa = PBXBuildFile; fileRef = 924FA51E14975CC2438CB11B /* CoachPhrases.swift */; };
 		51BD42FC65D8B706EF81C1F3 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = D76AF7BA674C98989CBDFEC8 /* Models.swift */; };
 		5FE3C72AF9FA87C08790F9C1 /* WorkoutFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DA8DF0B0D8E61022F571CA /* WorkoutFlowView.swift */; };
 		6593F80F003980FA63A1C28A /* RunnerRewards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CDF765C170DD743244CF4CF /* RunnerRewards.swift */; };
@@ -44,6 +46,7 @@
 		92A76889A20EA17F26D60A68 /* HealthWorkoutWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E172B00F7C65D829E5D3483 /* HealthWorkoutWriter.swift */; };
 		93806E49A8D55D7834F779A4 /* RunnerRewardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F34BA8BE435DC697C9CE29CC /* RunnerRewardViews.swift */; };
 		A4FC60877AE8342E18592AFE /* RunnerPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67362867773F2AFB4933DDA3 /* RunnerPreferences.swift */; };
+		A652BF764ED91084087A5127 /* WorkoutAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069442B87870F7D85FA21104 /* WorkoutAlerts.swift */; };
 		ACFEBF7D2FA83F3E323CCF7B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 843C142C09C84150E9E6F3B8 /* HomeView.swift */; };
 		B82F4DF0EC8E47F5B021F534 /* FitnessTrendCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = A613FEAF8440062B214B08A4 /* FitnessTrendCard.swift */; };
 		B9ABA8CDC4CF779DC01F69C8 /* AppleHealthView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86C894222C8D709CA41B7535 /* AppleHealthView.swift */; };
@@ -95,6 +98,7 @@
 /* Begin PBXFileReference section */
 		04EBBB4F7398E39D3D484DA6 /* RunnerPalette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerPalette.swift; sourceTree = "<group>"; };
 		04F62FF6A519DB575B9662DC /* ProgressScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressScreen.swift; sourceTree = "<group>"; };
+		069442B87870F7D85FA21104 /* WorkoutAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutAlerts.swift; sourceTree = "<group>"; };
 		0C9269817BC3BC3135062166 /* RunnerEquipment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerEquipment.swift; sourceTree = "<group>"; };
 		12FFD1798D896C0221B05F5D /* RunnerStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerStage.swift; sourceTree = "<group>"; };
 		1C8571C136F3B09D49A6B43A /* WorkoutGPS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutGPS.swift; sourceTree = "<group>"; };
@@ -115,11 +119,13 @@
 		67362867773F2AFB4933DDA3 /* RunnerPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerPreferences.swift; sourceTree = "<group>"; };
 		6B25AE889785FFF3EA50FD7E /* EleRunApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EleRunApp.swift; sourceTree = "<group>"; };
 		7010A49E02EDCE230FBEF164 /* RunnerRewardDetail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerRewardDetail.swift; sourceTree = "<group>"; };
+		7482977503A7B156D1281BE9 /* WorkoutMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutMotion.swift; sourceTree = "<group>"; };
 		7D1131673920AC41C0484EC2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		7F7F390EB7BE94EAC91F1532 /* WorkoutEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutEditor.swift; sourceTree = "<group>"; };
 		843C142C09C84150E9E6F3B8 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		858701D5BF3D23EE42AA83C9 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		86C894222C8D709CA41B7535 /* AppleHealthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleHealthView.swift; sourceTree = "<group>"; };
+		924FA51E14975CC2438CB11B /* CoachPhrases.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoachPhrases.swift; sourceTree = "<group>"; };
 		94E07828AE774B99C489F9AF /* WorkoutCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCapture.swift; sourceTree = "<group>"; };
 		9A19FB49DB508592D2428CAA /* HealthView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthView.swift; sourceTree = "<group>"; };
 		A174BD874B9B339CD71EF8E0 /* EleRunWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = EleRunWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -186,6 +192,7 @@
 				3388FF44618282A99187E2DC /* AwardVisuals.swift */,
 				202178C9D942E2D5A3C70C04 /* BackgroundWorkoutSession.swift */,
 				F49BA09F5009042172A17177 /* CheckInEditor.swift */,
+				924FA51E14975CC2438CB11B /* CoachPhrases.swift */,
 				FDFDD223A428DAC9E8A6692C /* DashboardCards.swift */,
 				B986536FB72ABBA5DE8A7814 /* EleRun.entitlements */,
 				6B25AE889785FFF3EA50FD7E /* EleRunApp.swift */,
@@ -224,10 +231,12 @@
 				34C46FC458DC507346D92D72 /* TrainingEngine.swift */,
 				F3028ABDAD04597BE6036AC5 /* VoiceCoach.swift */,
 				244A6C5291B05EE703DDC42F /* WorkoutActivityController.swift */,
+				069442B87870F7D85FA21104 /* WorkoutAlerts.swift */,
 				94E07828AE774B99C489F9AF /* WorkoutCapture.swift */,
 				7F7F390EB7BE94EAC91F1532 /* WorkoutEditor.swift */,
 				20DA8DF0B0D8E61022F571CA /* WorkoutFlowView.swift */,
 				1C8571C136F3B09D49A6B43A /* WorkoutGPS.swift */,
+				7482977503A7B156D1281BE9 /* WorkoutMotion.swift */,
 				F76B2E6FF3C063F05E344C4C /* WorkoutRouteView.swift */,
 				D4EAC6C958C1491CEBB006F0 /* WorkoutRuntime.swift */,
 				D16B608C1AE4282D66087F49 /* WorkoutSettingsView.swift */,
@@ -361,6 +370,7 @@
 				843F55D867D2AF90C548F379 /* AwardVisuals.swift in Sources */,
 				4F5DE8EB75E3586E10EE9DD5 /* BackgroundWorkoutSession.swift in Sources */,
 				CCF8226A3CAD853DF7E1AFCB /* CheckInEditor.swift in Sources */,
+				511CAD28B1C1EB858C20C8CE /* CoachPhrases.swift in Sources */,
 				D1F327F64B6158FA09B2C95B /* DashboardCards.swift in Sources */,
 				E53863078B0E25BE46728E57 /* EleRunApp.swift in Sources */,
 				DC477593558B01106129E01C /* EleRunStore.swift in Sources */,
@@ -398,10 +408,12 @@
 				0FF284C1E176EB1D1A270857 /* VoiceCoach.swift in Sources */,
 				152896EB9EAD16D3C7DB26FD /* WorkoutActivityAttributes.swift in Sources */,
 				F2C5F321E50F0214C1FEE6DC /* WorkoutActivityController.swift in Sources */,
+				A652BF764ED91084087A5127 /* WorkoutAlerts.swift in Sources */,
 				702C1D0290874AEAF199E74E /* WorkoutCapture.swift in Sources */,
 				F6772035CCB82E033E399BAC /* WorkoutEditor.swift in Sources */,
 				5FE3C72AF9FA87C08790F9C1 /* WorkoutFlowView.swift in Sources */,
 				1928B2E6DDA72B06D843EF52 /* WorkoutGPS.swift in Sources */,
+				1454899FB8D6B395B71809DA /* WorkoutMotion.swift in Sources */,
 				BD8BF31AAA8C8A8932E7B964 /* WorkoutPauseIntent.swift in Sources */,
 				17C42D0FF2DC0AB9A534BEEA /* WorkoutRouteView.swift in Sources */,
 				F04A923CE47B833A8A700EDF /* WorkoutRuntime.swift in Sources */,

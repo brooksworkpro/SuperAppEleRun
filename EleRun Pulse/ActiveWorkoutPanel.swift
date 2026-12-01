@@ -59,13 +59,13 @@ struct ActiveWorkoutPanel: View {
             if let status = runtime.status { Text(status).foregroundStyle(RunStyle.orange) }
             if session.options?.mode == .outdoor {
                 Label(session.isPaused ? "GPS distance paused" : runtime.gps.status, systemImage: "location")
-                if session.options?.autoPause == true { Text(runtime.gps.motionStatus) }
                 if runtime.gps.denied {
                     Button("Open iPhone Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                 }
             }
+            if session.options?.autoPause == true { Text(runtime.motion.status) }
             if let message = runtime.activityMessage { Text(message) }
             Text("GPS distance and ascent are estimates. Route gaps are not filled in, and intensity stays self-reported.")
         }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
