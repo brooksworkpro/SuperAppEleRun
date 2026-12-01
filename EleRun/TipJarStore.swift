@@ -25,7 +25,7 @@ final class TipJarStore {
 
     init() {
         // Public, app-specific SDK key. No Apple credentials belong in the app.
-        let configuration = Configuration.builder(withAPIKey: "appl_cOmVXdTqSVsetzhcYoxJSwGbmen")
+        let configuration = Configuration.builder(withAPIKey: "appl_nTupEqYfAkjYTIMZyiNTyndEztc")
             .with(storeKitVersion: .storeKit2)
             .with(deviceIdentifierCollectionMode: .functional)
             .with(diagnosticsEnabled: false)
