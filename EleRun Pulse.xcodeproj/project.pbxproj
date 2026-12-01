@@ -439,6 +439,8 @@
 				INFOPLIST_FILE = EleRunWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.rork.7j5j2p2uu7hr0fcg8wx53.widgets;
+				PRODUCT_MODULE_NAME = EleRunWidgets;
+				PRODUCT_NAME = EleRunWidgets;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WIDGET_EXTENSION";
 			};
 			name = Release;
@@ -450,6 +452,8 @@
 				INFOPLIST_FILE = EleRunWidgets/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.rork.7j5j2p2uu7hr0fcg8wx53.widgets;
+				PRODUCT_MODULE_NAME = EleRunWidgets;
+				PRODUCT_NAME = EleRunWidgets;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) WIDGET_EXTENSION";
 			};
 			name = Debug;
