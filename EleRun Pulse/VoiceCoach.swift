@@ -2,24 +2,24 @@ import AVFoundation
 import UIKit
 
 @MainActor
-final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
-    private var synthesizer = AVSpeechSynthesizer()
+final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
+    private var player: AVAudioPlayer?
     private let alerts = WorkoutAlerts()
     private var notifications: [NSObjectProtocol] = []
     private var cueTask: Task<Void, Never>?
-    private var activeUtterance: ObjectIdentifier?
     private var interrupted = false
     private var routeBlocked = false
+    private var hasJogged = false
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
-    private var recent = UserDefaults.standard.stringArray(forKey: "coach.recentPhrases") ?? []
-    var options = WorkoutOptions()
+    private var recentRecordings = UserDefaults.standard.stringArray(forKey: "coach.recentRecordings") ?? []
+    private var recentEncouragements = UserDefaults.standard.stringArray(forKey: "coach.recordedEncouragements") ?? []
+    private var options = WorkoutOptions()
     var onInterruption: (() -> Void)?
     var onRouteLoss: (() -> Void)?
     var onFailure: (() -> Void)?
 
     override init() {
         super.init()
-        configureSynthesizer()
         let center = NotificationCenter.default
         notifications.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
@@ -39,18 +39,14 @@ final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
         })
         notifications.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in
-                guard let self else { return }
-                self.stop()
-                self.synthesizer = AVSpeechSynthesizer()
-                self.configureSynthesizer()
-                self.onInterruption?()
+                self?.stop()
+                self?.onInterruption?()
             }
         })
     }
 
-    private func configureSynthesizer() {
-        synthesizer.delegate = self
-        synthesizer.usesApplicationAudioSession = true
+    deinit {
+        for notification in notifications { NotificationCenter.default.removeObserver(notification) }
     }
 
     func begin(_ options: WorkoutOptions) {
@@ -58,30 +54,52 @@ final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
         self.options = options
         interrupted = false
         routeBlocked = false
+        hasJogged = false
     }
 
-    func speak(_ text: String, priority: Bool = false) {
-        play(text: options.voice ? text : nil, alert: false, priority: priority)
+    func pause(automatic: Bool) {
+        play(automatic ? .autoPaused : .paused, priority: true)
+    }
+
+    func resume(automatic: Bool) {
+        play(automatic ? .autoResumed : .resumed, priority: true)
     }
 
     func transition(_ phase: WorkoutPhase) {
-        play(text: options.voice ? unique(CoachPhrases.transition(phase)) : nil, alert: true, priority: true)
+        let cue: CoachCue
+        switch phase.title {
+        case "Warm up": cue = .warmup
+        case "Easy jog":
+            cue = hasJogged ? .jogAgain : .jog
+            hasJogged = true
+        case "Cool down": cue = .cooldown
+        default: cue = hasJogged ? .walkEarned : .startEasy
+        }
+        play(cue, alert: true, priority: true)
     }
 
-    func finish() {
-        play(text: options.voice ? "Workout complete! You made time for yourself and followed through. Recording is paused. Tap End Workout, review your distance, and choose Finished to save this effort. Take this win with you." : nil, alert: true, priority: true)
+    func finish() { play(.done, alert: true, priority: true) }
+    func upcomingChange() { play(.almost) }
+    func tone() { play(nil, alert: true) }
+    func preview() { play(.sample, alert: true, priority: true) }
+
+    func encourage() {
+        guard cueTask == nil, player == nil, options.voice, options.encouragement else { return }
+        let choices = CoachPhrases.encouragement
+        let available = choices.filter { !recentEncouragements.contains($0.rawValue) }
+        let pool = available.isEmpty ? choices.filter { $0.rawValue != recentEncouragements.last } : available
+        guard let cue = pool.randomElement() else { return }
+        recentEncouragements.append(cue.rawValue)
+        recentEncouragements = Array(recentEncouragements.suffix(choices.count - 1))
+        UserDefaults.standard.set(recentEncouragements, forKey: "coach.recordedEncouragements")
+        play(cue)
     }
 
-    func encourage() { speak(unique(CoachPhrases.encouragement)) }
-    func tone() { play(text: nil, alert: true, priority: false) }
-    func preview() {
-        play(text: options.voice ? "You've made the choice to show up. I'll guide each change with a tone, then my voice. One manageable interval at a time. Let's make this your workout." : nil, alert: true, priority: true)
-    }
-
-    private func play(text: String?, alert: Bool, priority: Bool) {
+    private func play(_ cue: CoachCue?, alert: Bool = false, priority: Bool = false) {
         guard !interrupted, !routeBlocked else { return }
-        guard text != nil || alert else { return }
-        if cueTask != nil || activeUtterance != nil {
+        let spokenCue = options.voice ? cue : nil
+        guard spokenCue != nil || alert else { return }
+        if cueTask != nil || player != nil {
             guard priority else { return }
             cancelPlayback()
         }
@@ -99,43 +117,55 @@ final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
                 }
                 try Task.checkCancellation()
                 cueTask = nil
-                if let text {
-                    let utterance = AVSpeechUtterance(string: text)
-                    utterance.voice = options.voiceIdentifier.flatMap(AVSpeechSynthesisVoice.init(identifier:))
-                        ?? AVSpeechSynthesisVoice(language: "en-US")
-                    utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.97
-                    utterance.volume = Float(min(1, max(0.2, options.voiceVolume)))
-                    activeUtterance = ObjectIdentifier(utterance)
-                    synthesizer.speak(utterance)
+                if let spokenCue {
+                    guard let url = recording(for: spokenCue) else { throw PlaybackError.missingRecording }
+                    let next = try AVAudioPlayer(contentsOf: url)
+                    next.volume = Float(min(1, max(0.2, options.voiceVolume)))
+                    next.delegate = self
+                    player = next
+                    next.prepareToPlay()
+                    guard next.play() else { throw PlaybackError.unableToPlay }
+                    NSLog("EleRun playing original coach recording: %@", url.lastPathComponent)
                 } else { releaseAudio() }
             } catch is CancellationError { } catch {
                 cueTask = nil
+                player?.stop()
+                player = nil
                 releaseAudio()
-                NSLog("EleRun could not play a workout audio cue.")
+                NSLog("EleRun could not play an original workout recording.")
                 onFailure?()
             }
         }
     }
 
-    private func unique(_ choices: [String]) -> String {
-        let available = choices.filter { !recent.contains($0) }
-        let result = (available.isEmpty ? choices.filter { $0 != recent.last } : available).randomElement()
-            ?? choices.first ?? "One comfortable step at a time."
-        recent.append(result)
-        recent = Array(recent.suffix(60))
-        UserDefaults.standard.set(recent, forKey: "coach.recentPhrases")
-        return result
+    private func recording(for cue: CoachCue) -> URL? {
+        let urls = cue.recordingNames.compactMap { name -> URL? in
+            let resource = "\(options.selectedCoach.rawValue)_\(name)"
+            return Bundle.main.url(forResource: resource, withExtension: "mp3", subdirectory: "Voice")
+                ?? Bundle.main.url(forResource: resource, withExtension: "mp3")
+                ?? Bundle.main.url(forResource: resource, withExtension: "mp3", subdirectory: "Resources/Voice")
+        }
+        let available = urls.filter { !recentRecordings.contains($0.lastPathComponent) }
+        let pool = available.isEmpty ? urls.filter { $0.lastPathComponent != recentRecordings.last } : available
+        guard let url = pool.randomElement() ?? urls.first else { return nil }
+        recentRecordings.append(url.lastPathComponent)
+        recentRecordings = Array(recentRecordings.suffix(60))
+        UserDefaults.standard.set(recentRecordings, forKey: "coach.recentRecordings")
+        return url
     }
 
     func resumePermission() { interrupted = false; routeBlocked = false }
     func stop() { cancelPlayback(); releaseAudio() }
+
     private func cancelPlayback() {
         cueTask?.cancel()
         cueTask = nil
-        activeUtterance = nil
-        synthesizer.stopSpeaking(at: .immediate)
+        let previous = player
+        player = nil
+        previous?.stop()
         alerts.stop()
     }
+
     private func beginCueBackgroundTask() {
         guard backgroundTask == .invalid else { return }
         // Finishes an audible cue already in progress; never loops silent audio.
@@ -143,6 +173,7 @@ final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
             Task { @MainActor in self?.stop() }
         }
     }
+
     private func releaseAudio() {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         if backgroundTask != .invalid {
@@ -150,17 +181,23 @@ final class VoiceCoach: NSObject, AVSpeechSynthesizerDelegate {
             backgroundTask = .invalid
         }
     }
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
-        Task { @MainActor in self.finished(id) }
+
+    nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        let id = ObjectIdentifier(player)
+        Task { @MainActor in self.finished(id, successfully: flag) }
     }
-    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
-        Task { @MainActor in self.finished(id) }
+
+    nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: (any Error)?) {
+        let id = ObjectIdentifier(player)
+        Task { @MainActor in self.finished(id, successfully: false) }
     }
-    private func finished(_ id: ObjectIdentifier) {
-        guard activeUtterance == id else { return }
-        activeUtterance = nil
+
+    private func finished(_ id: ObjectIdentifier, successfully: Bool) {
+        guard player.map(ObjectIdentifier.init) == id else { return }
+        player = nil
         releaseAudio()
+        if !successfully { onFailure?() }
     }
+
+    private enum PlaybackError: Error { case missingRecording, unableToPlay }
 }

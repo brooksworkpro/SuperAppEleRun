@@ -1,12 +1,7 @@
-import AVFoundation
 import SwiftUI
 
 struct WorkoutSettingsView: View {
     @Environment(EleRunStore.self) private var journal
-    @State private var speaker = VoiceCoach()
-    private var voices: [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }.sorted { $0.name < $1.name }
-    }
     var body: some View {
         Form {
             Section("Recording") {
@@ -19,7 +14,7 @@ struct WorkoutSettingsView: View {
                 Text("Works in every phase using motion and step-stop events, with GPS movement as an outdoor cross-check. Carry your iPhone: leaving it on a treadmill shelf cannot detect your steps. Motion permission is required; lost GPS alone never means you stopped.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            voiceSection
+            CoachVoiceSection()
             trainingSection
             Section {
                 NavigationLink { AppleHealthView() } label: { Label("Apple Health", systemImage: "heart") }
@@ -29,30 +24,6 @@ struct WorkoutSettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Workout & coaching").navigationBarTitleDisplayMode(.inline)
-            .onDisappear { speaker.stop() }
-    }
-    private var voiceSection: some View {
-        Section("Voice coach") {
-            Toggle("Spoken phase cues", isOn: option(\.voice))
-            if journal.workoutOptions.voice {
-                Toggle("Occasional encouragement", isOn: option(\.encouragement))
-                Picker("Voice", selection: Binding(get: { journal.workoutOptions.voiceIdentifier ?? "system" }, set: { id in
-                    var options = journal.workoutOptions
-                    options.voiceIdentifier = id == "system" ? nil : id
-                    save(options)
-                })) {
-                    Text("System English voice").tag("system")
-                    ForEach(voices, id: \.identifier) { Text("\($0.name) · \($0.language)").tag($0.identifier) }
-                }
-                LabeledContent("Voice level") { Slider(value: option(\.voiceVolume), in: 0.2...1).frame(maxWidth: 160) }
-                Button("Preview voice") {
-                    speaker.begin(journal.workoutOptions)
-                    speaker.preview()
-                }
-                Text("A clear two-note tone and strong vibration lead each phase cue. Music apps are ducked only during cues, then restored; spoken podcasts may pause briefly. Set Voice level to maximum for full relative loudness, then use your iPhone's volume buttons. iOS and your audio route control final volume and may suppress background vibration.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
     }
     private var trainingSection: some View {
         Section("Adaptive plan") {

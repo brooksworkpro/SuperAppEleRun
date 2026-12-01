@@ -11,8 +11,29 @@ struct WorkoutOptions: Codable, Equatable {
     var voice = true
     var autoPause = true
     var encouragement = true
+    // Retain the old system-voice key for saved journal compatibility only.
     var voiceIdentifier: String?
     var voiceVolume: Double = 1
+    var coachVoice: CoachVoice?
+    var selectedCoach: CoachVoice { coachVoice ?? .sarah }
+}
+
+extension WorkoutOptions {
+    enum CodingKeys: String, CodingKey {
+        case mode, voice, autoPause, encouragement, voiceIdentifier, voiceVolume, coachVoice
+    }
+
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try values.decodeIfPresent(RecordingMode.self, forKey: .mode) ?? .outdoor
+        voice = try values.decodeIfPresent(Bool.self, forKey: .voice) ?? true
+        autoPause = try values.decodeIfPresent(Bool.self, forKey: .autoPause) ?? true
+        encouragement = try values.decodeIfPresent(Bool.self, forKey: .encouragement) ?? true
+        voiceIdentifier = try values.decodeIfPresent(String.self, forKey: .voiceIdentifier)
+        voiceVolume = try values.decodeIfPresent(Double.self, forKey: .voiceVolume) ?? 1
+        let savedCoach = try values.decodeIfPresent(String.self, forKey: .coachVoice)
+        coachVoice = savedCoach.flatMap(CoachVoice.init(rawValue:))
+    }
 }
 
 struct RoutePoint: Codable, Equatable, Identifiable, Sendable {

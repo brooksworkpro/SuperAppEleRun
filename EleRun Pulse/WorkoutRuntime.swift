@@ -40,7 +40,7 @@ final class WorkoutRuntime {
         }
         motion.onChange = { [weak self] in self?.detectStop() }
         coach.onFailure = { [weak self] in
-            self?.status = "Audio cue unavailable. Check output volume and route in Control Center, or pause and try Preview in coaching options."
+            self?.status = "Audio cue unavailable. Check output volume and route in Control Center, or pause and try a coach's play button on You."
         }
         coach.onInterruption = { [weak self] in
             self?.status = "Audio interrupted · workout paused. Resume when you are ready."
@@ -101,7 +101,7 @@ final class WorkoutRuntime {
             }
             if session.autoPaused != true { gps.stop(); motion.stop() }
             if !ended {
-                coach.speak(session.autoPaused == true ? "Auto-paused. Take your time; your workout will resume when you start moving again." : "Workout paused. Take your time.", priority: true)
+                coach.pause(automatic: session.autoPaused == true)
             }
         } else {
             if let last = recorder?.capture.pauses.indices.last, recorder?.capture.pauses[last].end == nil {
@@ -109,7 +109,7 @@ final class WorkoutRuntime {
             }
             if manual { manualGraceUntil = .now.addingTimeInterval(5); coach.resumePermission(); status = nil }
             startSensors(session)
-            coach.speak("Resuming your workout. Ease back in at a comfortable pace.", priority: true)
+            coach.resume(automatic: !manual)
         }
         if #available(iOS 26, *), let background = backgroundSession as? BackgroundWorkoutSession {
             // Keep motion monitoring alive during automatic stops so it can resume.
@@ -194,7 +194,7 @@ final class WorkoutRuntime {
             coach.transition(phase.0)
         } else if remaining <= 5 && remaining > 0 && !warned.contains(phase.0.id) {
             warned.insert(phase.0.id)
-            coach.speak("Next change in five seconds.")
+            coach.upcomingChange()
         } else if phase.0.seconds >= 60 && phase.1 >= phase.0.seconds / 2 && !halfway.contains(phase.0.id) {
             halfway.insert(phase.0.id)
             coach.tone()

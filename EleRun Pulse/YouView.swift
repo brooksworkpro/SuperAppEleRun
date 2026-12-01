@@ -22,6 +22,7 @@ struct YouView: View {
                 appearanceSection
                 freeSection
                 preferencesSection
+                CoachVoiceSection()
                 timeOffSection
                 healthSection
                 aboutSection
