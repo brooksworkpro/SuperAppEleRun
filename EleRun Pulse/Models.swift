@@ -74,6 +74,7 @@ struct FitnessResult: Codable, Identifiable, Equatable {
     var date: Date
     var vo2max: Double
     var source: String
+    var fieldTest: FieldTestPerformance?
 }
 
 struct WeeklyCheckIn: Codable, Identifiable, Equatable {

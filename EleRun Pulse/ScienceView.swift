@@ -13,6 +13,7 @@ struct ScienceView: View {
                     effortGuidance
                     usingEleRun
                     fitnessEstimate
+                    fieldTests
                     cardioAge
                     limitations
                 }.padding(22).padding(.bottom, 24)
@@ -85,6 +86,22 @@ struct ScienceView: View {
             Text("EleRun uses the profile estimate only for ages 20–90 and does not display predictions outside 10–90 mL/kg/min. That display check is not a claim that all inputs in those ranges were validated by the study.")
             source("Peterman et al. · Equations and accuracy, JAHA 2020", ResearchSources.estimateAccuracy)
         }.font(.caption).foregroundStyle(.secondary).padding(.top, 10)
+    }
+    private var fieldTests: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Fitness check: a test you perform").font(.title2.bold())
+            Text("Fitness check guides three outdoor tests. EleRun times the attempt, asks for the protocol’s measurements, and calculates an estimate after review. A flat measured course is required; optional GPS is only a distance reference. The screen must stay open and the phone unlocked. An interrupted attempt does not create a result.")
+            instruction("Rockport one-mile walk", "Walk a measured mile briskly without jogging and record pulse immediately at the finish. The Kline study included healthy adults aged 30–69 and repeated walks. EleRun uses the published relative VO₂max equation shown in the University of Houston lab manual. A single app attempt is less controlled than the study.")
+            source("Kline et al. · Medicine & Science in Sports & Exercise, 1987", ResearchSources.rockport)
+            instruction("BYU one-mile jog", "Jog one mile steadily, without walking breaks or racing. George and colleagues studied relatively fit adults aged 18–29. They required at least 8 minutes for men or 9 for women and a pulse no higher than 180 bpm. EleRun withholds an estimate outside those limits; they are not safe exercise targets.")
+            source("George et al. · Brigham Young University, 1993", ResearchSources.byuJog)
+            source("University of Houston · Equations and test instructions", ResearchSources.fieldTestGuide)
+            instruction("Cooper 12-minute run/walk", "Cover distance for exactly 12 minutes on a measured course, with a helper watching the timer and finish position. This is a strenuous test for regular runners. The original study used 115 male Air Force personnel aged 17–52. EleRun limits its equation to the male study group aged 18–52 and withholds the lowest distances marked unreliable in the paper.")
+            source("Cooper · JAMA, 1968", ResearchSources.cooper)
+            source("The Cooper Institute · Test administration and safety", ResearchSources.cooperGuide)
+            Text("Field tests use performance, but are still estimates. They are not guaranteed to be more accurate for an individual than a profile estimate. Conditions, timing, course length, medicines and pulse measurement can change the result. The saved record includes the protocol and raw inputs. Ordinary workouts do not produce a VO₂max result. These guided tests are not military qualification assessments.")
+                .foregroundStyle(.secondary)
+        }.font(.subheadline).runCard()
     }
     private var cardioAge: some View {
         VStack(alignment: .leading, spacing: 14) {

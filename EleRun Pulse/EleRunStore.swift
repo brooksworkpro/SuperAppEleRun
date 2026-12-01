@@ -157,6 +157,13 @@ final class EleRunStore {
 
     @discardableResult
     func saveFitness(_ result: FitnessResult) -> Bool {
+        if let test = result.fieldTest {
+            guard let estimate = test.estimate, abs(estimate - result.vo2max) < 0.0001,
+                  result.source == test.kind.sourceKey else {
+                errorMessage = test.validationIssue ?? "The test inputs do not match the calculated estimate. No result was saved."
+                return false
+            }
+        }
         var next = state
         var journey = next.fitnessJourney ?? FitnessJourney()
         // Entered results remain authoritative; do not award a switch from Health.

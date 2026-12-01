@@ -74,7 +74,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true
         UIBackgroundModes: [location, audio]
-        NSLocationWhenInUseUsageDescription: EleRun records your outdoor workout route and estimates distance while you run or walk, including while your phone is locked.
+        NSLocationWhenInUseUsageDescription: EleRun records outdoor workout routes and distance, including while locked. Fitness tests can also show optional GPS distance while the test screen is open.
         NSMotionUsageDescription: EleRun uses motion and step-stop events for optional indoor and outdoor workout auto-pause and resume. Carry your iPhone to detect your movement.
         NSHealthShareUsageDescription: EleRun reads the measurements and recent heart-rate samples you choose to share. Your manual entries keep priority.
         NSHealthUpdateUsageDescription: EleRun supports workout sessions while locked and saves reviewed workouts, distance and routes to Apple Health only when you choose to export.
