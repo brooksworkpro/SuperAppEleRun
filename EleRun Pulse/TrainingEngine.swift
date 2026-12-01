@@ -59,7 +59,7 @@ enum TrainingEngine {
         let recent = state.workouts.filter { $0.date <= date && $0.training != nil }
         let last = recent.max { $0.date < $1.date }
         var stage = stage(state: state, at: date)
-        var reason = "Your saved ratings set this rung of the original EleRun ladder. Repeat it until it feels comfortable."
+        var reason = "This session is based on your saved workout ratings. Repeat it until it feels comfortable."
         let daysOff = last.map { calendar.dateComponents([.day], from: $0.date, to: date).day ?? 0 } ?? 0
         if daysOff > 10 {
             stage = max(0, stage - min(5, 1 + (daysOff - 10) / 5))
@@ -79,7 +79,7 @@ enum TrainingEngine {
             if week % 4 == 3 {
                 minutes = max(15, Int(Double(minutes) * 0.8))
                 stage = max(0, stage - 1)
-                reason = "A lighter fourth week: less time and a gentler rung, with room to recover."
+                reason = "Every fourth week has shorter, easier sessions to leave more time for recovery."
             }
         }
         if walkOnly { stage = 0; reason = "An easy walking option. Choose a pace that feels comfortable today." }

@@ -8,7 +8,13 @@ struct ProfileEditor: View {
     @State private var draft = RunnerProfile.fresh
     @State private var loaded = false
     @State private var validation: String?
+    @State private var habits = ExerciseHabits()
     private var units: RunUnits { store.preferences.units }
+    private var estimateProfile: RunnerProfile {
+        var profile = draft
+        profile.exerciseHabits = habits
+        return profile
+    }
 
     var body: some View {
         NavigationStack {
@@ -17,6 +23,8 @@ struct ProfileEditor: View {
                     if startFresh { introduction }
                     nameAndReference
                     measurementCards
+                    ExerciseHabitsEditor(habits: $habits)
+                    ProfileEstimatePreview(profile: estimateProfile)
                     schedule
                     Text("Your entries keep priority. You can optionally choose shared measurements in You → Apple Health.")
                         .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
@@ -33,7 +41,7 @@ struct ProfileEditor: View {
     }
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Your journey. Your numbers.").font(.title2.bold())
+            Text("Set up your profile").font(.title2.bold())
             Text("Saving starts your personal journal and removes the sample workouts and fitness results. Replace the starting measurements with your own.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }.padding(.bottom, 10)
@@ -42,10 +50,10 @@ struct ProfileEditor: View {
         VStack(alignment: .leading, spacing: 14) {
             TextField("First name", text: $draft.name).textContentType(.givenName)
                 .font(.headline).padding(20).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
-            Picker("Study reference", selection: $draft.referenceSex) {
+            Picker("Fitness comparison group", selection: $draft.referenceSex) {
                 ForEach(ReferenceSex.allCases.reversed()) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
-            Text("HUNT published male and female reference groups. This is for the fitness comparison, not gender identity.")
+            Text("HUNT used separate male and female study groups. This choice selects the fitness equation and comparison, not your gender identity.")
                 .font(.caption2).foregroundStyle(.secondary)
         }
     }
@@ -64,7 +72,7 @@ struct ProfileEditor: View {
     }
     private var schedule: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Eyebrow(text: "Run days")
+            Eyebrow(text: "Workout days")
             HStack(spacing: 6) {
                 ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { day in dayButton(day) }
             }
@@ -72,7 +80,7 @@ struct ProfileEditor: View {
             Picker("Time per session", selection: Binding(get: { draft.sessionMinutes ?? 20 }, set: { draft.sessionMinutes = $0 })) {
                 ForEach([20, 30, 45, 60], id: \.self) { Text("\($0)m").tag($0) }
             }.pickerStyle(.segmented)
-            Text("A planning preference, not a recommended dose. Rest days are part of building consistency.")
+            Text("Choose days and a length you can manage comfortably. You can repeat or shorten a session and take extra rest days.")
                 .font(.caption).foregroundStyle(.secondary)
         }.padding(.top, 14)
     }
@@ -96,12 +104,19 @@ struct ProfileEditor: View {
     private func load() {
         guard !loaded else { return }
         draft = startFresh ? .fresh : store.profile
+        habits = draft.exerciseHabits ?? ExerciseHabits()
         loaded = true
     }
     private func save() {
         draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !draft.name.isEmpty else { validation = "Please enter your first name."; return }
+        draft.exerciseHabits = habits
+        if startFresh, (20...90).contains(draft.age), ProfileFitnessEstimate.vo2peak(draft) == nil {
+            validation = ProfileFitnessEstimate.unavailableReason(draft)
+            return
+        }
         if store.saveProfile(draft, startFresh: startFresh) { dismiss() }
+        else { validation = store.errorMessage ?? "Your profile could not be saved. Please try again." }
     }
 }
 

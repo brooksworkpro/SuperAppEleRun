@@ -23,12 +23,12 @@ struct MeasurementsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Your measurements, in your hands. What you enter is used by EleRun. Apple Health is not connected yet.")
+                Text("Edit your measurements here. You can choose to use individual readings from Apple Health in You → Apple Health.")
                     .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 14)
                 ForEach(MeasurementField.fields) { field in
                     Button { selected = field } label: { row(field) }.buttonStyle(.plain)
                 }
-                Text("Height, weight and elevation are kept in your journal. They do not change the VO₂max-based fitness-age estimate.")
+                Text("Age, waist, resting pulse and exercise habits are used for the automatic fitness estimate. Edit exercise habits in My profile. Height, weight and elevation are saved for your records, not used to adjust this estimate.")
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 10)
             }.padding(20)
         }.background(RunStyle.canvas(scheme)).navigationTitle("My measurements").navigationBarTitleDisplayMode(.inline)

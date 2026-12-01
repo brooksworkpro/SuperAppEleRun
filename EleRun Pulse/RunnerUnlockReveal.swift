@@ -111,7 +111,7 @@ struct RunnerProgressInfo: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Text("For the long run.").font(.largeTitle.bold())
-                Text("A considered collection of \(RunnerCatalog.all.count) pieces, with the original EleRun poses and color themes.")
+                Text("Choose from \(RunnerCatalog.all.count) items, plus poses and app color themes. Tap a locked item to see how to earn it.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 rules
                 if let next = store.nextRunnerReward {
@@ -136,9 +136,9 @@ struct RunnerProgressInfo: View {
     }
     private var rules: some View {
         VStack(alignment: .leading, spacing: 20) {
-            rule("Levels that last", "Levels use the original EleRun curve and names, with progressively more XP between them. Earn 5 XP per reported heart minute up to 300 minutes per calendar week, 25 XP for a saved activity of at least 10 minutes once per day, and 40 XP for a check-in each week. No speed or medical-value bonuses.")
+            rule("Earning levels", "Each level needs more experience points (XP) than the last. Earn 5 XP per activity minute, counting up to 300 minutes per calendar week; 25 XP for a saved activity of at least 10 minutes once per day; and 40 XP for a weekly check-in. These are app rewards, not health scores.")
             rule("A smaller collection", "Saved walks and runs of at least 10 minutes earn one cosmetic workout credit per local date. All qualifying entered distance counts. Some pieces need active weeks, months or a best streak of two-day weeks; every requirement is shown in the preview.")
-            rule("Your own pace", "Early pieces arrive over your first few workouts. The rarest pieces take many months or years. Poses and app themes follow the original level milestones; Victory recognizes your first entered 5K workout.")
+            rule("Your own pace", "Some items unlock after your first few workouts. Others require many months of activity. Poses and app themes unlock at the levels shown in their previews; Victory requires a saved workout of at least 5 km.")
             rule("Yours to keep", "Once earned, a cosmetic, pose or theme stays unlocked, even after journal edits or time off. Your earlier earned pieces are kept separately. Spark-to-Solar tiers use saved moving time or distance, whichever path is further along.")
         }.runCard()
     }

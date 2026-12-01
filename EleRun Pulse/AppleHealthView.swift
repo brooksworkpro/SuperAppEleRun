@@ -64,7 +64,7 @@ struct AppleHealthView: View {
                     Text("Your entered fitness results take priority, even with this option on.").font(.caption).foregroundStyle(.secondary)
                 }
             } else {
-                Text("No recent shared sample. Your entered value is used; missing Health data is never treated as zero.")
+                Text(field == .vo2 ? "No recent VO₂max reading is available. EleRun uses an entered result, or your profile estimate when its details are complete." : "No recent shared reading is available. Your entered measurement is used instead.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 if journal.usesHealth(field) {
                     Button("Keep this field manual") { journal.setHealthPreference(field, enabled: false) }

@@ -3,114 +3,139 @@ import SwiftUI
 struct ScienceView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    hero
-                    activityMethod
-                    effortMethod
-                    fitnessMethod
-                    limits
-                    readingList
+                VStack(alignment: .leading, spacing: 22) {
+                    introduction
+                    activityGuidance
+                    effortGuidance
+                    usingEleRun
+                    fitnessEstimate
+                    cardioAge
+                    limitations
                 }.padding(22).padding(.bottom, 24)
-            }
-            .background(RunStyle.canvas(scheme))
-            .navigationTitle("How EleRun works").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            }.background(RunStyle.canvas(scheme))
+                .navigationTitle("How EleRun works").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
-
-    private var hero: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Image(systemName: "atom").font(.system(size: 52)).foregroundStyle(RunStyle.orange)
-            Eyebrow(text: "Evidence over empty promises")
-            Text("Less guesswork.\nMore understanding.").font(.system(.largeTitle, design: .rounded, weight: .bold)).tracking(-1)
-            Text("Your body isn't a scoreboard. EleRun turns published exercise guidance into understandable activity goals—and makes the limits visible.")
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Image(systemName: "book.closed").font(.system(size: 42)).foregroundStyle(RunStyle.orange)
+            Text("Exercise guidance,\nin plain language.").font(.largeTitle.bold()).tracking(-0.8)
+            Text("First, the public health recommendations. Then, what EleRun records and how its estimates are calculated. The links open the original guidance and research.")
+                .font(.subheadline).foregroundStyle(.secondary)
+        }
+    }
+    private var activityGuidance: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("What WHO recommends for adults").font(.title2.bold())
+            Text("150–300").font(.system(size: 46, weight: .semibold, design: .rounded)).foregroundStyle(RunStyle.orange)
+            Text("minutes of moderate activity each week").font(.headline)
+            Text("WHO recommends 150–300 minutes of moderate aerobic activity, 75–150 minutes of vigorous activity, or a combination of the two each week.")
+            Text("WHO also recommends strength activities for all major muscle groups on at least two days a week. Adults aged 65 and over should also include activities that combine balance and strength on at least three days a week.")
+            Text("Some activity is better than none. Start with small amounts and increase gradually. Spend less time sitting; even light movement is useful.")
+            source("WHO · Guidelines on physical activity, 2020", ResearchSources.who)
+        }.font(.subheadline).runCard()
+    }
+    private var effortGuidance: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("How to judge your effort").font(.title2.bold())
+            Text("The American Heart Association describes moderate activity as breathing harder while still being able to talk. During vigorous activity, talking becomes much harder.")
+            Text("Brisk walking can be moderate activity. The same speed can feel different to different people, so EleRun asks how the workout felt rather than using pace to decide your effort.")
+            Text("The AHA recommends spreading activity through the week and increasing the amount and intensity gradually. Its advice also includes strength activity on at least two days a week.")
+            source("American Heart Association · Activity recommendations", ResearchSources.aha)
+        }.font(.subheadline).runCard()
+    }
+    private var usingEleRun: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Using EleRun").font(.title2.bold())
+            instruction("1. Set up your profile", "Enter your measurements and usual exercise habits. Choose the days and session length that suit you. You do not need to know your VO₂max.")
+            instruction("2. Walk or jog", "Today opens your session. Outdoor mode uses your iPhone’s GPS; indoor mode uses a timer and lets you enter distance. Sarah or James can give recorded cues.")
+            instruction("3. Review and save", "Check the time, distance and effort before saving. You can edit or delete a workout later in Plan.")
+            instruction("4. Review your week", "Check-ins record how you feel. The plan uses your saved feedback to repeat, shorten or gradually lengthen intervals. These are EleRun planning rules, not a WHO or AHA exercise program.")
+            Text("Weekly activity minutes count reported moderate minutes once and vigorous minutes twice. Light activity remains in your journal but does not add to this total. The 150-minute marker is the lower adult guideline, not an individual prescription. Your effort rating applies to the whole session, including easier parts, so the total is approximate.")
                 .foregroundStyle(.secondary)
-        }
+            Text("Awards recognize logged activity, not changes in health. Apple Health sharing is optional. Your journal is stored on this iPhone.")
+                .foregroundStyle(.secondary)
+        }.font(.subheadline).runCard()
     }
-    private var activityMethod: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Eyebrow(text: "01 · Your weekly heart minutes")
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text("150–300").font(.system(.largeTitle, design: .rounded, weight: .bold)).foregroundStyle(RunStyle.orange)
-                Text("min / week").font(.caption).foregroundStyle(.secondary)
-            }
-            Text("WHO recommends 150–300 minutes of moderate aerobic activity, or 75–150 vigorous minutes, or an equivalent combination, for adults.").font(.subheadline)
-            Text("EleRun heart minutes = reported moderate minutes + 2 × reported vigorous minutes. Light activity earns no heart minutes, but still counts as movement. The 150 marker is the lower public-health recommendation, not a universal personal prescription.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Text("In this version, whole-workout intensity is self-reported. Warm-up and recovery may be light. There is no sensor-based intensity classification or live heart-rate monitoring.")
-                .font(.caption).foregroundStyle(.secondary)
-            sourceLink("WHO · 2020 guidelines, official summary", HealthFacts.who)
-            sourceLink("AHA · recommendations, reviewed January 2024", HealthFacts.aha)
-        }.runCard()
+    private var fitnessEstimate: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("A fitness estimate without a test").font(.title2.bold())
+            Text("Researchers at the Norwegian University of Science and Technology developed a HUNT equation that estimates peak oxygen use from age, waist size, resting heart rate and usual exercise habits. Peak oxygen use, called VO₂peak, describes aerobic fitness.")
+            Text("EleRun uses this equation when you have no entered fitness result or selected Apple Health VO₂max reading. The activity answers describe how often, how long and how hard you usually exercise—not the workout you intend to do.")
+            Text("The equation was developed in healthy Norwegian adults. Its reported standard error was 5.70 mL/kg/min for men and 5.14 for women. These are study error figures, not a guaranteed range for your result. Illness, medicines and differences from the study population can affect accuracy.")
+                .foregroundStyle(.secondary)
+            Text("A lab VO₂max result measures oxygen use during exercise. A profile or wearable estimate does not. Entering an existing result is optional and takes priority over the profile estimate.")
+                .foregroundStyle(.secondary)
+            source("Nes et al. · HUNT prediction study, 2011", ResearchSources.huntEstimate)
+            source("DeLannoy & Ross · Activity scoring and limitations, 2020", ResearchSources.activityScoring)
+            DisclosureGroup("Calculation details") { calculationDetails }
+        }.font(.subheadline).runCard()
     }
-    private var effortMethod: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Eyebrow(text: "02 · Effort belongs to you")
-            Text("Can you talk,\nbut not sing?").font(.title2.bold())
-            Text("The AHA describes moderate activity as breathing harder while still being able to talk. Vigorous activity makes talking much more difficult. Pace alone cannot tell us your individual effort.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Text("The walk/jog or easy-walk session uses your chosen duration and is an EleRun starting template, not a protocol proven for every individual. Check-ins suggesting fatigue select the easy option. Warning symptoms block the workout recommendation. Choosing a longer session is a preference, not a recommendation to increase your training dose.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Text("A resting-rate rise of 7 bpm is a cautious rule of thumb from the supplied blueprint. It is not a validated diagnostic threshold. Medications and health conditions can change heart-rate responses.")
-                .font(.caption).foregroundStyle(.secondary)
-            sourceLink("American Heart Association · exercise guidance", HealthFacts.aha)
-        }.runCard()
+    private var calculationDetails: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Age is in years, waist in centimeters and pulse in beats per minute. Activity score = frequency × effort × duration.")
+            Text("Frequency: less than weekly 0, weekly 1, 2–3 times a week 2, almost daily 3. Effort: easy 0, heavy breathing and sweating 5, near exhaustion 10. Duration: under 30 minutes 1, 30 minutes or more 1.5. This is the 0–45 scoring used in the linked 2020 paper. A zero activity score does not mean light exercise has no benefit.")
+            Text("Male: 100.27 − 0.296 × age − 0.369 × waist − 0.155 × pulse + 0.226 × activity score.")
+            Text("Female: 74.736 − 0.247 × age − 0.259 × waist − 0.114 × pulse + 0.198 × activity score.")
+            Text("EleRun uses the profile estimate only for ages 20–90 and does not display predictions outside 10–90 mL/kg/min. That display check is not a claim that all inputs in those ranges were validated by the study.")
+            source("Peterman et al. · Equations and accuracy, JAHA 2020", ResearchSources.estimateAccuracy)
+        }.font(.caption).foregroundStyle(.secondary).padding(.top, 10)
     }
-    private var fitnessMethod: some View {
-        VStack(alignment: .leading, spacing: 15) {
-            Eyebrow(text: "03 · The fitness-age comparison")
-            Text("A reference.\nNot a diagnosis.").font(.title2.bold())
-            Text("Loe and colleagues published HUNT3 aerobic-capacity reference data in 2013. Table 2 reports average VO₂max by sex and age group in a selected healthy Norwegian population.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            referenceTable
-            Text("EleRun uses your entered VO₂max result (or your selected Apple Health fallback when there are no entries) and linearly interpolates between those means, assigning group midpoints 25, 35, 45, 55, 65 and 75. The open-ended 70+ group is represented as 75. This interpolation is EleRun's presentation method—not a clinically validated age equation from the paper.")
-                .font(.subheadline).foregroundStyle(.secondary)
-            Text("Estimates at the limits display ≤25 or 75+. We do not extrapolate. The original reference is not representative of all populations, children, or people with cardiovascular disease. A wearable or field-test result adds its own uncertainty.")
-                .font(.caption).foregroundStyle(.secondary)
-            sourceLink("Loe et al. · PLOS ONE 2013 · full paper", URL(string: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0064319")!)
-        }.runCard()
+    private var cardioAge: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("What “cardio age” means").font(.title2.bold())
+            Text("EleRun compares your aerobic fitness value with average VO₂max values for male or female age groups in the HUNT3 study. It shows the age whose study average is closest to your value, using a straight-line comparison between groups.")
+            Text("This age comparison is EleRun’s display method. It is not a validated age equation from the study, your biological age, or the actual age of your heart. The app shows ≤25 or 75+ at the limits of its comparison.")
+                .foregroundStyle(.secondary)
+            Text("The study covered selected healthy adults in Norway, not everyone. A profile estimate adds uncertainty before this age comparison is made, so do not treat a one-year difference as a precise health change.")
+                .foregroundStyle(.secondary)
+            DisclosureGroup("Reference values used by EleRun") { referenceTable.padding(.top, 12) }
+            source("Loe et al. · HUNT3 reference data, PLOS ONE 2013", ResearchSources.huntReference)
+        }.font(.subheadline).runCard()
     }
     private var referenceTable: some View {
-        Grid(alignment: .leading, horizontalSpacing: 22, verticalSpacing: 8) {
-            GridRow { Text("Age"); Text("Female"); Text("Male") }.font(.caption.bold())
-            ForEach(Array(referenceRows.enumerated()), id: \.element.0) { _, row in
-                GridRow { Text(row.0); Text(row.1); Text(row.2) }.font(.caption.monospacedDigit())
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(15)
-        .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 16))
-        .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Average VO₂max · mL/kg/min").font(.caption.weight(.semibold))
+            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
+                GridRow { Text("Age group"); Text("Female"); Text("Male") }.bold()
+                GridRow { Text("20–29"); Text("43.0"); Text("54.4") }
+                GridRow { Text("30–39"); Text("40.0"); Text("49.1") }
+                GridRow { Text("40–49"); Text("38.4"); Text("47.2") }
+                GridRow { Text("50–59"); Text("34.4"); Text("42.6") }
+                GridRow { Text("60–69"); Text("31.1"); Text("39.2") }
+                GridRow { Text("70+"); Text("28.3"); Text("35.3") }
+            }.font(.caption.monospacedDigit())
+            Text("EleRun assigns the group averages to ages 25, 35, 45, 55, 65 and 75. The open-ended 70+ group is represented by 75.").font(.caption)
+        }.foregroundStyle(.secondary).accessibilityElement(children: .combine)
     }
-    private var referenceRows: [(String, String, String)] {
-        [("20–29", "43.0", "54.4"), ("30–39", "40.0", "49.1"), ("40–49", "38.4", "47.2"),
-         ("50–59", "34.4", "42.6"), ("60–69", "31.1", "39.2"), ("70+", "28.3", "35.3")]
-    }
-    private var limits: some View {
+    private var limitations: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Eyebrow(text: "What we won't pretend to know")
-            Text("Honest limits make\nbetter guidance.").font(.title2.bold())
-            Text("• A workout does not automatically lower your estimated age. Only fitness results, entered by you or selected from Apple Health, change it.\n\n• The ring compares your first and latest results with your age when it falls inside the reference range. Milestones acknowledge new same-source results, not simulated gains, edits, source switches, or profile changes.\n\n• Home elevation is recorded, not converted into an unsupported age correction.\n\n• EleRun does not administer a maximal running, shuttle, cycle or treadmill test. Published accuracy depends on the exact protocol, population and supervision; a correlation is not an accuracy guarantee for an individual.\n\n• The provided 12-week simulation is a blueprint artifact, not independent evidence that a coaching engine is safe or effective.\n\n• Department of Defense fitness scores describe occupational performance, not a cardiovascular-health diagnosis. No military scoring model is active here.")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }.runCard()
-    }
-    private var readingList: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeading(title: "Read the originals")
-            sourceLink("WHO · physical activity guidance", HealthFacts.who)
-            sourceLink("heart.org · activity recommendations", HealthFacts.aha)
-            sourceLink("NTNU · HUNT fitness research", URL(string: "https://www.ntnu.edu/cerg/fitness-numbers")!)
-            Text("These are published recommendations and reference data, not a claim that EleRun has undergone clinical validation.")
+            Text("What the numbers cannot tell you").font(.title2.bold())
+            Text("Saving a workout does not automatically improve your fitness estimate. Profile edits can change the calculation without showing a real change in fitness. Profile estimates do not create test results, result trends or fitness celebrations.")
+            Text("Research from Ball State University and colleagues found substantial error when prediction equations were used to track an individual’s fitness changes. Compare repeat tests taken with the same method; even test and wearable results have uncertainty.")
+            source("Peterman et al. · Journal of the American Heart Association, 2020", ResearchSources.estimateAccuracy)
+            Text("EleRun does not diagnose disease or decide whether exercise is safe for you. Its check-in can suggest an easier session or stop a recommendation, but it cannot assess symptoms. Its seven-beat resting-pulse rule is an app precaution, not a medical cutoff. Ask a qualified health professional about symptoms, health conditions or medicines that affect exercise.")
+                .foregroundStyle(.secondary)
+            Text("These sources describe public guidance and research. They do not endorse EleRun, and EleRun has not been clinically validated.")
                 .font(.caption).foregroundStyle(.secondary)
+        }.font(.subheadline).runCard()
+    }
+    private func instruction(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.headline)
+            Text(detail).foregroundStyle(.secondary)
         }
     }
-    private func sourceLink(_ title: String, _ url: URL) -> some View {
+    private func source(_ title: String, _ url: URL) -> some View {
         Link(destination: url) {
-            HStack(alignment: .top) {
+            HStack(alignment: .top, spacing: 10) {
                 Text(title).font(.caption.weight(.semibold))
-                Spacer(minLength: 8)
+                Spacer(minLength: 4)
                 Image(systemName: "arrow.up.right").font(.caption)
             }.padding(.vertical, 7)
         }.foregroundStyle(RunStyle.orange)

@@ -46,7 +46,7 @@ struct PlanView: View {
             }.frame(width: 36)
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 6) {
-                    Text(scheduled ? "Walk–run" : "Rest & recharge").font(.headline)
+                    Text(scheduled ? "Planned workout" : "Rest day").font(.headline)
                     if today { Text("TODAY").font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.white).padding(5).background(RunStyle.orange, in: Capsule()) }
                 }
                 if scheduled {
@@ -61,11 +61,11 @@ struct PlanView: View {
     private var journal: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                SectionHeading(title: "Recent runs")
+                SectionHeading(title: "Recent workouts")
                 Button { sheet = .log } label: { Image(systemName: "plus.circle").font(.title2).frame(width: 44, height: 44) }.accessibilityLabel("Log a workout")
             }
             if store.workouts.isEmpty {
-                Text("Your first run belongs here. Start on Today, or add a walk you've already done.")
+                Text("No workouts saved yet. Start one on Today, or add a walk or run you have already completed.")
                     .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).runCard()
             }
             ForEach(store.workouts) { workout in
@@ -111,8 +111,8 @@ struct PlanDayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 IconBubble(symbol: scheduled ? "figure.run" : "leaf")
-                Text(scheduled ? "A little movement.\nA stronger habit." : "Recovery is part\nof your rhythm.").font(.largeTitle.bold())
-                Text(scheduled ? "\(store.sessionMinutes) minutes · gentle walk–run" : "No scheduled workout today.").foregroundStyle(.secondary)
+                Text(scheduled ? "Planned workout" : "Rest day").font(.largeTitle.bold())
+                Text(scheduled ? "\(store.trainingPlan(at: date).minutes) minutes · \(store.trainingPlan(at: date).title)" : "No scheduled workout today.").foregroundStyle(.secondary)
                 if scheduled {
                     PlanTimeline(phases: store.trainingPlan(at: date).phases)
                     ForEach(store.trainingPlan(at: date).phases) { phase in

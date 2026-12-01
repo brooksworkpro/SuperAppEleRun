@@ -34,13 +34,13 @@ struct CardioAgeCard: View {
                         .font(.system(size: 112, weight: .ultraLight)).tracking(-6).minimumScaleFactor(0.7)
                     Text("Real age \(store.profile.age)").font(.subheadline.weight(.medium))
                         .foregroundStyle(progress.atOwnAge ? RunStyle.positive(scheme) : .secondary)
-                    Text(store.cardioAge == nil ? "Add your fitness result" : "Estimated · HUNT reference")
+                    Text(store.fitnessEstimateCaption)
                         .font(.caption2).foregroundStyle(.secondary)
                 }.padding(30)
             }.frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
                 .contentShape(Circle())
         }.buttonStyle(.plain)
-            .accessibilityLabel(store.cardioAge.map { "Estimated cardio age \(FitnessScience.ageLabel($0)). Real age \(store.profile.age). View fitness results." } ?? "Add a fitness result for your cardio age estimate")
+            .accessibilityLabel(store.cardioAge.map { "Estimated cardio age \(FitnessScience.ageLabel($0)). Age \(store.profile.age). \(store.fitnessSourceLabel). View fitness details." } ?? "Complete your profile for a cardio age estimate. No VO₂max test is required.")
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { breathing = true }
@@ -71,7 +71,7 @@ struct WeekActivityCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack(alignment: .firstTextBaseline) {
-                Eyebrow(text: "Heart minutes this week")
+                Eyebrow(text: "Activity minutes this week")
                 Spacer(minLength: 8)
                 (Text("\(Int(store.weekMinutes))").font(.title3.bold()) + Text(" / 150").font(.subheadline).foregroundColor(.secondary))
                     .monospacedDigit().fixedSize()
@@ -84,7 +84,7 @@ struct WeekActivityCard: View {
                     Rectangle().fill(.secondary).frame(width: 2).offset(x: geometry.size.width / 2)
                 }
             }.frame(height: 16)
-            Text(store.weekMinutes >= 150 ? "Weekly target reached. Make time for recovery, too." : "150 moderate-equivalent minutes is the weekly goal. Vigorous minutes count double.")
+            Text(store.weekMinutes >= 150 ? "150-minute guideline marker reached. This is reported activity, not a health assessment." : "The adult guideline starts at 150 minutes a week. Reported vigorous minutes count twice.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }.runCard().accessibilityElement(children: .combine)
     }

@@ -56,8 +56,8 @@ final class EleRunStore {
         return []
     }
     var cardioAge: Double? {
-        guard let latest = fitnessResults.last else { return nil }
-        return FitnessScience.cardioAge(vo2max: latest.vo2max, sex: profile.referenceSex)
+        guard let vo2 = currentVO2 else { return nil }
+        return FitnessScience.cardioAge(vo2max: vo2, sex: profile.referenceSex)
     }
     var weekInterval: DateInterval {
         Calendar.current.dateInterval(of: .weekOfYear, for: Date())!
@@ -288,7 +288,7 @@ final class EleRunStore {
         let offsets = [max(0, todayIndex - 4), max(0, todayIndex - 2), todayIndex]
         result.workouts = offsets.enumerated().map { index, offset in
             WorkoutRecord(date: calendar.date(byAdding: .day, value: offset, to: week)!,
-                title: ["Morning miles", "A little stronger", "Walk & jog"][index],
+                title: ["Morning walk", "Afternoon workout", "Walk & jog"][index],
                 seconds: [1800.0, 1680.0, 1800.0][index], distanceKM: [3.1, 3.4, 3.2][index], effort: .moderate)
         }
         result.fitnessResults = [37.2, 37.7, 38.1, 38.6, 39.0, 39.4].enumerated().map { index, value in

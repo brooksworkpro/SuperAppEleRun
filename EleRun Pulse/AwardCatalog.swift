@@ -23,9 +23,9 @@ struct RunBadge: Identifiable {
             badges.append(RunBadge(id: id, title: title, symbol: symbol, shape: shapes[index % shapes.count],
                 color: colors[index % colors.count], earned: earned, requirement: requirement, category: category, number: number))
         }
-        add("first", "Day One", "shoeprints.fill", "Save your first workout. Every journey starts somewhere.", !runs.isEmpty)
+        add("first", "Day One", "shoeprints.fill", "Save your first workout.", !runs.isEmpty)
         add("check", "Checked In", "checklist", "Complete your first weekly check-in.", !store.state.checkIns.isEmpty)
-        add("measured", "Measured", "gauge.with.dots.needle.67percent", "Save an externally measured VO₂max result in Fitness check.", !store.fitnessResults.isEmpty, "Heart")
+        add("measured", "Fitness Result", "gauge.with.dots.needle.67percent", "Save an existing lab, field-test or wearable VO₂max result. Profile estimates do not count.", !store.fitnessResults.isEmpty, "Heart")
         let longest = runs.compactMap(\.distanceKM).max() ?? 0
         for (km, title, label) in [(1.609344, "First Mile", "1"), (5.0, "First 5K", "5K"), (8.04672, "Five Miler", "5mi"),
                                   (10.0, "First 10K", "10K"), (16.09344, "Ten Miler", "10"), (21.0975, "Half Marathon", "½"), (42.195, "Marathoner", "42K")] {
@@ -46,13 +46,13 @@ struct RunBadge: Identifiable {
         }
         let heartMinutes = runs.reduce(0) { $0 + $1.heartMinutes }
         for total in [100, 500, 1000, 2500, 5000, 10000] {
-            add("heart-\(total)", "\(total.formatted()) Heart Minutes", "heart.fill", "Log \(total.formatted()) moderate-equivalent heart minutes in total. This measures reported activity, not a change in heart health.", heartMinutes >= Double(total), "Heart", total >= 1000 ? "\(total / 1000)K" : "\(total)")
+            add("heart-\(total)", "\(total.formatted()) Activity Minutes", "heart.fill", "Log \(total.formatted()) activity minutes in total. Moderate minutes count once; vigorous minutes count twice. This is an activity total, not a health score.", heartMinutes >= Double(total), "Heart", total >= 1000 ? "\(total / 1000)K" : "\(total)")
         }
         let weekly = Dictionary(grouping: runs) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? calendar.startOfDay(for: $0.date) }
         let bestWeek = weekly.values.map { $0.reduce(0) { $0 + $1.heartMinutes } }.max() ?? 0
-        add("week", "Healthy Week", "heart.fill", "Log 150 moderate-equivalent minutes in a calendar week, consistent with the WHO activity target. This is not a medical assessment.", bestWeek >= 150, "Heart", "150")
+        add("week", "Active Week", "heart.fill", "Log 150 activity minutes in a calendar week. Moderate minutes count once; vigorous minutes count twice. This follows the lower WHO adult guideline, not a personal health assessment.", bestWeek >= 150, "Heart", "150")
         for level in [3, 5, 10, 12, 15, 20, 25, 30] {
-            add("level-\(level)", level == 3 ? "Warming Up" : "Level \(level)", "chevron.up", "Reach level \(level). Levels follow EleRun’s original long-term XP curve; there is no speed bonus.", store.level >= level, "Consistency", "\(level)")
+            add("level-\(level)", level == 3 ? "Warming Up" : "Level \(level)", "chevron.up", "Reach level \(level) by earning experience points from saved activity and check-ins. There is no speed bonus.", store.level >= level, "Consistency", "\(level)")
         }
         add("weekend", "Weekend Warrior", "sun.max.fill", "Save an activity on Saturday or Sunday.", runs.contains { calendar.isDateInWeekend($0.date) })
         add("morning", "Early Riser", "sunrise.fill", "Save a workout that starts between 5 am and 9 am, using the workout's entered start time.", runs.contains { (5..<9).contains(calendar.component(.hour, from: $0.date)) })

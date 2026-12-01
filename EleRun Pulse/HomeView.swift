@@ -77,7 +77,7 @@ struct HomeView: View {
     private var workoutCard: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
-                Text("TODAY'S RUN").font(.caption.weight(.semibold)).tracking(1.5).foregroundStyle(RunStyle.orange)
+                Text("TODAY'S WORKOUT").font(.caption.weight(.semibold)).tracking(1.5).foregroundStyle(RunStyle.orange)
                 Spacer()
                 Text("\(store.sessionMinutes) min").font(.caption).foregroundStyle(.secondary)
             }
@@ -96,9 +96,9 @@ struct HomeView: View {
                     .font(.caption).padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
                 Button { sheet = .science } label: {
-                    Label("Why this run?", systemImage: "info.circle").font(.subheadline.weight(.medium))
+                    Label("About this workout", systemImage: "info.circle").font(.subheadline.weight(.medium))
                 }
-                PrimaryButton(title: store.state.activeSession == nil ? "Start run" : "Return to workout") { sheet = .workout }
+                PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout") { sheet = .workout }
                 Text("Outdoor GPS or indoor timer · voice & lock-screen options").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
             }
         }.runCard()

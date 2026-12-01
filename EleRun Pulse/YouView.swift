@@ -13,7 +13,7 @@ struct YouView: View {
     @State private var checkIn = false
     @State private var requestCheckIn = false
     @State private var mailUnavailable = false
-    private let shareText = "I've been building a healthier movement habit with EleRun — a free running and walking app focused on consistency and heart health. Thought you might enjoy it too!"
+    private let shareText = "EleRun is a free walking and running app with workout plans, recorded coaching and an activity journal. Thought you might enjoy it!"
 
     var body: some View {
         NavigationStack {
@@ -94,7 +94,7 @@ struct YouView: View {
 
     private var healthSection: some View {
         Section {
-            Button { sheet = .fitness } label: { row("Fitness check", detail: "Your VO₂max results & reference estimate", icon: "gauge.with.dots.needle.67percent") }
+            Button { sheet = .fitness } label: { row("Fitness check", detail: "Automatic estimate & optional test results", icon: "gauge.with.dots.needle.67percent") }
             Button { requestCheckIn = true } label: { row("Weekly check-in", detail: store.currentCheckIn == nil ? "How has your week felt?" : "Completed · view or edit", icon: "checklist") }
             NavigationLink { AppleHealthView() } label: { row("Apple Health", detail: store.preferences.healthRequested == true ? "Manage shared data & manual priority" : "Optional · choose what to share", icon: "heart", chevron: false) }
             NavigationLink { WorkoutSettingsView() } label: { row("Workout & coaching", detail: "GPS, voice, auto-pause & adaptive plan", icon: "slider.horizontal.3", chevron: false) }

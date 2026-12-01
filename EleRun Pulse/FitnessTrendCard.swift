@@ -22,10 +22,12 @@ struct FitnessTrendCard: View {
                 Text(store.fitnessProgress.detail)
                     .font(.caption).foregroundStyle(change >= 0 ? RunStyle.green : RunStyle.orange)
             } else {
-                Text("Two results start your trend.").font(.title3.weight(.semibold)).padding(.top, 12)
-                Text("Add a measured VO₂max result in Fitness check.").font(.subheadline).foregroundStyle(.secondary)
+                Text(store.isProfileEstimate ? "Your profile estimate is ready." : "Two fitness results start a trend.")
+                    .font(.title3.weight(.semibold)).padding(.top, 12)
+                Text(store.isProfileEstimate ? "A test result is optional. Profile estimates are not plotted as test results." : "You can add an existing result from a lab, fitness test or wearable.")
+                    .font(.subheadline).foregroundStyle(.secondary)
             }
-            Text("HUNT reference comparison from your entered results, or Apple Health when selected and no entries exist. Not biological age. Endpoints display ≤25 / 75+.")
+            Text("The chart uses entered results or selected Apple Health readings. Cardio age is a comparison with study averages, not your heart’s actual age.")
                 .font(.caption2).foregroundStyle(.secondary)
         }.runCard()
     }

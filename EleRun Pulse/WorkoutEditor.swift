@@ -124,7 +124,7 @@ struct WorkoutEditor: View {
                 ForEach(Effort.allCases) { item in Text(item.rawValue).tag(item) }
             }.pickerStyle(.segmented)
             Text(effort.guidance).font(.subheadline)
-            Text("\(Int(max(0, minutes * effort.multiplier))) heart minutes · based on your reported overall intensity. Light = 0, moderate = 1×, vigorous = 2× active minutes. Warm-up and recovery may be light; choose the overall value conservatively.")
+            Text("\(Int(max(0, minutes * effort.multiplier))) activity minutes · moderate minutes count once; vigorous minutes count twice. Light activity stays in your journal but does not add to this total. Your rating covers the whole session, including easier warm-up and recovery time.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -147,7 +147,7 @@ struct WorkoutEditor: View {
                 Task { await store.health.export(saved) }
             } label: {
                 HStack {
-                    Label("Save saved version to Apple Health", systemImage: "heart")
+                    Label("Save workout to Apple Health", systemImage: "heart")
                     Spacer()
                     if store.health.busy { ProgressView() }
                 }
@@ -218,22 +218,22 @@ struct HealthFact {
 }
 
 enum HealthFacts {
-    static let aha = URL(string: "https://www.heart.org/en/healthy-living/exercise-and-physical-activity/fitness-basics/aha-recs-for-physical-activity-in-adults")!
-    static let who = URL(string: "https://www.who.int/europe/publications/i/item/9789240014886")!
+    static let aha = ResearchSources.aha
+    static let who = ResearchSources.who
     static func fact(id: UUID, minutes: Double) -> HealthFact {
         let facts: [(String, String, String, URL)] = [
-            ("Small bouts, real value.", "Your \(Int(minutes)) active minutes are part of a bigger picture. WHO guidance no longer requires activity to happen in 10-minute bouts to count.", "WHO · 2020 guidelines", who),
-            ("Walking belongs here.", "Brisk walking can be moderate-intensity activity. You don't have to run fast for movement to count toward the weekly activity recommendation.", "American Heart Association", aha),
-            ("Your heart likes consistency.", "The AHA recommends spreading activity through the week. One repeatable session is a building block, not a race against anyone else.", "American Heart Association", aha),
-            ("Talk is a useful tool.", "At moderate effort you can usually talk, but not sing. This simple check helps put your \(Int(minutes))-minute session into context without needing a pace target.", "American Heart Association", aha),
-            ("Not all wins are on a watch.", "Regular activity is associated with better sleep, thinking, and quality of life. A single workout can't guarantee those changes, but it can help build the habit.", "American Heart Association", aha),
-            ("Every kind of movement counts.", "Walking for transport, household activity, and planned exercise all contribute to an active life. Today's \(Int(minutes)) minutes are one part of that picture.", "WHO · 2020 guidelines", who),
-            ("More isn't always the next step.", "The AHA recommends increasing amount and intensity gradually. Repeating a comfortable workout can be a good choice; you don't have to beat today tomorrow.", "American Heart Association", aha),
-            ("A heart-minute is a comparison.", "For weekly targets, one vigorous minute is treated as two moderate minutes. It's a guideline equivalence, not a claim that your heart has become twice as healthy.", "WHO · 2020 guidelines", who),
-            ("Beyond cardio.", "WHO also recommends muscle-strengthening activity on at least two days a week. A balanced routine is bigger than the distance in your running log.", "WHO · 2020 guidelines", who),
-            ("Start where you are.", "WHO's message is simple: some activity is better than none. Your \(Int(minutes))-minute session doesn't need to look like someone else's to be worthwhile.", "WHO · 2020 guidelines", who),
-            ("Break up the sitting.", "WHO recommends limiting sedentary time. Even replacing sitting with light movement can be useful, beyond the workouts that earn heart minutes.", "WHO · 2020 guidelines", who),
-            ("Pace isn't a diagnosis.", "The same pace can feel different on different days. The talk test helps you judge effort rather than chasing a speed your body doesn't need today.", "American Heart Association", aha)
+            ("Short periods count", "WHO’s 2020 guidelines removed the requirement for activity to last at least 10 minutes to count toward the weekly recommendation.", "WHO · 2020 guidelines", who),
+            ("Walking can be moderate activity", "The American Heart Association lists brisk walking as an example of moderate aerobic activity. How hard it feels matters; speed alone does not determine your effort.", "American Heart Association", aha),
+            ("Spread activity through the week", "The AHA recommends at least 150 minutes of moderate activity, 75 minutes of vigorous activity, or a combination, preferably spread throughout the week.", "American Heart Association", aha),
+            ("Use talking to judge effort", "During moderate activity you breathe harder but can still talk. During vigorous activity, talking becomes much harder.", "American Heart Association", aha),
+            ("Benefits beyond fitness", "The AHA reports that regular physical activity can help sleep, thinking and quality of life. One workout does not guarantee these changes.", "American Heart Association", aha),
+            ("Activity is not limited to exercise", "WHO includes walking for transport, household tasks, work and leisure activity in its definition of physical activity.", "WHO · 2020 guidelines", who),
+            ("Increase gradually", "The AHA recommends increasing the amount and intensity of activity gradually, especially when you are starting to be more active.", "American Heart Association", aha),
+            ("How activity minutes add up", "The adult guideline treats one vigorous minute as equivalent to two moderate minutes. EleRun applies that conversion to the effort you report for the session.", "WHO · 2020 guidelines", who),
+            ("Include strength activity", "WHO recommends muscle-strengthening activities involving all major muscle groups on at least two days each week, in addition to aerobic activity.", "WHO · 2020 guidelines", who),
+            ("Some activity is better than none", "WHO recommends starting with small amounts of activity and gradually increasing the frequency, intensity and duration over time.", "WHO · 2020 guidelines", who),
+            ("Spend less time sitting", "WHO recommends limiting sedentary time. Replacing sitting with physical activity of any intensity, including light activity, provides health benefits.", "WHO · 2020 guidelines", who),
+            ("Balance matters as you get older", "For adults aged 65 and over, WHO recommends activities that combine balance and strength on at least three days each week to support function and help prevent falls.", "WHO · 2020 guidelines", who)
         ]
         let index = id.uuidString.utf8.reduce(0) { $0 + Int($1) } % facts.count
         let item = facts[index]

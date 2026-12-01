@@ -64,16 +64,23 @@ struct FitnessProgress {
     let actualAge: Int
     let count: Int
     let isDemo: Bool
+    let isProfileEstimate: Bool
+    let profileEstimate: Double?
+    let missingEstimateReason: String
 
     init(results: [FitnessResult], profile: RunnerProfile, isDemo: Bool) {
         let sorted = results.sorted { $0.date < $1.date }
+        let fallback = sorted.isEmpty ? ProfileFitnessEstimate.vo2peak(profile) : nil
         firstAge = sorted.first.map { FitnessScience.cardioAge(vo2max: $0.vo2max, sex: profile.referenceSex) }
-        currentAge = sorted.last.map { FitnessScience.cardioAge(vo2max: $0.vo2max, sex: profile.referenceSex) }
+        currentAge = (sorted.last?.vo2max ?? fallback).map { FitnessScience.cardioAge(vo2max: $0, sex: profile.referenceSex) }
         actualAge = profile.age
         count = sorted.count
         self.isDemo = isDemo
+        isProfileEstimate = fallback != nil
+        profileEstimate = fallback
+        missingEstimateReason = ProfileFitnessEstimate.unavailableReason(profile)
     }
-    var canCompareAge: Bool { (26...74).contains(actualAge) }
+    var canCompareAge: Bool { !isProfileEstimate && (26...74).contains(actualAge) }
     var atOwnAge: Bool { canCompareAge && currentAge.map { $0 <= Double(actualAge) } == true }
     var improved: Bool {
         guard count > 1, let firstAge, let currentAge else { return false }
@@ -86,18 +93,22 @@ struct FitnessProgress {
         return min(1, max(0, (firstAge - currentAge) / (firstAge - Double(actualAge))))
     }
     var title: String {
-        if isDemo { return "Sample fitness journey" }
-        guard currentAge != nil else { return "Your starting point is yours to set" }
-        if atOwnAge { return "At or below your age" }
-        if improved { return "Your reference estimate is moving lower" }
-        return count > 1 ? "Your fitness story, over time" : "Your baseline is saved"
+        if isDemo { return "Sample fitness results" }
+        if isProfileEstimate { return "Estimated from your profile" }
+        guard currentAge != nil else { return "Complete your profile for an estimate" }
+        if atOwnAge { return "Estimate at or below your age" }
+        if improved { return "Lower than your first result" }
+        return count > 1 ? "Your fitness results over time" : "Your first result is saved"
     }
     var detail: String {
-        guard let firstAge, let currentAge else { return "Add an existing VO₂max result to start your comparison." }
-        if count < 2 { return "A later result will show change. Workouts alone never change this estimate." }
+        if let profileEstimate {
+            return String(format: "Estimated aerobic fitness: %.1f mL/kg/min from age, waist, resting pulse and usual exercise. This is a rough calculation, not a test result or a measured change in fitness.", profileEstimate)
+        }
+        guard let firstAge, let currentAge else { return missingEstimateReason }
+        if count < 2 { return "A later result from the same method can be compared here. A completed workout does not create a fitness result." }
         let bounded = firstAge <= 25 || firstAge >= 75 || currentAge <= 25 || currentAge >= 75
         let change = firstAge - currentAge
-        let trend = bounded ? "First \(FitnessScience.ageLabel(firstAge)) → latest \(FitnessScience.ageLabel(currentAge))." : String(format: "%.1f reference years %@ than your first result.", abs(change), change >= 0 ? "lower" : "higher")
+        let trend = bounded ? "First \(FitnessScience.ageLabel(firstAge)) → latest \(FitnessScience.ageLabel(currentAge))." : String(format: "Estimated cardio age is %.1f years %@ than your first result.", abs(change), change >= 0 ? "lower" : "higher")
         return trend + (canCompareAge && firstAge > Double(actualAge) ? " Ring: progress from your first result toward your age." : " Compare results taken with the same method; estimates can vary.")
     }
 }

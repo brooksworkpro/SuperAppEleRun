@@ -5,6 +5,7 @@ struct FitnessProgressCard: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     @State private var milestone: FitnessMilestone?
+    @State private var showProfile = false
     private var progress: FitnessProgress { store.fitnessProgress }
 
     var body: some View {
@@ -12,11 +13,15 @@ struct FitnessProgressCard: View {
             HStack(spacing: 12) {
                 IconBubble(symbol: progress.atOwnAge ? "sparkles" : "waveform.path", color: progress.improved ? RunStyle.positive(scheme) : RunStyle.blue)
                 VStack(alignment: .leading, spacing: 4) {
-                    Eyebrow(text: "Reference progress")
+                    Eyebrow(text: progress.isProfileEstimate ? "Profile estimate" : "Fitness results")
                     Text(progress.title).font(.headline)
                 }
             }
             Text(progress.detail).font(.caption).foregroundStyle(.secondary)
+            if store.fitnessResults.isEmpty {
+                Button(store.isProfileEstimate ? "Update profile estimate" : "Complete profile for an estimate") { showProfile = true }
+                    .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+            }
             if !store.state.isDemo, let pending = store.state.fitnessJourney?.pending {
                 Button { milestone = pending } label: {
                     Label("A milestone to celebrate", systemImage: "party.popper.fill")
@@ -25,6 +30,7 @@ struct FitnessProgressCard: View {
             }
         }.runCard()
             .sheet(item: $milestone) { FitnessMilestoneView(milestone: $0) }
+            .sheet(isPresented: $showProfile) { ProfileEditor(startFresh: false) }
     }
 }
 
@@ -47,10 +53,10 @@ struct FitnessMilestoneView: View {
                     heading
                     comparison
                     encouragement
-                    PrimaryButton(title: "Take this win with me") { dismiss() }
+                    PrimaryButton(title: "Done") { dismiss() }
                 }.padding(26).padding(.top, 22).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme))
-                .navigationTitle("Your moment").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle("Fitness result").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
                 .onAppear(perform: celebrate)
         }
@@ -77,11 +83,11 @@ struct FitnessMilestoneView: View {
     }
     private var heading: some View {
         VStack(spacing: 12) {
-            Text(milestone.reachedOwnAge ? "You reached\nyour age. Or below." : "Look how far\nyour result has come.")
+            Text(milestone.reachedOwnAge ? "Your estimate is\nat or below your age." : "A new result.\nA lower estimate.")
                 .font(.largeTitle.weight(.semibold)).tracking(-1)
             Text(milestone.reachedOwnAge
-                 ? "Your latest fitness result puts the HUNT reference estimate at or below your age of \(milestone.actualAge). That’s a moment worth taking in."
-                 : "A new fitness result moved your reference estimate lower. Your story is bigger than one number, but you can still enjoy this moment.")
+                 ? "Your latest result gives a cardio-age comparison at or below \(milestone.actualAge), using the HUNT study averages."
+                 : "Your latest fitness result gives a lower cardio-age comparison than your earlier result from the same source.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }.multilineTextAlignment(.center)
     }

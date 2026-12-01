@@ -18,7 +18,7 @@ struct HealthView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    PageHeader(title: "Am I on track?", subtitle: "Your heart, your body and your week, in plain numbers.") { requestCheckIn = true }
+                    PageHeader(title: "Your health log", subtitle: "Measurements, fitness estimates and recorded activity.") { requestCheckIn = true }
                     baseline
                     metrics
                     FitnessTrendCard { sheet = .fitness }
@@ -46,7 +46,7 @@ struct HealthView: View {
     private var metrics: some View {
         LazyVGrid(columns: columns, spacing: 12) {
             metric("Cardio age", value: store.cardioAge.map(FitnessScience.ageLabel) ?? "—", unit: "yrs", color: RunStyle.orange,
-                   detail: "VO₂max reference estimate", target: .fitness)
+                   detail: store.fitnessEstimateCaption, target: .fitness)
             metric("Resting HR", value: "\(store.latestRestingHR)", unit: "bpm", color: RunStyle.blue,
                    detail: "Latest entered reading", target: .measurements)
             metric("Blood pressure", value: store.bloodPressure, unit: "", color: RunStyle.purple,
@@ -123,7 +123,7 @@ struct HeartMinutesChart: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Eyebrow(text: "Heart minutes · 12 weeks")
+            Eyebrow(text: "Activity minutes · 12 weeks")
             chart.frame(height: 150)
             Text("WHO recommends 150–300 moderate or 75–150 vigorous minutes per week. Your reported vigorous minutes count double here.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -136,13 +136,13 @@ struct HeartMinutesChart: View {
                     .foregroundStyle(RunStyle.green.opacity(0.15))
             }
             ForEach(weeks) { week in
-                BarMark(x: .value("Week", week.date, unit: .weekOfYear), y: .value("Heart minutes", week.total))
+                BarMark(x: .value("Week", week.date, unit: .weekOfYear), y: .value("Activity minutes", week.total))
                     .foregroundStyle(RunStyle.orange).cornerRadius(4)
             }
         }.chartYScale(domain: 0...max(310, (weeks.map(\.total).max() ?? 0) + 20))
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
             .chartYAxis { AxisMarks(position: .trailing, values: [0, 150, 300]) { AxisGridLine(); AxisValueLabel() } }
-            .accessibilityLabel("Heart minutes by week, including the WHO 150 to 300 moderate-equivalent minute target band")
+            .accessibilityLabel("Weekly activity minutes. Shading shows the WHO adult guideline of 150 to 300 moderate minutes. Reported vigorous minutes count twice.")
     }
     private struct WeekTotal: Identifiable {
         var id: Date { date }
@@ -163,11 +163,11 @@ struct MonthlyReportView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Text("Every step belongs\nto your story.").font(.largeTitle.bold())
+                    Text("Your monthly activity").font(.largeTitle.bold())
                     Text(store.state.isDemo ? "Sample journey · this month's summary" : "Your logged activity this month").font(.subheadline).foregroundStyle(.secondary)
                     MetricTile(title: "Sessions", value: "\(runs.count)", unit: "times you showed up").runCard()
-                    MetricTile(title: "Heart minutes", value: "\(Int(runs.reduce(0) { $0 + $1.heartMinutes }))", unit: "moderate-equivalent minutes").runCard()
-                    MetricTile(title: "Distance", value: store.preferences.units.distance(runs.reduce(0) { $0 + ($1.distanceKM ?? 0) }), unit: "from manually logged distances").runCard()
+                    MetricTile(title: "Activity minutes", value: "\(Int(runs.reduce(0) { $0 + $1.heartMinutes }))", unit: "moderate + twice vigorous minutes").runCard()
+                    MetricTile(title: "Distance", value: store.preferences.units.distance(runs.reduce(0) { $0 + ($1.distanceKM ?? 0) }), unit: "GPS and entered distances").runCard()
                     Text("Keep the habit manageable. Make room for recovery, and use your weekly check-in to notice how you feel. These are activity totals, not a diagnosis of heart health.").font(.subheadline).foregroundStyle(.secondary)
                 }.padding(24)
             }.background(RunStyle.canvas(scheme)).navigationTitle(Date().formatted(.dateTime.month(.wide)))

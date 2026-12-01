@@ -154,7 +154,7 @@ private struct EarlierRunnerCollection: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Already yours").font(.title2.bold())
-                Text("Pieces earned before the redesign are kept here. You can still choose them without expanding the new collection.")
+                Text("Your earlier rewards stay unlocked. Choose any piece here to wear it again.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 108))], spacing: 12) {
                     ForEach(RunnerCatalog.savedPieces(in: store.runnerVault)) { item in

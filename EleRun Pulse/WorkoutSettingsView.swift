@@ -37,9 +37,9 @@ struct WorkoutSettingsView: View {
                 }
             }
             Text("Choose only a starting point already comfortable for you. Your selected session time is an upper limit, not a demand.").font(.caption).foregroundStyle(.secondary)
-            Text("Two comfortable ratings on different days may advance one rung, at most once in seven days. Hard or too-much ratings step back. Short sessions never advance the plan. Time away, a low-recovery check-in, and every fourth week ease it back.")
+            Text("Two comfortable ratings on different days may move the plan up one step, at most once in seven days. Hard or too-much ratings step it back. Sessions shorter than 70% of the plan do not move it up. Time away, a low-recovery check-in, and every fourth week make the plan easier.")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("These are coaching heuristics adapted from the original EleRun ladder, not a clinically validated prescription. No speed, heart-rate target, or simulated fitness gain is required.")
+            Text("These are EleRun’s planning rules, not a medically prescribed exercise program. The app does not set a speed or target heart rate, or assume that a workout improved your fitness.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

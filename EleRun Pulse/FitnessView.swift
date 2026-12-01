@@ -13,27 +13,30 @@ struct FitnessView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 12) {
                         Image(systemName: "heart.circle.fill").font(.system(size: 46)).foregroundStyle(RunStyle.orange)
-                        Text("Know your starting point.").font(.title2.bold())
-                        Text("Fitness age compares a VO₂max result with research reference averages. It's an estimate, not a measurement of your heart's age.")
+                        Text("Your fitness estimate").font(.title2.bold())
+                        Text("EleRun can estimate aerobic fitness from your profile. You do not need a VO₂max result. Cardio age compares that value with study averages; it is not the age of your heart.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }.padding(.vertical, 10)
                 }
                 Section { FitnessProgressCard().listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
                 Section("Your current estimate") {
-                    LabeledContent("Fitness age", value: store.cardioAge.map { FitnessScience.ageLabel($0) + " years" } ?? "No result yet")
-                    LabeledContent("Actual age", value: "\(store.profile.age) years")
-                    LabeledContent("Reference", value: "HUNT3 · \(store.profile.referenceSex.rawValue)")
-                    Button("View & edit measurements") { showMeasurements = true }
-                    Button("Add a VO₂max result") { showEntry = true }
+                    LabeledContent("Estimated cardio age", value: store.cardioAge.map { FitnessScience.ageLabel($0) + " years" } ?? "Complete your profile")
+                    LabeledContent("Your age", value: "\(store.profile.age) years")
+                    if let vo2 = store.currentVO2 {
+                        LabeledContent(store.isProfileEstimate ? "Estimated VO₂peak" : "VO₂max result", value: String(format: "%.1f mL/kg/min", vo2))
+                    }
+                    LabeledContent("Based on", value: store.fitnessSourceLabel)
+                    Button("Edit profile & exercise habits") { showMeasurements = true }
+                    Button("Add a VO₂max result (optional)") { showEntry = true }
                 }
                 Section {
-                    Text("Use a result from a lab or an established fitness test. EleRun does not infer VO₂max gains from completing a workout. Field-test estimates and wearable estimates can have substantial individual error.")
+                    Text("Profile estimates update when you change your details. They are approximate and are not used as test results or fitness milestones. If you have a lab, field-test or wearable result, you can add it instead.")
                         .font(.footnote).foregroundStyle(.secondary)
                     Button("Read the method & research") { showScience = true }
                 }
                 Section(store.state.fitnessResults.isEmpty ? "Available fitness results" : "Your fitness results · swipe to delete") {
                     if store.fitnessResults.isEmpty {
-                        Text("Your first result starts your story. Add it when you have a measured or tested value.")
+                        Text("No test results saved. Your profile estimate can still appear above; add a test or wearable result only if you have one.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     ForEach(store.fitnessResults.reversed()) { result in
@@ -86,8 +89,8 @@ struct FitnessEntryView: View {
                     DatePicker("Test date", selection: $date, in: ...Date(), displayedComponents: .date)
                 }
                 Section {
-                    Text("Only enter an existing result. This screen does not conduct or validate a Cooper, Rockport, or military fitness test. Those protocols need appropriate screening and instructions.")
-                    Text("Fitness age is an EleRun interpolation of HUNT group means at ages 25, 35, 45, 55, 65 and 75. Values outside these reference means are capped, not extrapolated.")
+                    Text("If you have an existing VO₂max result from a lab, fitness test or wearable, enter the reported value here. Do not enter a run time or distance in this field. Adding a result is optional.")
+                    Text("Cardio age compares your value with study averages. It is not a medical age measurement. The comparison stops at ≤25 and 75+ rather than extending beyond the reference values.")
                 }.font(.footnote).foregroundStyle(.secondary)
                 if store.state.isDemo {
                     Section { Text("You're editing the sample journey. To start your own journal, use Make it yours on Today.").font(.footnote) }

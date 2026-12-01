@@ -23,6 +23,7 @@ struct RunnerProfile: Codable, Equatable {
     var sessionMinutes: Int?
     var systolic: Int?
     var diastolic: Int?
+    var exerciseHabits: ExerciseHabits?
 
     static let sample = RunnerProfile(name: "Alex", age: 42, referenceSex: .female,
         heightCM: 170, weightKG: 70, waistInches: 32.5, restingHR: 62, homeElevationM: 120)
