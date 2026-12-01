@@ -90,6 +90,6 @@ private struct FAQItem: Identifiable {
         FAQItem(id: "edit", category: "Your journal", title: "Can I edit or delete a saved workout?",
             answer: "Yes. Go to Plan, tap the workout, and edit or delete it."),
         FAQItem(id: "data", category: "Your journal", title: "Where is my journal saved?",
-            answer: "On your phone. Cloud backup isn’t available yet.")
+            answer: "On your phone. Sign in with Apple if you want it backed up so you don’t lose it on a new device.")
     ]
 }

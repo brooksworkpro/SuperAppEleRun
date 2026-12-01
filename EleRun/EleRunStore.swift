@@ -11,6 +11,8 @@ final class EleRunStore {
     var celebration: String?
     @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private var preservesUnreadableFile = false
+    @ObservationIgnored var journalDidSave: (() -> Void)?
+    var canBackUpJournal: Bool { !preservesUnreadableFile }
 
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
@@ -98,6 +100,7 @@ final class EleRunStore {
             let data = try JSONEncoder().encode(saved)
             try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             state = saved
+            journalDidSave?()
             return true
         } catch {
             errorMessage = "Your changes could not be saved. Please try again; your previous journal is unchanged."

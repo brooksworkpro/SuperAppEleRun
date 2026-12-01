@@ -4,16 +4,22 @@ import SwiftUI
 struct EleRunApp: App {
     @State private var store = EleRunStore.shared
     @State private var tips = TipJarStore()
+    @State private var backup = CloudBackupStore()
+    @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
-            RootView().environment(store).environment(tips)
+            RootView().environment(store).environment(tips).environment(backup)
                 .preferredColorScheme(colorScheme).tint(RunStyle.orange)
                 .onChange(of: store.preferences.appTheme, initial: true) { _, name in
                     BrandPalette.shared.name = name
                 }
                 .task {
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
+                    await backup.start(journal: store)
                     await store.health.refresh(journal: store)
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { Task { await backup.foreground() } }
                 }
         }
     }
