@@ -81,13 +81,12 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         case "Cool down": cue = .cooldown
         default: cue = hasJogged ? .walkEarned : .startEasy
         }
-        play(cue, alert: true, priority: true)
+        play(cue, vibrate: true, priority: true)
     }
 
-    func finish() { play(.done, alert: true, priority: true) }
+    func finish() { play(.done, vibrate: true, priority: true) }
     func upcomingChange() { play(.almost) }
-    func tone() { play(nil, alert: true) }
-    func preview() { play(.sample, alert: true, priority: true) }
+    func preview() { play(.sample, vibrate: true, priority: true) }
 
     func encourage() {
         guard cueTask == nil, player == nil, options.voice, options.encouragement else { return }
@@ -101,10 +100,12 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         play(cue)
     }
 
-    private func play(_ cue: CoachCue?, alert: Bool = false, priority: Bool = false) {
+    private func play(_ cue: CoachCue, vibrate: Bool = false, priority: Bool = false) {
         guard !interrupted, !routeBlocked else { return }
-        let spokenCue = options.voice ? cue : nil
-        guard spokenCue != nil || alert else { return }
+        guard options.voice else {
+            if vibrate { alerts.vibrate() }
+            return
+        }
         if cueTask != nil || player != nil {
             guard priority else { return }
             cancelPlayback()
@@ -112,31 +113,31 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         cueTask = Task { [weak self] in
             guard let self else { return }
             do {
+                try Task.checkCancellation()
+                guard let url = recording(for: cue) else { throw PlaybackError.missingRecording }
+                let next = try AVAudioPlayer(contentsOf: url)
+                next.volume = Float(min(1, max(0.2, options.voiceVolume)))
+                next.delegate = self
                 let audio = AVAudioSession.sharedInstance()
                 try audio.setCategory(.playback, mode: .voicePrompt,
                     options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
                 try audio.setActive(true)
                 beginCueBackgroundTask()
-                if alert {
-                    try alerts.play()
-                    try await Task.sleep(for: .milliseconds(420))
+                guard next.prepareToPlay() else { throw PlaybackError.unableToPlay }
+                player = next
+                let toneDuration = try alerts.play()
+                if vibrate { alerts.vibrate() }
+                // Both players use the audio device clock: one tone, then the recording.
+                guard next.play(atTime: next.deviceCurrentTime + toneDuration) else {
+                    throw PlaybackError.unableToPlay
                 }
-                try Task.checkCancellation()
                 cueTask = nil
-                if let spokenCue {
-                    guard let url = recording(for: spokenCue) else { throw PlaybackError.missingRecording }
-                    let next = try AVAudioPlayer(contentsOf: url)
-                    next.volume = Float(min(1, max(0.2, options.voiceVolume)))
-                    next.delegate = self
-                    player = next
-                    next.prepareToPlay()
-                    guard next.play() else { throw PlaybackError.unableToPlay }
-                    NSLog("EleRun playing original coach recording: %@", url.lastPathComponent)
-                } else { releaseAudio() }
+                NSLog("EleRun playing original coach recording: %@", url.lastPathComponent)
             } catch is CancellationError { } catch {
                 cueTask = nil
                 player?.stop()
                 player = nil
+                alerts.stop()
                 releaseAudio()
                 NSLog("EleRun could not play an original workout recording.")
                 onFailure?()

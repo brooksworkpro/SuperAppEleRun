@@ -28,14 +28,19 @@ struct ActiveWorkoutPanel: View {
         }
     }
     private func clock(elapsed: Double, phase: (WorkoutPhase, Double), completed: Bool) -> some View {
-        ZStack {
+        let remaining = WorkoutRecord.clock(ceil(max(0, phase.0.seconds - phase.1)))
+        return ZStack {
             Circle().stroke(.primary.opacity(0.07), lineWidth: 10)
             Circle().trim(from: 0, to: elapsed / max(1, session.totalSeconds))
                 .stroke(RunStyle.orange, style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
             VStack(spacing: 9) {
                 Text(completed ? "You showed up." : phase.0.title).font(.title2.bold())
-                Text(WorkoutRecord.clock(elapsed)).font(.system(size: 55, weight: .light)).monospacedDigit()
-                Text(completed ? "Ready to finish" : "\(WorkoutRecord.clock(phase.0.seconds - phase.1)) left in this phase").font(.caption).foregroundStyle(.secondary)
+                Text(remaining)
+                    .font(.system(size: 55, weight: .light)).monospacedDigit()
+                    .accessibilityLabel("Time remaining in this phase")
+                    .accessibilityValue(remaining)
+                Text("\(WorkoutRecord.clock(elapsed)) total elapsed")
+                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }
         }.frame(maxWidth: 290).aspectRatio(1, contentMode: .fit).padding(12)
     }

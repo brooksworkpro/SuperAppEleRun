@@ -64,7 +64,7 @@ private struct FAQItem: Identifiable {
         FAQItem(id: "voice", category: "Workouts & coaching", title: "Why can’t I hear the coach over my music?",
             answer: "Go to You → Voice coach and pick a voice. Turn the volume up. The app will lower your music while the coach talks, then turn it back up."),
         FAQItem(id: "alerts", category: "Workouts & coaching", title: "What tells me to switch from walking to jogging?",
-            answer: "You’ll get a tone, a vibration, and the coach’s voice. You can turn these on or off in settings."),
+            answer: "The phase name and countdown show when to switch. With voice coaching on, a short tone plays before the coach speaks. Phase changes also use vibration when available."),
         FAQItem(id: "locked", category: "Workouts & coaching", title: "Can I lock my phone or use another app?",
             answer: "Yes. Outdoor workouts keep tracking in the background. Just don’t force-quit the app."),
         FAQItem(id: "indoor", category: "Workouts & coaching", title: "How do I save treadmill miles or kilometers?",

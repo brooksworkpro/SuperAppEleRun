@@ -2,42 +2,47 @@ import AVFoundation
 import AudioToolbox
 import UIKit
 
-/// An owned, audible two-note cue; it does not depend on a system UI sound ID.
+/// One soft, single-pitch lead-in, played only before a coach recording.
 @MainActor
 final class WorkoutAlerts {
     private var player: AVAudioPlayer?
     private let impact = UIImpactFeedbackGenerator(style: .heavy)
 
-    func play() throws {
+    func play() throws -> TimeInterval {
         player?.stop()
-        player = try AVAudioPlayer(data: Self.wave())
-        player?.volume = 1
-        player?.prepareToPlay()
-        guard player?.play() == true else {
+        let next = try AVAudioPlayer(data: Self.wave())
+        next.volume = 1
+        player = next
+        guard next.prepareToPlay(), next.play() else {
             throw NSError(domain: "EleRunAudio", code: 1)
         }
+        return next.duration
+    }
+
+    func vibrate() {
         if UIApplication.shared.applicationState == .active {
             impact.prepare()
             impact.impactOccurred(intensity: 1)
         } else {
-            // iOS may suppress vibration while locked; the audible cue remains primary.
+            // iOS may suppress vibration while locked.
             AudioServicesPlayAlertSound(kSystemSoundID_Vibrate)
         }
     }
+
     func stop() { player?.stop(); player = nil }
 
     private static func wave() -> Data {
         let sampleRate = 44_100
-        let duration = 0.34
+        let duration = 0.22
+        let frequency = 660.0
         let count = Int(Double(sampleRate) * duration)
         var pcm = Data(capacity: count * 2)
         for index in 0..<count {
             let time = Double(index) / Double(sampleRate)
-            let local = time < 0.16 ? time : time - 0.18
-            let audible = time < 0.16 || time >= 0.18
-            let envelope = audible ? min(1, max(0, local / 0.008)) * min(1, max(0, (0.16 - local) / 0.025)) : 0
-            let frequency = time < 0.16 ? 880.0 : 1320.0
-            var sample = Int16(sin(2 * .pi * frequency * local) * envelope * 22_000).littleEndian
+            let attack = min(1, time / 0.012)
+            let release = min(1, max(0, (duration - time) / 0.04))
+            let envelope = attack * release * exp(-7 * time)
+            var sample = Int16(sin(2 * .pi * frequency * time) * envelope * 12_000).littleEndian
             withUnsafeBytes(of: &sample) { pcm.append(contentsOf: $0) }
         }
         var data = Data("RIFF".utf8)

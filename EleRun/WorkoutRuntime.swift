@@ -25,7 +25,6 @@ final class WorkoutRuntime {
     @ObservationIgnored private var lastEncouragement: Double = 0
     @ObservationIgnored private var lastHeartQuery = Date.distantPast
     @ObservationIgnored private var warned: Set<Int> = []
-    @ObservationIgnored private var halfway: Set<Int> = []
     @ObservationIgnored private var ended = false
     @ObservationIgnored private var stationarySince: Date?
     @ObservationIgnored private var movingSince: Date?
@@ -63,7 +62,6 @@ final class WorkoutRuntime {
         lastEncouragement = session.elapsed(at: .now)
         ended = false
         warned.removeAll()
-        halfway.removeAll()
         status = session.recovered == true ? "Session restored and paused at its last checkpoint. Resume to continue recording." : nil
         NSLog("EleRun workout runtime attached (%@).", session.options?.mode.rawValue ?? "Indoor")
         loop = Task { [weak self] in
@@ -199,9 +197,6 @@ final class WorkoutRuntime {
         } else if remaining <= 5 && remaining > 0 && !warned.contains(phase.0.id) {
             warned.insert(phase.0.id)
             coach.upcomingChange()
-        } else if phase.0.seconds >= 60 && phase.1 >= phase.0.seconds / 2 && !halfway.contains(phase.0.id) {
-            halfway.insert(phase.0.id)
-            coach.tone()
         }
         let elapsed = session.elapsed(at: .now)
         if session.options?.encouragement == true && elapsed - lastEncouragement >= 180 && remaining > 25 {

@@ -20,7 +20,7 @@ struct CoachVoiceSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Your original recorded coaches. Both free and available offline. Tap a play button to listen; your choice is used for the next workout.")
-                Text("A two-note tone and vibration lead phase changes, even with speech off. Music is lowered during cues, then restored. Your iPhone volume and audio route control final loudness; iOS may suppress background vibration.")
+                Text("A short tone plays right before the coach speaks. Music is lowered during coaching, then restored. Your iPhone volume controls final loudness.")
             }
         }
         .onAppear { speaker.onFailure = { previewFailed = true } }
