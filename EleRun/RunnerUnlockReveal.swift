@@ -67,7 +67,7 @@ struct RunnerUnlockReveal: View {
         VStack(spacing: 12) {
             Eyebrow(text: "\(item.tier.numeral) · \(item.tier.title) / \(item.slot.title)")
             Text(item.name).font(.title.weight(.medium)).tracking(-0.8)
-            Text(item.requirements.map { $0.label(units: store.preferences.units) }.joined(separator: " + "))
+            Text(item.unlockRequirements.map { $0.label(units: store.preferences.units) }.joined(separator: " + "))
                 .font(.subheadline).foregroundStyle(.secondary)
             Text("Unlocked permanently. No expiry. No purchase.").font(.caption).foregroundStyle(.secondary)
         }.multilineTextAlignment(.center).opacity(revealed ? 1 : 0)
@@ -114,14 +114,14 @@ struct RunnerProgressInfo: View {
                 Text("Choose from \(RunnerCatalog.all.count) items, plus poses and app color themes. Tap a locked item to see how to earn it.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 rules
-                if let next = store.nextRunnerReward {
-                    Button { selected = next } label: {
-                        VStack(alignment: .leading, spacing: 12) {
-                            Eyebrow(text: store.runnerVault.trackedID == next.id ? "Your tracked unlock" : "Your next unlock")
-                            Text(next.name).font(.headline)
-                            RunnerProgressRows(item: next, activity: store.runnerActivity)
-                        }.runCard()
-                    }.buttonStyle(.plain)
+                if let next = store.nextRunnerUnlock {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Eyebrow(text: "Your next unlock · step \(next.number)")
+                        Text(next.name).font(.headline)
+                        SwiftUI.ProgressView(value: Double(min(store.runnerActivity[.workouts], next.activityDays)), total: Double(next.activityDays)).tint(RunStyle.orange)
+                        Text("\(store.runnerActivity[.workouts]) / \(next.activityDays) activity days").font(.caption)
+                        Text("Earlier steps come first. One new option every three activity days.").font(.footnote).foregroundStyle(.secondary)
+                    }.runCard()
                 }
                 Toggle("Unlock sounds", isOn: Binding(get: { store.runnerVault.soundEnabled }, set: { value in
                     var vault = store.runnerVault; vault.soundEnabled = value
@@ -137,9 +137,9 @@ struct RunnerProgressInfo: View {
     private var rules: some View {
         VStack(alignment: .leading, spacing: 20) {
             rule("Earning levels", "Each level needs more experience points (XP) than the last. Earn 5 XP per activity minute, counting up to 300 minutes per calendar week; 25 XP for a saved activity of at least 10 minutes once per day; and 40 XP for a weekly check-in. These are app rewards, not health scores.")
-            rule("A smaller collection", "Saved walks and runs of at least 10 minutes earn one cosmetic workout credit per local date. All qualifying entered distance counts. Some pieces need active weeks, months or a best streak of two-day weeks; every requirement is shown in the preview.")
-            rule("Your own pace", "Some items unlock after your first few workouts. Others require many months of activity. Poses and app themes unlock at the levels shown in their previews; Victory requires a saved workout of at least \(store.preferences.units.milestoneDistance(5)).")
-            rule("Yours to keep", "Once earned, a cosmetic, pose or theme stays unlocked, even after journal edits or time off. Your earlier earned pieces are kept separately. Spark-to-Solar tiers use saved moving time or distance, whichever path is further along.")
+            rule("One ordered path", "Save a walk or run of at least 10 minutes for one activity-day credit per local date. Every three activity days unlocks the next option. Gear, colors, trails, poses and themes share this sequence; later steps cannot be chosen early.")
+            rule("The final reward", "The custom color wheel comes after every other option. Longer distances, faster workouts, extra workouts on the same day and check-ins do not skip steps. Rest days never remove credit.")
+            rule("Your collection", "Previously recorded ownership remains saved, but earlier gaps in the path must be completed before later options can be used. Earned steps never expire. Spark-to-Solar tiers still use moving time or distance, separately from cosmetic unlocks.")
         }.runCard()
     }
     private func rule(_ title: String, _ body: String) -> some View {

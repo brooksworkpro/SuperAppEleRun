@@ -40,6 +40,7 @@
 		199190ECB2C95ED4E2EB456F /* james_encourage_12.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6CA42766A1AB319463371A4E /* james_encourage_12.mp3 */; };
 		1AA60DE716527BE9317CFC7A /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D48920E132CC793D74599AD /* PlanView.swift */; };
 		1BAD4A24210BB0298E504A5D /* sarah_encourage_1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 70DC055FE9FD23E70D9081B9 /* sarah_encourage_1.mp3 */; };
+		1C49D9A1833AAF8A89512B90 /* CloudAuthError.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5848C2E466068B107F25E48 /* CloudAuthError.swift */; };
 		1CD6B692B32DFF2ABA66D4ED /* james_form_breath.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 33C30ED54B9DE9C278389D44 /* james_form_breath.mp3 */; };
 		1D277EF06388212B0518B227 /* RunnerRewardViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9476B2FD973718A8CD275F01 /* RunnerRewardViews.swift */; };
 		1D6D1CBD1F58F82DCCCA0DFF /* RunnerPalette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AFEA21A9618AA15D892A49F /* RunnerPalette.swift */; };
@@ -58,6 +59,7 @@
 		2FBB2CD087E853FE300AF399 /* sarah_walk_earned.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 8AFA3D7B33ADEA5086C3CED3 /* sarah_walk_earned.mp3 */; };
 		31C42299F9AB247049D965B9 /* sarah_walk_3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 32726FC4DA3F896B7481AC51 /* sarah_walk_3.mp3 */; };
 		32E45528A1C3665818C98E6C /* WorkoutSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A632E00105237096DEE224D /* WorkoutSettingsView.swift */; };
+		337E75A97D6FB40E454B77FF /* RunnerUnlockPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA9C93F91EA94283696F46A8 /* RunnerUnlockPath.swift */; };
 		34E5E9AA36521DD32FBFCC5D /* sarah_done_3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D59D9C3827B7446CFF1EDA07 /* sarah_done_3.mp3 */; };
 		360E17819603F37FD2D57B6B /* CheckInEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 030D8FFA685BC2D693C935E1 /* CheckInEditor.swift */; };
 		38F1CE43AE525E66FF29E3C4 /* sarah_encourage_5.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6D4828E366B56D14366FF262 /* sarah_encourage_5.mp3 */; };
@@ -148,6 +150,7 @@
 		A8DF5336672F99CDFA8D923C /* sarah_jog_again.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6BF68FA5DEAC069A20D3AB2B /* sarah_jog_again.mp3 */; };
 		A9EC0423720C617120B3BBC3 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 8FFF72F49D2467E79F44E72D /* LaunchScreen.storyboard */; };
 		AA32C6FCCCCD0645132FD509 /* WorkoutActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5D216AF0B97902F86F03ADB /* WorkoutActivityAttributes.swift */; };
+		AB5D51063D6947735B407DC1 /* EmailAccountForm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5549076E4A951E1CAA20EA07 /* EmailAccountForm.swift */; };
 		ABE9B171659BDB40D744E692 /* james_form_arms.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 166309D8C868E33A5407B15B /* james_form_arms.mp3 */; };
 		AC2495FEABE38D9FA382B65A /* sarah_start_easy_2.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 078238C42BC2F0D3FB7030A6 /* sarah_start_easy_2.mp3 */; };
 		ADFB45303762058A31DB9346 /* james_cooldown_3.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7E12C9923F6FE3C18426973A /* james_cooldown_3.mp3 */; };
@@ -311,6 +314,7 @@
 		526F527DC0DD147038BDC1F7 /* james_form_look.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_form_look.mp3; sourceTree = "<group>"; };
 		5457892CF640CCA748305748 /* FieldTestRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldTestRuntime.swift; sourceTree = "<group>"; };
 		54733AA4F742A88A41944A2E /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		5549076E4A951E1CAA20EA07 /* EmailAccountForm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmailAccountForm.swift; sourceTree = "<group>"; };
 		582E4E8A1227D68757CEDB67 /* sarah_resumed.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_resumed.mp3; sourceTree = "<group>"; };
 		5885EB8ACC423A50EB13D295 /* james_start_easy_3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_start_easy_3.mp3; sourceTree = "<group>"; };
 		59B123DFFED3600A4E016BB9 /* james_sample.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_sample.mp3; sourceTree = "<group>"; };
@@ -380,6 +384,7 @@
 		9D56968FC571E9DA44DA41C8 /* sarah_walk_earned_3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_walk_earned_3.mp3; sourceTree = "<group>"; };
 		A3A3FB70B7052DFC22992146 /* RunnerProgression.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerProgression.swift; sourceTree = "<group>"; };
 		A4F73A3FDF3BE4C1E79FD5DB /* james_jog_again_2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_jog_again_2.mp3; sourceTree = "<group>"; };
+		A5848C2E466068B107F25E48 /* CloudAuthError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudAuthError.swift; sourceTree = "<group>"; };
 		A9D9CA23C16A08ED41C99F49 /* sarah_encourage_7.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_encourage_7.mp3; sourceTree = "<group>"; };
 		A9F680EEAF6252231BAD8F2C /* TierScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TierScreen.swift; sourceTree = "<group>"; };
 		AB412608A16FE5FD70D162D6 /* james_cooldown_2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_cooldown_2.mp3; sourceTree = "<group>"; };
@@ -417,6 +422,7 @@
 		D59D9C3827B7446CFF1EDA07 /* sarah_done_3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_done_3.mp3; sourceTree = "<group>"; };
 		DA0426B8A4CB7270D7628FB4 /* FieldTestFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FieldTestFlowView.swift; sourceTree = "<group>"; };
 		DA0F4564D4658A97C5EBD2DB /* RunnerGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerGeometry.swift; sourceTree = "<group>"; };
+		DA9C93F91EA94283696F46A8 /* RunnerUnlockPath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerUnlockPath.swift; sourceTree = "<group>"; };
 		DDCFE697E5BEF9954D56AC7C /* RunnerRewards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerRewards.swift; sourceTree = "<group>"; };
 		E143068B4C58E52E6E77BF9E /* AwardCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AwardCatalog.swift; sourceTree = "<group>"; };
 		E2C661009867C0E5EDBEFA8D /* james_jog_3.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_jog_3.mp3; sourceTree = "<group>"; };
@@ -473,6 +479,7 @@
 				70DC466DA8680FED7A28C4D5 /* BackupWelcomeView.swift */,
 				030D8FFA685BC2D693C935E1 /* CheckInEditor.swift */,
 				419EB3AD33B316FBCDD5EADF /* CloudAccountAPI.swift */,
+				A5848C2E466068B107F25E48 /* CloudAuthError.swift */,
 				AF3834EFC4715D6F51AB3C3A /* CloudBackupStore.swift */,
 				500BFDA03450659BF4EC1D5A /* CloudJournal.swift */,
 				5A5933AEDC268B990B3B260A /* CoachPhrases.swift */,
@@ -481,6 +488,7 @@
 				60813B588318AEE971A34D4F /* EleRun.entitlements */,
 				266D0AD7F3FD1578AAE1B41C /* EleRunApp.swift */,
 				D5521C4868FAF589A9A7D001 /* EleRunStore.swift */,
+				5549076E4A951E1CAA20EA07 /* EmailAccountForm.swift */,
 				B4316C00C0511F25B57E41FF /* ExerciseHabitsEditor.swift */,
 				3ADCE12A1C2B74A0BA24D2B8 /* ExternalSupportLink.swift */,
 				6A26672E43D400B7C6C45199 /* FAQView.swift */,
@@ -526,6 +534,7 @@
 				9476B2FD973718A8CD275F01 /* RunnerRewardViews.swift */,
 				B55FBD43002F15FE9BF9B933 /* RunnerStage.swift */,
 				7DECFCD4FCD72C1412D41EEF /* RunnerTrails.swift */,
+				DA9C93F91EA94283696F46A8 /* RunnerUnlockPath.swift */,
 				ACEFC805AAE448F5D3D3323C /* RunnerUnlockReveal.swift */,
 				743ABF5E05FD893D1CAA040A /* ScienceView.swift */,
 				B9951297F97AC408BA82093C /* Theme.swift */,
@@ -933,6 +942,7 @@
 				7B5BDCE227B63F5E824DE500 /* BackupWelcomeView.swift in Sources */,
 				360E17819603F37FD2D57B6B /* CheckInEditor.swift in Sources */,
 				A83237FAC771433E1ADF575B /* CloudAccountAPI.swift in Sources */,
+				1C49D9A1833AAF8A89512B90 /* CloudAuthError.swift in Sources */,
 				80EDA4B26BB60E6CFAE51BA5 /* CloudBackupStore.swift in Sources */,
 				6DE6C4F4AD9446FA803C6200 /* CloudJournal.swift in Sources */,
 				BDEDDCFF5B168ADC0CD1D2A6 /* CoachPhrases.swift in Sources */,
@@ -940,6 +950,7 @@
 				03E501C0742772A66C68E6B1 /* DashboardCards.swift in Sources */,
 				42C508C9C948833D07B9E588 /* EleRunApp.swift in Sources */,
 				471FBC281369AE528E170A7A /* EleRunStore.swift in Sources */,
+				AB5D51063D6947735B407DC1 /* EmailAccountForm.swift in Sources */,
 				6065165F8FF2E569E2AD9E81 /* ExerciseHabitsEditor.swift in Sources */,
 				85D218B0823CD1455881CB67 /* ExternalSupportLink.swift in Sources */,
 				B8C9946281FA8EF312AE90FE /* FAQView.swift in Sources */,
@@ -984,6 +995,7 @@
 				67C99FC1727540FA105AA52A /* RunnerRewards.swift in Sources */,
 				988B0E2C0F971ADEB20088BE /* RunnerStage.swift in Sources */,
 				135EDBB9B7CC20CF0F2E6F66 /* RunnerTrails.swift in Sources */,
+				337E75A97D6FB40E454B77FF /* RunnerUnlockPath.swift in Sources */,
 				E548B92385881A9668151DE2 /* RunnerUnlockReveal.swift in Sources */,
 				EDF2636D9A7913E63ABD3698 /* ScienceView.swift in Sources */,
 				F9CD922EC3E67571AFFC6F9A /* Theme.swift in Sources */,

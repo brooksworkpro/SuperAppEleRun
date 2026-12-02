@@ -20,10 +20,10 @@ struct RunnerRewardDetail: View {
                     }
                     if !item.starter {
                         RunnerProgressRows(item: item, activity: store.runnerActivity)
-                        Text(owned ? "Yours to keep, even when you take time off." : "All requirements must be met. There’s no deadline; follow your own pace.")
+                        Text(owned ? "Yours to keep, even when you take time off." : "\(RunnerUnlockPath.caption(item.id)). Earlier steps must unlock first. One activity day is a saved walk or run of at least 10 minutes, with one credit per day. There’s no deadline.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text("Change this piece’s color in Your runner → Colors. Every gear style supports all 12 solid colors and the custom wheel.")
+                    Text("Earned solid colors work on every part. The custom wheel unlocks last, after all earlier steps.")
                         .font(.caption).foregroundStyle(.secondary)
                     action
                 }.padding(24).padding(.bottom, 20)
@@ -32,13 +32,10 @@ struct RunnerRewardDetail: View {
         }
     }
     private var action: some View {
-        PrimaryButton(title: owned ? (equipped ? "Keep wearing" : "Wear this piece") : "Track this unlock") {
+        PrimaryButton(title: owned ? (equipped ? "Keep wearing" : "Wear this piece") : "Keep following my path") {
             if owned {
                 if store.equipRunnerReward(item) { dismiss() }
-            } else {
-                var vault = store.runnerVault; vault.trackedID = item.id
-                if store.saveRunnerVault(vault) { dismiss() }
-            }
+            } else { dismiss() }
         }
     }
 }

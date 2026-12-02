@@ -50,10 +50,8 @@ struct WorkoutFlowView: View {
                 Text("Your check-in includes warning symptoms. Pause exercise and seek medical advice before starting. If severe symptoms are happening now, call local emergency services.").foregroundStyle(RunStyle.orange)
             } else {
                 PrimaryButton(title: "Start \(store.workoutOptions.mode == .outdoor ? "outdoor workout" : "indoor workout")") {
-                    Task {
-                        await store.runtime.prepareBackgroundCoaching()
-                        _ = store.beginSession(kind)
-                    }
+                    // Commit the core timer immediately. Optional permissions never gate Start.
+                    _ = store.beginSession(kind)
                 }
             }
         }
@@ -75,6 +73,13 @@ struct WorkoutFlowView: View {
                  ? "GPS estimates route and distance. Auto-pause watches motion throughout warm-up, jogs, walks and cool-down; carry your iPhone. Lost GPS alone never pauses a workout."
                  : "GPS stays off. Enter treadmill miles or kilometers at the end. Carry your iPhone for auto-pause. On iOS 26+, allow workout access for locked-screen coaching; no workout is exported until you choose to export it.")
                 .font(.caption).foregroundStyle(.secondary)
+            if store.workoutOptions.mode == .indoor {
+                Button("Allow locked-screen coaching (optional)") {
+                    Task { await store.runtime.prepareBackgroundCoaching() }
+                }.font(.subheadline)
+                Text("You can start without this permission. Keep EleRun open for indoor cues if workout access is unavailable.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             NavigationLink { WorkoutSettingsView() } label: { Label("Workout & coaching options", systemImage: "slider.horizontal.3") }
                 .font(.subheadline)
         }.runCard()

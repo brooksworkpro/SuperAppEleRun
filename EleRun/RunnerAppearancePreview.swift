@@ -56,17 +56,14 @@ struct RunnerAppearancePreviewView: View {
         switch preview { case .pose: RunStyle.orange; case .theme(let t): t.color }
     }
     private var requirement: String {
-        switch preview {
-        case .pose(let p): p.label(units: store.preferences.units)
-        case .theme(let t): "Unlocks at Level \(t.level)"
-        }
+        let id: String
+        switch preview { case .pose(let p): id = p.id; case .theme(let t): id = t.id }
+        return "\(RunnerUnlockPath.caption(id)). Earlier steps unlock first."
     }
     private var progress: Double {
-        switch preview {
-        case .pose(let p):
-            if p.requires5K { return min(1, (store.workouts.compactMap(\.distanceKM).max() ?? 0) / 5) }
-            return min(1, Double(store.level) / Double(p.level))
-        case .theme(let t): return min(1, Double(store.level) / Double(t.level))
-        }
+        let id: String
+        switch preview { case .pose(let p): id = p.id; case .theme(let t): id = t.id }
+        guard let step = RunnerUnlockPath.step(id) else { return 1 }
+        return min(1, Double(store.runnerActivity[.workouts]) / Double(step.activityDays))
     }
 }

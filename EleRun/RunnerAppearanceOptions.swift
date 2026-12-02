@@ -25,7 +25,7 @@ struct RunnerPose: Identifiable {
     let level: Int
     var requires5K = false
     func label(units: RunUnits) -> String {
-        requires5K ? "Earn: \(units.milestoneDistance(5)) workout" : level == 1 ? "Ready" : "Level \(level)"
+        RunnerUnlockPath.caption(id)
     }
     static let all: [RunnerPose] = [
         .init(id: "stride", name: "Stride", symbol: "figure.run", level: 1),
@@ -37,9 +37,12 @@ struct RunnerPose: Identifiable {
 }
 
 extension RunnerVault {
-    var currentPose: String { poseID ?? "stride" }
-    func owns(_ pose: RunnerPose) -> Bool { pose.id == "stride" || (earnedPoses ?? []).contains(pose.id) }
-    func owns(_ theme: AppColorway) -> Bool { theme.level == 1 || (earnedThemes ?? []).contains(theme.id) }
+    var currentPose: String {
+        guard let pose = RunnerPose.all.first(where: { $0.id == poseID }), owns(pose) else { return "stride" }
+        return pose.id
+    }
+    func owns(_ pose: RunnerPose) -> Bool { pose.id == "stride" || hasUnlocked(pose.id) }
+    func owns(_ theme: AppColorway) -> Bool { theme.id == "Ember" || hasUnlocked(theme.id) }
 }
 
 struct AppearanceOptionTile: View {

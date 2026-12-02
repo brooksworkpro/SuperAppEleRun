@@ -31,7 +31,10 @@ final class WorkoutMotion {
         }
         running = true
         if CMMotionActivityManager.isActivityAvailable() {
-            activity.startActivityUpdates(to: .main) { [weak self] value in
+            // Core Motion invokes these handlers on its own queues. Explicitly
+            // non-actor-isolated Sendable entry prevents a Swift 6 queue assertion
+            // before the Task can hop to the main actor. Only scalar snapshots cross.
+            activity.startActivityUpdates(to: .main) { @Sendable [weak self] value in
                 guard let value, value.confidence != .low else { return }
                 let still = value.stationary && !value.automotive && !value.cycling
                 let foot = (value.walking || value.running) && !value.automotive
@@ -46,7 +49,7 @@ final class WorkoutMotion {
             }
         } else { status = "Motion detection is unavailable · pause manually" }
         if CMPedometer.isStepCountingAvailable() {
-            pedometer.startUpdates(from: .now) { [weak self] value, error in
+            pedometer.startUpdates(from: .now) { @Sendable [weak self] value, error in
                 let count = value?.numberOfSteps.intValue
                 let denied = error != nil
                 Task { @MainActor in
@@ -61,7 +64,7 @@ final class WorkoutMotion {
             }
         }
         if CMPedometer.isPedometerEventTrackingAvailable() {
-            pedometer.startEventUpdates { [weak self] event, _ in
+            pedometer.startEventUpdates { @Sendable [weak self] event, _ in
                 guard let event else { return }
                 let paused = event.type == .pause
                 Task { @MainActor in

@@ -2,7 +2,8 @@ import Foundation
 
 struct CloudIdentity: Sendable {
     let id: String
-    let appleID: String
+    let email: String?
+    let hasPassword: Bool
 }
 
 private struct CloudSession: Codable, Sendable {
@@ -10,10 +11,13 @@ private struct CloudSession: Codable, Sendable {
     let refreshToken: String
     let expiresAt: Date
     let userID: String
-    let appleID: String
+    var email: String?
+    var hasPassword: Bool?
+    var recovery: Bool?
+    var identity: CloudIdentity { .init(id: userID, email: email, hasPassword: hasPassword == true) }
 }
 
-/// Serializes token rotation; credentials never enter the journal or logs.
+/// Tokens and pending PKCE verifiers live only in Keychain. Passwords are never saved.
 actor CloudAccountAPI {
     private let base = URL(string: "https://jvfeufxbkhisfsnlqzmk.supabase.co")!
     private let publicKey = "sb_publishable_y_DcF1Z9B2w_OM5pz6P9kg_JGKIH-kh"
@@ -32,14 +36,66 @@ actor CloudAccountAPI {
         guard let data = try AccountKeychain.read() else { return nil }
         let saved = try JSONDecoder().decode(CloudSession.self, from: data)
         session = saved
-        return CloudIdentity(id: saved.userID, appleID: saved.appleID)
+        return saved.identity
     }
-    func signIn(token: String, nonce: String, appleID: String) async throws -> CloudIdentity {
-        let body: [String: String] = ["provider": "apple", "id_token": token, "nonce": nonce]
-        let data = try await send("auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "id_token")], body: JSONEncoder().encode(body))
-        let saved = try decodeSession(data, appleID: appleID)
+    func requiresPasswordReset() -> Bool { session?.recovery == true }
+    func signIn(email: String, password: String) async throws -> CloudIdentity {
+        let data = try await send("auth/v1/token", query: [.init(name: "grant_type", value: "password")],
+            body: JSONEncoder().encode(["email": email, "password": password]))
+        let saved = try decodeSession(data, hasPassword: true)
         try persist(saved)
-        return CloudIdentity(id: saved.userID, appleID: saved.appleID)
+        return saved.identity
+    }
+    func signUp(email: String, password: String) async throws -> CloudIdentity? {
+        let flow = PendingEmailFlow.make(recovery: false)
+        try AccountKeychain.write(JSONEncoder().encode(flow), account: PendingEmailFlow.key)
+        let body = ["email": email, "password": password, "code_challenge": flow.challenge, "code_challenge_method": "s256"]
+        let data = try await send("auth/v1/signup", query: [.init(name: "redirect_to", value: "elerun://auth/confirmation")], body: JSONEncoder().encode(body))
+        struct Response: Decodable { let access_token: String? }
+        guard try JSONDecoder().decode(Response.self, from: data).access_token != nil else { return nil }
+        let saved = try decodeSession(data, hasPassword: true)
+        try persist(saved)
+        try AccountKeychain.clear(account: PendingEmailFlow.key)
+        return saved.identity
+    }
+    func requestRecovery(email: String) async throws {
+        let flow = PendingEmailFlow.make(recovery: true)
+        try AccountKeychain.write(JSONEncoder().encode(flow), account: PendingEmailFlow.key)
+        let body = ["email": email, "code_challenge": flow.challenge, "code_challenge_method": "s256"]
+        _ = try await send("auth/v1/recover", query: [.init(name: "redirect_to", value: "elerun://auth/recovery")], body: JSONEncoder().encode(body))
+    }
+    func handleCallback(_ url: URL) async throws -> (CloudIdentity, Bool) {
+        guard url.scheme == "elerun", url.host == "auth", ["/confirmation", "/recovery"].contains(url.path),
+              let code = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "code" })?.value,
+              let data = try AccountKeychain.read(account: PendingEmailFlow.key) else {
+            throw CloudAuthError(status: 400, code: "flow_state_not_found")
+        }
+        let flow = try JSONDecoder().decode(PendingEmailFlow.self, from: data)
+        guard Date.now.timeIntervalSince(flow.created) < 86_400,
+              flow.recovery == (url.path == "/recovery") else { throw CloudAuthError(status: 400, code: "flow_state_expired") }
+        let response = try await send("auth/v1/token", query: [.init(name: "grant_type", value: "pkce")],
+            body: JSONEncoder().encode(["auth_code": code, "code_verifier": flow.verifier]))
+        let saved = try decodeSession(response, hasPassword: true, recovery: flow.recovery)
+        try persist(saved)
+        try AccountKeychain.clear(account: PendingEmailFlow.key)
+        return (saved.identity, flow.recovery)
+    }
+    func updateCredentials(email: String?, password: String) async throws -> CloudIdentity {
+        var body = ["password": password]
+        if let email {
+            body["email"] = email
+            let flow = PendingEmailFlow.make(recovery: false)
+            try AccountKeychain.write(JSONEncoder().encode(flow), account: PendingEmailFlow.key)
+            body["code_challenge"] = flow.challenge
+            body["code_challenge_method"] = "s256"
+        }
+        let data = try await authorized("auth/v1/user", method: "PUT", query: [.init(name: "redirect_to", value: "elerun://auth/confirmation")], body: JSONEncoder().encode(body))
+        struct User: Decodable { let id: String; let email: String?; let new_email: String? }
+        let user = try JSONDecoder().decode(User.self, from: data)
+        guard var saved = session, saved.userID == user.id else { throw BackupError.signInAgain }
+        saved.email = user.email; saved.hasPassword = true; saved.recovery = false
+        try persist(saved)
+        return saved.identity
     }
     func fetchBackup() async throws -> BackupRow? {
         let data = try await authorized("rest/v1/journal_backups", method: "GET", query: [
@@ -59,15 +115,14 @@ actor CloudAccountAPI {
         try clear()
     }
     func signOut() async throws {
-        // Local sign-out always works offline. Revocation is best-effort and
-        // cannot reattach a cleared session when a request returns late.
         let token = session?.accessToken
         try clear()
-        if let token { _ = try? await send("auth/v1/logout", query: [URLQueryItem(name: "scope", value: "local")], bearer: token, body: Data("{}".utf8)) }
+        if let token { _ = try? await send("auth/v1/logout", query: [.init(name: "scope", value: "local")], bearer: token, body: Data("{}".utf8)) }
     }
     func clear() throws {
         refreshTask?.cancel(); refreshTask = nil
         try AccountKeychain.clear()
+        try AccountKeychain.clear(account: PendingEmailFlow.key)
         session = nil
     }
     private func persist(_ value: CloudSession) throws {
@@ -80,8 +135,8 @@ actor CloudAccountAPI {
         if let refreshTask { return try await refreshTask.value.accessToken }
         let task = Task { () throws -> CloudSession in
             let body = try JSONEncoder().encode(["refresh_token": saved.refreshToken])
-            let data = try await send("auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "refresh_token")], body: body)
-            return try decodeSession(data, appleID: saved.appleID)
+            let data = try await send("auth/v1/token", query: [.init(name: "grant_type", value: "refresh_token")], body: body)
+            return try decodeSession(data, hasPassword: saved.hasPassword == true, recovery: saved.recovery == true)
         }
         refreshTask = task
         defer { refreshTask = nil }
@@ -103,33 +158,34 @@ actor CloudAccountAPI {
         var url = base.appending(path: path)
         if !query.isEmpty { url.append(queryItems: query) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
-        request.httpMethod = method
-        request.httpBody = body
+        request.httpMethod = method; request.httpBody = body
         request.setValue(publicKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let bearer { request.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization") }
         let (data, response) = try await network.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw BackupError.requestFailed }
-        if path == "auth/v1/token", !(200..<300).contains(http.statusCode) {
+        if !(200..<300).contains(http.statusCode), path.hasPrefix("auth/") {
             let grant = query.first { $0.name == "grant_type" }?.value
             if grant == "refresh_token", http.statusCode == 400 || http.statusCode == 401 { throw BackupError.signInAgain }
-            struct Failure: Decodable { let error_code: String? }
-            let code = (try? JSONDecoder().decode(Failure.self, from: data))?.error_code
-            throw AppleTokenExchangeError(status: http.statusCode, code: code)
+            if bearer != nil, http.statusCode == 401 { throw BackupError.signInAgain }
+            struct Failure: Decodable { let error_code: String?; let code: String? }
+            let failure = try? JSONDecoder().decode(Failure.self, from: data)
+            throw CloudAuthError(status: http.statusCode, code: failure?.error_code ?? failure?.code)
         }
         if http.statusCode == 401 { throw BackupError.signInAgain }
         guard (200..<300).contains(http.statusCode) else { throw BackupError.requestFailed }
         return data
     }
-    private func decodeSession(_ data: Data, appleID: String) throws -> CloudSession {
-        struct User: Decodable { let id: String }
+    private func decodeSession(_ data: Data, hasPassword: Bool, recovery: Bool = false) throws -> CloudSession {
+        struct User: Decodable { let id: String; let email: String? }
         struct Response: Decodable {
             let access_token: String; let refresh_token: String
             let expires_in: Double; let user: User
         }
         let response = try JSONDecoder().decode(Response.self, from: data)
         return CloudSession(accessToken: response.access_token, refreshToken: response.refresh_token,
-            expiresAt: Date().addingTimeInterval(response.expires_in), userID: response.user.id, appleID: appleID)
+            expiresAt: Date().addingTimeInterval(response.expires_in), userID: response.user.id,
+            email: response.user.email, hasPassword: hasPassword, recovery: recovery)
     }
 }

@@ -18,7 +18,7 @@ struct YouView: View {
     var body: some View {
         NavigationStack {
             List {
-                AppleBackupSection()
+                AccountBackupSection()
                 profileSection
                 appearanceSection
                 freeSection
@@ -126,7 +126,7 @@ struct YouView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Your journal is saved on this iPhone. Optional Apple sign-in backs it up for a new phone. Apple Health sharing is separate.")
+            Text("Your journal is saved on this iPhone. An optional email account backs it up for a new phone. Apple Health sharing is separate.")
             Text("Consult your doctor prior to exercise. This app is not health advice.")
             Text("EleRun · Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown")").font(.caption2)
         }.font(.caption).foregroundStyle(.secondary).listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))

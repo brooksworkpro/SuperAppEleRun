@@ -107,7 +107,7 @@ struct JournalMerge {
         ["workouts", "fitnessResults", "checkIns", "fitnessJourney.healthResults"].contains(path)
     }
     private func isPermanentOwnership(_ path: String) -> Bool {
-        path.hasPrefix("runnerVault.") && ["earned", "acknowledged", "earnedPoses", "earnedThemes"].contains(path.components(separatedBy: ".").last ?? "")
+        path.hasPrefix("runnerVault.") && ["earned", "acknowledged", "earnedPoses", "earnedThemes", "earnedOptions"].contains(path.components(separatedBy: ".").last ?? "")
     }
 }
 
@@ -134,12 +134,12 @@ enum BackupError: LocalizedError {
     case signInAgain, requestFailed, newerJournal, localStorage, changedElsewhere, wrongAccount
     var errorDescription: String? {
         switch self {
-        case .signInAgain: "Please sign in with Apple again. Your journal is still on this phone."
+        case .signInAgain: "Please log in again. Your journal is still on this phone."
         case .requestFailed: "Couldn’t reach your backup. Your progress is saved on this phone. Try again."
         case .newerJournal: "This backup needs a newer version of EleRun. Update the app before restoring."
         case .localStorage: "Couldn’t save safely on this phone. No local progress has been replaced."
         case .changedElsewhere: "Your backup changed on another phone. Tap Sync now to try again."
-        case .wrongAccount: "This journal is linked to a different Apple account. Sign in with the original Apple ID to keep accounts separate."
+        case .wrongAccount: "This phone’s journal is linked to a different backup account. Review the account choice before uploading or restoring progress."
         }
     }
 }

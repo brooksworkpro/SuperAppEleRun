@@ -65,8 +65,12 @@ final class WorkoutRuntime {
         warned.removeAll()
         halfway.removeAll()
         status = session.recovered == true ? "Session restored and paused at its last checkpoint. Resume to continue recording." : nil
-        if !session.isPaused { startSensors(session) }
+        NSLog("EleRun workout runtime attached (%@).", session.options?.mode.rawValue ?? "Indoor")
         loop = Task { [weak self] in
+            // Finish constructing and saving the session before touching optional services.
+            await Task.yield()
+            guard self?.sessionID == session.id else { return }
+            if !session.isPaused { self?.startSensors(session) }
             while !Task.isCancelled {
                 await self?.tick()
                 do { try await Task.sleep(for: .seconds(1)) } catch { break }

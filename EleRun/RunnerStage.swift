@@ -16,7 +16,10 @@ struct RunnerStage: View {
         if let preview {
             vault.equipped[preview.slot.rawValue] = preview.id
             vault.gearColors?[preview.slot.rawValue] = nil
-            if !vault.earned.contains(preview.id) { vault.earned.append(preview.id) }
+            // Preview ownership is a throwaway value; no step is saved or equipped.
+            if let step = RunnerUnlockPath.step(preview.id) {
+                for earlier in RunnerUnlockPath.all.prefix(step.number) { vault.record(earlier) }
+            } else if !vault.earned.contains(preview.id) { vault.earned.append(preview.id) }
         }
         if let colors {
             vault.gearColors = (vault.gearColors ?? [:]).merging(colors) { _, new in new }

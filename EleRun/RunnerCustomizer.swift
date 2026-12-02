@@ -59,6 +59,11 @@ struct RunnerCustomizer: View {
                 }
                 Text("Level \(store.level) · \(store.levelName)").font(.headline)
             }
+            if let next = store.nextRunnerUnlock {
+                Text("Next: \(next.name) · \(min(store.runnerActivity[.workouts], next.activityDays))/\(next.activityDays) activity days")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.orange)
+            }
+            Text("One new option every three activity days. No skipped steps. Color wheel last.").font(.caption).foregroundStyle(.secondary)
             SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
             Text(store.levelJourney.caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -99,7 +104,7 @@ struct RunnerCustomizer: View {
             Picker("Apply color to", selection: $colorTarget) {
                 ForEach(RunnerSlot.colorTargets) { Text($0.colorTitle).tag($0) }
             }
-            Text("Pick a part to color. Gear has all 12 colors plus the custom wheel; runner color unlocks keep their requirements.")
+            Text("Colors unlock for every part of your runner, in the same ordered path as gear, trails, poses and themes. The custom wheel is the final reward.")
                 .font(.caption).foregroundStyle(.secondary)
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(RunnerSolidColor.all) { color in
@@ -109,18 +114,22 @@ struct RunnerCustomizer: View {
                             else { selected = item }
                         }
                     } else {
-                        AppearanceOptionTile(title: color.name, symbol: nil, color: color.color, owned: true,
-                            selected: vault.colorHex(colorTarget) == color.hex, caption: "Ready") {
-                            var next = vault
-                            if next.gearColors == nil { next.gearColors = [:] }
-                            next.gearColors?[colorTarget.rawValue] = color.hex
-                            _ = store.saveRunnerVault(next)
+                        AppearanceOptionTile(title: color.name, symbol: nil, color: color.color,
+                            owned: color.id == "finish-stone" || vault.hasUnlocked(color.id),
+                            selected: vault.colorHex(colorTarget) == color.hex,
+                            caption: RunnerUnlockPath.caption(color.id)) {
+                            if color.id == "finish-stone" || vault.hasUnlocked(color.id) {
+                                var next = vault
+                                if next.gearColors == nil { next.gearColors = [:] }
+                                next.gearColors?[colorTarget.rawValue] = color.hex
+                                _ = store.saveRunnerVault(next)
+                            } else { selected = RunnerCatalog.item(color.id) }
                         }
                     }
                 }
-                ColorWheelTile { customColor = true }
+                ColorWheelTile(owned: vault.ownsColorWheel) { customColor = true }
             }
-            Text("Selecting a new gear style restores its original color. Nothing is purchased or unlocked by choosing a color.")
+            Text("Selecting a new gear style restores its original color. The ordered path earns your colors; opening a preview never unlocks them.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -149,7 +158,7 @@ struct RunnerCustomizer: View {
                 ForEach(AppColorway.all) { theme in
                     AppearanceOptionTile(title: theme.name, symbol: nil, color: theme.color,
                                          owned: vault.owns(theme), selected: store.preferences.appTheme == theme.name,
-                                         caption: "Level \(theme.level)", selectedText: "In use") {
+                                         caption: RunnerUnlockPath.caption(theme.id), selectedText: "In use") {
                         if vault.owns(theme) {
                             var next = store.preferences; next.appTheme = theme.name
                             store.setPreferences(next)

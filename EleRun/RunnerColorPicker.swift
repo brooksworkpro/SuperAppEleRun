@@ -8,6 +8,22 @@ struct RunnerCustomColorView: View {
     @State private var color = Color.orange
     @State private var prepared = false
 
+    @ViewBuilder private var unlockedContents: some View {
+        Section {
+            RunnerStage(colors: [target.rawValue: hex]).frame(height: 250)
+            ColorPicker("Choose any solid color", selection: $color, supportsOpacity: false)
+                .accessibilityIdentifier("runner.customColorWheel")
+            Text("Changes only the \(target.colorTitle.lowercased()). Preview until you tap Use color.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        Button("Use color") {
+            guard store.runnerVault.ownsColorWheel else { return }
+            var vault = store.runnerVault
+            if vault.gearColors == nil { vault.gearColors = [:] }
+            vault.gearColors?[target.rawValue] = hex
+            if store.saveRunnerVault(vault) { dismiss() }
+        }.font(.headline)
+    }
     private var hex: UInt32 {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
         UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
@@ -16,19 +32,16 @@ struct RunnerCustomColorView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    RunnerStage(colors: [target.rawValue: hex]).frame(height: 250)
-                    ColorPicker("Choose any solid color", selection: $color, supportsOpacity: false)
-                        .accessibilityIdentifier("runner.customColorWheel")
-                    Text("Preview only until you tap Use color. Changes the \(target.colorTitle.lowercased()), not your other gear.")
-                        .font(.caption).foregroundStyle(.secondary)
+                if store.runnerVault.ownsColorWheel {
+                    unlockedContents
+                } else {
+                    Section {
+                        Label("The final unlock", systemImage: "lock.fill").font(.headline)
+                        Text("The color wheel opens after every gear, solid color, trail, pose and theme in your ordered path.")
+                        Text(RunnerUnlockPath.caption(RunnerUnlockPath.wheelID)).font(.subheadline)
+                        Text("Keep showing up at your own pace. Nothing is purchased.").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
-                Button("Use color") {
-                    var vault = store.runnerVault
-                    if vault.gearColors == nil { vault.gearColors = [:] }
-                    vault.gearColors?[target.rawValue] = hex
-                    if store.saveRunnerVault(vault) { dismiss() }
-                }.font(.headline)
             }
             .navigationTitle("Custom color").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
@@ -53,16 +66,18 @@ extension RunnerSlot {
 }
 
 struct ColorWheelTile: View {
+    let owned: Bool
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             VStack(spacing: 10) {
                 Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
-                    .frame(width: 46, height: 46).overlay(Image(systemName: "plus").foregroundStyle(.white).bold())
+                    .frame(width: 46, height: 46)
+                    .overlay(Image(systemName: owned ? "plus" : "lock.fill").foregroundStyle(.white).bold())
                 Text("Custom").font(.caption.weight(.semibold)).frame(minHeight: 28)
-                Text("Color wheel").font(.caption2).foregroundStyle(.secondary).frame(minHeight: 24)
+                Text(owned ? "Color wheel" : "Final unlock").font(.caption2).foregroundStyle(.secondary).frame(minHeight: 24)
             }.padding(.vertical, 14).frame(maxWidth: .infinity)
                 .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 18))
-        }.buttonStyle(.plain).accessibilityLabel("Custom color, open color wheel")
+        }.buttonStyle(.plain).accessibilityLabel(owned ? "Custom color, open color wheel" : "Custom color locked, final unlock. View requirements")
     }
 }

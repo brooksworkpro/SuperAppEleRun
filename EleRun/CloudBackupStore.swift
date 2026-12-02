@@ -1,4 +1,3 @@
-import AuthenticationServices
 import Foundation
 import Network
 import Observation
@@ -6,7 +5,7 @@ import Observation
 @MainActor @Observable
 final class CloudBackupStore {
     private(set) var signedIn = false
-    private(set) var busy = false
+    private(set) var busy = true
     private(set) var status = "Not backed up"
     private(set) var lastSync: Date?
     private(set) var conflict = false
@@ -14,7 +13,11 @@ final class CloudBackupStore {
     private(set) var offline = false
     private(set) var needsSignIn = false
     var message: String?
-    var signInDiagnostic: String?
+    private(set) var needsPasswordReset = false
+    private(set) var accountMismatch = false
+    private(set) var email: String?
+    private(set) var hasPassword = false
+    @ObservationIgnored private var pendingAccount: CloudIdentity?
     var deleted = false
     #if targetEnvironment(simulator)
     var simulatorNotice = false
@@ -31,9 +34,7 @@ final class CloudBackupStore {
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
     @ObservationIgnored private var pollTask: Task<Void, Never>?
-    @ObservationIgnored private var revocationTask: Task<Void, Never>?
     @ObservationIgnored private var conflictRevision: Int?
-    @ObservationIgnored private var revoked = false
     @ObservationIgnored private let checkpointURL = URL.applicationSupportDirectory
         .appending(path: "EleRun/cloud-checkpoint-v1.json")
 
@@ -47,68 +48,129 @@ final class CloudBackupStore {
                 checkpoint = try JSONDecoder().decode(BackupCheckpoint.self, from: Data(contentsOf: checkpointURL))
                 lastSync = checkpoint?.lastSync
             }
-            identity = try await api.restore()
-            if let owner = checkpoint?.owner, let identity, owner != identity.id {
-                throw BackupError.wrongAccount
-            }
-            signedIn = identity != nil
+            let restored = try await api.restore()
+            needsPasswordReset = await api.requiresPasswordReset()
+            if let restored { try connect(restored) }
         } catch {
             storageFailed = true
             status = "Backup needs attention"
             message = "Your local journal is safe. EleRun couldn’t open the saved account details, so backup is paused."
         }
+        busy = false
         startObservers()
         await foreground()
     }
 
-    func signIn(token: String, nonce: String, appleID: String) async {
-        guard !busy, !storageFailed else { return }
-        busy = true; message = nil; signInDiagnostic = nil; deleted = false
+    func authenticate(email: String, password: String, creating: Bool) async {
+        guard !busy, !storageFailed, !accountMismatch else { return }
+        busy = true; message = nil; deleted = false
         do {
-            let account = try await api.signIn(token: token, nonce: nonce, appleID: appleID)
-            if let owner = checkpoint?.owner, owner != account.id {
-                try await api.signOut()
-                throw BackupError.wrongAccount
-            }
-            generation = UUID(); identity = account; signedIn = true; needsSignIn = false
-            if checkpoint == nil {
-                checkpoint = BackupCheckpoint(owner: account.id)
-                try writeCheckpoint()
-            }
-            busy = false
-            await sync()
+            let account: CloudIdentity?
+            if creating { account = try await api.signUp(email: email, password: password) }
+            else { account = try await api.signIn(email: email, password: password) }
+            if let account {
+                needsPasswordReset = false
+                try connect(account)
+            } else { message = "Check your inbox to confirm your email, then log in here. Your progress is still on this phone." }
         } catch {
-            busy = false
+            signedIn = false; identity = nil; needsSignIn = true
+            status = "Log in to back up your progress"
             message = error.localizedDescription
-            status = signedIn ? "Signed in · backup needs attention" : "Sign-in not finished"
+        }
+        busy = false
+        if signedIn { await sync() }
+    }
+
+    private func connect(_ account: CloudIdentity) throws {
+        if let owner = checkpoint?.owner, owner != account.id {
+            pendingAccount = account; accountMismatch = true
+            signedIn = false; status = "Review account choice"
+            return
+        }
+        if checkpoint == nil {
+            let saved = checkpoint
+            checkpoint = BackupCheckpoint(owner: account.id)
+            do { try writeCheckpoint() } catch { checkpoint = saved; throw error }
+        }
+        generation = UUID(); identity = account; signedIn = true; needsSignIn = false
+        email = account.email; hasPassword = account.hasPassword
+        accountMismatch = false; pendingAccount = nil
+    }
+
+    func confirmAccountChange() async {
+        guard !busy, let account = pendingAccount, !storageFailed else { return }
+        busy = true
+        let original = checkpoint
+        do {
+            // Explicit consent only: start a fresh merge base, keeping both journals.
+            checkpoint = BackupCheckpoint(owner: account.id)
+            try writeCheckpoint()
+            try connect(account)
+        } catch { checkpoint = original; message = error.localizedDescription }
+        busy = false
+        if signedIn { await sync() }
+    }
+
+    func requestRecovery(email: String) async {
+        guard !busy, !storageFailed else { return }
+        busy = true; message = nil
+        do {
+            try await api.requestRecovery(email: email)
+            message = "If an account exists for this email, a reset link is on its way. Open it on this iPhone, then choose a new password."
+        } catch { message = error.localizedDescription }
+        busy = false
+    }
+
+    func handleCallback(_ url: URL) async {
+        guard !busy, !storageFailed else {
+            message = "An account request is still finishing. Reopen the email link when it finishes."; return
+        }
+        busy = true; message = nil
+        do {
+            let (account, recovery) = try await api.handleCallback(url)
+            needsPasswordReset = recovery
+            try connect(account)
+            message = recovery ? "Choose a new password to finish resetting your account." : "Email confirmed."
+        } catch {
+            signedIn = false; identity = nil; needsSignIn = true
+            message = error.localizedDescription
+        }
+        busy = false
+        if !needsPasswordReset && signedIn { await sync() }
+    }
+
+    func saveCredentials(email: String?, password: String) async {
+        guard signedIn, !busy, !accountMismatch else { return }
+        busy = true; message = nil
+        var notice: String?
+        do {
+            let account = try await api.updateCredentials(email: email, password: password)
+            identity = account; self.email = account.email; hasPassword = true
+            needsPasswordReset = false; needsSignIn = false
+            notice = email == nil ? "Password saved." : "Password saved. If your email changed, confirm it using the email before signing out."
+        } catch { message = error.localizedDescription }
+        busy = false
+        if let notice {
+            await sync()
+            if message == nil { message = notice }
         }
     }
 
     func foreground() async {
-        guard let identity, !busy else { return }
-        do {
-            let state = try await ASAuthorizationAppleIDProvider().credentialState(forUserID: identity.appleID)
-            if state == .revoked || state == .notFound {
-                await signOut()
-                message = "Apple sign-in was disconnected. Your journal remains on this phone. Sign in again to back it up."
-                return
-            }
-        } catch { /* An offline credential check must not sign the user out. */ }
+        guard identity != nil, !busy else { return }
         await sync()
     }
 
     func sync(preferPhone: Bool? = nil) async {
-        guard signedIn, !busy, !storageFailed, let journal, journal.canBackUpJournal else { return }
+        guard signedIn, !busy, !storageFailed, !needsPasswordReset, !accountMismatch,
+              let journal, journal.canBackUpJournal else { return }
         guard !conflict || preferPhone != nil else { return }
         guard journal.state.activeSession == nil else {
             hasPendingChanges = true; status = "Will sync after your workout"; return
         }
         busy = true; message = nil; status = "Syncing…"
         let currentGeneration = generation
-        defer {
-            busy = false
-            if revoked { Task { await self.signOut() } }
-        }
+        defer { busy = false }
         do {
             for _ in 0..<3 {
                 let remote = try await api.fetchBackup()
@@ -181,11 +243,12 @@ final class CloudBackupStore {
     func signOut() async {
         guard !busy else { return }
         busy = true
-        revoked = false
         generation = UUID(); scheduled?.cancel(); scheduled = nil
         do {
             try await api.signOut()
             signedIn = false; identity = nil; conflict = false; message = nil
+            pendingAccount = nil; accountMismatch = false; needsPasswordReset = false
+            needsSignIn = false; email = nil; hasPassword = false
             status = "Not backed up · journal kept on this phone"
         } catch { message = error.localizedDescription }
         busy = false
@@ -247,14 +310,6 @@ final class CloudBackupStore {
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(60)) } catch { return }
                 await self?.sync()
-            }
-        }
-        revocationTask = Task { [weak self] in
-            for await _ in NotificationCenter.default.notifications(named: ASAuthorizationAppleIDProvider.credentialRevokedNotification) {
-                guard let self else { return }
-                self.revoked = true
-                self.generation = UUID()
-                if !self.busy { await self.signOut() }
             }
         }
     }

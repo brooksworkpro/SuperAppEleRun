@@ -33,7 +33,7 @@ struct EleRunApp: App {
 }
 
 private enum RootSheet: String, Identifiable {
-    case workout, setup, welcome
+    case workout, setup, welcome, account
     var id: String { rawValue }
 }
 
@@ -57,6 +57,9 @@ struct RootView: View {
             case .workout: WorkoutFlowView()
             case .setup: ProfileSetupPrompt()
             case .welcome: BackupWelcomeView().onDisappear { welcomeSeen = true }
+            case .account: NavigationStack { AccountBackupView()
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } }
+            }
             }
         }
         .task {
@@ -73,6 +76,13 @@ struct RootView: View {
         }
         .onOpenURL { url in
             if url.scheme == "elerun", url.host == "workout" { selection = 0; sheet = .workout }
+            if url.scheme == "elerun", url.host == "auth" {
+                Task {
+                    await backup.handleCallback(url)
+                    selection = 4
+                    if sheet != .workout { sheet = .account }
+                }
+            }
         }
         .alert("Your journal", isPresented: Binding(
             get: { store.errorMessage != nil },

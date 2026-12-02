@@ -49,7 +49,7 @@ enum RunnerMetric: String, Codable {
     case workouts, distance, weeks, streak, months, dawn, evening, weekends, comeback
     func unit(_ units: RunUnits) -> String {
         switch self {
-        case .workouts: "credited workouts"
+        case .workouts: "activity days"
         case .distance: "\(units.distanceSymbol) saved"
         case .weeks: "active weeks"
         case .streak: "consecutive two-day weeks"
@@ -78,7 +78,11 @@ struct RunnerReward: Identifiable, Equatable {
     let palette: String
     let design: Int
     let requirements: [RunnerRequirement]
-    var starter: Bool { requirements.isEmpty }
+    var unlockRequirements: [RunnerRequirement] {
+        if let step = RunnerUnlockPath.step(id) { return [.init(metric: .workouts, target: step.activityDays)] }
+        return requirements
+    }
+    var starter: Bool { RunnerUnlockPath.starterIDs.contains(id) }
     var color: Color { Color(uiColor: RunnerPalette.color(palette)) }
     var description: String {
         switch slot {

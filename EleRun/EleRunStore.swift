@@ -97,6 +97,11 @@ final class EleRunStore {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             var saved = next
             saved.runnerVault = RunnerVault.synchronized(next)
+            if let name = saved.preferences?.appTheme,
+               let theme = AppColorway.all.first(where: { $0.id == name }),
+               saved.runnerVault?.owns(theme) != true {
+                saved.preferences?.appTheme = "Ember"
+            }
             let data = try JSONEncoder().encode(saved)
             try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             state = saved
@@ -210,12 +215,42 @@ final class EleRunStore {
 
     func setPreferences(_ preferences: RunnerPreferences) {
         var next = state
-        next.preferences = preferences
+        var allowed = preferences
+        let vault = runnerVault
+        if let theme = AppColorway.all.first(where: { $0.id == preferences.appTheme }), !vault.owns(theme) {
+            allowed.appTheme = self.preferences.appTheme
+        } else if !AppColorway.all.contains(where: { $0.id == preferences.appTheme }) {
+            allowed.appTheme = "Ember"
+        }
+        next.preferences = allowed
         _ = commit(next)
     }
 
     @discardableResult
-    func saveRunnerVault(_ vault: RunnerVault) -> Bool {
+    func saveRunnerVault(_ proposed: RunnerVault) -> Bool {
+        let current = runnerVault
+        var vault = current
+        // UI edits may change a look, never mint ownership or skip a step.
+        vault.soundEnabled = proposed.soundEnabled
+        vault.acknowledged = Array(Set(current.acknowledged + proposed.acknowledged.filter { current.earned.contains($0) })).sorted()
+        for (slot, id) in proposed.equipped where current.equipped[slot] != id {
+            guard let item = RunnerCatalog.item(id), item.slot.rawValue == slot, current.owns(item) else { return false }
+            vault.equipped[slot] = id
+        }
+        if proposed.poseID != current.poseID {
+            guard let pose = RunnerPose.all.first(where: { $0.id == proposed.poseID }), current.owns(pose) else { return false }
+            vault.poseID = pose.id
+        }
+        for slot in RunnerSlot.colorTargets {
+            let key = slot.rawValue
+            let color = proposed.gearColors?[key]
+            if color != current.gearColors?[key], let color {
+                let solid = RunnerSolidColor.all.first { $0.hex == color }
+                guard current.ownsColorWheel || solid.map({ current.hasUnlocked($0.id) || $0.id == "finish-stone" }) == true else { return false }
+            }
+        }
+        vault.gearColors = proposed.gearColors
+        vault.trackedID = RunnerUnlockPath.next(in: current)?.id
         var next = state
         next.runnerVault = vault
         return commit(next)

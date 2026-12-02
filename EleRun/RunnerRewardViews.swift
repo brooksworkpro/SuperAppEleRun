@@ -52,17 +52,7 @@ struct RunnerRewardCard: View {
             .accessibilityLabel("\(item.name), \(equipped ? "wearing" : owned ? "ready" : "locked"). \(owned ? "Choose this piece" : "Preview and view requirements")")
             .accessibilityAddTraits(equipped ? .isSelected : [])
     }
-    private var unlockLabel: String {
-        guard let requirement = item.requirements.first else { return "Ready" }
-        switch requirement.metric {
-        case .workouts: return "\(requirement.target) workouts"
-        case .distance: return store.preferences.units.milestoneDistance(Double(requirement.target))
-        case .weeks: return "\(requirement.target) active weeks"
-        case .months: return "\(requirement.target) active months"
-        case .streak: return "\(requirement.target) two-day weeks"
-        default: return requirement.label(units: store.preferences.units)
-        }
-    }
+    private var unlockLabel: String { RunnerUnlockPath.caption(item.id) }
 }
 
 struct RunnerProgressRows: View {
@@ -71,7 +61,7 @@ struct RunnerProgressRows: View {
     let activity: RunnerActivity
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            ForEach(item.requirements, id: \.metric) { requirement in
+            ForEach(item.unlockRequirements, id: \.metric) { requirement in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(requirement.label(units: store.preferences.units)).font(.subheadline)

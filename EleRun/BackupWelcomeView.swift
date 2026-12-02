@@ -8,19 +8,18 @@ struct BackupWelcomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     Image(systemName: "figure.run.circle.fill").font(.system(size: 64)).foregroundStyle(RunStyle.orange)
-                    Text("Keep your progress").font(.largeTitle.bold())
-                    Text("Sign in with Apple to back up your journal and restore it on another iPhone.").font(.title3)
-                    Text("Backup includes your profile, health entries, workouts, routes and earned items. It is stored privately by EleRun using Supabase, not used for advertising.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    if backup.signedIn {
-                        Label(backup.status, systemImage: "icloud").font(.headline)
+                    Text("Your progress,\nwherever you go.").font(.largeTitle.bold())
+                    Text("An optional account saves your workouts, measurements, awards and settings, ready for your next iPhone.").font(.title3)
+                    Text("Your private backup includes saved health entries and routes and is stored with Supabase. It is only for backup and restore, never advertising.").font(.caption).foregroundStyle(.secondary)
+                    if backup.signedIn && !backup.needsPasswordReset {
+                        Label(backup.status, systemImage: "cloud")
                         Button("Continue") { dismiss() }.buttonStyle(.borderedProminent)
-                    } else {
-                        AppleBackupButton()
-                        Button("Skip — continue without signing in") { dismiss() }
-                            .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    Text("Signing in is optional. All features stay free, and your journal always works offline. You can sign in later on the You page.")
+                    } else if !backup.accountMismatch { EmailAccountForm() }
+                    if backup.accountMismatch { NavigationLink("Review account choice") { AccountBackupView() } }
+                    Button("Skip — use EleRun without an account") { dismiss() }
+                        .font(.headline).frame(maxWidth: .infinity, minHeight: 48).disabled(backup.busy)
+                        .accessibilityIdentifier("account.skip")
+                    Text("EleRun stays free. Nothing is locked behind an account. Your progress stays on this phone, and you can sign up or log in later from You.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }.padding(28)
             }.navigationTitle("Welcome to EleRun").navigationBarTitleDisplayMode(.inline)
@@ -35,10 +34,9 @@ struct HomeBackupCard: View {
     var body: some View {
         if !backup.signedIn && !skipped {
             VStack(alignment: .leading, spacing: 12) {
-                Label("Back up your progress", systemImage: "icloud").font(.headline)
-                Text("Optional backup includes health entries, workouts and routes, stored privately with Supabase.")
-                    .font(.caption).foregroundStyle(.secondary)
-                AppleBackupButton()
+                Label("Keep your progress", systemImage: "cloud").font(.headline)
+                Text("Optional email backup for workouts, measurements, awards and settings.").font(.caption).foregroundStyle(.secondary)
+                NavigationLink("Sign up or log in") { AccountBackupView() }.font(.headline)
                 Button("Not now") { skipped = true }.font(.subheadline).frame(minHeight: 44)
             }.runCard()
         }

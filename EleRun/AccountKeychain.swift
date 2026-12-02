@@ -8,8 +8,9 @@ struct AccountKeychain {
         [kSecClass as String: kSecClassGenericPassword,
          kSecAttrService as String: service, kSecAttrAccount as String: "session"]
     }
-    static func read() throws -> Data? {
+    static func read(account: String = "session") throws -> Data? {
         var q = query
+        q[kSecAttrAccount as String] = account
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
@@ -18,17 +19,21 @@ struct AccountKeychain {
         guard status == errSecSuccess else { throw BackupError.localStorage }
         return item as? Data
     }
-    static func write(_ data: Data) throws {
+    static func write(_ data: Data, account: String = "session") throws {
+        var q = query
+        q[kSecAttrAccount as String] = account
         let attributes: [String: Any] = [kSecValueData as String: data,
             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
-        var status = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        var status = SecItemUpdate(q as CFDictionary, attributes as CFDictionary)
         if status == errSecItemNotFound {
-            status = SecItemAdd(query.merging(attributes) { $1 } as CFDictionary, nil)
+            status = SecItemAdd(q.merging(attributes) { $1 } as CFDictionary, nil)
         }
         guard status == errSecSuccess else { throw BackupError.localStorage }
     }
-    static func clear() throws {
-        let status = SecItemDelete(query as CFDictionary)
+    static func clear(account: String = "session") throws {
+        var q = query
+        q[kSecAttrAccount as String] = account
+        let status = SecItemDelete(q as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw BackupError.localStorage }
     }
 }

@@ -39,10 +39,10 @@ struct RunnerActivity {
     }
 
     func qualifies(_ item: RunnerReward) -> Bool {
-        item.requirements.allSatisfy { self[$0.metric] >= $0.target }
+        item.unlockRequirements.allSatisfy { self[$0.metric] >= $0.target }
     }
     func progress(_ item: RunnerReward) -> Double {
-        item.requirements.map {
+        item.unlockRequirements.map {
             let current = $0.metric == .distance ? distanceKM : Double(self[$0.metric])
             return min(1, current / Double(max(1, $0.target)))
         }.min() ?? 1
@@ -60,8 +60,13 @@ struct RunnerVault: Codable, Equatable {
     var earnedThemes: [String]?
     // Optional to preserve existing journals and separately colored gear.
     var gearColors: [String: UInt32]?
+    var earnedOptions: [String]?
 
-    func owns(_ item: RunnerReward) -> Bool { item.starter || earned.contains(item.id) }
+    func owns(_ item: RunnerReward) -> Bool {
+        if item.starter { return true }
+        if RunnerUnlockPath.step(item.id) != nil { return hasUnlocked(item.id) }
+        return earned.contains(item.id)
+    }
     func selection(_ slot: RunnerSlot) -> RunnerReward {
         if let id = equipped[slot.rawValue], let item = RunnerCatalog.item(id), owns(item) { return item }
         return RunnerCatalog.base(slot)
@@ -75,17 +80,15 @@ struct RunnerVault: Codable, Equatable {
     var ownedCount: Int { RunnerCatalog.all.filter { owns($0) }.count }
 
     static func synchronized(_ state: SavedState) -> RunnerVault {
-        let activity = RunnerActivity(workouts: state.workouts)
         var vault = state.runnerVault ?? migrate(state)
-        for item in RunnerCatalog.all where activity.qualifies(item) && !vault.earned.contains(item.id) {
-            vault.earned.append(item.id)
+        let days = RunnerActivity(workouts: state.workouts)[.workouts]
+        // Grant a prefix, never isolated later steps. Reads and autosaves cannot add credits.
+        for step in RunnerUnlockPath.all {
+            if vault.hasRecorded(step) { continue }
+            guard days >= step.activityDays else { break }
+            vault.record(step)
         }
-        let level = RewardJourney.level(RewardJourney.xp(workouts: state.workouts, checkIns: state.checkIns))
-        let longest = state.workouts.filter { $0.date <= .now }.compactMap(\.distanceKM).max() ?? 0
-        let poses = RunnerPose.all.filter { $0.requires5K ? longest >= 5 : level >= $0.level }.map(\.id)
-        let themes = AppColorway.all.filter { level >= $0.level }.map(\.id)
-        vault.earnedPoses = Array(Set((vault.earnedPoses ?? []) + poses)).sorted()
-        vault.earnedThemes = Array(Set((vault.earnedThemes ?? []) + themes + [state.preferences?.appTheme ?? "Ember"])).sorted()
+        vault.trackedID = RunnerUnlockPath.next(in: vault)?.id
         return vault
     }
 
@@ -112,16 +115,9 @@ struct RunnerVault: Codable, Equatable {
 extension EleRunStore {
     var runnerVault: RunnerVault { RunnerVault.synchronized(state) }
     var runnerActivity: RunnerActivity { RunnerActivity(workouts: state.workouts) }
+    var nextRunnerUnlock: RunnerUnlockStep? { RunnerUnlockPath.next(in: runnerVault) }
     var nextRunnerReward: RunnerReward? {
-        let vault = runnerVault
-        if let id = vault.trackedID, let tracked = RunnerCatalog.all.first(where: { $0.id == id }), !vault.owns(tracked) { return tracked }
-        let activity = runnerActivity
-        return RunnerCatalog.all.filter { !vault.owns($0) }.sorted {
-            let left = activity.progress($0)
-            let right = activity.progress($1)
-            if left != right { return left > right }
-            if $0.tier != $1.tier { return $0.tier.rawValue < $1.tier.rawValue }
-            return $0.id < $1.id
-        }.first
+        guard let step = nextRunnerUnlock, step.kind == .piece else { return nil }
+        return RunnerCatalog.item(step.id)
     }
 }

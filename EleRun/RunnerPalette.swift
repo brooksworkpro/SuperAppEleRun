@@ -34,7 +34,11 @@ enum RunnerPalette {
 
 extension RunnerVault {
     func colorHex(_ slot: RunnerSlot) -> UInt32 {
-        gearColors?[slot.rawValue] ?? RunnerPalette.hex(selection(slot).palette)
+        if let hex = gearColors?[slot.rawValue] {
+            let solid = RunnerSolidColor.all.first { $0.hex == hex }
+            if ownsColorWheel || solid.map({ $0.id == "finish-stone" || hasUnlocked($0.id) }) == true { return hex }
+        }
+        return RunnerPalette.hex(selection(slot).palette)
     }
     func color(_ slot: RunnerSlot) -> Color { Color(hex: colorHex(slot)) }
 }

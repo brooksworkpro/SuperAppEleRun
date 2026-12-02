@@ -1,147 +1,92 @@
-import AuthenticationServices
-import CryptoKit
 import SwiftUI
 
-struct AppleBackupSection: View {
+struct AccountBackupSection: View {
     @Environment(CloudBackupStore.self) private var backup
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         Section {
-            if backup.signedIn {
-                NavigationLink { AppleBackupView() } label: {
-                    Label {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("Apple backup").font(.headline)
-                            Text(backup.status).font(.caption).foregroundStyle(.secondary)
-                        }
-                    } icon: { Image(systemName: "icloud").foregroundStyle(RunStyle.orange) }
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label("Keep your progress", systemImage: "icloud").font(.headline)
-                    Text("Sign in to back up your journal and restore it on a new phone.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    AppleBackupButton()
-                    NavigationLink("About cloud backup") { AppleBackupView() }.font(.caption)
-                }.padding(.vertical, 6)
+            NavigationLink { AccountBackupView() } label: {
+                Label {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(backup.signedIn ? "Account & backup" : "Save your progress").font(.headline)
+                        Text(backup.signedIn ? backup.status : "Optional email account · all features stay free")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } icon: { Image(systemName: "cloud").foregroundStyle(RunStyle.orange) }
             }
-            if backup.conflict {
-                NavigationLink("Review changes from another phone") { AppleBackupView() }
-                    .foregroundStyle(RunStyle.orange)
-            }
-        } header: { Text("Your progress") }
-        footer: {
-            if !backup.signedIn {
-                Text("Signing in turns on backup of your journal, including health entries and routes. It’s optional. Every feature stays free.")
-            }
-        }
-        .listRowBackground(RunStyle.card(scheme))
-        .accessibilityIdentifier("you.appleBackup")
-    }
-}
-
-struct AppleBackupButton: View {
-    @Environment(CloudBackupStore.self) private var backup
-    @State private var authorizing = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            NativeAppleSignIn(onCredential: { token, nonce, appleID in
-                backup.signInDiagnostic = nil
-                Task { await backup.signIn(token: token, nonce: nonce, appleID: appleID) }
-            }, onFailure: { message, diagnostic in
-                backup.message = message
-                backup.signInDiagnostic = diagnostic
-            }, authorizing: $authorizing)
-            .frame(height: 50).disabled(backup.busy)
-            if backup.busy || authorizing { ProgressView("Connecting…").font(.caption) }
-            if let message = backup.message { Text(message).font(.caption).foregroundStyle(.secondary) }
-            if let diagnostic = backup.signInDiagnostic {
-                DisclosureGroup("Sign-in error details") {
-                    Text(diagnostic).font(.caption.monospaced()).textSelection(.enabled)
-                }.font(.caption)
-            }
-            #if targetEnvironment(simulator)
-            Text("Apple sign-in needs a real iPhone. You can continue without an account in this simulator.")
-                .font(.caption).foregroundStyle(.secondary)
-            #endif
         }
     }
 }
 
-struct AppleBackupView: View {
+struct AccountBackupView: View {
     @Environment(CloudBackupStore.self) private var backup
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
-
+    @State private var confirmTransfer = false
     var body: some View {
         List {
             statusSection
+            if backup.accountMismatch { transferSection }
             if backup.conflict { conflictSection }
             privacySection
             if backup.signedIn { accountSection }
-            if backup.deleted { deletedSection }
+            if backup.deleted { Section { Text("Your cloud account and backup were deleted. Your journal remains on this phone.") } }
         }
-        .navigationTitle("Apple backup").navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Sign out of Apple backup?", isPresented: $confirmSignOut, titleVisibility: .visible) {
+        .navigationTitle("Account & backup").navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign out") { Task { await backup.signOut() } }
-        } message: { Text("Your journal stays on this phone. New changes won’t be backed up until you sign in again.") }
-        .confirmationDialog("Delete cloud account and backup?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete cloud account", role: .destructive) { Task { await backup.deleteAccount() } }
-        } message: {
-            Text("This permanently deletes your EleRun cloud account and backup. The journal on this phone is kept. Other signed-in phones can no longer use this account until you sign in again.")
-        }
+        } message: { Text("Your journal stays on this phone. Changes won’t be backed up until you log in again.") }
+        .confirmationDialog("Delete account and backup?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete account", role: .destructive) { Task { await backup.deleteAccount() } }
+        } message: { Text("This permanently deletes your EleRun cloud account and backup on every phone. The journal on this phone is kept.") }
+        .confirmationDialog("Use this account for this phone’s progress?", isPresented: $confirmTransfer, titleVisibility: .visible) {
+            Button("Use this account") { Task { await backup.confirmAccountChange() } }
+        } message: { Text("Your existing journal will be combined with this account’s backup. The old account’s backup is not deleted. Conflicting edits will ask for a choice.") }
     }
     private var statusSection: some View {
         Section {
-            Label(backup.status, systemImage: backup.signedIn ? "icloud" : "iphone")
-                .font(.headline).padding(.vertical, 5)
+            Label(backup.status, systemImage: backup.signedIn ? "cloud" : "iphone").font(.headline)
+            if let email = backup.email, backup.signedIn { Text(email).font(.subheadline) }
             if let last = backup.lastSync, backup.signedIn {
-                LabeledContent("Last completed sync") { Text(last, format: .dateTime.month().day().hour().minute()) }
-                    .font(.subheadline)
+                LabeledContent("Last completed sync") { Text(last, format: .dateTime.month().day().hour().minute()) }.font(.subheadline)
             }
-            if backup.signedIn {
-                Button { Task { await backup.sync() } } label: {
-                    HStack { Text("Sync now"); if backup.busy { Spacer(); ProgressView() } }
-                }.disabled(backup.busy)
+            if backup.signedIn && !backup.needsSignIn && !backup.needsPasswordReset {
+                Button("Sync now") { Task { await backup.sync() } }.disabled(backup.busy)
                 if let message = backup.message { Text(message).font(.caption).foregroundStyle(.secondary) }
-                if backup.needsSignIn { AppleBackupButton() }
-            } else {
-                Text("Sign in with the same Apple ID on your new phone. Your saved journal will restore automatically.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                AppleBackupButton()
-            }
+            } else if !backup.accountMismatch { EmailAccountForm() }
         } header: { Text("Backup & restore") }
-        footer: { Text("Offline changes stay on your phone and sync when EleRun is open and connected. A workout in progress stays on this phone; saved workouts sync after it ends.") }
+        footer: { Text("Your workouts, measurements, awards and settings stay on this phone. An account only adds backup and restore. Changes sync when EleRun is open and connected; active workouts sync after they end.") }
+    }
+    private var transferSection: some View {
+        Section("Different backup account") {
+            Text("This phone was linked to another account. Your local progress has not been changed or uploaded.")
+            Button("Use this account for my progress") { confirmTransfer = true }.disabled(backup.busy)
+            Button("Cancel and log out") { Task { await backup.signOut() } }.disabled(backup.busy)
+        }
     }
     private var conflictSection: some View {
         Section {
-            Text("Some of the same information was changed on two phones. Choose which edits to use for those items. Other changes and new workouts from both phones are combined.")
-                .font(.subheadline)
+            Text("Some of the same information changed on two phones. Choose which edits to keep for those items. Other changes and new workouts from both phones are combined.")
             Button("Keep this phone’s edits") { Task { await backup.sync(preferPhone: true) } }.disabled(backup.busy)
             Button("Keep the backup’s edits") { Task { await backup.sync(preferPhone: false) } }.disabled(backup.busy)
         } header: { Text("Review changes") }
-        footer: { Text("Nothing on this phone is replaced until you choose. Choosing an edited or deleted version applies that choice to the backup too.") }
+        footer: { Text("Nothing on this phone is replaced until you choose. Edited and deleted versions follow that choice in the backup too.") }
     }
     private var privacySection: some View {
         Section("What gets backed up") {
-            Text("Your profile, measurements, check-ins, saved workouts and routes, fitness results, earned items and settings.")
-            Text("This includes health readings already saved in your journal. Your private backup is stored by EleRun using Supabase and is linked to your Apple sign-in account. It’s used for backup and restore, not advertising.")
-            Text("Apple Health permission and phone permissions don’t transfer. You choose them again on each phone. Payments are separate from your journal.")
-            Text("You can keep using EleRun without an account. Sign out to stop syncing, or delete your cloud account below to remove its backup. Your journal remains on this phone.")
+            Text("Your profile, measurements, check-ins, saved workouts and routes, fitness results, awards, runner collection and settings.")
+            Text("This includes health readings saved in your journal. Your private backup is stored by EleRun using Supabase, linked to your account, and used only to save and restore progress—not for advertising.")
+            Text("Apple Health and phone permissions don’t transfer. You choose them again on each phone. Payments are separate.")
+            Text("No account is required. All features remain free. Signing out or deleting your cloud account keeps your journal on this phone.")
         }.font(.subheadline)
     }
     private var accountSection: some View {
         Section("Account") {
+            if !backup.hasPassword && !backup.needsPasswordReset {
+                DisclosureGroup("Add email & password") { EmailAccountForm(addingCredentials: true) }
+                Text("Keep this existing backup account by adding email credentials before you sign out. Apple sign-in is no longer offered.").font(.caption).foregroundStyle(.secondary)
+            }
             Button("Sign out") { confirmSignOut = true }.disabled(backup.busy)
-            Button("Delete cloud account & backup", role: .destructive) { confirmDelete = true }.disabled(backup.busy)
+            Button("Delete account & backup", role: .destructive) { confirmDelete = true }.disabled(backup.busy)
         }
-    }
-    private var deletedSection: some View {
-        Section("Cloud account deleted") {
-            Text("Your local journal is still here. To also remove EleRun from your Apple sign-in list, follow Apple’s instructions.")
-            Link("Manage Sign in with Apple", destination: URL(string: "https://support.apple.com/en-us/102571")!)
-        }.font(.subheadline)
     }
 }
