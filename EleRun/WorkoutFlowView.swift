@@ -7,7 +7,7 @@ struct WorkoutFlowView: View {
     @State private var kind: WorkoutKind = .walkRun
     @State private var review: WorkoutRecord?
     @State private var discard = false
-    private var plan: TrainingPlan { store.trainingPlan(at: .now, walkOnly: kind == .walk) }
+    private var plan: TrainingPlan { store.trainingPlan(at: .now, kind: kind) }
 
     var body: some View {
         NavigationStack {
@@ -31,7 +31,7 @@ struct WorkoutFlowView: View {
                     Button("Keep workout", role: .cancel) { }
                 } message: { Text("This workout and its recorded route will not be added to your journal.") }
                 .onAppear {
-                    kind = store.todaysKind
+                    kind = store.preferredWorkout
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
                 }
         }
@@ -86,11 +86,11 @@ struct WorkoutFlowView: View {
     }
     private var planOverview: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Eyebrow(text: "\(plan.minutes) minutes · step \(plan.stage + 1)")
+            Eyebrow(text: "\(plan.minutes) minutes · today's plan")
             Text(plan.title).font(.headline)
             PlanTimeline(phases: plan.phases)
             Text(plan.reason).font(.subheadline).foregroundStyle(.secondary)
-            Text("Includes 5-minute warm-up and cool-down walks. A coaching template, not a medical prescription. You can stop or walk at any time.")
+            Text("Includes 5-minute warm-up and cool-down walks. Adapts after each saved workout and check-in; not a medical prescription. You can stop or walk at any time.")
                 .font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }

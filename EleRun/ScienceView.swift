@@ -56,7 +56,8 @@ struct ScienceView: View {
             instruction("1. Set up your profile", "Enter your measurements and usual exercise habits. Choose the days and session length that suit you. You do not need to know your VO₂max.")
             instruction("2. Walk or jog", "Today opens your session. Outdoor mode uses your iPhone’s GPS; indoor mode uses a timer and lets you enter distance. Sarah or James can give recorded cues.")
             instruction("3. Review and save", "Check the time, distance and effort before saving. You can edit or delete a workout later in Plan.")
-            instruction("4. Review your week", "Check-ins record how you feel. The plan uses your saved feedback to repeat, shorten or gradually lengthen intervals. These are EleRun planning rules, not a WHO or AHA exercise program.")
+            instruction("4. Review your week", "Check-ins record how you feel. Each new session reviews recent activity, completion and effort, recovery and missed days. It can add a little time or jogging, repeat a session or ease back. It does not recalculate fitness from workouts.")
+            NavigationLink("Guidance behind your adaptive plan") { TrainingGuidanceView() }
             Text("Weekly activity minutes count reported moderate minutes once and vigorous minutes twice. Light activity remains in your journal but does not add to this total. The 150-minute marker is the lower adult guideline, not an individual prescription. Your effort rating applies to the whole session, including easier parts, so the total is approximate.")
                 .foregroundStyle(.secondary)
             Text("Awards recognize logged activity, not changes in health. Apple Health sharing is optional. Your journal is stored on this iPhone.")

@@ -55,7 +55,7 @@ struct HomeView: View {
         if store.state.activeSession != nil { return "Your workout is ready when you are." }
         if todaysWorkout != nil { return "You showed up. Take a moment to recover." }
         if restDay { return store.preferences.planPaused ? "Your plan is paused. Return when you’re ready." : "Today: rest & recharge. Recovery is part of the plan." }
-        return "Today: \(store.todaysKind == .walkRun ? "walk–run" : "easy walk") · \(store.sessionMinutes) min. Easy does it."
+        return "Today: \(store.todaysKind == .walkRun ? "walk–run" : "easy walk") · \(store.todayPlan.minutes) min. Easy does it."
     }
     @ViewBuilder private var todayCard: some View {
         if store.safetyHold || store.state.activeSession != nil {
@@ -84,7 +84,7 @@ struct HomeView: View {
             HStack {
                 Text("TODAY'S WORKOUT").font(.caption.weight(.semibold)).tracking(1.5).foregroundStyle(RunStyle.orange)
                 Spacer()
-                Text("\(store.sessionMinutes) min").font(.caption).foregroundStyle(.secondary)
+                Text("\(store.todayPlan.minutes) min").font(.caption).foregroundStyle(.secondary)
             }
             Text(store.safetyHold ? "Let's put recovery first" : store.todaysKind == .walkRun ? "Walk–run" : "Easy walk")
                 .font(.title.weight(.medium)).tracking(-0.6)

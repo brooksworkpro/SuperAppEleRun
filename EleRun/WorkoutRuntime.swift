@@ -235,7 +235,9 @@ final class WorkoutRuntime {
             seconds: session.elapsed(at: .now), distanceKM: meters > 0 ? meters / 1000 : nil, effort: .moderate)
         record.capture = capture
         record.endedAt = .now
-        if let plan = session.plan { record.training = TrainingFeedback(stage: plan.stage, plannedSeconds: plan.totalSeconds) }
+        if let plan = session.plan {
+            record.training = TrainingFeedback(stage: plan.stage, plannedSeconds: plan.totalSeconds, plan: plan)
+        }
         return record
     }
 

@@ -72,7 +72,7 @@ final class EleRunStore {
     var currentCheckIn: WeeklyCheckIn? {
         state.checkIns.first { weekInterval.contains($0.date) }
     }
-    var safetyHold: Bool { currentCheckIn?.warningSymptoms == true }
+    var safetyHold: Bool { TrainingEngine.hasWarningSymptoms(state: state, at: .now) }
     var needsEasyDay: Bool {
         guard let checkIn = currentCheckIn else { return false }
         return checkIn.energy <= 2 || checkIn.recovery == "Tired" || checkIn.restingHR >= profile.restingHR + 7
@@ -282,8 +282,11 @@ final class EleRunStore {
     @discardableResult
     func beginSession(_ kind: WorkoutKind) -> Bool {
         guard !safetyHold, state.activeSession == nil else { return false }
-        let plan = trainingPlan(at: .now, walkOnly: kind == .walk)
+        let plan = trainingPlan(at: .now, kind: kind)
         var next = state
+        var selectedPreferences = preferences
+        selectedPreferences.preferredWorkout = kind
+        next.preferences = selectedPreferences
         var session = ActiveSession(startedAt: .now, kind: kind, resumedAt: .now, goalMinutes: plan.minutes)
         session.plan = plan
         session.options = workoutOptions

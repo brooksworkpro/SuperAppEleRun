@@ -92,6 +92,8 @@ struct TrainingFeedback: Codable, Equatable {
     var stage: Int
     var plannedSeconds: Double
     var feeling: WorkoutFeeling?
+    // Optional: legacy workouts remain readable without inventing their jog exposure.
+    var plan: TrainingPlan?
 }
 
 enum WorkoutFeeling: Int, Codable, CaseIterable, Identifiable {
@@ -113,6 +115,10 @@ struct TrainingPlan: Codable, Equatable {
     var title: String
     var reason: String
     var phases: [WorkoutPhase]
+    var configuration: TrainingConfiguration?
+    var adjustment: TrainingAdjustment?
     var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
     var minutes: Int { Int((totalSeconds / 60).rounded()) }
+    var mainSeconds: Double { phases.dropFirst().dropLast().reduce(0) { $0 + $1.seconds } }
+    var jogSeconds: Double { phases.filter { $0.title == "Easy jog" }.reduce(0) { $0 + $1.seconds } }
 }

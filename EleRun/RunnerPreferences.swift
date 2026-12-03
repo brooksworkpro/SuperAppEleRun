@@ -52,7 +52,8 @@ struct RunnerPreferences: Codable, Equatable {
     var appTheme = "Ember"
     var planPaused = false
     var workoutOptions: WorkoutOptions?
-    var startingStage: Int?
+    var startingStage: Int? // Decode old selections; no longer used as a progression level.
+    var preferredWorkout: WorkoutKind?
     var healthRequested: Bool?
     var healthPreferredFields: [String]?
 }
@@ -61,7 +62,10 @@ extension EleRunStore {
     var preferences: RunnerPreferences { state.preferences ?? RunnerPreferences() }
     var runDays: [Int] { profile.runDays ?? [2, 4, 6] }
     var sessionMinutes: Int { profile.sessionMinutes ?? 20 }
-    var todaysKind: WorkoutKind { todayPlan.stage == 0 ? .walk : .walkRun }
+    var preferredWorkout: WorkoutKind {
+        preferences.preferredWorkout ?? (preferences.startingStage == 0 ? .walk : .walkRun)
+    }
+    var todaysKind: WorkoutKind { todayPlan.jogSeconds > 0 ? .walkRun : .walk }
     var latestRestingHR: Int {
         state.checkIns.max(by: { $0.date < $1.date })?.restingHR ?? profile.restingHR
     }

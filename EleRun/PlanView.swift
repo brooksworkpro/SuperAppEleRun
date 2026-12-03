@@ -14,16 +14,19 @@ struct PlanView: View {
         (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: Calendar.current.startOfDay(for: Date())) }
     }
     private var scheduledCount: Int { dates.filter { isScheduled($0) }.count }
+    private var plannedMinutes: Int {
+        dates.filter { isScheduled($0) }.reduce(0) { $0 + store.trainingPlan(at: $1).minutes }
+    }
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    PageHeader(title: "Your next 7 days", subtitle: "\(scheduledCount) sessions, about \(scheduledCount * store.sessionMinutes) minutes. Your pace, your week.")
+                    PageHeader(title: "Your next 7 days", subtitle: "\(scheduledCount) sessions, about \(plannedMinutes) minutes. Your pace, your week.")
                     if store.state.isDemo { DemoBanner { sheet = .schedule } }
                     ForEach(dates, id: \.self) { date in
                         NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }.buttonStyle(.plain)
                     }
-                    Label("A gentle starting template based on your chosen days and session time. Adjust your schedule whenever life changes.", systemImage: "sparkles")
+                    Label("Each session adapts to your saved workouts and check-ins. Upcoming previews update after you save; missed sessions are never added as catch-up workouts.", systemImage: "sparkles")
                         .font(.caption).foregroundStyle(.secondary).padding(.vertical, 12)
                     Button("Edit run days & session time") { sheet = .schedule }.font(.subheadline.weight(.semibold))
                     journal
@@ -39,6 +42,7 @@ struct PlanView: View {
     private func dayRow(_ date: Date) -> some View {
         let scheduled = isScheduled(date)
         let today = Calendar.current.isDateInToday(date)
+        let plan = store.trainingPlan(at: date)
         return HStack(spacing: 16) {
             VStack(spacing: 4) {
                 Text(date.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.caption.bold()).foregroundStyle(today ? RunStyle.orange : .secondary)
@@ -50,8 +54,9 @@ struct PlanView: View {
                     if today { Text("TODAY").font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.white).padding(5).background(RunStyle.orange, in: Capsule()) }
                 }
                 if scheduled {
-                    PlanTimeline(phases: store.trainingPlan(at: date).phases)
-                    Text("\(store.trainingPlan(at: date).minutes) min · \(store.trainingPlan(at: date).title)").font(.caption2).foregroundStyle(.secondary)
+                    PlanTimeline(phases: plan.phases)
+                    Text("\(plan.minutes) min · \(plan.title)").font(.caption2).foregroundStyle(.secondary)
+                    Text(plan.reason).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 } else { Text("A little room for recovery.").font(.caption).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 0)
@@ -114,6 +119,7 @@ struct PlanDayView: View {
                 Text(scheduled ? "Planned workout" : "Rest day").font(.largeTitle.bold())
                 Text(scheduled ? "\(store.trainingPlan(at: date).minutes) minutes · \(store.trainingPlan(at: date).title)" : "No scheduled workout today.").foregroundStyle(.secondary)
                 if scheduled {
+                    Text(store.trainingPlan(at: date).reason).font(.subheadline)
                     PlanTimeline(phases: store.trainingPlan(at: date).phases)
                     ForEach(store.trainingPlan(at: date).phases) { phase in
                         HStack {
@@ -124,7 +130,7 @@ struct PlanDayView: View {
                         Divider()
                     }
                 }
-                Text("Keep it conversational, and stop if you feel unwell. The plan is a starting template, not a fitness test or a medical prescription.")
+                Text("Keep it conversational, and stop if you feel unwell. Your plan adapts after saved workouts and check-ins; it is not a fitness test or a medical prescription.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Open workout timer") { workout = true }
             }.padding(24)

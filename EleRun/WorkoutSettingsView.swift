@@ -27,20 +27,20 @@ struct WorkoutSettingsView: View {
     }
     private var trainingSection: some View {
         Section("Adaptive plan") {
-            Picker("Starting point", selection: Binding(get: { journal.preferences.startingStage ?? 1 }, set: { stage in
+            Picker("Preferred workout", selection: Binding(get: { journal.preferredWorkout }, set: { kind in
                 var preferences = journal.preferences
-                preferences.startingStage = stage
+                preferences.preferredWorkout = kind
                 journal.setPreferences(preferences)
             })) {
-                ForEach(0..<TrainingEngine.ladder.count, id: \.self) { index in
-                    Text("\(index + 1). \(TrainingEngine.ladder[index].title)").tag(index)
-                }
+                ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }
-            Text("Choose only a starting point already comfortable for you. Your selected session time is an upper limit, not a demand.").font(.caption).foregroundStyle(.secondary)
-            Text("Two comfortable ratings on different days may move the plan up one step, at most once in seven days. Hard or too-much ratings step it back. Sessions shorter than 70% of the plan do not move it up. Time away, a low-recovery check-in, and every fourth week make the plan easier.")
+            Text("Your chosen time is an upper limit. The first two weeks start a little shorter, with easy walking or short beginner jogs. Selected days stay yours; adjacent jogging days become recovery walks.")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("These are EleRun’s planning rules, not a medically prescribed exercise program. The app does not set a speed or target heart rate, or assume that a workout improved your fitness.")
+            Text("Each new workout reviews your recent activity and check-in. Comfortable, completed weeks can add a little time, then a little jogging. Hard effort, incomplete sessions, missed days or poor recovery hold or ease the plan. Warning symptoms stop the recommendation.")
                 .font(.caption).foregroundStyle(.secondary)
+            Text("No speed or heart-rate targets, fitness scores or automatic VO₂max changes. Works offline, without an account.")
+                .font(.caption).foregroundStyle(.secondary)
+            NavigationLink("Guidance behind your plan") { TrainingGuidanceView() }
         }
     }
     private func option<Value>(_ keyPath: WritableKeyPath<WorkoutOptions, Value>) -> Binding<Value> {
