@@ -5,7 +5,7 @@ struct WorkoutSettingsView: View {
     var body: some View {
         Form {
             Section("Recording") {
-                Picker("Default workout", selection: option(\.mode)) {
+                Picker("Default workout", selection: option(\.mode).selectionFeedback()) {
                     ForEach(RecordingMode.allCases) { Text($0.rawValue).tag($0) }
                 }
                 Text("Outdoor workouts request location only when you start. Indoor workouts keep GPS off and let you enter treadmill distance after finishing.")
@@ -31,7 +31,7 @@ struct WorkoutSettingsView: View {
                 var preferences = journal.preferences
                 preferences.preferredWorkout = kind
                 journal.setPreferences(preferences)
-            })) {
+            }).selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }
             Text("Your chosen time is an upper limit. The first two weeks start a little shorter, with easy walking or short beginner jogs. Selected days stay yours; adjacent jogging days become recovery walks.")

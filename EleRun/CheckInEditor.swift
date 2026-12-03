@@ -91,7 +91,7 @@ struct CheckInEditor: View {
                 }
             }.runCard()
             MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, input: .pulse, detail: "Entered by you")
-            Picker("Recovery", selection: $recovery) {
+            Picker("Recovery", selection: $recovery.selectionFeedback()) {
                 ForEach(["Fresh", "Okay", "Tired"], id: \.self) { Text($0).tag($0) }
             }.pickerStyle(.segmented)
         }
@@ -157,7 +157,7 @@ struct DotRating: View {
                     Button { value = number } label: {
                         Circle().fill(number <= value ? RunStyle.orange : Color.primary.opacity(0.1)).frame(width: 20, height: 20)
                             .frame(minWidth: 31, minHeight: 44)
-                    }.buttonStyle(.plain).accessibilityLabel("\(title): \(number) of 5").accessibilityAddTraits(number == value ? .isSelected : [])
+                    }.buttonStyle(.feedbackPlain).accessibilityLabel("\(title): \(number) of 5").accessibilityAddTraits(number == value ? .isSelected : [])
                 }
                 Text(high).font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
             }

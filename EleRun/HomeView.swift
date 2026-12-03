@@ -129,7 +129,7 @@ struct HomeView: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
             }.runCard()
-        }.buttonStyle(.plain)
+        }.buttonStyle(.feedbackPlain)
     }
     @ViewBuilder private func sheetContent(_ destination: HomeSheet) -> some View {
         switch destination {

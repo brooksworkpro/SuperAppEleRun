@@ -61,7 +61,7 @@ struct AwardsView: View {
                 SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
                 Text(store.levelJourney.remaining).font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }.summaryCard(scheme: scheme)
-        }.buttonStyle(.plain).foregroundStyle(.primary)
+        }.buttonStyle(.feedbackPlain).foregroundStyle(.primary)
             .accessibilityLabel("Your runner, level \(store.level), \(store.levelName). Customize your runner.")
             .accessibilityIdentifier("awards.yourRunner")
     }
@@ -76,7 +76,7 @@ struct AwardsView: View {
                 SwiftUI.ProgressView(value: journey.fraction).tint(journey.tier.color)
                 Text(journey.next.map { "Next: \($0.name)" } ?? "The top tier").font(.caption).foregroundStyle(.secondary)
             }.summaryCard(scheme: scheme)
-        }.buttonStyle(.plain).foregroundStyle(.primary).accessibilityIdentifier("awards.yourTier")
+        }.buttonStyle(.feedbackPlain).foregroundStyle(.primary).accessibilityIdentifier("awards.yourTier")
     }
 
     private var filters: some View {
@@ -88,7 +88,7 @@ struct AwardsView: View {
                             .foregroundStyle(filter == category ? Color.white : Color.primary)
                             .background(filter == category ? RunStyle.orange : RunStyle.card(scheme), in: Capsule())
                             .overlay(Capsule().strokeBorder(filter == category ? .clear : RunStyle.hairline(scheme), lineWidth: 1))
-                    }.buttonStyle(.plain).accessibilityAddTraits(filter == category ? .isSelected : [])
+                    }.buttonStyle(.feedbackPlain).accessibilityAddTraits(filter == category ? .isSelected : [])
                 }
             }
         }
@@ -102,7 +102,7 @@ struct AwardsView: View {
                     .multilineTextAlignment(.center).foregroundStyle(badge.earned ? .primary : .secondary)
                     .frame(minHeight: 34, alignment: .top)
             }.frame(maxWidth: .infinity)
-        }.buttonStyle(.plain).accessibilityLabel("\(badge.title), \(badge.earned ? "earned" : "locked"). View requirements")
+        }.buttonStyle(.feedbackPlain).accessibilityLabel("\(badge.title), \(badge.earned ? "earned" : "locked"). View requirements")
     }
 }
 
@@ -126,7 +126,7 @@ struct BadgeDetail: View {
                     Button { dismiss() } label: {
                         Image(systemName: "xmark").font(.subheadline.weight(.semibold)).frame(width: 44, height: 44)
                             .background(RunStyle.card(scheme), in: Circle())
-                    }.buttonStyle(.plain).accessibilityLabel("Close medal")
+                    }.buttonStyle(.feedbackPlain).accessibilityLabel("Close medal")
                 }
                 BadgeEmblem(badge: badge).frame(width: 220, height: 220).padding(.vertical, 24)
                 VStack(spacing: 12) {

@@ -13,7 +13,7 @@ struct BackupWelcomeView: View {
                     Text("Your private backup includes saved health entries and routes and is stored with Supabase. It is only for backup and restore, never advertising.").font(.caption).foregroundStyle(.secondary)
                     if backup.signedIn && !backup.needsPasswordReset {
                         Label(backup.status, systemImage: "cloud")
-                        Button("Continue") { dismiss() }.buttonStyle(.borderedProminent)
+                        Button("Continue") { dismiss() }.buttonStyle(.feedbackProminent)
                     } else if !backup.accountMismatch { EmailAccountForm() }
                     if backup.accountMismatch { NavigationLink("Review account choice") { AccountBackupView() } }
                     Button("Skip — use EleRun without an account") { dismiss() }

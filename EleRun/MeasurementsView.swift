@@ -26,7 +26,7 @@ struct MeasurementsView: View {
                 Text("Edit your measurements here. You can choose to use individual readings from Apple Health in You → Apple Health.")
                     .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 14)
                 ForEach(MeasurementField.fields) { field in
-                    Button { selected = field } label: { row(field) }.buttonStyle(.plain)
+                    Button { selected = field } label: { row(field) }.buttonStyle(.feedbackPlain)
                 }
                 Text("Age, waist, resting pulse and exercise habits are used for the automatic fitness estimate. Edit exercise habits in My profile. Height, weight and elevation are saved for your records, not used to adjust this estimate.")
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 10)

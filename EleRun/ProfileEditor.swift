@@ -56,7 +56,7 @@ struct ProfileEditor: View {
             TextField("Your first name", text: $draft.name).textContentType(.givenName)
                 .accessibilityIdentifier("profile.firstName")
                 .font(.headline).padding(20).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
-            Picker("Fitness comparison group", selection: $draft.referenceSex) {
+            Picker("Fitness comparison group", selection: $draft.referenceSex.selectionFeedback()) {
                 ForEach(ReferenceSex.allCases.reversed()) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
             Text("HUNT used separate male and female study groups. This choice selects the fitness equation and comparison, not your gender identity.")
@@ -83,7 +83,7 @@ struct ProfileEditor: View {
                 ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { day in dayButton(day) }
             }
             Eyebrow(text: "Time per session").padding(.top, 6)
-            Picker("Time per session", selection: Binding(get: { draft.sessionMinutes ?? 20 }, set: { draft.sessionMinutes = $0 })) {
+            Picker("Time per session", selection: Binding(get: { draft.sessionMinutes ?? 20 }, set: { draft.sessionMinutes = $0 }).selectionFeedback()) {
                 ForEach([20, 30, 45, 60], id: \.self) { Text("\($0)m").tag($0) }
             }.pickerStyle(.segmented)
             Text("Choose days and a length you can manage comfortably. You can repeat or shorten a session and take extra rest days.")
@@ -101,7 +101,7 @@ struct ProfileEditor: View {
                 .frame(maxWidth: .infinity, minHeight: 42)
                 .foregroundStyle(selected ? .white : .primary)
                 .background(selected ? RunStyle.orange : Color.primary.opacity(0.07), in: Circle())
-        }.buttonStyle(.plain).accessibilityLabel(Calendar.current.weekdaySymbols[day - 1])
+        }.buttonStyle(.feedbackPlain).accessibilityLabel(Calendar.current.weekdaySymbols[day - 1])
             .accessibilityAddTraits(selected ? .isSelected : [])
     }
     private func intBinding(_ value: Binding<Int>) -> Binding<Double> {

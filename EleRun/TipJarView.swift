@@ -114,7 +114,7 @@ struct TipJarView: View {
             .foregroundStyle(.primary)
             .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.feedbackPlain)
         .disabled(tips.isPurchasing || scenePhase != .active)
         .accessibilityLabel("\(product.localizedTitle), \(product.localizedPriceString), one-time tip")
         .accessibilityHint("Opens Apple’s purchase confirmation. Does not unlock features.")
@@ -129,7 +129,7 @@ struct TipJarView: View {
                 .font(.subheadline).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button("Try again") { Task { await tips.load() } }
-                .buttonStyle(.bordered)
+                .buttonStyle(.feedbackBordered)
                 .disabled(scenePhase != .active)
                 .accessibilityIdentifier("tips.retry")
         }
@@ -144,7 +144,7 @@ struct TipJarView: View {
             Text(title).font(.headline).multilineTextAlignment(.center)
             Text(message).font(.subheadline).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Button("Done") { dismiss() }.buttonStyle(.borderedProminent)
+            Button("Done") { dismiss() }.buttonStyle(.feedbackProminent)
         }
         .padding(24).frame(maxWidth: .infinity)
         .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))

@@ -18,7 +18,7 @@ struct EmailAccountForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !settingPassword && !recovering {
-                Picker("Account", selection: $creating) {
+                Picker("Account", selection: $creating.selectionFeedback()) {
                     Text("Sign up").tag(true)
                     Text("Log in").tag(false)
                 }.pickerStyle(.segmented)
@@ -29,7 +29,7 @@ struct EmailAccountForm: View {
             Button { submit() } label: {
                 HStack { if backup.busy { ProgressView().tint(.white) }; Text(backup.busy ? "Please wait…" : title) }
                     .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
-            }.buttonStyle(.borderedProminent).disabled(backup.busy)
+            }.buttonStyle(.feedbackProminent).disabled(backup.busy)
                 .accessibilityIdentifier("account.submit")
             secondaryActions
         }

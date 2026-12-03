@@ -110,6 +110,7 @@ final class WorkoutRuntime {
                 coach.pause(automatic: session.autoPaused == true)
             }
         } else {
+            if session.elapsed(at: .now) < session.totalSeconds { ended = false }
             if let last = recorder?.capture.pauses.indices.last, recorder?.capture.pauses[last].end == nil {
                 recorder?.capture.pauses[last].end = .now
             }
@@ -142,24 +143,26 @@ final class WorkoutRuntime {
               session.options?.autoPause == true, !ended, Date.now >= manualGraceUntil,
               session.elapsed(at: .now) >= 5, session.elapsed(at: .now) < session.totalSeconds else { return }
         let now = Date.now
-        let reliableLocation = lastLocation.flatMap { location -> CLLocation? in
-            guard now.timeIntervalSince(location.timestamp) < 8, location.horizontalAccuracy <= 25,
-                  location.speed >= 0, location.speedAccuracy >= 0, location.speedAccuracy <= 1.5 else { return nil }
-            return location
-        }
-        let gpsMoving = reliableLocation.map { $0.speed >= 0.65 } ?? false
         if !session.isPaused {
-            // Lost GPS is never evidence of a stop. Hardware motion/step-stop evidence is required.
-            if motion.stopped && !gpsMoving {
+            // Positive hardware still/no-step evidence is the primary signal.
+            // GPS drift, low accuracy or missing fixes must never veto a stop.
+            if motion.stopped {
                 stationarySince = stationarySince ?? now
-                if let since = stationarySince, now.timeIntervalSince(since) >= 4 {
+                if let since = stationarySince, now.timeIntervalSince(since) >= 3 {
+                    NSLog("EleRun auto-pause: confirmed motion stop after grace period.")
                     journal?.setSessionPaused(true, automatic: true)
                 }
             } else { stationarySince = nil }
         } else if session.autoPaused == true {
-            if motion.onFoot || gpsMoving {
+            let gpsMoving = lastLocation.map {
+                now.timeIntervalSince($0.timestamp) < 5 && $0.horizontalAccuracy >= 0
+                    && $0.horizontalAccuracy <= 20 && $0.speed >= 0.8
+                    && $0.speedAccuracy >= 0 && $0.speedAccuracy <= 1
+            } ?? false
+            if motion.onFoot || (gpsMoving && !motion.stopped) {
                 movingSince = movingSince ?? now
-                if let since = movingSince, now.timeIntervalSince(since) >= 1.5 {
+                if let since = movingSince, now.timeIntervalSince(since) >= 2 {
+                    NSLog("EleRun auto-pause: movement confirmed; resuming.")
                     journal?.setSessionPaused(false, automatic: true)
                 }
             } else { movingSince = nil }
@@ -167,6 +170,7 @@ final class WorkoutRuntime {
     }
 
     private func tick() async {
+        motion.refresh()
         detectStop()
         guard let journal, let session = journal.state.activeSession, session.id == sessionID else { return }
         let elapsed = session.elapsed(at: .now)
@@ -198,14 +202,19 @@ final class WorkoutRuntime {
         if lastPhase != phase.0.id {
             lastPhase = phase.0.id
             coach.transition(phase.0)
-        } else if remaining <= 5 && remaining > 0 && !warned.contains(phase.0.id) {
+            lastEncouragement = session.elapsed(at: .now)
+            return
+        } else if remaining <= 12 && remaining > 7 && !warned.contains(phase.0.id) {
             warned.insert(phase.0.id)
-            coach.upcomingChange()
+            coach.upcomingChange(secondsUntilChange: remaining)
+            return
         }
         let elapsed = session.elapsed(at: .now)
         let halfway = session.totalSeconds / 2
         let left = session.totalSeconds - elapsed
-        if session.options?.encouragement == true && remaining > 25 {
+        // Reserve the final 35 seconds and first 15 seconds of every segment.
+        // A progress cue or encouragement must not crowd its warning/transition.
+        if session.options?.encouragement == true && remaining > 35 && phase.1 >= 15 {
             if !announcedHalfway && elapsed >= halfway {
                 if elapsed - halfway > 5 { announcedHalfway = true }
                 else if coach.progress(.halfway) { announcedHalfway = true; lastEncouragement = elapsed }
@@ -250,7 +259,7 @@ final class WorkoutRuntime {
         guard let journal, let session = journal.state.activeSession else { return nil }
         journal.pauseSession()
         persist(force: true)
-        if !ended { coach.finish() }
+        if !ended { coach.finish(); ended = true }
         var capture = recorder?.capture ?? session.capture
         capture?.startedAt = session.startedAt
         capture?.finishedAt = .now

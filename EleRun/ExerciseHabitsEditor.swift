@@ -20,7 +20,7 @@ struct ExerciseHabitsEditor: View {
     private var frequency: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("How often do you exercise?").font(.subheadline.weight(.medium))
-            Picker("How often", selection: $habits.frequency) {
+            Picker("How often", selection: $habits.frequency.selectionFeedback()) {
                 Text("Choose an answer").tag(nil as ExerciseFrequency?)
                 ForEach(ExerciseFrequency.allCases) { value in Text(value.title).tag(Optional(value)) }
             }.labelsHidden().pickerStyle(.menu)
@@ -30,7 +30,7 @@ struct ExerciseHabitsEditor: View {
     private var intensity: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("How hard do you usually exercise?").font(.subheadline.weight(.medium))
-            Picker("Usual effort", selection: $habits.intensity) {
+            Picker("Usual effort", selection: $habits.intensity.selectionFeedback()) {
                 Text("Choose an answer").tag(nil as ExerciseIntensity?)
                 ForEach(ExerciseIntensity.allCases) { value in Text(value.title).tag(Optional(value)) }
             }.labelsHidden().pickerStyle(.menu)
@@ -40,7 +40,7 @@ struct ExerciseHabitsEditor: View {
     private var duration: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("How long is a usual session?").font(.subheadline.weight(.medium))
-            Picker("Usual session length", selection: $habits.duration) {
+            Picker("Usual session length", selection: $habits.duration.selectionFeedback()) {
                 Text("Choose an answer").tag(nil as ExerciseDuration?)
                 ForEach(ExerciseDuration.allCases) { value in Text(value.title).tag(Optional(value)) }
             }.labelsHidden().pickerStyle(.menu)

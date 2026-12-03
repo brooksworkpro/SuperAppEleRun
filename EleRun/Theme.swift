@@ -69,7 +69,7 @@ struct PrimaryButton: View {
             Text(title).font(.system(size: 19, weight: .semibold))
                 .frame(maxWidth: .infinity).frame(minHeight: 60)
                 .foregroundStyle(.white).background(RunStyle.orange, in: Capsule())
-        }.buttonStyle(.plain)
+        }.buttonStyle(.feedbackPlain)
     }
 }
 
@@ -98,7 +98,7 @@ struct DemoBanner: View {
                 Image(systemName: "arrow.right")
             }.font(.caption).padding(.horizontal, 14).padding(.vertical, 12)
                 .foregroundStyle(.secondary).background(.primary.opacity(0.035), in: Capsule())
-        }.buttonStyle(.plain)
+        }.buttonStyle(.feedbackPlain)
     }
 }
 
@@ -116,7 +116,7 @@ struct PageHeader: View {
                         Image(systemName: "checklist").font(.body.weight(.semibold))
                             .frame(width: 46, height: 46).background(.ultraThinMaterial, in: Circle())
                             .overlay(Circle().strokeBorder(.primary.opacity(0.08), lineWidth: 0.5))
-                    }.buttonStyle(.plain).accessibilityLabel("Weekly check-in")
+                    }.buttonStyle(.feedbackPlain).accessibilityLabel("Weekly check-in")
                 }
             }
             VStack(alignment: .leading, spacing: 4) {

@@ -167,6 +167,6 @@ struct MeasurementStepper: View {
         } label: {
             Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(.primary)
                 .frame(width: 44, height: 44).background(.primary.opacity(0.065), in: Circle())
-        }.buttonStyle(.plain).accessibilityLabel("\(change > 0 ? "Increase" : "Decrease") \(title)")
+        }.buttonStyle(.feedbackPlain).accessibilityLabel("\(change > 0 ? "Increase" : "Decrease") \(title)")
     }
 }

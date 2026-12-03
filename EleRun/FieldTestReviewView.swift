@@ -74,7 +74,7 @@ struct FieldTestReviewView: View {
     }
     private var pulseSection: some View {
         Section("Pulse recorded immediately at the finish") {
-            Picker("How was it measured?", selection: $pulseMode) {
+            Picker("How was it measured?", selection: $pulseMode.selectionFeedback()) {
                 Text("10-second count").tag("10-second count")
                 Text("Monitor · bpm").tag("Monitor · bpm")
             }

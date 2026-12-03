@@ -6,7 +6,6 @@ import UIKit
 @MainActor
 final class WorkoutAlerts {
     private var player: AVAudioPlayer?
-    private let impact = UIImpactFeedbackGenerator(style: .heavy)
 
     func play() throws -> TimeInterval {
         player?.stop()
@@ -19,15 +18,7 @@ final class WorkoutAlerts {
         return next.duration
     }
 
-    func vibrate() {
-        if UIApplication.shared.applicationState == .active {
-            impact.prepare()
-            impact.impactOccurred(intensity: 1)
-        } else {
-            // iOS may suppress vibration while locked.
-            AudioServicesPlayAlertSound(kSystemSoundID_Vibrate)
-        }
-    }
+    func vibrate() { AppHaptics.segment() }
 
     func stop() { player?.stop(); player = nil }
 

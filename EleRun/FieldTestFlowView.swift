@@ -175,7 +175,7 @@ struct FieldTestFlowView: View {
         } description: {
             Text(runtime.interruption ?? "No fitness estimate was created.")
         } actions: {
-            Button("Back to Fitness check") { dismiss() }.buttonStyle(.borderedProminent).tint(RunStyle.orange)
+            Button("Back to Fitness check") { dismiss() }.buttonStyle(.feedbackProminent).tint(RunStyle.orange)
         }
     }
     private func start() {

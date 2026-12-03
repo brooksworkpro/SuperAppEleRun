@@ -55,7 +55,7 @@ struct YouView: View {
 
     private var appearanceSection: some View {
         Section {
-            Picker(selection: Binding(get: { store.state.appearance }, set: { store.setAppearance($0) })) {
+            Picker(selection: Binding(get: { store.state.appearance }, set: { store.setAppearance($0) }).selectionFeedback()) {
                 ForEach(Appearance.allCases) { Text($0 == .system ? "Automatic" : $0.rawValue).tag($0) }
             } label: { Label("Light or dark", systemImage: "circle.lefthalf.filled") }
         } header: { Text("Appearance") }
@@ -82,7 +82,7 @@ struct YouView: View {
 
     private var preferencesSection: some View {
         Section("Preferences") {
-            Picker("Units", selection: Binding(get: { store.preferences.units }, set: setUnits)) {
+            Picker("Units", selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
                 ForEach(RunUnits.allCases) { Text($0.title).tag($0) }
             }
             Text(store.preferences.units.summary).font(.caption).foregroundStyle(.secondary)

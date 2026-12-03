@@ -12,14 +12,16 @@ struct CoachVoiceSection: View {
             Toggle("Spoken phase cues", isOn: option(\.voice))
             Toggle("Occasional encouragement", isOn: option(\.encouragement))
             LabeledContent("Voice level") {
-                Slider(value: option(\.voiceVolume), in: 0.2...1)
+                Slider(value: option(\.voiceVolume), in: 0.2...1, onEditingChanged: { editing in
+                    if !editing { AppHaptics.changedSelection() }
+                })
                     .frame(maxWidth: 160).accessibilityLabel("Voice level")
             }
         } header: {
             Text("Voice coach")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Your original recorded coaches, with a broader rotating phrase library and a slightly fuller voice level. Both free and available offline. Tap a play button to listen; your choice is used for the next workout.")
+                Text("Both original recorded coaches are free and available offline. Each coach remembers every line you hear, preferring unheard lines and avoiding repeats for seven days when the context allows. Tap a play button to listen; your choice is used for the next workout.")
                 Text("A short tone plays right before the coach speaks. Music is lowered during coaching, then restored. Your iPhone volume controls final loudness.")
             }
         }
@@ -46,7 +48,7 @@ struct CoachVoiceSection: View {
                     Spacer(minLength: 0)
                 }.contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.feedbackPlain)
             .accessibilityLabel("Select \(voice.name), \(voice.gender.lowercased()) coach")
             .accessibilityValue(journal.workoutOptions.selectedCoach == voice ? "Selected" : "Not selected")
             .accessibilityIdentifier("coach.select.\(voice.rawValue)")
@@ -54,7 +56,7 @@ struct CoachVoiceSection: View {
                 Image(systemName: "play.circle.fill").font(.title2)
                     .frame(minWidth: 44, minHeight: 44)
             }
-            .buttonStyle(.borderless).tint(RunStyle.orange)
+            .buttonStyle(.feedbackBorderless).tint(RunStyle.orange)
             .accessibilityLabel("Preview \(voice.name)")
             .accessibilityIdentifier("coach.preview.\(voice.rawValue)")
         }.padding(.vertical, 4)

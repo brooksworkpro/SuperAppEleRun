@@ -133,7 +133,7 @@ struct WorkoutEditor: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             TextField("Workout name", text: $title)
-            DatePicker("Date", selection: $date, in: ...Date(), displayedComponents: .date)
+            DatePicker("Date", selection: $date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
             HStack {
                 Text("Active time")
                 Spacer()
@@ -160,7 +160,7 @@ struct WorkoutEditor: View {
 
     private var effortSection: some View {
         Section("How hard did it feel overall?") {
-            Picker("Effort", selection: $effort) {
+            Picker("Effort", selection: $effort.selectionFeedback()) {
                 ForEach(Effort.allCases) { item in Text(item.rawValue).tag(item) }
             }.pickerStyle(.segmented)
             Text(effort.guidance).font(.subheadline)
@@ -174,7 +174,7 @@ struct WorkoutEditor: View {
             if let reason = original.training?.plan?.reason {
                 Text(reason).font(.subheadline).foregroundStyle(.secondary)
             }
-            Picker("Workout rating", selection: $feeling) {
+            Picker("Workout rating", selection: $feeling.selectionFeedback()) {
                 Text("Skip rating").tag(Optional<WorkoutFeeling>.none)
                 ForEach(WorkoutFeeling.allCases) { Text($0.title).tag(Optional($0)) }
             }

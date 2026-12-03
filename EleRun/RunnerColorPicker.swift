@@ -78,6 +78,6 @@ struct ColorWheelTile: View {
                 Text(owned ? "Color wheel" : "Final unlock").font(.caption2).foregroundStyle(.secondary).frame(minHeight: 24)
             }.padding(.vertical, 14).frame(maxWidth: .infinity)
                 .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 18))
-        }.buttonStyle(.plain).accessibilityLabel(owned ? "Custom color, open color wheel" : "Custom color locked, final unlock. View requirements")
+        }.buttonStyle(.feedbackPlain).accessibilityLabel(owned ? "Custom color, open color wheel" : "Custom color locked, final unlock. View requirements")
     }
 }

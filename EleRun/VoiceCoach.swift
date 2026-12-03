@@ -25,8 +25,10 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private var routeBlocked = false
     private var hasJogged = false
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
-    private var recentRecordings = UserDefaults.standard.stringArray(forKey: "coach.recentRecordings") ?? []
-    private var recentEncouragements = UserDefaults.standard.stringArray(forKey: "coach.recordedEncouragements") ?? []
+    private let history = CoachPlaybackHistory()
+    private var quietUntil = Date.distantPast
+    private let cueGap: TimeInterval = 3
+    private let optionalGap: TimeInterval = 12
     private var options = WorkoutOptions()
     var onInterruption: (() -> Void)?
     var onRouteLoss: (() -> Void)?
@@ -95,46 +97,63 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     }
 
     func finish() { play(.done, vibrate: true, priority: true) }
-    func upcomingChange() { play(.almost) }
-    func preview() { play(.sample, vibrate: true, priority: true) }
+
+    func upcomingChange(secondsUntilChange: Double) {
+        // Short warning only if it can finish before the next segment. Never queue
+        // it behind another cue, where it would become stale.
+        guard cueTask == nil, player == nil, Date.now >= quietUntil,
+              let url = recording(for: [.almost], required: true) else { return }
+        play(.almost, recording: url, deadline: .now.addingTimeInterval(secondsUntilChange))
+    }
+
+    func preview() { play(.sample, priority: true) }
 
     @discardableResult
     func progress(_ cue: CoachCue) -> Bool {
-        guard options.encouragement, cueTask == nil, player == nil, !interrupted, !routeBlocked,
-              options.voice else { return false }
-        play(cue)
+        guard options.encouragement, canEncourage,
+              let url = recording(for: [cue], required: false) else { return false }
+        play(cue, recording: url)
         return true
     }
 
-    func encourage(phase: String, uphill: Bool = false) {
-        guard cueTask == nil, player == nil, options.voice, options.encouragement else { return }
+    @discardableResult
+    func encourage(phase: String, uphill: Bool = false) -> Bool {
+        guard options.encouragement, canEncourage else { return false }
         let choices = CoachPhrases.encouragement(phase: phase, mode: options.mode, uphill: uphill)
-        let available = choices.filter { !recentEncouragements.contains($0.rawValue) }
-        let pool = available.isEmpty ? choices.filter { $0.rawValue != recentEncouragements.last } : available
-        guard let cue = pool.randomElement() else { return }
-        recentEncouragements.append(cue.rawValue)
-        recentEncouragements = Array(recentEncouragements.suffix(choices.count - 1))
-        UserDefaults.standard.set(recentEncouragements, forKey: "coach.recordedEncouragements")
-        play(cue)
+        guard let url = recording(for: choices, required: false) else { return false }
+        play(choices.first ?? .easyReminder, recording: url)
+        return true
     }
 
-    private func play(_ cue: CoachCue, vibrate: Bool = false, priority: Bool = false) {
-        guard !interrupted, !routeBlocked else { return }
-        guard options.voice else {
-            if vibrate { alerts.vibrate() }
-            return
-        }
+    private var canEncourage: Bool {
+        cueTask == nil && player == nil && options.voice && !interrupted && !routeBlocked
+            && Date.now >= quietUntil.addingTimeInterval(optionalGap - cueGap)
+    }
+
+    private func play(_ cue: CoachCue, vibrate: Bool = false, priority: Bool = false,
+                      recording selectedURL: URL? = nil, deadline: Date? = nil) {
+        // Segment feedback belongs to the timer event, not delayed audio playback.
+        if vibrate { alerts.vibrate() }
+        guard !interrupted, !routeBlocked, options.voice else { return }
         if cueTask != nil || player != nil {
             guard priority else { return }
-            cancelPlayback()
-        }
+            // Replace an obsolete pending cue, but let already-spoken words finish.
+            cueTask?.cancel()
+            cueTask = nil
+        } else if !priority && Date.now < quietUntil { return }
         let id = UUID()
+        let voice = options.selectedCoach
         playbackID = id
         cueTask = Task { [weak self] in
             guard let self else { return }
             do {
+                while player != nil || Date.now < quietUntil {
+                    try await Task.sleep(for: .milliseconds(100))
+                }
                 try Task.checkCancellation()
-                guard let url = recording(for: cue) else { throw PlaybackError.missingRecording }
+                guard let url = selectedURL ?? recording(for: [cue], required: true) else {
+                    throw PlaybackError.missingRecording
+                }
                 // File decoding and the small voice lift never run on the UI/audio callback queue.
                 let data = try await Task.detached(priority: .userInitiated) {
                     try CoachAudio.enhancedRecording(at: url)
@@ -144,6 +163,10 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 let next = try AVAudioPlayer(data: data)
                 next.volume = Float(min(1, max(0.2, options.voiceVolume)))
                 next.delegate = self
+                if let deadline, Date.now.addingTimeInterval(next.duration + cueGap + 0.22) > deadline {
+                    cueTask = nil
+                    return
+                }
                 let audio = AVAudioSession.sharedInstance()
                 // Explicit mixing keeps Spotify/Apple Music playing; iOS lowers it only for this cue.
                 try audio.setCategory(.playback, mode: .voicePrompt, options: [.mixWithOthers, .duckOthers])
@@ -153,11 +176,14 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 guard next.prepareToPlay() else { throw PlaybackError.unableToPlay }
                 player = next
                 let toneDuration = try alerts.play()
-                if vibrate { alerts.vibrate() }
                 // Both players use the audio device clock: one tone, then the recording.
                 guard next.play(atTime: next.deviceCurrentTime + toneDuration) else {
                     throw PlaybackError.unableToPlay
                 }
+                try await Task.sleep(for: .seconds(toneDuration))
+                try Task.checkCancellation()
+                guard playbackID == id else { return }
+                history.played(url, coach: voice)
                 cueTask = nil
                 NSLog("EleRun playing original coach recording: %@", url.lastPathComponent)
             } catch {
@@ -173,29 +199,14 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    private func recording(for cue: CoachCue) -> URL? {
-        let urls = cue.recordingNames.compactMap { name -> URL? in
+    private func recording(for cues: [CoachCue], required: Bool) -> URL? {
+        let urls = Set(cues.flatMap(\.recordingNames)).compactMap { name -> URL? in
             let resource = "\(options.selectedCoach.rawValue)_\(name)"
             return Bundle.main.url(forResource: resource, withExtension: "mp3", subdirectory: "Voice")
                 ?? Bundle.main.url(forResource: resource, withExtension: "mp3")
                 ?? Bundle.main.url(forResource: resource, withExtension: "mp3", subdirectory: "Resources/Voice")
         }
-        let available = urls.filter { !recentRecordings.contains($0.lastPathComponent) }
-        let pool: [URL]
-        if !available.isEmpty { pool = available }
-        else {
-            // Once every variant was used, rotate the oldest instead of alternating two clips.
-            let oldest = urls.min {
-                (recentRecordings.lastIndex(of: $0.lastPathComponent) ?? -1)
-                    < (recentRecordings.lastIndex(of: $1.lastPathComponent) ?? -1)
-            }
-            pool = oldest.map { [$0] } ?? []
-        }
-        guard let url = pool.randomElement() ?? urls.first else { return nil }
-        recentRecordings.append(url.lastPathComponent)
-        recentRecordings = Array(recentRecordings.suffix(60))
-        UserDefaults.standard.set(recentRecordings, forKey: "coach.recentRecordings")
-        return url
+        return history.choose(from: urls, coach: options.selectedCoach, required: required)
     }
 
     func resumePermission() { interrupted = false; routeBlocked = false }
@@ -247,6 +258,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private func finished(_ id: ObjectIdentifier, successfully: Bool) {
         guard player.map(ObjectIdentifier.init) == id else { return }
         player = nil
+        quietUntil = .now.addingTimeInterval(cueGap)
         releaseAudio()
         if !successfully { onFailure?() }
     }

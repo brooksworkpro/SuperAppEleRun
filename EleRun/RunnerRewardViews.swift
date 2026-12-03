@@ -48,7 +48,7 @@ struct RunnerRewardCard: View {
                 .overlay(alignment: .topTrailing) {
                     if equipped { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }
                 }
-        }.buttonStyle(.plain)
+        }.buttonStyle(.feedbackPlain)
             .accessibilityLabel("\(item.name), \(equipped ? "wearing" : owned ? "ready" : "locked"). \(owned ? "Choose this piece" : "Preview and view requirements")")
             .accessibilityAddTraits(equipped ? .isSelected : [])
     }

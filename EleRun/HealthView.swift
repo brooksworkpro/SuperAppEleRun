@@ -67,7 +67,7 @@ struct HealthView: View {
                     .frame(height: 18).overlay(alignment: .top) { Capsule().fill(color).frame(height: 2) }.accessibilityHidden(true)
                 Text(detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
             }.frame(maxWidth: .infinity, alignment: .leading).runCard()
-        }.buttonStyle(.plain)
+        }.buttonStyle(.feedbackPlain)
     }
     private var journalSummary: some View {
         VStack(spacing: 16) {
@@ -100,7 +100,7 @@ struct HealthView: View {
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
             }.runCard()
-        }.buttonStyle(.plain)
+        }.buttonStyle(.feedbackPlain)
     }
     @ViewBuilder private func sheetContent(_ target: HealthSheet) -> some View {
         switch target {

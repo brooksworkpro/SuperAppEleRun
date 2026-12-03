@@ -27,7 +27,7 @@ struct RunnerAppearancePreviewView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                     SwiftUI.ProgressView(value: progress).tint(accent)
                     Text("Level \(store.level) · \(store.levelName)").font(.caption).foregroundStyle(.secondary)
-                    Button("Done") { dismiss() }.buttonStyle(.borderedProminent).tint(accent)
+                    Button("Done") { dismiss() }.buttonStyle(.feedbackProminent).tint(accent)
                 }.padding(24)
             }.navigationTitle("Preview").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }

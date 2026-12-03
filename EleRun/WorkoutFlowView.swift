@@ -41,7 +41,7 @@ struct WorkoutFlowView: View {
             Image(systemName: "figure.run.circle").font(.system(size: 70)).foregroundStyle(RunStyle.orange)
             Text("Show up for\nyour future self.").font(.largeTitle.bold())
             Text("A little movement, at a pace that feels right for you.").foregroundStyle(.secondary)
-            Picker("Workout", selection: $kind) {
+            Picker("Workout", selection: $kind.selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
             planOverview
@@ -64,13 +64,13 @@ struct WorkoutFlowView: View {
                 options.mode = mode
                 preferences.workoutOptions = options
                 store.setPreferences(preferences)
-            })) {
+            }).selectionFeedback()) {
                 ForEach(RecordingMode.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
             Label(store.workoutOptions.voice ? "Voice coaching on" : "Visual cues only", systemImage: store.workoutOptions.voice ? "speaker.wave.2" : "speaker.slash")
                 .font(.subheadline.weight(.semibold))
             Text(store.workoutOptions.mode == .outdoor
-                 ? "GPS estimates route and distance. Auto-pause watches motion throughout warm-up, jogs, walks and cool-down; carry your iPhone. Lost GPS alone never pauses a workout."
+                 ? "GPS estimates route and distance. Auto-pause uses motion and confirmed no-step data, with a short stop grace period and automatic movement resume. GPS is not required to pause; carry your iPhone."
                  : "GPS stays off. Enter treadmill miles or kilometers at the end. Carry your iPhone for auto-pause. On iOS 26+, allow workout access for locked-screen coaching; no workout is exported until you choose to export it.")
                 .font(.caption).foregroundStyle(.secondary)
             if store.workoutOptions.mode == .indoor {

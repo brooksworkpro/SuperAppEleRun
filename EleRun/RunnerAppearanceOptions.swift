@@ -81,7 +81,7 @@ struct AppearanceOptionTile: View {
             .overlay(alignment: .topTrailing) {
                 if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }
             }
-        }.buttonStyle(.plain)
+        }.buttonStyle(.feedbackPlain)
             .accessibilityLabel("\(title), \(selected ? "wearing" : owned ? "ready" : caption)")
             .accessibilityAddTraits(selected ? .isSelected : [])
     }

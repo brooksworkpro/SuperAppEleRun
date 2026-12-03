@@ -25,7 +25,7 @@ struct RunnerCustomizer: View {
             VStack(alignment: .leading, spacing: 20) {
                 RunnerStage().frame(height: 270).frame(maxWidth: .infinity)
                 progressCard
-                Picker("Runner section", selection: $section) {
+                Picker("Runner section", selection: $section.selectionFeedback()) {
                     ForEach(Section.allCases) { Text($0.rawValue).tag($0) }
                 }.pickerStyle(.segmented)
                 collection
@@ -101,7 +101,7 @@ struct RunnerCustomizer: View {
     private var colorCollection: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Solid colors").font(.title2.bold())
-            Picker("Apply color to", selection: $colorTarget) {
+            Picker("Apply color to", selection: $colorTarget.selectionFeedback()) {
                 ForEach(RunnerSlot.colorTargets) { Text($0.colorTitle).tag($0) }
             }
             Text("Colors unlock for every part of your runner, in the same ordered path as gear, trails, poses and themes. The custom wheel is the final reward.")
@@ -184,7 +184,7 @@ struct RunnerCustomizer: View {
                 Image(systemName: "chevron.right").font(.caption2)
             }.font(.subheadline).padding(16)
                 .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 18))
-        }.buttonStyle(.plain).foregroundStyle(RunStyle.orange)
+        }.buttonStyle(.feedbackPlain).foregroundStyle(RunStyle.orange)
     }
 }
 

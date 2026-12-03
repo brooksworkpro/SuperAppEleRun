@@ -10,6 +10,8 @@ struct EleRunApp: App {
         WindowGroup {
             RootView().environment(store).environment(tips).environment(backup)
                 .preferredColorScheme(colorScheme).tint(RunStyle.orange)
+                .buttonStyle(.feedbackAutomatic)
+                .toggleStyle(FeedbackToggleStyle())
                 .onChange(of: store.preferences.appTheme, initial: true) { _, name in
                     BrandPalette.shared.name = name
                 }
@@ -72,6 +74,7 @@ struct RootView: View {
             }
         }
         .onChange(of: selection) { _, tab in
+            AppHaptics.changedSelection()
             if tab == 2 { Task { await store.health.prepare(journal: store) } }
         }
         .onOpenURL { url in

@@ -64,7 +64,7 @@ struct FitnessView: View {
             ForEach(FieldTestKind.allCases) { kind in
                 Button { sheet = .test(kind) } label: {
                     testRow(kind)
-                }.buttonStyle(.plain).accessibilityIdentifier("fitnessTest.choose.\(kind.rawValue)")
+                }.buttonStyle(.feedbackPlain).accessibilityIdentifier("fitnessTest.choose.\(kind.rawValue)")
             }
         } header: { Text("Choose a test") }
         footer: { Text("Use a measured outdoor course. GPS can show progress, but it cannot verify a test distance. Each test has its own suitability checks and studied age range.") }
@@ -104,7 +104,7 @@ struct FitnessView: View {
             }
             ForEach(store.fitnessResults.reversed()) { result in
                 Button { sheet = .result(result) } label: { resultRow(result) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.feedbackPlain)
                     .swipeActions {
                         if store.state.fitnessResults.contains(where: { $0.id == result.id }) {
                             Button("Delete", role: .destructive) { store.deleteFitness(result.id) }
@@ -179,13 +179,13 @@ struct FitnessEntryView: View {
             Form {
                 Section("An existing result") {
                     TextField("VO₂max · mL/kg/min", text: $value).keyboardType(.numberPad)
-                    Picker("Result source", selection: $source) {
+                    Picker("Result source", selection: $source.selectionFeedback()) {
                         Text("Laboratory test").tag("Laboratory test")
                         Text("Other field test").tag("Field-test estimate")
                         Text("Wearable estimate").tag("Wearable estimate")
                     }
                     if source == "Field-test estimate" { TextField("Test name / protocol", text: $methodName) }
-                    DatePicker("Test date", selection: $date, in: ...Date(), displayedComponents: .date)
+                    DatePicker("Test date", selection: $date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
                 }
                 Section {
                     Text("This is only for a VO₂max value already reported by a lab, test provider or wearable. To perform a test with EleRun, return to Fitness check and choose a walk, jog or run test. Do not enter a run time or distance here.")

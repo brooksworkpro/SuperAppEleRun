@@ -24,7 +24,7 @@ struct PlanView: View {
                     PageHeader(title: "Your next 7 days", subtitle: "\(scheduledCount) sessions, about \(plannedMinutes) minutes. Your pace, your week.")
                     if store.state.isDemo { DemoBanner { sheet = .schedule } }
                     ForEach(dates, id: \.self) { date in
-                        NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }.buttonStyle(.plain)
+                        NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }.buttonStyle(.feedbackPlain)
                     }
                     Label("Each session adapts to your saved workouts and check-ins. Upcoming previews update after you save; missed sessions are never added as catch-up workouts.", systemImage: "sparkles")
                         .font(.caption).foregroundStyle(.secondary).padding(.vertical, 12)
@@ -74,7 +74,7 @@ struct PlanView: View {
                     .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).runCard()
             }
             ForEach(store.workouts) { workout in
-                Button { selectedWorkout = workout } label: { WorkoutJournalRow(workout: workout) }.buttonStyle(.plain)
+                Button { selectedWorkout = workout } label: { WorkoutJournalRow(workout: workout) }.buttonStyle(.feedbackPlain)
             }
         }
     }
