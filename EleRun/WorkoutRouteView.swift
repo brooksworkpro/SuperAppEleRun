@@ -41,7 +41,7 @@ struct WorkoutCaptureSection: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             if capture.distanceMeters > 0 {
-                LabeledContent("GPS estimate", value: store.preferences.units.distance(capture.distanceMeters / 1000))
+                LabeledContent("GPS estimate", value: store.preferences.units.completedDistance(capture.distanceMeters / 1000))
             }
             if capture.ascentMeters > 0 {
                 LabeledContent("Estimated ascent", value: store.preferences.units.elevation(capture.ascentMeters))

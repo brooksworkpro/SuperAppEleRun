@@ -19,10 +19,19 @@ struct WorkoutEditor: View {
     @State private var pendingLevelMessage: String?
     @State private var distanceUnits = RunUnits.metric
     @State private var distancePrepared = false
-    private var distanceUnit: String { distanceUnits == .imperial ? "ft" : "m" }
-    private var distanceScale: Double { distanceUnits == .imperial ? 1000 / 0.3048 : 1000 }
+    private var distanceUnit: String { distanceUnits.distanceSymbol }
+    private var distanceScale: Double { distanceUnits.distanceValue(1) }
     private var originalDistanceText: String {
-        original.distanceKM.map { String(format: "%.0f", $0 * distanceScale) } ?? ""
+        original.distanceKM.map {
+            ($0 * distanceScale).formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
+        } ?? ""
+    }
+    private var enteredDistance: Double? {
+        let input = distance.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Double(input.replacingOccurrences(of: ",", with: "."))
+    }
+    private var reviewedDistanceKM: Double? {
+        distance == originalDistanceText ? original.distanceKM : enteredDistance.map { $0 / distanceScale }
     }
 
     init(record: WorkoutRecord = WorkoutRecord(date: Date(), title: "Walk & jog", seconds: 1200, effort: .moderate), endingSession: Bool = false) {
@@ -31,7 +40,9 @@ struct WorkoutEditor: View {
         _title = State(initialValue: record.title)
         _date = State(initialValue: record.date)
         _minutes = State(initialValue: record.seconds / 60)
-        _distance = State(initialValue: record.distanceKM.map { String(format: "%.0f", $0 * 1000) } ?? "")
+        _distance = State(initialValue: record.distanceKM.map {
+            $0.formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
+        } ?? "")
         _effort = State(initialValue: record.effort)
         _note = State(initialValue: record.note)
         _feeling = State(initialValue: record.training?.feeling)
@@ -110,10 +121,15 @@ struct WorkoutEditor: View {
                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 Text("min").foregroundStyle(.secondary)
             }
+            if let kilometers = reviewedDistanceKM, kilometers.isFinite, kilometers >= 0 {
+                LabeledContent("Total distance", value: distanceUnits.completedDistance(kilometers))
+                    .accessibilityIdentifier("workout.completedDistance")
+            }
             HStack {
-                Text("Distance")
+                Text("Edit distance")
                 Spacer()
-                TextField("Optional", text: $distance).keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                TextField("Optional", text: $distance).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
+                    .accessibilityIdentifier("workout.distanceInput")
                 Text(distanceUnit).foregroundStyle(.secondary)
             }
         }
@@ -171,14 +187,17 @@ struct WorkoutEditor: View {
 
     private func save() {
         let input = distance.trimmingCharacters(in: .whitespacesAndNewlines)
-        let entered = Double(input.replacingOccurrences(of: ",", with: "."))
-        let parsedDistance = entered.map { $0 / distanceScale }
+        let parsedDistance = reviewedDistanceKM
         guard !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               minutes.isFinite, minutes >= 1.0 / 60, minutes <= 1440 else {
             validation = "Add a workout name and an active time from 1 second to 24 hours."; return
         }
-        if distance != originalDistanceText && !input.isEmpty && (entered == nil || entered?.rounded() != entered || parsedDistance == nil || !parsedDistance!.isFinite || parsedDistance! <= 0 || parsedDistance! > 500) {
-            validation = "Enter a whole distance above 0 and up to \(Int((500 * distanceScale).rounded(.down))) \(distanceUnit), or leave it blank."; return
+        if distance != originalDistanceText && !input.isEmpty {
+            guard let parsedDistance, parsedDistance.isFinite, parsedDistance > 0, parsedDistance <= 500 else {
+                let maximum = ((500 * distanceScale * 1000).rounded(.down) / 1000)
+                    .formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
+                validation = "Enter a distance above 0 and up to \(maximum) \(distanceUnit), or leave it blank. Decimals are welcome."; return
+            }
         }
         var record = original
         record.title = title.trimmingCharacters(in: .whitespacesAndNewlines)

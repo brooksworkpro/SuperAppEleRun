@@ -99,7 +99,9 @@ struct WorkoutJournalRow: View {
             }
             Spacer(minLength: 4)
             VStack(alignment: .trailing, spacing: 4) {
-                Text(workout.distanceKM.map { store.preferences.units.distance($0) } ?? WorkoutRecord.clock(workout.seconds)).font(.subheadline.weight(.semibold))
+                Text(workout.distanceKM.map { store.preferences.units.completedDistance($0) } ?? WorkoutRecord.clock(workout.seconds))
+                    .font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("\(Int(workout.heartMinutes)) heart min").font(.caption).foregroundStyle(.secondary)
             }
         }.runCard()
