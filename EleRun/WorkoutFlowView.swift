@@ -24,7 +24,7 @@ struct WorkoutFlowView: View {
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
                 .interactiveDismissDisabled(store.state.activeSession != nil)
                 .sheet(item: $review, onDismiss: { if store.state.activeSession == nil { dismiss() } }) {
-                    WorkoutEditor(record: $0, endingSession: true)
+                    WorkoutEditor(record: $0, units: store.preferences.units, endingSession: true)
                 }
                 .confirmationDialog("Discard this workout?", isPresented: $discard, titleVisibility: .visible) {
                     Button("Discard workout", role: .destructive) { store.discardSession(); dismiss() }

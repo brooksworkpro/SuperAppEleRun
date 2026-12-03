@@ -18,8 +18,8 @@ enum RunUnits: String, Codable, CaseIterable, Identifiable {
         if value > 0 && value < 1 { return "<1 " + distanceSymbol }
         return String(format: "%.0f %@", value, distanceSymbol)
     }
-    func completedDistance(_ km: Double) -> String {
-        guard km.isFinite, km >= 0 else { return "—" }
+    func completedDistance(_ km: Double?) -> String {
+        guard let km, km.isFinite, km >= 0 else { return "—" }
         func label(_ value: Double, symbol: String) -> String {
             let number = value > 0 && value < 0.1
                 ? "<" + 0.1.formatted(.number.precision(.fractionLength(1)))

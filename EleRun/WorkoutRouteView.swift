@@ -40,8 +40,9 @@ struct WorkoutCaptureSection: View {
                 Text("No usable route was recorded. Location access or GPS quality may have limited this workout; enter a known distance or leave it blank.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            if capture.distanceMeters > 0 {
-                LabeledContent("GPS estimate", value: store.preferences.units.completedDistance(capture.distanceMeters / 1000))
+            if let kilometers = capture.recordedDistanceKM {
+                LabeledContent("GPS estimate", value: store.preferences.units.completedDistance(kilometers))
+                    .accessibilityIdentifier("workout.gpsDistance")
             }
             let elevation = WorkoutElevation(capture: capture)
             if let ascent = elevation.ascent {

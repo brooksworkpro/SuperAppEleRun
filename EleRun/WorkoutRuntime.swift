@@ -255,9 +255,8 @@ final class WorkoutRuntime {
         capture?.startedAt = session.startedAt
         capture?.finishedAt = .now
         capture?.recordedSeconds = session.elapsed(at: .now)
-        let meters = capture?.distanceMeters ?? 0
         var record = WorkoutRecord(id: session.id, date: session.startedAt, title: session.plan?.title ?? session.kind.rawValue,
-            seconds: session.elapsed(at: .now), distanceKM: meters > 0 ? meters / 1000 : nil, effort: .moderate)
+            seconds: session.elapsed(at: .now), distanceKM: capture?.recordedDistanceKM, effort: .moderate)
         record.capture = capture
         record.endedAt = .now
         if let plan = session.plan {

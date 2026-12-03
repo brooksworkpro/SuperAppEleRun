@@ -46,9 +46,9 @@ struct CompletedWorkoutMetrics: View {
     let units: RunUnits
     var body: some View {
         LabeledContent("Active time", value: WorkoutRecord.clock(workout.seconds))
-        if let km = workout.distanceKM, km.isFinite, km > 0 {
-            LabeledContent("Total distance", value: units.completedDistance(km))
-                .accessibilityIdentifier("workout.completedDistance")
+        LabeledContent("Total distance", value: units.completedDistance(workout.completedDistanceKM))
+            .accessibilityIdentifier("workout.completedDistance")
+        if let km = workout.completedDistanceKM, km > 0 {
             LabeledContent("Average pace", value: workout.pace(units: units))
         }
         if let capture = workout.capture {
@@ -69,8 +69,8 @@ struct CompletedWorkoutCardDetails: View {
     var includesClimbingSummary = true
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let km = workout.distanceKM, km.isFinite, km > 0 {
-                Text(units.completedDistance(km)).font(.subheadline.weight(.semibold))
+            Text(units.completedDistance(workout.completedDistanceKM)).font(.subheadline.weight(.semibold))
+            if let km = workout.completedDistanceKM, km > 0 {
                 Text(workout.pace(units: units)).font(.caption).foregroundStyle(.secondary)
             }
             if includesClimbingSummary, let capture = workout.capture,

@@ -17,16 +17,15 @@ struct WorkoutEditor: View {
     @State private var celebrationMessage: String?
     @State private var rewardBatch: RunnerRevealBatch?
     @State private var pendingLevelMessage: String?
-    @State private var distanceUnits = RunUnits.metric
-    @State private var distancePrepared = false
+    private let distanceUnits: RunUnits
     @State private var savedWorkout: WorkoutRecord?
     @State private var newUnlocks: [RunnerUnlockStep] = []
     @State private var newMedals: [RunBadge] = []
     private var distanceUnit: String { distanceUnits.distanceSymbol }
     private var distanceScale: Double { distanceUnits.distanceValue(1) }
     private var originalDistanceText: String {
-        original.distanceKM.map {
-            ($0 * distanceScale).formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
+        original.completedDistanceKM.map {
+            distanceUnits.distanceValue($0).formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
         } ?? ""
     }
     private var enteredDistance: Double? {
@@ -34,17 +33,19 @@ struct WorkoutEditor: View {
         return Double(input.replacingOccurrences(of: ",", with: "."))
     }
     private var reviewedDistanceKM: Double? {
-        distance == originalDistanceText ? original.distanceKM : enteredDistance.map { $0 / distanceScale }
+        distance == originalDistanceText ? original.completedDistanceKM
+            : enteredDistance.map { $0 * distanceUnits.metersPerDistance / 1000 }
     }
 
-    init(record: WorkoutRecord = WorkoutRecord(date: Date(), title: "Walk & jog", seconds: 1200, effort: .moderate), endingSession: Bool = false) {
+    init(record: WorkoutRecord, units: RunUnits, endingSession: Bool = false) {
         original = record
+        distanceUnits = units
         self.endingSession = endingSession
         _title = State(initialValue: record.title)
         _date = State(initialValue: record.date)
         _minutes = State(initialValue: record.seconds / 60)
-        _distance = State(initialValue: record.distanceKM.map {
-            $0.formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
+        _distance = State(initialValue: record.completedDistanceKM.map {
+            units.distanceValue($0).formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
         } ?? "")
         _effort = State(initialValue: record.effort)
         _note = State(initialValue: record.note)
@@ -64,12 +65,6 @@ struct WorkoutEditor: View {
             }
             .navigationTitle(savedWorkout != nil ? "Workout saved" : endingSession ? "You made it happen." : existing ? "Edit workout" : "Log a workout")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                guard !distancePrepared else { return }
-                distanceUnits = store.preferences.units
-                distance = originalDistanceText
-                distancePrepared = true
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(savedWorkout != nil ? "Done" : endingSession ? "Back" : "Cancel") { dismiss() }
@@ -133,6 +128,10 @@ struct WorkoutEditor: View {
 
     private var details: some View {
         Section("Your reviewed workout") {
+            if store.state.isDemo && existing {
+                Text("You’re viewing the sample journey. Distances below are calculated from this workout’s saved value.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             TextField("Workout name", text: $title)
             DatePicker("Date", selection: $date, in: ...Date(), displayedComponents: .date)
             HStack {
@@ -230,7 +229,7 @@ struct WorkoutEditor: View {
         record.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         record.date = date; record.seconds = minutes * 60
         let unchangedDistance = distance == originalDistanceText
-        record.distanceKM = unchangedDistance ? original.distanceKM : parsedDistance
+        record.distanceKM = parsedDistance
         record.distanceWasEdited = original.distanceWasEdited == true || (!unchangedDistance && original.capture != nil)
         record.effort = effort; record.note = note
         record.training?.feeling = feeling

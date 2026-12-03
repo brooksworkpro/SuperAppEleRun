@@ -33,7 +33,7 @@ struct PlanView: View {
                 }.padding(20).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
-                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0) }
+                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units) }
         }
     }
     private func isScheduled(_ date: Date) -> Bool {
@@ -82,7 +82,9 @@ struct PlanView: View {
         switch target {
         case .schedule: ProfileEditor(startFresh: false)
         case .workout: WorkoutFlowView()
-        case .log: WorkoutEditor(record: WorkoutRecord(date: Date(), title: "Walk–run", seconds: 1200, effort: .moderate))
+        case .log:
+            WorkoutEditor(record: WorkoutRecord(date: Date(), title: "Walk–run", seconds: 1200, effort: .moderate),
+                          units: store.preferences.units)
         }
     }
 }
@@ -98,6 +100,9 @@ struct WorkoutJournalRow: View {
                     Text(workout.title).font(.headline).lineLimit(2)
                     Text(workout.date.formatted(.dateTime.month(.abbreviated).day()))
                         .font(.caption).foregroundStyle(.secondary)
+                    if store.state.isDemo {
+                        Text("Sample journey").font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
                 Spacer(minLength: 4)
                 Text(WorkoutRecord.clock(workout.seconds)).font(.subheadline.monospacedDigit())

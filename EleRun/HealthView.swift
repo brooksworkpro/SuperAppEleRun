@@ -159,6 +159,10 @@ struct MonthlyReportView: View {
         guard let month = Calendar.current.dateInterval(of: .month, for: Date()) else { return [] }
         return store.workouts.filter { month.contains($0.date) }
     }
+    private var distanceKM: Double? {
+        let distances = runs.compactMap(\.completedDistanceKM)
+        return distances.isEmpty ? nil : distances.reduce(0, +)
+    }
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -167,7 +171,7 @@ struct MonthlyReportView: View {
                     Text(store.state.isDemo ? "Sample journey · this month's summary" : "Your logged activity this month").font(.subheadline).foregroundStyle(.secondary)
                     MetricTile(title: "Sessions", value: "\(runs.count)", unit: "times you showed up").runCard()
                     MetricTile(title: "Activity minutes", value: "\(Int(runs.reduce(0) { $0 + $1.heartMinutes }))", unit: "moderate + twice vigorous minutes").runCard()
-                    MetricTile(title: "Distance", value: store.preferences.units.completedDistance(runs.reduce(0) { $0 + ($1.distanceKM ?? 0) }), unit: "GPS and entered distances").runCard()
+                    MetricTile(title: "Distance", value: store.preferences.units.completedDistance(distanceKM), unit: "GPS and entered distances").runCard()
                     Text("Keep the habit manageable. Make room for recovery, and use your weekly check-in to notice how you feel. These are activity totals, not a diagnosis of heart health.").font(.subheadline).foregroundStyle(.secondary)
                 }.padding(24)
             }.background(RunStyle.canvas(scheme)).navigationTitle(Date().formatted(.dateTime.month(.wide)))

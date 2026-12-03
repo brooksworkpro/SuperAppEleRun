@@ -40,7 +40,7 @@ struct HomeView: View {
             }.background(RunStyle.canvas(scheme))
                 .toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
-                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0) }
+                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
         }
@@ -64,7 +64,7 @@ struct HomeView: View {
             workoutCard
         } else if let workout = todaysWorkout {
             VStack(alignment: .leading, spacing: 16) {
-                Eyebrow(text: "Done today", color: RunStyle.positive(scheme))
+                Eyebrow(text: store.state.isDemo ? "Sample journey" : "Done today", color: RunStyle.positive(scheme))
                 Label("You showed up.", systemImage: "checkmark.circle.fill").font(.title2.bold())
                 Text("\(Int(workout.seconds / 60)) minutes moving. A little recovery goes a long way.")
                     .font(.subheadline).foregroundStyle(.secondary)

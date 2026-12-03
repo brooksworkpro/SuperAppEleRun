@@ -72,6 +72,10 @@ struct WorkoutCapture: Codable, Equatable {
     var gaps: Int = 0
     var heartRate: [HeartReading] = []
     var pauses: [WorkoutPause] = []
+    var recordedDistanceKM: Double? {
+        guard mode == .outdoor, distanceMeters.isFinite, distanceMeters > 0 else { return nil }
+        return distanceMeters / 1000
+    }
     var averageHR: Double? {
         guard !heartRate.isEmpty else { return nil }
         return heartRate.reduce(0) { $0 + $1.bpm } / Double(heartRate.count)

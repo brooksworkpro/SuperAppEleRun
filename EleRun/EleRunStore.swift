@@ -77,7 +77,7 @@ final class EleRunStore {
         guard let checkIn = currentCheckIn else { return false }
         return checkIn.energy <= 2 || checkIn.recovery == "Tired" || checkIn.restingHR >= profile.restingHR + 7
     }
-    var totalKM: Double { workouts.reduce(0) { $0 + ($1.distanceKM ?? 0) } }
+    var totalKM: Double { workouts.compactMap(\.completedDistanceKM).reduce(0, +) }
     var totalXP: Int { RewardJourney.xp(workouts: workouts, checkIns: state.checkIns) }
     var level: Int { RewardJourney.level(totalXP) }
     var activeDays: Int { Set(workouts.map { Calendar.current.startOfDay(for: $0.date) }).count }

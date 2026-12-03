@@ -66,9 +66,18 @@ struct WorkoutRecord: Codable, Identifiable, Equatable {
     var training: TrainingFeedback?
     var endedAt: Date?
     var distanceWasEdited: Bool?
+    // Reviewed/manual distance is authoritative. Older GPS records may only have
+    // capture meters; never replace an explicitly cleared distance with that capture.
+    var completedDistanceKM: Double? {
+        if let distanceKM {
+            return distanceKM.isFinite && distanceKM >= 0 ? distanceKM : nil
+        }
+        guard distanceWasEdited != true else { return nil }
+        return capture?.recordedDistanceKM
+    }
     var heartMinutes: Double { seconds / 60 * effort.multiplier }
     func pace(units: RunUnits) -> String {
-        units.pace(seconds: seconds, kilometers: distanceKM ?? 0)
+        units.pace(seconds: seconds, kilometers: completedDistanceKM ?? 0)
     }
     static func clock(_ value: Double) -> String {
         let seconds = max(0, Int(value))
