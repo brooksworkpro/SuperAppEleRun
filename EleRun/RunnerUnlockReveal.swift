@@ -49,19 +49,15 @@ struct RunnerUnlockReveal: View {
     private func heading(_ item: RunnerReward) -> some View {
         VStack(spacing: 12) {
             Text("COLLECTION EXPANDED").font(.caption2.weight(.medium)).tracking(3).foregroundStyle(item.tier.color)
-            Text("Earned. Not given.").font(.largeTitle.weight(.medium)).tracking(-1.1)
-            Text(store.state.isDemo ? "A preview earned by the sample journey." : "You showed up. This is yours.")
+            Text("Your collection, expanded.").font(.largeTitle.weight(.medium)).tracking(-1.1)
+            Text(store.state.isDemo ? "A preview from the sample journey." : "\(item.name) is yours to keep.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }.multilineTextAlignment(.center)
     }
     private func revealStage(_ item: RunnerReward) -> some View {
         RunnerStage(preview: item).frame(height: 270)
-            .scaleEffect(revealed || reduceMotion ? 1 : 0.94)
+            .scaleEffect(revealed || reduceMotion ? 1 : 0.98)
             .opacity(revealed || reduceMotion ? 1 : 0)
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(LinearGradient(colors: [.clear, item.tier.color.opacity(0.65), .clear], startPoint: .leading, endPoint: .trailing))
-                    .frame(height: 1).scaleEffect(x: revealed ? 1 : 0.1)
-            }
     }
     private func itemInfo(_ item: RunnerReward) -> some View {
         VStack(spacing: 12) {
@@ -97,9 +93,8 @@ struct RunnerUnlockReveal: View {
         guard item != nil else { return }
         do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
         guard !Task.isCancelled else { return }
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.75)) { revealed = true }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        if store.runnerVault.soundEnabled { AudioServicesPlaySystemSound(1057) }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) { revealed = true }
+        RewardFeedback.play(sound: store.runnerVault.soundEnabled)
     }
 }
 

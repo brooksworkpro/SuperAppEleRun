@@ -19,7 +19,7 @@ struct CoachVoiceSection: View {
             Text("Voice coach")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Your original recorded coaches. Both free and available offline. Tap a play button to listen; your choice is used for the next workout.")
+                Text("Your original recorded coaches, with a broader rotating phrase library and a slightly fuller voice level. Both free and available offline. Tap a play button to listen; your choice is used for the next workout.")
                 Text("A short tone plays right before the coach speaks. Music is lowered during coaching, then restored. Your iPhone volume controls final loudness.")
             }
         }

@@ -23,6 +23,8 @@ final class WorkoutRuntime {
     @ObservationIgnored private var lastPhase: Int?
     @ObservationIgnored private var lastCheckpoint = Date.distantPast
     @ObservationIgnored private var lastEncouragement: Double = 0
+    @ObservationIgnored private var announcedHalfway = false
+    @ObservationIgnored private var announcedLastMinute = false
     @ObservationIgnored private var lastHeartQuery = Date.distantPast
     @ObservationIgnored private var warned: Set<Int> = []
     @ObservationIgnored private var ended = false
@@ -57,9 +59,11 @@ final class WorkoutRuntime {
         sessionID = session.id
         recorder = RouteRecorder(capture: session.capture ?? WorkoutCapture(mode: session.options?.mode ?? .indoor))
         distanceMeters = recorder?.capture.distanceMeters ?? 0
-        coach.begin(session.options ?? WorkoutOptions(mode: .indoor, voice: false, autoPause: false))
+        coach.begin(session.options ?? WorkoutOptions(mode: .indoor, voice: false, autoPause: false), plan: session.plan)
         lastPhase = nil
         lastEncouragement = session.elapsed(at: .now)
+        announcedHalfway = lastEncouragement >= session.totalSeconds / 2
+        announcedLastMinute = lastEncouragement >= session.totalSeconds - 60
         ended = false
         warned.removeAll()
         status = session.recovered == true ? "Session restored and paused at its last checkpoint. Resume to continue recording." : nil
@@ -199,10 +203,30 @@ final class WorkoutRuntime {
             coach.upcomingChange()
         }
         let elapsed = session.elapsed(at: .now)
-        if session.options?.encouragement == true && elapsed - lastEncouragement >= 180 && remaining > 25 {
-            lastEncouragement = elapsed
-            coach.encourage()
+        let halfway = session.totalSeconds / 2
+        let left = session.totalSeconds - elapsed
+        if session.options?.encouragement == true && remaining > 25 {
+            if !announcedHalfway && elapsed >= halfway {
+                if elapsed - halfway > 5 { announcedHalfway = true }
+                else if coach.progress(.halfway) { announcedHalfway = true; lastEncouragement = elapsed }
+            }
+            if !announcedLastMinute && left <= 60 {
+                if left < 55 { announcedLastMinute = true }
+                else if coach.progress(.oneMinute) { announcedLastMinute = true; lastEncouragement = elapsed }
+            }
+            if elapsed - lastEncouragement >= 180 {
+                lastEncouragement = elapsed
+                coach.encourage(phase: phase.0.title, uphill: isClimbing)
+            }
         }
+    }
+
+    private var isClimbing: Bool {
+        guard let points = recorder?.capture.points.suffix(6),
+              let first = points.first, let last = points.last,
+              first.segment == last.segment, last.date.timeIntervalSince(first.date) <= 60,
+              let start = first.altitude, let finish = last.altitude else { return false }
+        return finish - start >= 3
     }
 
     func persist(force: Bool) {
@@ -226,6 +250,7 @@ final class WorkoutRuntime {
         guard let journal, let session = journal.state.activeSession else { return nil }
         journal.pauseSession()
         persist(force: true)
+        if !ended { coach.finish() }
         var capture = recorder?.capture ?? session.capture
         capture?.startedAt = session.startedAt
         capture?.finishedAt = .now

@@ -43,8 +43,12 @@ struct WorkoutCaptureSection: View {
             if capture.distanceMeters > 0 {
                 LabeledContent("GPS estimate", value: store.preferences.units.completedDistance(capture.distanceMeters / 1000))
             }
-            if capture.ascentMeters > 0 {
-                LabeledContent("Estimated ascent", value: store.preferences.units.elevation(capture.ascentMeters))
+            let elevation = WorkoutElevation(capture: capture)
+            if let ascent = elevation.ascent {
+                LabeledContent("Estimated ascent", value: store.preferences.units.elevation(ascent))
+            }
+            if let descent = elevation.descent {
+                LabeledContent("Estimated descent", value: store.preferences.units.elevation(descent))
             }
             if let average = capture.averageHR {
                 LabeledContent("Mean sampled heart rate", value: "\(Int(average.rounded())) bpm")

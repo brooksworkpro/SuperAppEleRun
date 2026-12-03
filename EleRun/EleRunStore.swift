@@ -232,7 +232,9 @@ final class EleRunStore {
         var vault = current
         // UI edits may change a look, never mint ownership or skip a step.
         vault.soundEnabled = proposed.soundEnabled
-        vault.acknowledged = Array(Set(current.acknowledged + proposed.acknowledged.filter { current.earned.contains($0) })).sorted()
+        vault.acknowledged = Array(Set(current.acknowledged + proposed.acknowledged.filter {
+            current.earned.contains($0) || current.hasUnlocked($0)
+        })).sorted()
         for (slot, id) in proposed.equipped where current.equipped[slot] != id {
             guard let item = RunnerCatalog.item(id), item.slot.rawValue == slot, current.owns(item) else { return false }
             vault.equipped[slot] = id

@@ -30,7 +30,9 @@ struct HomeView: View {
                             .font(.subheadline.weight(.semibold)).runCard()
                     }
                     CardioAgeCard { sheet = .fitness }
+                    CardioTrendLabel()
                     FitnessProgressCard()
+                    TodayRecoveryCard()
                     WeekActivityCard()
                     todayCard
                     weeklyButton
@@ -66,6 +68,7 @@ struct HomeView: View {
                 Label("You showed up.", systemImage: "checkmark.circle.fill").font(.title2.bold())
                 Text("\(Int(workout.seconds / 60)) minutes moving. A little recovery goes a long way.")
                     .font(.subheadline).foregroundStyle(.secondary)
+                CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units)
                 Button("View today’s workout") { selectedWorkout = workout }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
             }.runCard()
         } else if restDay {

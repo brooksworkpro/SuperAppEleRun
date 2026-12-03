@@ -91,18 +91,22 @@ struct WorkoutJournalRow: View {
     @Environment(EleRunStore.self) private var store
     let workout: WorkoutRecord
     var body: some View {
-        HStack(spacing: 12) {
-            IconBubble(symbol: workout.effort == .light ? "figure.walk" : "figure.run")
-            VStack(alignment: .leading, spacing: 4) {
-                Text(workout.title).font(.headline).lineLimit(1)
-                Text(workout.date.formatted(.dateTime.month(.abbreviated).day())).font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                IconBubble(symbol: workout.effort == .light ? "figure.walk" : "figure.run")
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(workout.title).font(.headline).lineLimit(2)
+                    Text(workout.date.formatted(.dateTime.month(.abbreviated).day()))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Text(WorkoutRecord.clock(workout.seconds)).font(.subheadline.monospacedDigit())
             }
-            Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 4) {
-                Text(workout.distanceKM.map { store.preferences.units.completedDistance($0) } ?? WorkoutRecord.clock(workout.seconds))
-                    .font(.subheadline.weight(.semibold)).multilineTextAlignment(.trailing)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("\(Int(workout.heartMinutes)) heart min").font(.caption).foregroundStyle(.secondary)
+            CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units, includesClimbingSummary: false)
+            if let capture = workout.capture,
+               let elevation = WorkoutElevation(capture: capture).detail(units: store.preferences.units) {
+                Text(elevation).font(.caption).foregroundStyle(.secondary)
+                    .accessibilityLabel("Estimated elevation: \(elevation)")
             }
         }.runCard()
     }

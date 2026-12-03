@@ -43,8 +43,10 @@ enum RunUnits: String, Codable, CaseIterable, Identifiable {
         return half.formatted(.number.precision(.fractionLength(0...1))) + " " + (self == .imperial ? "in" : "cm")
     }
     func pace(seconds: Double, kilometers: Double) -> String {
-        guard kilometers > 0, seconds.isFinite else { return "—" }
-        return WorkoutRecord.clock(seconds / distanceValue(kilometers)) + " /" + distanceSymbol
+        guard kilometers.isFinite, kilometers > 0, seconds.isFinite, seconds > 0 else { return "—" }
+        let pace = seconds / distanceValue(kilometers)
+        guard pace.isFinite, pace < Double(Int.max) else { return "—" }
+        return WorkoutRecord.clock(pace.rounded()) + " min/" + distanceSymbol
     }
     func height(_ cm: Double) -> String {
         if self == .metric { return String(format: "%.0f cm", cm) }

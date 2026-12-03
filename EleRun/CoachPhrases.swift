@@ -25,17 +25,20 @@ enum CoachCue: String {
     case encourage9 = "encourage_9", encourage10 = "encourage_10", encourage11 = "encourage_11"
     case encourage12 = "encourage_12", encourage13 = "encourage_13"
     case encourage15 = "encourage_15", encourage16 = "encourage_16"
+    case comeback, effortHigh = "effort_high", halfway, hill, hydrate
+    case indoorStart = "indoor_start", oneMinute = "one_minute", talkTest = "talk_test"
 
     var recordingNames: [String] {
         let count: Int
         switch self {
         case .jog: count = 4
-        case .warmup, .startEasy, .jogAgain, .walk, .walkEarned, .cooldown, .paused, .resumed:
+        case .warmup, .startEasy, .jogAgain, .walk, .walkEarned, .cooldown, .paused, .resumed,
+             .halfway, .oneMinute, .talkTest:
             count = 3
         case .done:
             // The fourth original clip claims immediate heart improvement; don't use it.
             count = 3
-        case .almost, .autoResumed: count = 2
+        case .almost, .autoResumed, .comeback, .effortHigh, .hill, .hydrate: count = 2
         default: count = 1
         }
         return (1...count).map { $0 == 1 ? rawValue : "\(rawValue)_\($0)" }
@@ -47,6 +50,15 @@ enum CoachPhrases {
         .encourage1, .encourage4, .encourage5, .encourage6, .encourage7,
         .encourage8, .encourage9, .encourage10, .encourage11, .encourage12,
         .encourage13, .encourage15, .encourage16, .formPosture, .formBreath,
-        .formStrides, .formArms, .formLook, .easyReminder
+        .formStrides, .formArms, .formLook, .easyReminder, .talkTest, .effortHigh, .hydrate
     ]
+
+    static func encouragement(phase: String, mode: RecordingMode, uphill: Bool) -> [CoachCue] {
+        if uphill && mode == .outdoor { return [.hill, .talkTest, .effortHigh, .easyReminder] }
+        if phase == "Warm up" || phase == "Cool down" {
+            return [.formPosture, .formBreath, .formArms, .formLook, .talkTest,
+                    .encourage1, .encourage5, .encourage6, .encourage13]
+        }
+        return encouragement.filter { mode == .outdoor || $0 != .encourage9 }
+    }
 }

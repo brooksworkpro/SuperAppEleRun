@@ -19,6 +19,9 @@ struct WorkoutEditor: View {
     @State private var pendingLevelMessage: String?
     @State private var distanceUnits = RunUnits.metric
     @State private var distancePrepared = false
+    @State private var savedWorkout: WorkoutRecord?
+    @State private var newUnlocks: [RunnerUnlockStep] = []
+    @State private var newMedals: [RunBadge] = []
     private var distanceUnit: String { distanceUnits.distanceSymbol }
     private var distanceScale: Double { distanceUnits.distanceValue(1) }
     private var originalDistanceText: String {
@@ -52,24 +55,14 @@ struct WorkoutEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                if endingSession { finishHero }
-                details
-                if let capture = original.capture { WorkoutCaptureSection(capture: capture) }
-                effortSection
-                if original.training != nil { trainingSection }
-                if existing && !store.state.isDemo && store.health.isAvailable { healthSection }
-                Section("Your notes") { TextField("Something to remember", text: $note, axis: .vertical).lineLimit(2...5) }
-                if endingSession { factSection }
-                if let validation { Section { Text(validation).foregroundStyle(.red) } }
-                Section {
-                    PrimaryButton(title: endingSession ? "Finished" : "Save workout", symbol: "checkmark", action: save)
-                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-                }
-                if existing {
-                    Section { Button("Delete workout", role: .destructive) { deleteConfirmation = true } }
+                if let savedWorkout {
+                    WorkoutSavedMoment(workout: savedWorkout, unlocks: newUnlocks, medals: newMedals,
+                                       levelMessage: pendingLevelMessage, done: { dismiss() })
+                } else {
+                    reviewSections
                 }
             }
-            .navigationTitle(endingSession ? "You made it happen." : existing ? "Edit workout" : "Log a workout")
+            .navigationTitle(savedWorkout != nil ? "Workout saved" : endingSession ? "You made it happen." : existing ? "Edit workout" : "Log a workout")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 guard !distancePrepared else { return }
@@ -78,15 +71,17 @@ struct WorkoutEditor: View {
                 distancePrepared = true
             }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(endingSession ? "Back" : "Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(savedWorkout != nil ? "Done" : endingSession ? "Back" : "Cancel") { dismiss() }
+                }
             }
             .confirmationDialog("Delete this workout?", isPresented: $deleteConfirmation, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { store.deleteWorkout(original.id); dismiss() }
                 Button("Cancel", role: .cancel) { }
             }
-            .alert("Look at you go!", isPresented: Binding(
+            .alert("Journey updated", isPresented: Binding(
                 get: { celebrationMessage != nil }, set: { if !$0 { celebrationMessage = nil } }
-            )) { Button("Celebrate & continue") { dismiss() } }
+            )) { Button("Continue") { dismiss() } }
             message: { Text(celebrationMessage ?? "") }
             .fullScreenCover(item: $rewardBatch, onDismiss: finishRewards) { batch in
                 RunnerUnlockReveal(batch: batch)
@@ -94,6 +89,25 @@ struct WorkoutEditor: View {
             .alert("Apple Health", isPresented: Binding(get: { store.health.exportMessage != nil }, set: { if !$0 { store.health.exportMessage = nil } })) {
                 Button("OK", role: .cancel) { store.health.exportMessage = nil }
             } message: { Text(store.health.exportMessage ?? "") }
+        }
+    }
+
+    @ViewBuilder private var reviewSections: some View {
+        if endingSession { finishHero }
+        details
+        if let capture = original.capture { WorkoutCaptureSection(capture: capture) }
+        effortSection
+        if original.training != nil { trainingSection }
+        if existing && !store.state.isDemo && store.health.isAvailable { healthSection }
+        Section("Your notes") { TextField("Something to remember", text: $note, axis: .vertical).lineLimit(2...5) }
+        if endingSession { factSection }
+        if let validation { Section { Text(validation).foregroundStyle(.red) } }
+        Section {
+            PrimaryButton(title: endingSession ? "Finished" : "Save workout", symbol: "checkmark", action: save)
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+        }
+        if existing {
+            Section { Button("Delete workout", role: .destructive) { deleteConfirmation = true } }
         }
     }
 
@@ -106,6 +120,13 @@ struct WorkoutEditor: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 Text((original.capture?.distanceMeters ?? 0) > 0 ? "GPS estimates are included below. Correct distance or active time if needed; your original route stays unchanged." : "No usable GPS distance was recorded. Add a known treadmill or tracker distance below, or leave it blank.")
                     .font(.caption).foregroundStyle(.secondary)
+                if let capture = original.capture,
+                   let climbing = WorkoutElevation(capture: capture).summary(units: distanceUnits) {
+                    Text(climbing).font(.subheadline)
+                }
+                if let reason = original.training?.plan?.reason {
+                    Text(reason).font(.caption).foregroundStyle(.secondary)
+                }
             }.padding(.vertical, 10)
         }
     }
@@ -124,6 +145,9 @@ struct WorkoutEditor: View {
             if let kilometers = reviewedDistanceKM, kilometers.isFinite, kilometers >= 0 {
                 LabeledContent("Total distance", value: distanceUnits.completedDistance(kilometers))
                     .accessibilityIdentifier("workout.completedDistance")
+                if kilometers > 0, minutes.isFinite, minutes > 0 {
+                    LabeledContent("Average pace", value: distanceUnits.pace(seconds: minutes * 60, kilometers: kilometers))
+                }
             }
             HStack {
                 Text("Edit distance")
@@ -148,6 +172,9 @@ struct WorkoutEditor: View {
 
     private var trainingSection: some View {
         Section("How did this session feel?") {
+            if let reason = original.training?.plan?.reason {
+                Text(reason).font(.subheadline).foregroundStyle(.secondary)
+            }
             Picker("Workout rating", selection: $feeling) {
                 Text("Skip rating").tag(Optional<WorkoutFeeling>.none)
                 ForEach(WorkoutFeeling.allCases) { Text($0.title).tag(Optional($0)) }
@@ -207,9 +234,23 @@ struct WorkoutEditor: View {
         record.distanceWasEdited = original.distanceWasEdited == true || (!unchangedDistance && original.capture != nil)
         record.effort = effort; record.note = note
         record.training?.feeling = feeling
+        let wasExisting = existing
+        let oldVault = store.runnerVault
+        let oldUnlocks = Set(RunnerUnlockPath.all.filter { oldVault.hasUnlocked($0.id) }.map(\.id))
+        let oldMedals = Set(RunBadge.badges(store: store).filter(\.earned).map(\.id))
         if store.saveWorkout(record, endingSession: endingSession) {
             let message = store.celebration
             store.celebration = nil
+            if endingSession || !wasExisting {
+                if !store.state.isDemo {
+                    let vault = store.runnerVault
+                    newUnlocks = RunnerUnlockPath.all.filter { !oldUnlocks.contains($0.id) && vault.hasUnlocked($0.id) }
+                    newMedals = RunBadge.badges(store: store).filter { $0.earned && !oldMedals.contains($0.id) }
+                    pendingLevelMessage = message
+                }
+                savedWorkout = record
+                return
+            }
             let pending = store.runnerVault.pending
             if !store.state.isDemo && !pending.isEmpty {
                 pendingLevelMessage = message
