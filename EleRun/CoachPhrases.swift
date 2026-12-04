@@ -11,8 +11,8 @@ enum CoachVoice: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// Keys refer to the original recordings. Only evidence-safe, plan-appropriate
-/// clips are included; no synthetic speech or claims of measured improvement.
+/// Context keys for offline original-voice recordings, including the expanded
+/// manifest. No system speech or claims of measured improvement.
 enum CoachCue: String {
     case warmup, startEasy = "start_easy", jog, jogAgain = "jog_again"
     case walk, walkEarned = "walk_earned", cooldown, done, paused, resumed
@@ -27,10 +27,18 @@ enum CoachCue: String {
     case encourage15 = "encourage_15", encourage16 = "encourage_16"
     case comeback, effortHigh = "effort_high", halfway, hill, hydrate
     case indoorStart = "indoor_start", oneMinute = "one_minute", talkTest = "talk_test"
+    case general, walkEncouragement = "walk_encouragement", jogEncouragement = "jog_encouragement"
+    case warmupEncouragement = "warmup_encouragement", cooldownEncouragement = "cooldown_encouragement"
 
     var recordingNames: [String] {
+        CoachRecordingLibrary.recordingNames(for: self) + originalRecordingNames
+    }
+
+    private var originalRecordingNames: [String] {
         let count: Int
         switch self {
+        case .general, .walkEncouragement, .jogEncouragement, .warmupEncouragement, .cooldownEncouragement:
+            return []
         case .jog: count = 4
         case .warmup, .startEasy, .jogAgain, .walk, .walkEarned, .cooldown, .paused, .resumed,
              .halfway, .oneMinute, .talkTest:
@@ -47,18 +55,20 @@ enum CoachCue: String {
 
 enum CoachPhrases {
     static let encouragement: [CoachCue] = [
-        .encourage1, .encourage4, .encourage5, .encourage6, .encourage7,
+        .general, .encourage1, .encourage4, .encourage5, .encourage6, .encourage7,
         .encourage8, .encourage9, .encourage10, .encourage11, .encourage12,
         .encourage13, .encourage15, .encourage16, .formPosture, .formBreath,
         .formStrides, .formArms, .formLook, .easyReminder, .talkTest, .effortHigh, .hydrate
     ]
 
     static func encouragement(phase: String, mode: RecordingMode, uphill: Bool) -> [CoachCue] {
-        if uphill && mode == .outdoor { return [.hill, .talkTest, .effortHigh, .easyReminder] }
+        if uphill && mode == .outdoor { return [.hill, .talkTest, .effortHigh, .easyReminder, .general] }
         if phase == "Warm up" || phase == "Cool down" {
-            return [.formPosture, .formBreath, .formArms, .formLook, .talkTest,
+            let context: CoachCue = phase == "Warm up" ? .warmupEncouragement : .cooldownEncouragement
+            return [context, .general, .formPosture, .formBreath, .formArms, .formLook, .talkTest,
                     .encourage1, .encourage5, .encourage6, .encourage13]
         }
-        return encouragement.filter { mode == .outdoor || $0 != .encourage9 }
+        let context: CoachCue = phase == "Easy jog" ? .jogEncouragement : .walkEncouragement
+        return [context] + encouragement.filter { mode == .outdoor || $0 != .encourage9 }
     }
 }

@@ -34,7 +34,10 @@ if (command === 'public-key') {
   const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
   const tasks = manifest.lines.flatMap(line => ['sarah', 'james'].map(voice => ({ line, voice })));
   const limit = process.argv[3] ? Number(process.argv[3]) : tasks.length;
-  const output = 'EleRun/Resources/Voice';
+  if (!Number.isInteger(limit) || limit < 1 || limit > tasks.length) throw new Error('Invalid file limit');
+  // Preserve raw downloads separately. Only decoded, loudness-checked audio is promoted to the app.
+  const output = join(privateDir, 'raw');
+  const bundled = 'EleRun/Resources/Voice';
   mkdirSync(output, { recursive: true });
   let index = 0, completed = 0, skipped = 0, failed = false;
   const expectedChars = manifest.lines.reduce((sum, l) => sum + l.text.length * 2, 0);
@@ -42,8 +45,11 @@ if (command === 'public-key') {
   const worker = async () => {
     while (!failed && index < Math.min(tasks.length, limit)) {
       const { line, voice } = tasks[index++];
-      const path = join(output, `${voice}_${line.id}.mp3`);
-      if (existsSync(path) && readFileSync(path).length > 1500) { skipped++; continue; }
+      const name = `${voice}_${line.id}.mp3`;
+      const path = join(output, name);
+      if ([path, join(bundled, name)].some(file => existsSync(file) && readFileSync(file).length > 1500)) {
+        skipped++; continue;
+      }
       try {
         const response = await request({ action: 'render', voice, id: line.id });
         const bytes = Buffer.from(await response.arrayBuffer());
