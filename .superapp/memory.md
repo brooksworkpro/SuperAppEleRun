@@ -33,7 +33,7 @@
 - Route colors compare speed to own median separately walk/jog with>=6 valid samples: blue<80%, green±20%, orange>120%, gray unavailable, not effort/targets. Walk/warm-up/cool-down dashed, jog solid; connect phase boundaries but not pause/quality gaps.
 - Embedded EleRunWidgets Live Activity has cues/lock-screen pause/resume via shared LiveActivityIntent. ActivityKit handles stay in nonisolated async scopes; transfer only Sendable snapshots.
 - Start commits timer immediately, never awaits optional Health. Indoor preparation offers optional locked-screen coaching permission; authorized iOS26 indoor background sessions do not auto-export. Outdoor never starts unsolicited Health workout sessions. Attach optional sensors after initialization; device checks remain necessary.
-- Core Motion entry closures explicitly @Sendable before MainActor hop with scalars. Background CMPedometer callback implicitly inheriting MainActor can crash before inner Task executes; preserve isolation and runtime checks.
+- Core Motion callbacks must enter @Sendable before hopping scalars to MainActor; inner Task alone cannot prevent Swift6 queue assertions. Keep runtime isolation checks.
 - Sarah/James free prerecorded offline, voice/volume/encouragement/previews, duck/restore, modest lift/one lead-in tone, no system speech or health/intensity claims. Expanded library:450 unique scripts recorded by BOTH original voices (900 v2 MP3s), bundled alongside the curated originals. CoachLibrary.json is the shared script/context manifest; phase-specific pools feed unchanged per-coach dated history. Full production, quiet windows, motion-first auto-pause/control haptics and Today/trends/elevation/rewards details: `.superapp/memory/coaching-and-summary.md`.
 - Active screen: phase name above large phase countdown, smaller elapsed count-up. Preserve whole-workout progress ring, pauses and lock-screen elapsed timer.
 - WorkoutOptions.coachVoice optional, Sarah default for legacy sessions/settings. voiceIdentifier decoding-only, not playback. Backward defaults for missing voiceVolume/prior keys. Voice changes affect new workouts; previews neither change preferences nor enable speech.
@@ -72,7 +72,7 @@
 - Sign-out and confirmed authenticated delete-account retain local journal; server deletes user/cascades backup. Email delivery/reset links/two-phone merge/restore/offline retry/deletion need live validation, never imply otherwise.
 
 ### Support and payments
-- You medical line: “Consult your doctor prior to exercise. This app is not health advice.” Method limits in relevant science contexts. About→How EleRun works; Support & sharing→searchable FAQ/native sharing/email.
+- About→How EleRun works; Support & sharing→searchable FAQ/native sharing/email. Method limits remain in relevant science contexts.
 - FAQ owner's natural20questions/4search categories, Common questions heading, no slogan. Deep science elsewhere. Journal answer optional email backup/new-phone restore.
 - Optional repeatable consumable tips US$2.99/$4.99/$9.99, localized actual prices. Stable IDs bundleID+.tip.small/.medium/.large, never old Pro. RevenueCat verifies/finishes, functionalIDs/diagnostics off, no profile/journal/Health data. No subscription/entitlement/features/XP/rewards depend on tips. Canceled/unavailable/pending/unconfirmed not success.
 - TipJarStore RevenueCat EleRun project projed0083be/App Store app appfc54e5faea, same bundle/public iOS key; both Apple key connections configured. Three worldwide consumables incl future territories/localized prices. Catalog consent not release consent. Replace blank review screenshot with real tip screen before submission; firstIAP with app version. Never assume former Rork project. Show catalog diffs/warnings/get apply confirmation; Superapp/RevenueCat Apple connections separate.
@@ -82,7 +82,4 @@
 ## Pitfalls
 - Simulator success cannot establish physical motion, locked GPS/coaching, audio/music/headphones, haptics, Health export or distribution entitlements. No clinical-validation claims.
 - CMPedometer callback entry must be Sendable before MainActor hop; inner Task alone is too late for Swift6 queue assertions. Do not disable runtime isolation checks.
-- Never overwrite journal with original AppData schema; new fields optional. Preserve unreadable originals, never reseed/upload them.
-- MissingGPS is not stationary evidence. Require positive motion/zero-step evidence plus grace; manual pauses stay manual. No route/split bridges over gaps.
-- Never edit generated project files or repair signing by changing identity/deleting EleRun. Inspect archive AND export for Health entitlements.
 - Screenshots are references, not embedded assets. No fake Connected/Pro states or unsafe source medical claims.
