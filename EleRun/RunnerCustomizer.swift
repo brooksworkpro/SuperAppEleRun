@@ -63,7 +63,7 @@ struct RunnerCustomizer: View {
                 Text("Next: \(next.name) · \(min(store.runnerActivity[.workouts], next.activityDays))/\(next.activityDays) activity days")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.orange)
             }
-            Text("One new option every three activity days. No skipped steps. Color wheel last.").font(.caption).foregroundStyle(.secondary)
+            Text("One new piece every 3 activity days. No skipping.").font(.caption).foregroundStyle(.secondary)
             SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
             Text(store.levelJourney.caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -104,7 +104,7 @@ struct RunnerCustomizer: View {
             Picker("Apply color to", selection: $colorTarget.selectionFeedback()) {
                 ForEach(RunnerSlot.colorTargets) { Text($0.colorTitle).tag($0) }
             }
-            Text("Colors unlock for every part of your runner, in the same ordered path as gear, trails, poses and themes. The custom wheel is the final reward.")
+            Text("Colors unlock in order. Custom color wheel is last.")
                 .font(.caption).foregroundStyle(.secondary)
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(RunnerSolidColor.all) { color in
@@ -129,7 +129,7 @@ struct RunnerCustomizer: View {
                 }
                 ColorWheelTile(owned: vault.ownsColorWheel) { customColor = true }
             }
-            Text("Selecting a new gear style restores its original color. The ordered path earns your colors; opening a preview never unlocks them.")
+            Text("New gear starts with its original color. Previewing does not unlock it.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -170,7 +170,7 @@ struct RunnerCustomizer: View {
     }
 
     private var collectionNote: some View {
-        Text(store.state.isDemo ? "Sample journey · preview every piece and try on earned styles. Distances are rounded for display; unlocks use the recorded distance." : "Preview locked pieces and wear what you’ve earned. Rest days never take away your collection. Distances are rounded for display; unlocks use the recorded distance.")
+        Text(store.state.isDemo ? "Sample mode. Preview and try earned pieces." : "Preview locked pieces. Rest days don’t remove what you’ve earned.")
             .font(.footnote).foregroundStyle(.secondary).lineSpacing(3)
     }
 
@@ -196,7 +196,7 @@ private struct EarlierRunnerCollection: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Already yours").font(.title2.bold())
-                Text("Your earlier rewards stay unlocked. Choose any piece here to wear it again.")
+                Text("Earlier rewards stay unlocked. Wear them anytime.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 108))], spacing: 12) {
                     ForEach(RunnerCatalog.savedPieces(in: store.runnerVault)) { item in
