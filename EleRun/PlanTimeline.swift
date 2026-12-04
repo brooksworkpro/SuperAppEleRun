@@ -4,6 +4,7 @@ import SwiftUI
 struct PlanTimeline: View {
     @Environment(\.colorScheme) private var scheme
     let phases: [WorkoutPhase]
+    var height: CGFloat = 14
 
     var body: some View {
         GeometryReader { geometry in
@@ -18,7 +19,7 @@ struct PlanTimeline: View {
                 }
             }
         }
-        .frame(height: 14)
+        .frame(height: height)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Workout phases")
         .accessibilityValue(phases.map { "\($0.title), \(WorkoutRecord.clock($0.seconds))" }.joined(separator: "; "))

@@ -9,16 +9,7 @@ struct ExternalSupportLink: View {
         Group {
             if allowed {
                 Link(destination: URL(string: "https://www.buymeacoffee.com/elerun")!) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "cup.and.saucer.fill").font(.title3)
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Buy Me a Coffee").font(.headline)
-                            Text("Support EleRun on the web").font(.caption)
-                        }
-                        Spacer()
-                        Image(systemName: "arrow.up.right").font(.caption.bold())
-                    }.foregroundStyle(.primary).padding(18).frame(maxWidth: .infinity, minHeight: 72)
-                        .background(Color(hex: 0xFFDD00).opacity(0.2), in: RoundedRectangle(cornerRadius: 20))
+                    SettingsRow(title: "Buy Me a Coffee", detail: "Support EleRun on the web", icon: "cup.and.saucer.fill", chevron: true)
                 }
                 .accessibilityIdentifier("tips.buyMeACoffee")
                 .accessibilityHint("Opens the Buy Me a Coffee website. Does not unlock features.")

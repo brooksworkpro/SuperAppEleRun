@@ -48,19 +48,19 @@ struct AwardsView: View {
 
     private var runnerCard: some View {
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 16))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 16))
         return NavigationLink { RunnerCustomizer() } label: {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 20) {
+                RunnerStage(animated: false).frame(height: 260).frame(maxWidth: .infinity)
                 layout {
-                    RunnerStage(animated: false).frame(height: 196)
-                        .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 148)
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 6) {
                         Eyebrow(text: "Level \(store.level)")
                         Text(store.levelName).font(.title2.bold())
-                        SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(.secondary)
-                        Text(store.levelJourney.remaining).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                     }.frame(maxWidth: .infinity, alignment: .leading)
+                    Text(store.levelJourney.remaining).font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 }
+                SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(.secondary)
                 RunnerUnlockProgress()
             }.runCard()
         }.buttonStyle(.feedbackPlain).foregroundStyle(.primary)

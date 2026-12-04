@@ -27,13 +27,13 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
-                    PageHeader(title: greeting, subtitle: todaySubtitle) { requestCheckIn = true }
+                    PageHeader(title: greeting, subtitle: todaySubtitle, compact: true) { requestCheckIn = true }
                     VStack(spacing: 8) {
                         CardioAgeCard { page = .fitness }
                         HomeMetrics()
                     }
-                    todayCard
                     WeekActivityCard()
+                    todayCard
                     CardioTrendLabel()
                     FitnessProgressCard()
                     TodayRecoveryCard()
@@ -89,7 +89,7 @@ struct HomeView: View {
                 Eyebrow(text: store.state.isDemo ? "Sample journey" : "Done today", color: RunStyle.positive(scheme))
                 Label(workout.title, systemImage: "checkmark.circle.fill").font(.title2.bold())
                 CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units)
-                PrimaryButton(title: "Go again", symbol: "arrow.clockwise") { repeatedWorkout = workout }
+                PrimaryButton(title: "Go again", symbol: "arrow.clockwise", minimumHeight: 64) { repeatedWorkout = workout }
                     .accessibilityIdentifier("today.goAgain")
                 Button("Start a different workout") { sheet = .workout }
                     .font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(minHeight: 44)
@@ -102,7 +102,7 @@ struct HomeView: View {
                 Label("Rest day", systemImage: "leaf").font(.title2.bold())
                 Text("Rest day.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                PrimaryButton(title: "Start an extra workout") { sheet = .workout }
+                PrimaryButton(title: "Start an extra workout", minimumHeight: 64) { sheet = .workout }
                 Button("Adjust my schedule") { sheet = .profile }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
             }.runCard()
         } else { workoutCard }
@@ -134,7 +134,7 @@ struct HomeView: View {
                 Text(store.todayPlan.reason)
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout") { sheet = .workout }
+                PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout", minimumHeight: 64) { sheet = .workout }
                 Button { page = .science } label: {
                     Label("About this workout", systemImage: "info.circle")
                         .font(.subheadline.weight(.medium)).frame(minHeight: 44)
@@ -153,7 +153,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 SectionHeading(title: "Recent workouts")
                 ForEach(store.workouts.prefix(2)) { workout in
-                    Button { selectedWorkout = workout } label: { WorkoutJournalRow(workout: workout) }
+                    Button { selectedWorkout = workout } label: { WorkoutJournalRow(workout: workout, subdued: true) }
                         .buttonStyle(.feedbackPlain)
                 }
             }

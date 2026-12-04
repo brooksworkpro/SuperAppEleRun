@@ -41,10 +41,11 @@ struct CheckInEditor: View {
     private var saveAction: some View {
         VStack(alignment: .leading, spacing: 12) {
             if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
-            PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", action: save)
+            PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", minimumHeight: 64, action: save)
                 .disabled(!invalidMeasurements.isEmpty)
-        }.padding(.horizontal, 20).padding(.vertical, 12)
+        }.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 12)
             .background(.ultraThinMaterial)
+            .overlay(alignment: .top) { Divider() }
     }
 
     private var introduction: some View {
@@ -54,7 +55,7 @@ struct CheckInEditor: View {
         }
     }
     private var ratings: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 22) {
             DotRating(title: "Overall, I've felt good", low: "Rough", high: "Great", value: $overall)
             Divider()
             DotRating(title: "Energy", low: "Drained", high: "Full", value: $energy)
@@ -65,9 +66,9 @@ struct CheckInEditor: View {
         }.runCard()
     }
     private var optionalMeasurements: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 20) {
             Eyebrow(text: "Measurements (optional)")
-            VStack(spacing: 14) {
+            VStack(spacing: 20) {
                 Toggle("Weight", isOn: $addWeight)
                 if addWeight {
                     MeasurementStepper(title: "Weight", value: $weight, range: 30...350,
@@ -161,7 +162,7 @@ struct DotRating: View {
                 ForEach(1...5, id: \.self) { number in
                     Button { value = number } label: {
                         Circle().fill(number <= value ? RunStyle.orange : Color.primary.opacity(0.1)).frame(width: 24, height: 24)
-                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .frame(maxWidth: .infinity, minHeight: 56)
                     }.buttonStyle(.feedbackPlain).accessibilityLabel("\(title): \(number) of 5").accessibilityAddTraits(number == value ? .isSelected : [])
                 }
             }

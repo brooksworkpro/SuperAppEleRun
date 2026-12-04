@@ -37,8 +37,8 @@ struct YouView: View {
                 Section { footer }.listRowBackground(Color.clear)
             }
             .listStyle(.insetGrouped).scrollContentBackground(.hidden)
-            .environment(\.defaultMinListRowHeight, 60)
-            .listSectionSpacing(RunStyle.sectionSpacing)
+            .environment(\.defaultMinListRowHeight, 68)
+            .listSectionSpacing(30)
             .background(RunStyle.canvas(scheme)).navigationTitle("You").navigationBarTitleDisplayMode(.inline)
             .sheet(item: $sheet) { sheetContent($0) }
             .navigationPage(item: $page) { destination in
@@ -59,17 +59,17 @@ struct YouView: View {
     private var profileSection: some View {
         Section {
             Button { sheet = .profile } label: {
-                HStack(spacing: 16) {
-                    Image(systemName: "person.crop.circle.fill").font(.system(size: 48, weight: .light))
-                        .foregroundStyle(.secondary).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 20) {
+                    Image(systemName: "person.crop.circle.fill").font(.system(size: 60, weight: .light))
+                        .foregroundStyle(.primary).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 8) {
                         Text(store.displayName.isEmpty ? "My profile" : store.displayName)
-                            .font(.title2.bold()).foregroundStyle(.primary)
+                            .font(.title.bold()).foregroundStyle(.primary)
                         Text("Name, schedule, and basics").font(.subheadline).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 4)
-                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                }.padding(.vertical, 12).contentShape(Rectangle())
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                }.padding(.vertical, 20).contentShape(Rectangle())
             }
             NavigationLink { MeasurementsView() } label: { row("My measurements", detail: "Edit anytime", icon: "ruler", chevron: false) }
         }.listRowBackground(RunStyle.card(scheme))

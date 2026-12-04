@@ -31,7 +31,7 @@ struct RunnerRewardCard: View {
         Button(action: action) {
             VStack(spacing: 10) {
                 ZStack {
-                    RunnerItemArt(item: item).frame(width: 52, height: 52).opacity(owned ? 1 : 0.75)
+                    RunnerItemArt(item: item).frame(width: 52, height: 52).opacity(owned ? 1 : 0.55)
                     if !owned {
                         Image(systemName: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.primary)
                             .padding(7).background(RunStyle.raised(scheme), in: Circle())
@@ -46,7 +46,7 @@ struct RunnerRewardCard: View {
                     .multilineTextAlignment(.center).frame(minHeight: 24)
             }.padding(.horizontal, 12).padding(.vertical, 16).frame(maxWidth: .infinity)
                 .background(owned ? RunStyle.card(scheme) : RunStyle.canvas(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
-                .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(equipped ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: equipped ? 2 : 1))
+                .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(equipped ? RunStyle.orange : RunStyle.hairline(scheme).opacity(owned ? 1 : 0.45), lineWidth: equipped ? 2 : 1))
                 .overlay(alignment: .topTrailing) {
                     if equipped { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }
                 }

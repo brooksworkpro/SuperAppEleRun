@@ -106,9 +106,9 @@ struct WeekActivityCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                Text("This week").font(.title3.bold())
+                Text("This week").font(.title2.bold())
                 Spacer(minLength: 8)
-                Text("\(Int(store.weekMinutes)) / 150 min").font(.subheadline.weight(.semibold)).monospacedDigit()
+                Text("\(Int(store.weekMinutes)) / 150 min").font(.title3.weight(.semibold)).monospacedDigit()
             }
             HStack(alignment: .bottom, spacing: 12) {
                 ForEach(days, id: \.self) { day in dayBar(day) }

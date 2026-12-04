@@ -41,7 +41,7 @@ struct WorkoutElevationChart: View {
                         Spacer()
                         if let ascent { Text("↑ \(units.elevation(ascent))").font(.subheadline.weight(.semibold)).monospacedDigit() }
                     }
-                    chart.frame(height: 210)
+                    chart.frame(height: 240)
                     HStack {
                         Text("Min \(Int(minimum.rounded())) \(symbol)")
                         Spacer()

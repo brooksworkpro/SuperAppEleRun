@@ -26,8 +26,9 @@ struct WorkoutFlowView: View {
                 .background(RunStyle.canvas(scheme))
                 .safeAreaInset(edge: .bottom) {
                     if !touchLocked, store.state.activeSession != nil {
-                        sessionActions.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 8)
+                        sessionActions.padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 12)
                             .background(.ultraThinMaterial)
+                            .overlay(alignment: .top) { Divider() }
                     }
                 }
                 .navigationTitle(touchLocked ? "Screen locked" : "Workout")
@@ -184,8 +185,8 @@ struct WorkoutFlowView: View {
                 }
                 Button { review = store.runtime.recordForReview() } label: {
                     Text("Finish").font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 68)
-                        .foregroundStyle(.primary)
-                        .background(RunStyle.raised(scheme), in: Capsule())
+                        .foregroundStyle(RunStyle.canvas(scheme))
+                        .background(Color.primary, in: Capsule())
                         .overlay(Capsule().strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
                 }.buttonStyle(.feedbackPlain).accessibilityIdentifier("workout.finish")
             }

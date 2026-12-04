@@ -107,12 +107,22 @@ struct MeasurementEditor: View {
     private var pressureFields: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Blood pressure · mmHg").font(.headline)
-            HStack {
-                TextField("Systolic", text: $systolic)
-                Text("/").foregroundStyle(.secondary)
-                TextField("Diastolic", text: $diastolic)
-            }.font(.title2).keyboardType(.numberPad).padding(18).background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
+            HStack(alignment: .bottom, spacing: 12) {
+                pressureInput("Systolic", text: $systolic)
+                pressureInput("Diastolic", text: $diastolic)
+            }
             Text("Enter your cuff reading.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+    private func pressureInput(_ title: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            TextField(title, text: text)
+                .keyboardType(.numberPad).font(.title2.weight(.semibold)).monospacedDigit()
+                .accessibilityLabel(title)
+                .padding(.horizontal, 12).frame(minHeight: 56)
+                .background(RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
         }
     }
     private var range: ClosedRange<Double> {

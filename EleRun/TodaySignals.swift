@@ -118,7 +118,7 @@ struct TodayRecoveryCard: View {
                     Text(signal.sentence).font(.caption).foregroundStyle(.secondary)
                     if store.state.isDemo { Text("Sample journey").font(.caption2).foregroundStyle(.secondary) }
                 }
-            }.frame(maxWidth: .infinity, alignment: .leading).runCard()
+            }.frame(maxWidth: .infinity, alignment: .leading).runCard(subdued: true)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("today.recovery")
         }

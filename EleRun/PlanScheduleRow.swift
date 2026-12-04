@@ -9,13 +9,13 @@ struct PlanScheduleRow: View {
     private var today: Bool { Calendar.current.isDateInToday(date) }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
+        HStack(alignment: scheduled ? .top : .center, spacing: 16) {
             dateBadge
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: scheduled ? 12 : 4) {
                 if today { Eyebrow(text: "Today", color: RunStyle.orange) }
                 sessionHeading
                 if scheduled {
-                    PlanTimeline(phases: plan.phases)
+                    PlanTimeline(phases: plan.phases, height: today ? 22 : 18)
                     Text(plan.reason).font(.caption).foregroundStyle(.secondary)
                         .lineLimit(today ? nil : 2).fixedSize(horizontal: false, vertical: true)
                 }
@@ -23,7 +23,8 @@ struct PlanScheduleRow: View {
             Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary).padding(.top, 8).accessibilityHidden(true)
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.vertical, scheduled ? 20 : 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(today ? RunStyle.orange.opacity(scheme == .dark ? 0.08 : 0.04) : .clear)
         .overlay(alignment: .leading) {
             if today {
@@ -38,11 +39,11 @@ struct PlanScheduleRow: View {
         VStack(spacing: 6) {
             Text(date.formatted(.dateTime.weekday(.abbreviated))).font(.caption.weight(.medium))
                 .lineLimit(1).minimumScaleFactor(0.7)
-            Text(date.formatted(.dateTime.day())).font(.title2.weight(.semibold)).monospacedDigit()
+            Text(date.formatted(.dateTime.day())).font(scheduled ? .title2.weight(.semibold) : .body.weight(.medium)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
         .foregroundStyle(today ? RunStyle.orange : scheduled ? Color.primary : Color.secondary)
-        .frame(width: 48).frame(minHeight: 64)
+        .frame(width: 48).frame(minHeight: scheduled ? 64 : 40)
         .background(scheduled || today ? RunStyle.raised(scheme) : .clear, in: RoundedRectangle(cornerRadius: 14))
     }
 
@@ -52,11 +53,11 @@ struct PlanScheduleRow: View {
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         return layout {
             Text(scheduled ? plan.title : "Rest day")
-                .font(scheduled ? .headline : .subheadline.weight(.medium))
+                .font(scheduled ? today ? .title2.bold() : .title3.weight(.semibold) : .subheadline.weight(.medium))
                 .foregroundStyle(scheduled ? Color.primary : Color.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if scheduled {
-                Text("\(plan.minutes) min").font(.title3.weight(.semibold)).monospacedDigit()
+                Text("\(plan.minutes) min").font(today ? .title.bold() : .title2.weight(.semibold)).monospacedDigit()
                     .fixedSize(horizontal: true, vertical: false)
             }
         }

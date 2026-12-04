@@ -93,6 +93,7 @@ struct WorkoutJournalRow: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     let workout: WorkoutRecord
+    var subdued = false
     var body: some View {
         let units = store.preferences.units
         let reading = WorkoutDistanceReading(kilometers: workout.completedDistanceKM, units: units)
@@ -116,12 +117,12 @@ struct WorkoutJournalRow: View {
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             HStack(alignment: .top, spacing: 12) {
-                MetricTile(title: "Distance", value: reading.value, unit: reading.unit, compact: true)
-                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 96)
+                MetricTile(title: "Distance", value: reading.value, unit: reading.unit, compact: subdued, prominent: !subdued)
+                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : subdued ? 96 : 120)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary).padding(.top, 8)
             }
-        }.runCard()
+        }.runCard(subdued: subdued)
     }
 }
 

@@ -61,8 +61,10 @@ struct AppearanceOptionTile: View {
             VStack(spacing: 10) {
                 ZStack {
                     Circle().fill(symbol == nil ? color : color.opacity(0.16)).frame(width: 46, height: 46)
+                        .opacity(owned ? 1 : 0.55)
                     if let symbol {
                         Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(color)
+                            .opacity(owned ? 1 : 0.55)
                     }
                     if !owned {
                         Image(systemName: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.primary)
@@ -79,7 +81,7 @@ struct AppearanceOptionTile: View {
             }
             .padding(.horizontal, 12).padding(.vertical, 16).frame(maxWidth: .infinity)
             .background(owned ? RunStyle.card(scheme) : RunStyle.canvas(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(selected ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: selected ? 2 : 1))
+            .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(selected ? RunStyle.orange : RunStyle.hairline(scheme).opacity(owned ? 1 : 0.45), lineWidth: selected ? 2 : 1))
             .overlay(alignment: .topTrailing) {
                 if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }
             }

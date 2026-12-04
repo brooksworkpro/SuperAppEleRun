@@ -33,7 +33,7 @@ struct WorkoutCaptureSection: View {
     }
     private var routeSection: some View {
         Section("Route") {
-            WorkoutRouteView(capture: capture).frame(height: 280).padding(.vertical, 4)
+            WorkoutRouteView(capture: capture).frame(height: 300).padding(.vertical, 8)
             NavigationLink("Explore route") {
                 ScrollView {
                     VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
@@ -101,10 +101,13 @@ struct WorkoutCaptureSection: View {
         }
     }
     private func splitRow(_ title: String, time: String) -> some View {
-        HStack {
-            Text(title).font(.body.weight(.medium))
-            Spacer()
-            Text(time).font(.title3.weight(.semibold)).monospacedDigit()
-        }.frame(minHeight: 44).accessibilityElement(children: .combine)
+        HStack(spacing: 20) {
+            Text(title).font(.body.weight(.semibold)).monospacedDigit()
+                .foregroundStyle(.secondary).frame(minWidth: 36, alignment: .leading)
+            Spacer(minLength: 8)
+            Text(time).font(.title2.weight(.semibold)).monospacedDigit()
+                .multilineTextAlignment(.trailing)
+        }.frame(minHeight: 52).padding(.vertical, 4)
+            .accessibilityElement(children: .combine)
     }
 }

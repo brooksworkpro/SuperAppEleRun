@@ -26,24 +26,28 @@ enum RunStyle {
     static func canvas(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x0A0A0B : 0xF4F4F1) }
     static func card(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color(hex: 0x161618) : .white }
     static func raised(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x222225 : 0xECECE7) }
-    static func hairline(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x2A2A2E : 0xE2E2DC) }
+    static func hairline(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x2A2A2E : 0xD8D8D1) }
     static func positive(_ scheme: ColorScheme) -> Color { scheme == .dark ? green : Color(hex: 0x087C4E) }
 }
 
 struct RunCard: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     var padding = RunStyle.cardPadding
+    var subdued = false
     func body(content: Content) -> some View {
+        let surface = subdued ? RunStyle.raised(scheme).opacity(0.35) : RunStyle.card(scheme)
         content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous))
+            .background(surface, in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous)
-                .strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
-            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.035), radius: 10, x: 0, y: 4)
+                .strokeBorder(RunStyle.hairline(scheme).opacity(subdued ? 0.4 : 1), lineWidth: 1))
+            .shadow(color: .black.opacity(scheme == .dark || subdued ? 0 : 0.05), radius: 10, x: 0, y: 4)
     }
 }
 
 extension View {
-    func runCard(padding: CGFloat = RunStyle.cardPadding) -> some View { modifier(RunCard(padding: padding)) }
+    func runCard(padding: CGFloat = RunStyle.cardPadding, subdued: Bool = false) -> some View {
+        modifier(RunCard(padding: padding, subdued: subdued))
+    }
 }
 
 struct Eyebrow: View {
@@ -129,7 +133,7 @@ struct SettingsRow: View {
             }
             Spacer(minLength: 4)
             if chevron { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary) }
-        }.frame(minHeight: 52).padding(.vertical, 4).contentShape(Rectangle())
+        }.frame(minHeight: 56).padding(.vertical, 6).contentShape(Rectangle())
     }
 }
 
@@ -152,6 +156,7 @@ struct DemoBanner: View {
 struct PageHeader: View {
     let title: String
     var subtitle: String? = nil
+    var compact = false
     var action: (() -> Void)? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -168,8 +173,8 @@ struct PageHeader: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Eyebrow(text: Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                Text(title).font(.largeTitle.bold()).tracking(-0.8)
-                if let subtitle { Text(subtitle).font(.body.weight(.medium)).foregroundStyle(.secondary) }
+                Text(title).font(compact ? .title2.bold() : .largeTitle.bold()).tracking(compact ? -0.3 : -0.8)
+                if let subtitle { Text(subtitle).font(compact ? .subheadline : .body.weight(.medium)).foregroundStyle(.secondary) }
             }
         }.padding(.top, 12)
     }

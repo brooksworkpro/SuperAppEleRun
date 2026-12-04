@@ -46,30 +46,36 @@ struct WorkoutSummaryGrid: View {
     let units: RunUnits
     @Environment(\.dynamicTypeSize) private var typeSize
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 3)
+        Array(repeating: GridItem(.flexible(), spacing: 20), count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
+    private var elevation: WorkoutElevation? {
+        guard let capture = workout.capture, capture.mode == .outdoor else { return nil }
+        return WorkoutElevation(capture: capture)
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec", compact: true)
-                MetricTile(title: "Avg pace", reading: workout.pace(units: units), compact: true)
-                MetricTile(title: "Avg heart rate", value: workout.capture?.averageHR.map { "\(Int($0.rounded()))" } ?? "—", unit: "bpm", compact: true)
+        VStack(alignment: .leading, spacing: 24) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
+                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec", prominent: true)
+                MetricTile(title: "Avg pace", reading: workout.pace(units: units), prominent: true)
+                MetricTile(title: "Avg heart rate", value: workout.capture?.averageHR.map { "\(Int($0.rounded()))" } ?? "—", unit: "bpm", prominent: true)
+                MetricTile(title: "Elevation gain", reading: elevation?.ascent.map { units.elevation($0) } ?? "—", prominent: true)
+                    .accessibilityIdentifier("workout.elevationGain")
             }
             Divider()
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: 16) {
-                if let capture = workout.capture, capture.mode == .outdoor {
-                    let elevation = WorkoutElevation(capture: capture)
-                    MetricTile(title: "Elevation gain", reading: elevation.ascent.map { units.elevation($0) } ?? "—")
-                        .accessibilityIdentifier("workout.elevationGain")
-                    MetricTile(title: "Elevation loss", reading: elevation.descent.map { units.elevation($0) } ?? "—")
-                        .accessibilityIdentifier("workout.elevationLoss")
-                }
-                if let terrain = workout.terrainEffortKM {
-                    MetricTile(title: "Hill effort", reading: units.terrainEffort(terrain))
-                        .accessibilityIdentifier("workout.terrainEffort")
-                }
-                MetricTile(title: "Activity minutes", value: "\(Int(workout.heartMinutes))", unit: "min")
-            }
+            secondaryMetrics
         }.padding(.vertical, 8)
+    }
+    private var secondaryMetrics: some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
+            if let elevation {
+                MetricTile(title: "Elevation loss", reading: elevation.descent.map { units.elevation($0) } ?? "—", compact: true)
+                    .accessibilityIdentifier("workout.elevationLoss")
+            }
+            if let terrain = workout.terrainEffortKM {
+                MetricTile(title: "Hill effort", reading: units.terrainEffort(terrain), compact: true)
+                    .accessibilityIdentifier("workout.terrainEffort")
+            }
+            MetricTile(title: "Activity minutes", value: "\(Int(workout.heartMinutes))", unit: "min", compact: true)
+        }
     }
 }

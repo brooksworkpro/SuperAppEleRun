@@ -19,8 +19,8 @@ struct ActiveWorkoutPanel: View {
         return VStack(spacing: 16) {
             HStack {
                 Label(session.autoPaused == true ? "AUTO-PAUSED" : session.isPaused ? "PAUSED" : "RECORDING", systemImage: session.isPaused ? "pause.circle" : "circle.fill")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(session.isPaused ? RunStyle.orange : RunStyle.positive(scheme))
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(session.isPaused ? RunStyle.orange : Color.secondary)
                 Spacer()
                 Text(session.options?.mode == .outdoor ? "OUTDOOR" : "INDOOR").font(.caption).foregroundStyle(.secondary)
             }
@@ -29,7 +29,8 @@ struct ActiveWorkoutPanel: View {
             Text(completed ? "Workout complete. Finish and save." : phase.0.cue)
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if session.options?.mode == .outdoor, let capture = runtime.capture, capture.points.count > 1 {
-                WorkoutRouteView(capture: capture).frame(height: 190)
+                WorkoutRouteView(capture: capture)
+                    .containerRelativeFrame(.vertical) { height, _ in min(170, max(110, height * 0.26)) }
                     .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius)
                         .strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
             }
@@ -81,8 +82,10 @@ struct ActiveWorkoutPanel: View {
         return "\(Int(hr.bpm))"
     }
     private var status: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let status = runtime.status { Text(status).foregroundStyle(RunStyle.orange) }
+        VStack(alignment: .leading, spacing: 6) {
+            if let status = runtime.status {
+                Text(status).font(.caption.weight(.medium)).foregroundStyle(RunStyle.orange)
+            }
             if session.options?.mode == .outdoor {
                 Label(session.isPaused ? "GPS distance paused" : runtime.gps.status(units: journal.preferences.units), systemImage: "location")
                 if runtime.gps.denied {
@@ -94,6 +97,8 @@ struct ActiveWorkoutPanel: View {
             if session.options?.mode == .outdoor, session.options?.autoPause == true { Text(runtime.motion.status) }
             if let message = runtime.activityMessage { Text(message) }
             Text("GPS distance and ascent are estimates.")
-        }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+        }.font(.caption2).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 8)
     }
 }

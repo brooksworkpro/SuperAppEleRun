@@ -83,9 +83,9 @@ struct MeasurementStepper: View {
     }
 
     private var entry: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            HStack(spacing: 5) {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
                 numberField($text, index: 0, label: input.isFeetAndInches ? "\(title), feet" : title)
                 Text(input.isFeetAndInches ? "ft" : input.symbol).font(.subheadline).foregroundStyle(.secondary)
                 if input.isFeetAndInches {
@@ -99,7 +99,7 @@ struct MeasurementStepper: View {
     private func numberField(_ binding: Binding<String>, index: Int, label: String) -> some View {
         TextField("0", text: binding)
             .font(.title.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.6)
-            .frame(minHeight: 52)
+            .frame(minHeight: 56)
             .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : input.isWaist ? .decimalPad : .numberPad)
             .focused($focus, equals: index)
             .padding(.vertical, 6).padding(.horizontal, 12)
@@ -176,7 +176,8 @@ struct MeasurementStepper: View {
             refresh()
         } label: {
             Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(.primary)
-                .frame(width: 50, height: 50).background(.primary.opacity(0.065), in: Circle())
+                .frame(width: 56, height: 56).background(RunStyle.raised(scheme), in: Circle())
+                .overlay(Circle().strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
         }.buttonStyle(.feedbackPlain).accessibilityLabel("\(change > 0 ? "Increase" : "Decrease") \(title)")
     }
 }
