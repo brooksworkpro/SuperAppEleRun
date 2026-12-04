@@ -137,7 +137,7 @@ struct YouView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Saved on this iPhone. Optional email backup lets you restore on another phone.")
+            Text("Saved on this iPhone. Optional backup lets you restore on another phone.")
             Text("Consult your doctor prior to exercise. This app is not health advice.")
         }.font(.caption).foregroundStyle(.secondary).listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
     }

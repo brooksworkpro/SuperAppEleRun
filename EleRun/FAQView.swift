@@ -89,6 +89,6 @@ private struct FAQItem: Identifiable {
         FAQItem(id: "edit", category: "Profile & data", title: "Can I edit or delete a saved workout?",
             answer: "Open Plan, tap a workout, then edit or delete."),
         FAQItem(id: "data", category: "Profile & data", title: "Where is my data saved?",
-            answer: "On this phone. Optional email backup supports new-phone restore.")
+            answer: "On this phone. Optional backup supports new-phone restore.")
     ]
 }

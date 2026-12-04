@@ -17,6 +17,9 @@ final class CloudBackupStore {
     private(set) var accountMismatch = false
     private(set) var email: String?
     private(set) var hasPassword = false
+    private(set) var deletedAppleAccount = false
+    @ObservationIgnored private var appleSignInActive = false
+    @ObservationIgnored private var checkAppleAccess = true
     @ObservationIgnored private var pendingAccount: CloudIdentity?
     var deleted = false
     #if targetEnvironment(simulator)
@@ -79,6 +82,38 @@ final class CloudBackupStore {
         }
         busy = false
         if signedIn { await sync() }
+    }
+
+    func beginAppleSignIn() {
+        guard !busy, !storageFailed, !accountMismatch, !needsPasswordReset else { return }
+        appleSignInActive = true; busy = true; message = nil; deleted = false
+    }
+
+    func cancelAppleSignIn(error: (any Error)? = nil) {
+        guard appleSignInActive else { return }
+        appleSignInActive = false; busy = false
+        message = error?.localizedDescription
+    }
+
+    func authenticateWithApple(_ credential: AppleSignInCredential) async {
+        guard appleSignInActive, !storageFailed, !accountMismatch else { return }
+        appleSignInActive = false
+        do {
+            let account = try await api.signInWithApple(credential)
+            needsPasswordReset = false; checkAppleAccess = false
+            try connect(account)
+        } catch {
+            signedIn = false; identity = nil; needsSignIn = true
+            status = "Sign in to back up your progress"
+            message = error.localizedDescription
+        }
+        busy = false
+        if signedIn { await sync() }
+    }
+
+    func appleAccessChanged() {
+        checkAppleAccess = true
+        if signedIn { schedule() }
     }
 
     private func connect(_ account: CloudIdentity) throws {
@@ -157,6 +192,7 @@ final class CloudBackupStore {
     }
 
     func foreground() async {
+        checkAppleAccess = true
         guard identity != nil, !busy else { return }
         await sync()
     }
@@ -172,6 +208,10 @@ final class CloudBackupStore {
         let currentGeneration = generation
         defer { busy = false }
         do {
+            if checkAppleAccess {
+                checkAppleAccess = false
+                try await api.validateAppleCredential()
+            }
             for _ in 0..<3 {
                 let remote = try await api.fetchBackup()
                 guard currentGeneration == generation else { return }
@@ -226,6 +266,13 @@ final class CloudBackupStore {
                 return
             }
             throw BackupError.changedElsewhere
+        } catch AppleSignInError.revoked {
+            generation = UUID(); scheduled?.cancel(); scheduled = nil
+            do { try await api.clear() } catch { storageFailed = true }
+            signedIn = false; identity = nil; needsSignIn = true
+            email = nil; hasPassword = false; hasPendingChanges = true
+            status = "Sign in again to resume backup"
+            message = AppleSignInError.revoked.localizedDescription
         } catch is CancellationError {
             status = "Changes waiting to sync"
         } catch BackupError.signInAgain {
@@ -259,7 +306,9 @@ final class CloudBackupStore {
         busy = true
         generation = UUID(); scheduled?.cancel(); scheduled = nil
         do {
+            let usedApple = identity?.hasAppleSignIn == true
             try await api.deleteAccount()
+            deletedAppleAccount = usedApple
             // Cloud deletion is permanent. The independently usable local journal
             // is retained, as explicitly stated by the confirmation in the UI.
             try? FileManager.default.removeItem(at: checkpointURL)

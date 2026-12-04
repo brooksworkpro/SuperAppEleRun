@@ -1,9 +1,11 @@
+import AuthenticationServices
 import Foundation
 
 struct CloudIdentity: Sendable {
     let id: String
     let email: String?
     let hasPassword: Bool
+    let hasAppleSignIn: Bool
 }
 
 private struct CloudSession: Codable, Sendable {
@@ -14,7 +16,12 @@ private struct CloudSession: Codable, Sendable {
     var email: String?
     var hasPassword: Bool?
     var recovery: Bool?
-    var identity: CloudIdentity { .init(id: userID, email: email, hasPassword: hasPassword == true) }
+    var appleID: String?
+    var hasAppleSignIn: Bool?
+    var identity: CloudIdentity {
+        .init(id: userID, email: email, hasPassword: hasPassword == true,
+              hasAppleSignIn: hasAppleSignIn == true || appleID != nil)
+    }
 }
 
 /// Tokens and pending PKCE verifiers live only in Keychain. Passwords are never saved.
@@ -39,6 +46,34 @@ actor CloudAccountAPI {
         return saved.identity
     }
     func requiresPasswordReset() -> Bool { session?.recovery == true }
+    func signInWithApple(_ credential: AppleSignInCredential) async throws -> CloudIdentity {
+        let body = ["provider": "apple", "id_token": credential.identityToken, "nonce": credential.rawNonce]
+        let data: Data
+        do {
+            data = try await send("auth/v1/token", query: [.init(name: "grant_type", value: "id_token")],
+                                  body: JSONEncoder().encode(body))
+        } catch let error as CloudAuthError {
+            if error.code == "provider_disabled" || error.code == "oauth_provider_not_supported" {
+                throw AppleSignInError.unavailable
+            }
+            if error.status == 429 { throw error }
+            throw AppleSignInError.rejected
+        }
+        let saved = try decodeSession(data, hasPassword: false, appleID: credential.userID)
+        try persist(saved)
+        return saved.identity
+    }
+    func validateAppleCredential() async throws {
+        #if !targetEnvironment(simulator)
+        guard let appleID = session?.appleID else { return }
+        let state = try await ASAuthorizationAppleIDProvider().credentialState(forUserID: appleID)
+        switch state {
+        case .authorized, .transferred: return
+        case .revoked, .notFound: throw AppleSignInError.revoked
+        @unknown default: return
+        }
+        #endif
+    }
     func signIn(email: String, password: String) async throws -> CloudIdentity {
         let data = try await send("auth/v1/token", query: [.init(name: "grant_type", value: "password")],
             body: JSONEncoder().encode(["email": email, "password": password]))
@@ -136,7 +171,8 @@ actor CloudAccountAPI {
         let task = Task { () throws -> CloudSession in
             let body = try JSONEncoder().encode(["refresh_token": saved.refreshToken])
             let data = try await send("auth/v1/token", query: [.init(name: "grant_type", value: "refresh_token")], body: body)
-            return try decodeSession(data, hasPassword: saved.hasPassword == true, recovery: saved.recovery == true)
+            return try decodeSession(data, hasPassword: saved.hasPassword == true,
+                                     recovery: saved.recovery == true, appleID: saved.appleID)
         }
         refreshTask = task
         defer { refreshTask = nil }
@@ -177,15 +213,18 @@ actor CloudAccountAPI {
         guard (200..<300).contains(http.statusCode) else { throw BackupError.requestFailed }
         return data
     }
-    private func decodeSession(_ data: Data, hasPassword: Bool, recovery: Bool = false) throws -> CloudSession {
-        struct User: Decodable { let id: String; let email: String? }
+    private func decodeSession(_ data: Data, hasPassword: Bool, recovery: Bool = false, appleID: String? = nil) throws -> CloudSession {
+        struct Provider: Decodable { let provider: String }
+        struct User: Decodable { let id: String; let email: String?; let identities: [Provider]? }
         struct Response: Decodable {
             let access_token: String; let refresh_token: String
             let expires_in: Double; let user: User
         }
         let response = try JSONDecoder().decode(Response.self, from: data)
+        let providers = response.user.identities?.map(\.provider) ?? []
         return CloudSession(accessToken: response.access_token, refreshToken: response.refresh_token,
             expiresAt: Date().addingTimeInterval(response.expires_in), userID: response.user.id,
-            email: response.user.email, hasPassword: hasPassword, recovery: recovery)
+            email: response.user.email, hasPassword: hasPassword || providers.contains("email"), recovery: recovery,
+            appleID: appleID, hasAppleSignIn: appleID != nil || providers.contains("apple"))
     }
 }

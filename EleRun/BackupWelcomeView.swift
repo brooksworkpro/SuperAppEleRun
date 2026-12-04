@@ -32,7 +32,7 @@ struct HomeBackupCard: View {
         if !backup.signedIn && !skipped {
             VStack(alignment: .leading, spacing: 12) {
                 Label("Keep your progress", systemImage: "cloud").font(.headline)
-                Text("Optional email backup for workouts, measurements, awards and settings.").font(.caption).foregroundStyle(.secondary)
+                Text("Optional backup for workouts, measurements, awards and settings.").font(.caption).foregroundStyle(.secondary)
                 NavigationLink("Sign up or log in") { AccountBackupView() }.font(.headline)
                 Button("Not now") { skipped = true }.font(.subheadline).frame(minHeight: 44)
             }.runCard()

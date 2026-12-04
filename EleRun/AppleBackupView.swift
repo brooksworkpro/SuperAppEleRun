@@ -8,7 +8,7 @@ struct AccountBackupSection: View {
                 Label {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(backup.signedIn ? "Account & backup" : "Save your progress").font(.headline)
-                        Text(backup.signedIn ? backup.status : "Optional email account · all features stay free")
+                        Text(backup.signedIn ? backup.status : "Optional account · all features stay free")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 } icon: { Image(systemName: "cloud").foregroundStyle(RunStyle.orange) }
@@ -29,7 +29,14 @@ struct AccountBackupView: View {
             if backup.conflict { conflictSection }
             privacySection
             if backup.signedIn { accountSection }
-            if backup.deleted { Section { Text("Your cloud account and backup were deleted. Your progress remains on this phone.") } }
+            if backup.deleted {
+                Section {
+                    Text("Your cloud account and backup were deleted. Your progress remains on this phone.")
+                    if backup.deletedAppleAccount {
+                        Link("Stop using Sign in with Apple", destination: URL(string: "https://support.apple.com/en-us/102571")!)
+                    }
+                }
+            }
         }
         .navigationTitle("Account & backup").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
@@ -81,7 +88,6 @@ struct AccountBackupView: View {
         Section("Account") {
             if !backup.hasPassword && !backup.needsPasswordReset {
                 DisclosureGroup("Add email & password") { EmailAccountForm(addingCredentials: true) }
-                Text("Add email and password before signing out. Apple sign-in is no longer available.").font(.caption).foregroundStyle(.secondary)
             }
             Button("Sign out") { confirmSignOut = true }.disabled(backup.busy)
             Button("Delete account & backup", role: .destructive) { confirmDelete = true }.disabled(backup.busy)
