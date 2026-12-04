@@ -74,6 +74,9 @@
 - Buy Me a Coffee https://www.buymeacoffee.com/elerun only You/Support alongside native tips for StoreKit-confirmed USA storefront; unknown/other native-only, never infer from locale. Neither gates access/rewards.
 - Candidate contact brooks.travis@icloud.com/legal-support https://elerun.rork.app not approved current destinations. Site mentions Pro/policies are attorney-review drafts. Confirm destinations before new actions.
 
+### Control feedback
+- Intentional button activations use `AppHaptics.control()` with a medium impact at intensity 1.0 through the shared feedback button styles. Primary buttons, measurement +/- controls, awards and runner selection tiles already use these styles; the app-wide default covers other buttons. Native tab selection uses the same control haptic through its user-selection binding, not programmatic navigation. Preserve separate selection, success, segment, finish, milestone and coach-cue haptics; never add haptics to scrolling or text input.
+
 ## Pitfalls
 - Simulator success cannot establish physical motion, locked GPS/coaching, audio/music/headphones, haptics, Health export or distribution entitlements. No clinical-validation claims.
 - CMPedometer callback entry must be Sendable before MainActor hop; inner Task alone is too late for Swift6 queue assertions. Do not disable runtime isolation checks.

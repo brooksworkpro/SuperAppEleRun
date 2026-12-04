@@ -50,8 +50,14 @@ struct RootView: View {
     @State private var selection = 0
     @State private var sheet: RootSheet?
     @State private var offeredSetup = false
+    private var tabSelection: Binding<Int> {
+        Binding(get: { selection }, set: { tab in
+            AppHaptics.control()
+            selection = tab
+        })
+    }
     var body: some View {
-        TabView(selection: $selection) {
+        TabView(selection: tabSelection) {
             HomeView().tabItem { Label("Today", systemImage: "circle.circle") }.tag(0)
             PlanView().tabItem { Label("Plan", systemImage: "calendar") }.tag(1)
             HealthView().tabItem { Label("Health", systemImage: "heart.text.square") }.tag(2)
@@ -80,7 +86,6 @@ struct RootView: View {
             }
         }
         .onChange(of: selection) { _, tab in
-            AppHaptics.changedSelection()
             if tab == 2 { Task { await store.health.prepare(journal: store) } }
         }
         .onOpenURL { url in

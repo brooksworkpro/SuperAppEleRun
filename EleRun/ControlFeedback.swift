@@ -4,7 +4,7 @@ import AudioToolbox
 
 @MainActor
 enum AppHaptics {
-    private static let tap = UIImpactFeedbackGenerator(style: .soft)
+    private static let tap = UIImpactFeedbackGenerator(style: .medium)
     private static let selection = UISelectionFeedbackGenerator()
     private static let segmentImpact = UIImpactFeedbackGenerator(style: .heavy)
     private static var lastFeedback = Date.distantPast
@@ -14,7 +14,7 @@ enum AppHaptics {
               Date.now.timeIntervalSince(lastFeedback) > 0.12 else { return }
         lastFeedback = .now
         tap.prepare()
-        tap.impactOccurred(intensity: 0.65)
+        tap.impactOccurred(intensity: 1.0)
     }
 
     static func changedSelection() {
