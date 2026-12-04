@@ -98,8 +98,6 @@ struct WorkoutJournalRow: View {
                 IconBubble(symbol: workout.effort == .light ? "figure.walk" : "figure.run")
                 VStack(alignment: .leading, spacing: 4) {
                     Text(workout.title).font(.headline).lineLimit(2)
-                    Text(workout.date.formatted(.dateTime.month(.abbreviated).day()))
-                        .font(.caption).foregroundStyle(.secondary)
                     if store.state.isDemo {
                         Text("Sample journey").font(.caption2).foregroundStyle(.secondary)
                     }

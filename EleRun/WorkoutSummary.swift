@@ -15,10 +15,38 @@ struct WorkoutElevationMetrics: View {
     }
 }
 
+struct WorkoutClockTimes: View {
+    let workout: WorkoutRecord
+    var includesDate = true
+
+    var body: some View {
+        Group {
+            if includesDate {
+                LabeledContent("Date", value: workout.date.formatted(date: .abbreviated, time: .omitted))
+                    .accessibilityIdentifier("workout.date")
+            }
+            LabeledContent("Start time", value: workout.date.formatted(date: .omitted, time: .shortened))
+                .accessibilityIdentifier("workout.startTime")
+            LabeledContent("End time", value: endTime)
+                .accessibilityIdentifier("workout.endTime")
+            LabeledContent("Total time", value: WorkoutRecord.clock(workout.completedTotalSeconds))
+                .accessibilityIdentifier("workout.totalTime")
+        }
+        .monospacedDigit()
+    }
+
+    private var endTime: String {
+        guard let end = workout.completedEndDate else { return "—" }
+        let sameDay = Calendar.current.isDate(end, inSameDayAs: workout.date)
+        return end.formatted(date: sameDay ? .omitted : .abbreviated, time: .shortened)
+    }
+}
+
 struct CompletedWorkoutMetrics: View {
     let workout: WorkoutRecord
     let units: RunUnits
     var body: some View {
+        WorkoutClockTimes(workout: workout)
         LabeledContent("Active time", value: WorkoutRecord.clock(workout.seconds))
         LabeledContent("Total distance", value: units.completedDistance(workout.completedDistanceKM))
             .accessibilityIdentifier("workout.completedDistance")
@@ -41,6 +69,8 @@ struct CompletedWorkoutCardDetails: View {
     var includesClimbingSummary = true
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            WorkoutClockTimes(workout: workout)
+                .font(.subheadline)
             Text(units.completedDistance(workout.completedDistanceKM)).font(.subheadline.weight(.semibold))
             if let km = workout.completedDistanceKM, km > 0 {
                 Text(workout.pace(units: units)).font(.caption).foregroundStyle(.secondary)

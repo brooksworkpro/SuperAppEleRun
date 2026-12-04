@@ -75,6 +75,16 @@ struct WorkoutRecord: Codable, Identifiable, Equatable {
         guard distanceWasEdited != true else { return nil }
         return capture?.recordedDistanceKM
     }
+    // Keep recorded clock times separate from active duration, which excludes pauses.
+    var completedEndDate: Date? {
+        if let capturedStart = capture?.startedAt, capturedStart != date { return nil }
+        guard let end = endedAt ?? capture?.finishedAt,
+              end >= date, end.timeIntervalSince(date).isFinite else { return nil }
+        return end
+    }
+    var completedTotalSeconds: Double {
+        completedEndDate?.timeIntervalSince(date) ?? seconds
+    }
     var heartMinutes: Double { seconds / 60 * effort.multiplier }
     func pace(units: RunUnits) -> String {
         units.pace(seconds: seconds, kilometers: completedDistanceKM ?? 0)

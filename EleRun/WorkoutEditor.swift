@@ -39,6 +39,16 @@ struct WorkoutEditor: View {
             : enteredDistance.map { $0 * distanceUnits.metersPerDistance / 1000 }
     }
 
+    private var reviewedTiming: WorkoutRecord {
+        var workout = original
+        workout.date = date
+        if minutes.isFinite, minutes >= 0, minutes <= 1440 {
+            workout.seconds = minutes * 60
+        }
+        if date != original.date { workout.endedAt = nil }
+        return workout
+    }
+
     init(record: WorkoutRecord, units: RunUnits, endingSession: Bool = false,
          goAgain: ((WorkoutRecord) -> Void)? = nil) {
         original = record
@@ -153,6 +163,7 @@ struct WorkoutEditor: View {
             }
             TextField("Workout name", text: $title)
             DatePicker("Date", selection: $date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
+            WorkoutClockTimes(workout: reviewedTiming, includesDate: false)
             HStack {
                 Text("Active time")
                 Spacer()
@@ -244,9 +255,8 @@ struct WorkoutEditor: View {
                 validation = "Enter a distance above 0, up to \(maximum) \(distanceUnit), or leave blank."; return
             }
         }
-        var record = original
+        var record = reviewedTiming
         record.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        record.date = date; record.seconds = minutes * 60
         let unchangedDistance = distance == originalDistanceText
         record.distanceKM = parsedDistance
         record.distanceWasEdited = original.distanceWasEdited == true || (!unchangedDistance && original.capture != nil)
