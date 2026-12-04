@@ -48,12 +48,12 @@ private struct FAQItem: Identifiable {
     let category: String
     let title: String
     let answer: String
-    static let categories = ["Getting started", "Workouts & coaching", "Results & progress", "Your journal"]
+    static let categories = ["Getting started", "Workouts & coaching", "Results & progress", "Profile & data"]
     static let all: [FAQItem] = [
         FAQItem(id: "free", category: "Getting started", title: "Is EleRun free?",
             answer: "All features are free. Tips are optional. No subscriptions."),
         FAQItem(id: "demo", category: "Getting started", title: "Why are there already workouts?",
-            answer: "Sample workouts. Tap Make it yours to start your own journal."),
+            answer: "Sample workouts. Tap Make it yours to set up your profile."),
         FAQItem(id: "plan", category: "Getting started", title: "How do I choose my plan and schedule?",
             answer: "You → My profile. Choose your days and session length."),
         FAQItem(id: "gps", category: "Workouts & coaching", title: "How do outdoor workouts record my route?",
@@ -82,13 +82,13 @@ private struct FAQItem: Identifiable {
             answer: "Moderate minutes count once. Vigorous minutes count twice."),
         FAQItem(id: "levels", category: "Results & progress", title: "How do levels, tiers and badges work?",
             answer: "Workouts and check-ins earn XP. Tap a badge for its requirements."),
-        FAQItem(id: "health", category: "Your journal", title: "Is Apple Health required?",
+        FAQItem(id: "health", category: "Profile & data", title: "Is Apple Health required?",
             answer: "No. You can enter everything manually."),
-        FAQItem(id: "measurements", category: "Your journal", title: "Where do I edit my measurements or check-in?",
+        FAQItem(id: "measurements", category: "Profile & data", title: "Where do I edit my measurements or check-in?",
             answer: "Open You → My measurements or Weekly check-in."),
-        FAQItem(id: "edit", category: "Your journal", title: "Can I edit or delete a saved workout?",
+        FAQItem(id: "edit", category: "Profile & data", title: "Can I edit or delete a saved workout?",
             answer: "Open Plan, tap a workout, then edit or delete."),
-        FAQItem(id: "data", category: "Your journal", title: "Where is my journal saved?",
+        FAQItem(id: "data", category: "Profile & data", title: "Where is my data saved?",
             answer: "On this phone. Optional email backup supports new-phone restore.")
     ]
 }

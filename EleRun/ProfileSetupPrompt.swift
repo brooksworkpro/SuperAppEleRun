@@ -15,7 +15,7 @@ struct ProfileSetupPrompt: View {
                     Text("Add your name and basic info.")
                         .font(.body)
                     Text(store.state.isDemo
-                         ? "Sample data. Check the measurements. Saving starts your own journal."
+                         ? "Sample data. Check the measurements. Saving sets up your profile."
                          : "Check your age and measurements. Your workouts and progress stay saved.")
                         .font(.subheadline).foregroundStyle(.secondary)
                     PrimaryButton(title: "Enter my details") { showProfile = true }

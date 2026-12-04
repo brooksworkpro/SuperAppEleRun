@@ -24,7 +24,7 @@ final class EleRunStore {
                 if state.runnerVault == nil { _ = commit(state) }
             } catch {
                 preservesUnreadableFile = true
-                errorMessage = "Your saved journal could not be opened. The original is preserved; EleRun will not save over it."
+                errorMessage = "Your saved data could not be opened. The original is preserved; EleRun will not save over it."
                 NSLog("EleRun journal could not be decoded; preserving original file.")
             }
         } else {
@@ -105,7 +105,7 @@ final class EleRunStore {
     @discardableResult
     func commit(_ next: SavedState) -> Bool {
         guard !preservesUnreadableFile else {
-            errorMessage = "Your original journal is preserved. Saving is unavailable until it can be recovered."
+            errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
             return false
         }
         do {
@@ -123,7 +123,7 @@ final class EleRunStore {
             journalDidSave?()
             return true
         } catch {
-            errorMessage = "Your changes could not be saved. Please try again; your previous journal is unchanged."
+            errorMessage = "Your changes could not be saved. Please try again; your previous data is unchanged."
             return false
         }
     }

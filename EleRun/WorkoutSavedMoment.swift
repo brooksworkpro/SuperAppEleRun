@@ -59,7 +59,7 @@ struct WorkoutSavedMoment: View {
                     .foregroundStyle(confirmed ? RunStyle.positive(scheme) : RunStyle.orange)
                     .scaleEffect(confirmed || reduceMotion ? 1 : 0.97)
                 Text("Workout saved").font(.title2.weight(.semibold))
-                Text("Saved to your journal.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Saved to your workout history.").font(.subheadline).foregroundStyle(.secondary)
                 if let capture = workout.capture,
                    let climbing = WorkoutElevation(capture: capture).summary(units: store.preferences.units) {
                     Text(climbing).font(.subheadline)

@@ -16,7 +16,7 @@ struct YouView: View {
     @State private var checkIn = false
     @State private var requestCheckIn = false
     @State private var mailUnavailable = false
-    private let shareText = "EleRun is a free walking and running app with workout plans, recorded coaching and an activity journal. Thought you might enjoy it!"
+    private let shareText = "EleRun is a free walking and running app with workout plans, recorded coaching and workout history. Thought you might enjoy it!"
 
     var body: some View {
         NavigationStack {
@@ -32,7 +32,7 @@ struct YouView: View {
                 aboutSection
                 supportSection
                 if store.state.isDemo {
-                    Section { Button("Start my own journal") { sheet = .fresh } }
+                    Section { Button("Set up profile") { sheet = .fresh } }
                 }
                 Section { footer }.listRowBackground(Color.clear)
             }

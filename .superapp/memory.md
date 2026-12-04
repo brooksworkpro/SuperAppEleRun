@@ -1,11 +1,11 @@
 # Project Memory
 
 ## Project
-- EleRun is a native SwiftUI iPhone running/walking and heart-fitness app. Preserve bundle ID `app.rork.7j5j2p2uu7hr0fcg8wx53`, widget ID, journal path and preferences. Project/target/product/scheme/source folder are `EleRun`, with `EleRun.xcodeproj` (renamed from EleRun Pulse). `project.yml` is authoritative; regenerate with XcodeGen, never edit generated project files.
-- Neon orange branding, restrained native UI, light/dark support, evidence-based coaching; all features free. Supplied brand image is the verbatim app icon.
+- EleRun: native SwiftUI iPhone running/walking and heart-fitness app. Preserve bundle ID `app.rork.7j5j2p2uu7hr0fcg8wx53`, widget ID, journal path and preferences. Project/target/product/scheme/source: `EleRun` (formerly EleRun Pulse). Regenerate `EleRun.xcodeproj` from authoritative `project.yml`; never edit generated files.
+- Neon orange branding, restrained native UI, light/dark support, evidence-based coaching; all features free. Supplied brand image is the verbatim app icon. No user-facing “journal”; use profile/progress/history/data. Setup button: “Set up profile”.
 - All app copy should be short, plain and direct: small notes generally one short sentence, no motivational filler or scattered general disclaimers. Keep controls, layout, names, data, calculations and unlock rules unchanged except explicitly requested cleanup. Preserve result/protocol validity, legacy recorded-symptom holds, privacy/backup consent and purchase confirmations; research remains in methods/science. General medical disclaimer appears once at the bottom of You: “Consult your doctor prior to exercise. This app is not health advice.” Greeting omits comma/name when blank (never “runner”); Fitness is the cardio-card destination; Workout covers preparation and active sessions. Your usual exercise and Automatic fitness estimate cards omit explanatory captions/reference link; no “It’s still an estimate” or reference-group caption. Plan note is “Plans update after saved workouts and check-ins.” No “Stop if you feel unwell” small print. How EleRun works has short summaries, no long field-test descriptions. No changes to recorded coaching scripts/audio from UI copy cleanup.
 - Original Rork screens, logic and design outrank invention: read-only `.superapp/reference/rork-elerun` (git-ignored), from https://github.com/brooksworkpro/rork-elerun, original Swift `ios-justrun/EleRun`. Follow original rounded 2D runner, beveled medals, Spark-to-Solar gems and segmented customization, not robotic/3D styling.
-- Reference manifest, simulation report and science notes are not clinical validation. Physical-device reliability and legal website work are separate from simulator compilation.
+- Reference/science notes are not clinical validation. Device reliability and legal site work need separate checks.
 
 ## Decisions
 ### Navigation

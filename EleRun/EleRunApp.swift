@@ -89,7 +89,7 @@ struct RootView: View {
                 }
             }
         }
-        .alert("Your journal", isPresented: Binding(
+        .alert("Saved data", isPresented: Binding(
             get: { store.errorMessage != nil },
             set: { if !$0 { store.errorMessage = nil } }
         )) { Button("OK") { store.errorMessage = nil } }

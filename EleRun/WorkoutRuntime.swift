@@ -246,7 +246,7 @@ final class WorkoutRuntime {
         session.checkpoint = .now
         var next = journal.state
         next.activeSession = session
-        if !journal.commit(next) { status = "Couldn’t save the checkpoint. Keep EleRun open; resolve the journal error." }
+        if !journal.commit(next) { status = "Couldn’t save the checkpoint. Keep EleRun open; resolve the save error." }
     }
 
     private func updateActivity(force: Bool) async {

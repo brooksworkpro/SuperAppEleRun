@@ -54,7 +54,7 @@ final class CloudBackupStore {
         } catch {
             storageFailed = true
             status = "Backup needs attention"
-            message = "Your local journal is safe. EleRun couldn’t open the saved account details, so backup is paused."
+            message = "Your local data is safe. EleRun couldn’t open the saved account details, so backup is paused."
         }
         busy = false
         startObservers()
@@ -249,7 +249,7 @@ final class CloudBackupStore {
             signedIn = false; identity = nil; conflict = false; message = nil
             pendingAccount = nil; accountMismatch = false; needsPasswordReset = false
             needsSignIn = false; email = nil; hasPassword = false
-            status = "Not backed up · journal kept on this phone"
+            status = "Not backed up · progress kept on this phone"
         } catch { message = error.localizedDescription }
         busy = false
     }

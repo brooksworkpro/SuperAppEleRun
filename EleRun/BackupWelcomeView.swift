@@ -8,7 +8,7 @@ struct BackupWelcomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     Image(systemName: "figure.run.circle.fill").font(.system(size: 64)).foregroundStyle(RunStyle.orange)
-                    Text("Back up your journal.").font(.largeTitle.bold())
+                    Text("Back up your progress.").font(.largeTitle.bold())
                     if backup.signedIn && !backup.needsPasswordReset {
                         Label(backup.status, systemImage: "cloud")
                         Button("Continue") { dismiss() }.buttonStyle(.feedbackProminent)

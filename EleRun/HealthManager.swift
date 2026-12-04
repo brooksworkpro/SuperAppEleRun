@@ -119,12 +119,12 @@ final class HealthManager {
             case .saved:
                 exportMessage = "Saved to Apple Health. Re-exporting updates the same workout."
             case .confirmationUnavailable:
-                exportMessage = "Save unconfirmed; the route wasn’t attached. It may already be saved. Unlock your phone and check Health before retrying. Your journal is unchanged."
+                exportMessage = "Save unconfirmed; the route wasn’t attached. It may already be saved. Unlock your phone and check Health before retrying. Your progress is unchanged."
             case .routeNotSaved:
                 exportMessage = "Workout saved, but route wasn’t attached. Unlock your phone and check route-sharing access before retrying. Your EleRun route is unchanged."
             }
         } catch {
-            exportMessage = "Couldn’t save to Apple Health. Your journal is safe. Check Health permissions and retry."
+            exportMessage = "Couldn’t save to Apple Health. Your saved data is safe. Check Health permissions and retry."
         }
     }
 }

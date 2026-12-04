@@ -29,19 +29,19 @@ struct AccountBackupView: View {
             if backup.conflict { conflictSection }
             privacySection
             if backup.signedIn { accountSection }
-            if backup.deleted { Section { Text("Your cloud account and backup were deleted. Your journal remains on this phone.") } }
+            if backup.deleted { Section { Text("Your cloud account and backup were deleted. Your progress remains on this phone.") } }
         }
         .navigationTitle("Account & backup").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign out") { Task { await backup.signOut() } }
-        } message: { Text("Your journal stays here. Backup pauses until you log in again.") }
+        } message: { Text("Your progress stays here. Backup pauses until you log in again.") }
         .confirmationDialog("Delete account and backup?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete account", role: .destructive) { Task { await backup.deleteAccount() } }
-        } message: { Text("Permanently deletes your cloud account and backup on all phones. This phone’s journal stays.") }
+        } message: { Text("Permanently deletes your cloud account and backup on all phones. This phone’s progress stays.") }
         .confirmationDialog("Use this account for this phone’s progress?", isPresented: $confirmTransfer, titleVisibility: .visible) {
             Button("Use this account") { Task { await backup.confirmAccountChange() } }
-        } message: { Text("This journal merges with the account’s backup. The old backup stays. Conflicting edits ask you to choose.") }
+        } message: { Text("This saved data merges with the account’s backup. The old backup stays. Conflicting edits ask you to choose.") }
     }
     private var statusSection: some View {
         Section {

@@ -180,7 +180,7 @@ struct FitnessEntryView: View {
                     Text("Only enter a VO₂max number you already have.")
                 }.font(.footnote).foregroundStyle(.secondary)
                 if store.state.isDemo {
-                    Section { Text("Sample journal. Choose Make it yours on Today to start fresh.").font(.footnote) }
+                    Section { Text("Sample data. Choose Make it yours on Today to start fresh.").font(.footnote) }
                 }
                 if let validation { Section { Text(validation).foregroundStyle(.red) } }
             }
