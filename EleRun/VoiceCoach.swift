@@ -209,6 +209,14 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         return history.choose(from: urls, coach: options.selectedCoach, required: required)
     }
 
+    func setVoiceEnabled(_ enabled: Bool) {
+        guard options.voice != enabled else { return }
+        options.voice = enabled
+        // Muting stops the current cue and restores other audio immediately.
+        // Enabling only permits future cues; never replay an obsolete interval.
+        if !enabled { stop() }
+    }
+
     func resumePermission() { interrupted = false; routeBlocked = false }
     func stop() { cancelPlayback(); releaseAudio() }
 

@@ -326,6 +326,20 @@ final class EleRunStore {
         return true
     }
 
+    func setSessionVoice(_ enabled: Bool) {
+        guard var session = state.activeSession,
+              (session.options?.voice ?? false) != enabled else { return }
+        var options = session.options ?? WorkoutOptions(mode: .indoor, voice: false, autoPause: false)
+        options.voice = enabled
+        session.options = options
+        session.capture = runtime.capture ?? session.capture
+        session.checkpoint = .now
+        var next = state
+        next.activeSession = session
+        guard commit(next) else { return }
+        runtime.voiceChanged(session)
+    }
+
     func togglePause() {
         guard let session = state.activeSession else { return }
         setSessionPaused(!session.isPaused, automatic: false)

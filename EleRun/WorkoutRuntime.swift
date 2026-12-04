@@ -98,6 +98,11 @@ final class WorkoutRuntime {
         }
     }
 
+    func voiceChanged(_ session: ActiveSession) {
+        guard session.id == sessionID else { attach(to: session); return }
+        coach.setVoiceEnabled(session.options?.voice == true)
+    }
+
     func pauseChanged(_ session: ActiveSession, manual: Bool) {
         guard session.id == sessionID else { attach(to: session); return }
         recorder?.gap(qualityIssue: false)

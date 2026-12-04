@@ -9,6 +9,7 @@ struct WorkoutFlowView: View {
     @State private var discard = false
     @State private var repeatSource: WorkoutRecord?
     @State private var initializedChoice = false
+    @State private var touchLocked = false
     private var matchingRepeatPlan: TrainingPlan? {
         guard let plan = repeatSource?.repeatPlan, plan.workoutKind == kind else { return nil }
         return plan
@@ -21,17 +22,11 @@ struct WorkoutFlowView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    if let session = store.state.activeSession {
-                        ActiveWorkoutPanel(session: session)
-                        sessionActions
-                    } else { preparation }
-                }.padding(24)
-            }.background(RunStyle.canvas(scheme))
-                .navigationTitle("Workout")
+            workoutContent
+                .background(RunStyle.canvas(scheme))
+                .navigationTitle(touchLocked ? "Screen locked" : "Workout")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
+                .toolbar { workoutToolbar }
                 .interactiveDismissDisabled(store.state.activeSession != nil)
                 .sheet(item: $review, onDismiss: finishReview) {
                     WorkoutEditor(record: $0, units: store.preferences.units, endingSession: true,
@@ -48,8 +43,39 @@ struct WorkoutFlowView: View {
                     }
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
                 }
+                .onChange(of: store.state.activeSession?.id) { _, _ in touchLocked = false }
         }
     }
+
+    @ViewBuilder private var workoutContent: some View {
+        if touchLocked, let session = store.state.activeSession {
+            WorkoutTouchLockView(session: session) { touchLocked = false }
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    if let session = store.state.activeSession {
+                        WorkoutQuickControls(session: session)
+                        ActiveWorkoutPanel(session: session)
+                        sessionActions
+                    } else { preparation }
+                }.padding(24)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder private var workoutToolbar: some ToolbarContent {
+        if !touchLocked {
+            ToolbarItem(placement: .topBarLeading) { AppBackButton() }
+            if store.state.activeSession != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { touchLocked = true } label: {
+                        Label("Lock", systemImage: "lock")
+                    }.accessibilityIdentifier("workout.lock")
+                }
+            }
+        }
+    }
+
     private var preparation: some View {
         VStack(alignment: .leading, spacing: 24) {
             Image(systemName: "figure.run.circle").font(.system(size: 70)).foregroundStyle(RunStyle.orange)
@@ -143,8 +169,6 @@ struct WorkoutFlowView: View {
         VStack(spacing: 16) {
             if store.safetyHold {
                 Text("Warning symptoms are recorded. Hold off on resuming and seek medical advice.").font(.callout).foregroundStyle(RunStyle.orange)
-            } else if let session = store.state.activeSession, session.elapsed(at: .now) < session.totalSeconds {
-                PrimaryButton(title: session.isPaused ? "Resume workout" : "Pause workout") { store.togglePause() }
             }
             Button("End Workout") { review = store.runtime.recordForReview() }
                 .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
