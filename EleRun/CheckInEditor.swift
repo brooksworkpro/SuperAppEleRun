@@ -24,21 +24,29 @@ struct CheckInEditor: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     introduction
                     ratings
                     optionalMeasurements
-                    if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
-                    PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in") { save() }
-                        .disabled(!invalidMeasurements.isEmpty)
                 }.padding(20).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme))
+                .safeAreaInset(edge: .bottom, spacing: 0) { saveAction }
+                .scrollDismissesKeyboard(.interactively)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
                 .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
                 .onAppear(perform: load)
         }
     }
+    private var saveAction: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
+            PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", action: save)
+                .disabled(!invalidMeasurements.isEmpty)
+        }.padding(.horizontal, 20).padding(.vertical, 12)
+            .background(.ultraThinMaterial)
+    }
+
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Weekly check-in").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(RunStyle.orange)
@@ -46,7 +54,7 @@ struct CheckInEditor: View {
         }
     }
     private var ratings: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             DotRating(title: "Overall, I've felt good", low: "Rough", high: "Great", value: $overall)
             Divider()
             DotRating(title: "Energy", low: "Drained", high: "Full", value: $energy)

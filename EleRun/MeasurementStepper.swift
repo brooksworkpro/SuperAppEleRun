@@ -35,6 +35,8 @@ struct InvalidMeasurementsKey: PreferenceKey {
 }
 
 struct MeasurementStepper: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -47,11 +49,17 @@ struct MeasurementStepper: View {
     @FocusState private var focus: Int?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
+        let stacked = typeSize.isAccessibilitySize || input.isFeetAndInches
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(spacing: 12))
+        VStack(alignment: .leading, spacing: 12) {
+            layout {
                 entry
-                control("minus", change: -step)
-                control("plus", change: step)
+                HStack(spacing: 12) {
+                    control("minus", change: -step)
+                    control("plus", change: step)
+                }
             }
             if let error = inputError { Text(error).font(.caption).foregroundStyle(.red) }
             if let detail { Text(detail).font(.caption2).foregroundStyle(.secondary) }
@@ -94,8 +102,9 @@ struct MeasurementStepper: View {
             .frame(minHeight: 52)
             .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : input.isWaist ? .decimalPad : .numberPad)
             .focused($focus, equals: index)
-            .padding(.vertical, 6).padding(.horizontal, 5)
-            .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 7))
+            .padding(.vertical, 6).padding(.horizontal, 12)
+            .background(RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
             .accessibilityLabel(label).accessibilityIdentifier("measurement.\(title).\(index)")
     }
     private var enteredValue: Double? {

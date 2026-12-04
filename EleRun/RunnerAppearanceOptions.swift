@@ -75,7 +75,7 @@ struct AppearanceOptionTile: View {
                     .font(.caption2).foregroundStyle(selected ? RunStyle.orange : .secondary)
                     .multilineTextAlignment(.center).frame(minHeight: 24)
             }
-            .padding(.horizontal, 10).padding(.vertical, 16).frame(maxWidth: .infinity)
+            .padding(.horizontal, 12).padding(.vertical, 16).frame(maxWidth: .infinity)
             .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
             .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(selected ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: selected ? 2 : 1))
             .overlay(alignment: .topTrailing) {

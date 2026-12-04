@@ -107,7 +107,7 @@ struct HomeView: View {
     }
 
     private var workoutCard: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Eyebrow(text: "Today's workout")
@@ -130,8 +130,8 @@ struct HomeView: View {
                 PlanTimeline(phases: store.todayPlan.phases)
                 HStack(spacing: 16) { legend("Jog", color: RunStyle.orange); legend("Walk", color: .primary.opacity(0.28)) }
                 Text(store.todayPlan.reason)
-                    .font(.caption).padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout") { sheet = .workout }
                 Button { page = .science } label: {
                     Label("About this workout", systemImage: "info.circle")

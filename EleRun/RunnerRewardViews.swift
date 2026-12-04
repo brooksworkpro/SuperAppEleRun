@@ -42,7 +42,7 @@ struct RunnerRewardCard: View {
                 Text(equipped ? "Wearing" : owned ? "Ready" : unlockLabel)
                     .font(.caption2).foregroundStyle(equipped ? RunStyle.orange : .secondary)
                     .multilineTextAlignment(.center).frame(minHeight: 24)
-            }.padding(.horizontal, 10).padding(.vertical, 16).frame(maxWidth: .infinity)
+            }.padding(.horizontal, 12).padding(.vertical, 16).frame(maxWidth: .infinity)
                 .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
                 .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(equipped ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: equipped ? 2 : 1))
                 .overlay(alignment: .topTrailing) {

@@ -19,6 +19,7 @@ enum MeasurementField: String, Identifiable {
 struct MeasurementsView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selected: MeasurementField?
     var body: some View {
         ScrollView {
@@ -36,17 +37,20 @@ struct MeasurementsView: View {
             .sheet(item: $selected) { MeasurementEditor(field: $0) }
     }
     private func row(_ field: MeasurementField) -> some View {
-        HStack(spacing: 13) {
-            IconBubble(symbol: field.symbol)
-            VStack(alignment: .leading, spacing: 4) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(spacing: 16))
+        return layout {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(field.rawValue).font(.headline)
                 Text(field == .pressure && store.bloodPressure == "—" ? "Add it here or at your check-in" : "Entered by you")
                     .font(.caption).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 12) {
+                Text(value(field)).font(.title2.weight(.semibold)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
             }
-            Spacer(minLength: 3)
-            Text(value(field)).font(.title3.weight(.semibold)).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.7)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
     private func value(_ field: MeasurementField) -> String {
@@ -85,12 +89,14 @@ struct MeasurementEditor: View {
                     if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
                 }.padding(24)
             }.background(RunStyle.canvas(scheme)).navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { AppBackButton() }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save", action: save).bold().disabled(!invalidMeasurements.isEmpty)
-                    }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    PrimaryButton(title: "Save measurement", symbol: "checkmark", action: save)
+                        .disabled(!invalidMeasurements.isEmpty)
+                        .padding(.horizontal, 20).padding(.vertical, 12)
+                        .background(.ultraThinMaterial)
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
                 .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
                 .onAppear(perform: load)
         }.presentationDetents([.medium, .large])

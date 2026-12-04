@@ -23,11 +23,11 @@ struct RunnerAppearancePreviewView: View {
                     Text(title).font(.largeTitle.bold())
                     Label("Preview · not yet unlocked", systemImage: "eye").foregroundStyle(accent)
                     Text(requirement).font(.headline)
+                    SwiftUI.ProgressView(value: progress).tint(accent)
                     Text("Your current choices stay in place. This preview does not change your training or unlock the item.")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    SwiftUI.ProgressView(value: progress).tint(accent)
                     Text("Level \(store.level) · \(store.levelName)").font(.caption).foregroundStyle(.secondary)
-                    Button("Done") { dismiss() }.buttonStyle(.feedbackProminent).tint(accent)
+                    PrimaryButton(title: "Done", symbol: "checkmark") { dismiss() }
                 }.padding(24)
             }.navigationTitle("Preview").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
@@ -46,7 +46,7 @@ struct RunnerAppearancePreviewView: View {
                 }.foregroundStyle(theme.color).padding(18)
                     .background(theme.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 22))
                 SwiftUI.ProgressView(value: 0.65).tint(theme.color)
-            }.padding(16).background(theme.color.opacity(0.05), in: RoundedRectangle(cornerRadius: 28))
+            }.padding(16).background(theme.color.opacity(0.05), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
         }
     }
     private var title: String {

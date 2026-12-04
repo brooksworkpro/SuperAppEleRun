@@ -13,7 +13,7 @@ struct TierScreen: View {
                     .font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
                 VStack(spacing: 0) {
                     ForEach(RewardJourney.tiers) { tier in tierRow(tier) }
-                }.padding(.horizontal, 16).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))
+                }.padding(.horizontal, 16).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
                 Text("No deadline or speed requirement. Distance is entered, not GPS-verified.")
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(20).padding(.bottom, 20)

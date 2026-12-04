@@ -50,7 +50,7 @@ struct RunnerCustomizer: View {
     }
 
     private var progressCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 12) {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Level \(store.level) · \(store.levelName)").font(.headline)
@@ -60,11 +60,16 @@ struct RunnerCustomizer: View {
                 Text("Level \(store.level) · \(store.levelName)").font(.headline)
             }
             if let next = store.nextRunnerUnlock {
-                Text("Next: \(next.name) · \(min(store.runnerActivity[.workouts], next.activityDays))/\(next.activityDays) activity days")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.orange)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Next: \(next.name)").font(.subheadline.weight(.semibold))
+                    SwiftUI.ProgressView(value: Double(min(store.runnerActivity[.workouts], next.activityDays)), total: Double(next.activityDays))
+                        .tint(RunStyle.orange)
+                    Text("\(min(store.runnerActivity[.workouts], next.activityDays))/\(next.activityDays) activity days")
+                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                }
             }
             Text("One new piece every 3 activity days.").font(.caption).foregroundStyle(.secondary)
-            SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
+            Divider()
             Text(store.levelJourney.caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)
         }.runCard()
     }

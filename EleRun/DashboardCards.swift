@@ -5,6 +5,7 @@ struct CardioAgeCard: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var breathing = false
+    @ScaledMetric(relativeTo: .largeTitle) private var ageSize = 120.0
     let action: () -> Void
     private var progress: FitnessProgress { store.fitnessProgress }
     private var progressColor: Color {
@@ -42,7 +43,7 @@ struct CardioAgeCard: View {
         VStack(spacing: 6) {
             Text("CARDIO AGE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(.secondary)
             Text(store.cardioAge.map(FitnessScience.ageLabel) ?? "—")
-                .font(.system(size: 120, weight: .light)).tracking(-6).lineLimit(1).minimumScaleFactor(0.7)
+                .font(.system(size: ageSize, weight: .light)).tracking(-6).lineLimit(1).minimumScaleFactor(0.5)
             Text("Real age \(store.profile.age)").font(.subheadline.weight(.medium))
                 .foregroundStyle(progress.atOwnAge ? RunStyle.positive(scheme) : .secondary)
             Text(store.fitnessEstimateCaption).font(.caption2).foregroundStyle(.secondary)

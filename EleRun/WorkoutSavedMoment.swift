@@ -18,7 +18,6 @@ struct WorkoutSavedMoment: View {
     let unlocks: [RunnerUnlockStep]
     let medals: [RunBadge]
     let levelMessage: String?
-    let done: () -> Void
     let goAgain: () -> Void
     @State private var confirmed = false
     @State private var rewardsVisible = false
@@ -45,11 +44,6 @@ struct WorkoutSavedMoment: View {
                          : "No saved intervals to repeat. Choose a new workout.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-            }
-            Section {
-                PrimaryButton(title: "Done", symbol: "checkmark", action: done)
-                    .accessibilityIdentifier("workout.savedContinue")
-                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
         }
     }

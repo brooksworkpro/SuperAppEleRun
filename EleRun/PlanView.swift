@@ -8,6 +8,7 @@ private enum PlanSheet: String, Identifiable {
 struct PlanView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: PlanSheet?
     @State private var selectedWorkout: WorkoutRecord?
     private var dates: [Date] {
@@ -23,9 +24,7 @@ struct PlanView: View {
                 VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     PageHeader(title: "Your next 7 days", subtitle: "\(scheduledCount) sessions · about \(plannedMinutes) minutes.")
                     if store.state.isDemo { DemoBanner { sheet = .schedule } }
-                    ForEach(dates, id: \.self) { date in
-                        NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }.buttonStyle(.feedbackPlain)
-                    }
+                    schedule
                     Label("Plans update after saved workouts and check-ins.", systemImage: "sparkles")
                         .font(.caption).foregroundStyle(.secondary).padding(.vertical, 12)
                     Button("Edit run days & session time") { sheet = .schedule }.font(.subheadline.weight(.semibold))
@@ -36,6 +35,19 @@ struct PlanView: View {
                 .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units) }
         }
     }
+    private var schedule: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if let first = dates.first, let last = dates.last {
+                Text("\(first.formatted(.dateTime.month(.abbreviated).day())) – \(last.formatted(.dateTime.month(.abbreviated).day()))")
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            }
+            ForEach(dates, id: \.self) { date in
+                NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }
+                    .buttonStyle(.feedbackPlain)
+            }
+        }
+    }
+
     private func isScheduled(_ date: Date) -> Bool {
         !store.preferences.planPaused && store.runDays.contains(Calendar.current.component(.weekday, from: date))
     }
@@ -66,8 +78,11 @@ struct PlanView: View {
         }.runCard().overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(today ? RunStyle.orange.opacity(0.7) : .clear, lineWidth: 1.3))
     }
     private var journal: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
+        let headerLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return VStack(alignment: .leading, spacing: 16) {
+            headerLayout {
                 SectionHeading(title: "Recent workouts")
                 Button { sheet = .log } label: {
                     Label("Log a workout", systemImage: "plus").font(.subheadline.weight(.semibold)).frame(minHeight: 44)
@@ -95,11 +110,15 @@ struct PlanView: View {
 
 struct WorkoutJournalRow: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     let workout: WorkoutRecord
     var body: some View {
         let units = store.preferences.units
         let reading = WorkoutDistanceReading(kilometers: workout.completedDistanceKM, units: units)
-        VStack(alignment: .leading, spacing: 16) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(workout.title).font(.headline).lineLimit(2)
@@ -110,9 +129,9 @@ struct WorkoutJournalRow: View {
                 Spacer(minLength: 4)
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            HStack(alignment: .top, spacing: 16) {
-                MetricTile(title: "Distance", value: reading.value, unit: reading.unit)
-                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec")
+            layout {
+                MetricTile(title: "Distance", value: reading.value, unit: reading.unit, compact: true)
+                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec", compact: true)
             }
             if let alternate = reading.alternate { Text(alternate).font(.caption).foregroundStyle(.secondary) }
             if let capture = workout.capture,

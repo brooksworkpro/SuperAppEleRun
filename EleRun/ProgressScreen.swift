@@ -53,7 +53,7 @@ struct AwardsView: View {
     private var runnerCard: some View {
         NavigationLink { RunnerCustomizer() } label: {
             VStack(alignment: .leading, spacing: 8) {
-                RunnerStage(animated: false).frame(height: 124).frame(maxWidth: .infinity)
+                RunnerStage(animated: false).frame(height: 156).frame(maxWidth: .infinity)
                 Eyebrow(text: "Level \(store.level)", color: RunStyle.orange)
                 Text(store.levelName).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
                 SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
@@ -68,7 +68,7 @@ struct AwardsView: View {
         let journey = store.tierJourney
         return NavigationLink { TierScreen() } label: {
             VStack(alignment: .leading, spacing: 8) {
-                TierEmblem(tier: journey.tier).frame(width: 92, height: 92).frame(maxWidth: .infinity)
+                TierEmblem(tier: journey.tier).frame(width: 92, height: 92).frame(maxWidth: .infinity, minHeight: 156)
                 Eyebrow(text: "Your tier", color: journey.tier.color)
                 Text(journey.tier.name).font(.headline)
                 SwiftUI.ProgressView(value: journey.fraction).tint(journey.tier.color)
@@ -115,7 +115,7 @@ struct BadgeDetail: View {
     let badge: RunBadge
     var body: some View {
         ScrollView {
-            VStack(spacing: 26) {
+            VStack(spacing: RunStyle.sectionSpacing) {
                 BadgeEmblem(badge: badge).frame(width: 220, height: 220).padding(.vertical, 24)
                 VStack(spacing: 12) {
                     Eyebrow(text: badge.category)

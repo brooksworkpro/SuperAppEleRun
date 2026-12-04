@@ -96,7 +96,7 @@ struct ProfileEditor: View {
             draft.runDays = days
         } label: {
             Text(Calendar.current.veryShortWeekdaySymbols[day - 1]).font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 42)
+                .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(selected ? .white : .primary)
                 .background(selected ? RunStyle.orange : Color.primary.opacity(0.07), in: Circle())
         }.buttonStyle(.feedbackPlain).accessibilityLabel(Calendar.current.weekdaySymbols[day - 1])

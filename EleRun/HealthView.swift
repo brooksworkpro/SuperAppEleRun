@@ -49,8 +49,8 @@ struct HealthView: View {
                    detail: store.fitnessEstimateCaption, target: .fitness)
             metric("Resting HR", value: "\(store.latestRestingHR)", unit: "bpm", color: RunStyle.blue,
                    detail: "Latest entered reading", target: .measurements)
-            metric("Blood pressure", value: store.bloodPressure, unit: "", color: RunStyle.purple,
-                   detail: store.bloodPressure == "—" ? "Add a cuff reading" : "Entered reading · mmHg", target: .measurements)
+            metric("Blood pressure", value: store.bloodPressure, unit: "mmHg", color: RunStyle.purple,
+                   detail: store.bloodPressure == "—" ? "Add a cuff reading" : "Entered reading", target: .measurements)
             metric("Waist to height", value: String(format: "%.0f", store.profile.waistInches * 2.54 / store.profile.heightCM * 100), unit: "%", color: RunStyle.green,
                    detail: "Waist as a percentage of height", target: .measurements)
         }
@@ -118,7 +118,7 @@ struct HeartMinutesChart: View {
         }
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             Eyebrow(text: "Activity minutes · 12 weeks")
             chart.frame(height: 210)
             Text("WHO: 150–300 moderate minutes weekly. Vigorous minutes count twice.")
@@ -137,7 +137,10 @@ struct HeartMinutesChart: View {
             }
         }.chartYScale(domain: 0...max(310, (weeks.map(\.total).max() ?? 0) + 20))
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
-            .chartYAxis { AxisMarks(position: .trailing, values: [0, 150, 300]) { AxisGridLine(); AxisValueLabel() } }
+            .chartYAxis { AxisMarks(position: .trailing, values: [0, 150, 300]) {
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.2))
+                AxisValueLabel()
+            } }
             .accessibilityLabel("Weekly activity minutes. Shading shows the WHO adult guideline of 150 to 300 moderate minutes. Reported vigorous minutes count twice.")
     }
     private struct WeekTotal: Identifiable {
@@ -164,8 +167,11 @@ struct MonthlyReportView: View {
                 VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     Text("Your monthly activity").font(.largeTitle.bold())
                     Text(store.state.isDemo ? "Sample journey · this month's summary" : "Your logged activity this month").font(.subheadline).foregroundStyle(.secondary)
-                    MetricTile(title: "Sessions", value: "\(runs.count)", unit: "workouts saved").runCard()
-                    MetricTile(title: "Activity minutes", value: "\(Int(runs.reduce(0) { $0 + $1.heartMinutes }))", unit: "moderate + twice vigorous minutes").runCard()
+                    MetricTile(title: "Sessions", value: "\(runs.count)", unit: "workouts").runCard()
+                    VStack(alignment: .leading, spacing: 12) {
+                        MetricTile(title: "Activity minutes", value: "\(Int(runs.reduce(0) { $0 + $1.heartMinutes }))", unit: "min")
+                        Text("Moderate + twice vigorous minutes").font(.caption).foregroundStyle(.secondary)
+                    }.runCard()
                     let reading = WorkoutDistanceReading(kilometers: distanceKM, units: store.preferences.units)
                     VStack(alignment: .leading, spacing: 12) {
                         MetricTile(title: "Distance", value: reading.value, unit: reading.unit)

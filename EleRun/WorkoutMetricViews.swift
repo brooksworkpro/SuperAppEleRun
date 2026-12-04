@@ -49,14 +49,14 @@ struct WorkoutSummaryGrid: View {
         Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 3)
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 20) {
-                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec")
-                MetricTile(title: "Avg pace", reading: workout.pace(units: units))
-                MetricTile(title: "Avg heart rate", value: workout.capture?.averageHR.map { "\(Int($0.rounded()))" } ?? "—", unit: "bpm")
+        VStack(alignment: .leading, spacing: 16) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec", compact: true)
+                MetricTile(title: "Avg pace", reading: workout.pace(units: units), compact: true)
+                MetricTile(title: "Avg heart rate", value: workout.capture?.averageHR.map { "\(Int($0.rounded()))" } ?? "—", unit: "bpm", compact: true)
             }
             Divider()
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: 20) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 2), alignment: .leading, spacing: 16) {
                 if let capture = workout.capture, capture.mode == .outdoor {
                     let elevation = WorkoutElevation(capture: capture)
                     MetricTile(title: "Elevation gain", reading: elevation.ascent.map { units.elevation($0) } ?? "—")

@@ -9,7 +9,7 @@ struct FitnessTrendCard: View {
     }
     private var change: Double { (points.first?.age ?? 0) - (points.last?.age ?? 0) }
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Eyebrow(text: "Cardio age")
                 Spacer()
@@ -44,7 +44,8 @@ struct FitnessTrendCard: View {
         }.chartYScale(domain: lowerBound...upperBound)
             .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
             .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) {
-                AxisGridLine(); AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.2))
+                AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
             } }
     }
     private var lowerBound: Double { max(0, min(Double(store.profile.age), points.map(\.age).min() ?? 25) - 4) }

@@ -82,7 +82,7 @@ struct WorkoutEditor: View {
             Form {
                 if let savedWorkout {
                     WorkoutSavedMoment(workout: savedWorkout, unlocks: newUnlocks, medals: newMedals,
-                                       levelMessage: pendingLevelMessage, done: { dismiss() },
+                                       levelMessage: pendingLevelMessage,
                                        goAgain: { prepareRepeat(savedWorkout) })
                 } else {
                     reviewSections
@@ -91,6 +91,8 @@ struct WorkoutEditor: View {
             .scrollContentBackground(.hidden)
             .background(RunStyle.canvas(scheme))
             .listSectionSpacing(RunStyle.sectionSpacing)
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) { completionAction }
             .navigationTitle(savedWorkout != nil ? "Workout saved" : endingSession ? "Review workout" : existing ? "Edit workout" : "Log a workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -112,6 +114,22 @@ struct WorkoutEditor: View {
                 Button("OK", role: .cancel) { store.health.exportMessage = nil }
             } message: { Text(store.health.exportMessage ?? "") }
         }
+    }
+
+    private var completionAction: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if savedWorkout == nil, let validation {
+                Text(validation).font(.caption).foregroundStyle(.red)
+            }
+            if savedWorkout != nil {
+                PrimaryButton(title: "Done", symbol: "checkmark") { dismiss() }
+                    .accessibilityIdentifier("workout.savedContinue")
+            } else {
+                PrimaryButton(title: "Save workout", symbol: "checkmark", action: save)
+                    .accessibilityIdentifier("workout.save")
+            }
+        }.padding(.horizontal, 20).padding(.vertical, 12)
+            .background(.ultraThinMaterial)
     }
 
     private func prepareRepeat(_ workout: WorkoutRecord) {
@@ -136,11 +154,6 @@ struct WorkoutEditor: View {
         if existing && !store.state.isDemo && store.health.isAvailable { healthSection }
         Section("Your notes") { TextField("Something to remember", text: $note, axis: .vertical).lineLimit(2...5) }
         if endingSession { factSection }
-        if let validation { Section { Text(validation).foregroundStyle(.red) } }
-        Section {
-            PrimaryButton(title: "Save workout", symbol: "checkmark", action: save)
-                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-        }
         if existing {
             if store.state.activeSession == nil && !store.safetyHold {
                 Section {

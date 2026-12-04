@@ -82,21 +82,22 @@ struct MetricTile: View {
     let title: String
     let value: String
     let unit: String
+    let compact: Bool
     @ScaledMetric(relativeTo: .title) private var numberSize = 32.0
 
-    init(title: String, value: String, unit: String) {
-        self.title = title; self.value = value; self.unit = unit
+    init(title: String, value: String, unit: String, compact: Bool = false) {
+        self.title = title; self.value = value; self.unit = unit; self.compact = compact
     }
 
-    init(title: String, reading: String) {
+    init(title: String, reading: String, compact: Bool = false) {
         let parts = reading.split(separator: " ", maxSplits: 1)
         self.init(title: title, value: parts.first.map(String.init) ?? "—",
-                  unit: parts.count > 1 ? String(parts[1]) : "")
+                  unit: parts.count > 1 ? String(parts[1]) : "", compact: compact)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(.system(size: numberSize, weight: .semibold))
+            Text(value).font(.system(size: compact ? numberSize * 0.8 : numberSize, weight: .semibold))
                 .tracking(-0.8).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundStyle(.primary)
             Text(unit.isEmpty ? " " : unit).font(.subheadline).foregroundStyle(.secondary)

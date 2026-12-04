@@ -3,14 +3,19 @@ import SwiftUI
 /// Shared by You and Workout & coaching so the same saved choice drives both.
 struct CoachVoiceSection: View {
     @Environment(EleRunStore.self) private var journal
+    @Environment(\.colorScheme) private var scheme
     @State private var speaker = VoiceCoach()
     @State private var previewFailed = false
 
     var body: some View {
         Section {
             ForEach(CoachVoice.allCases) { voice in voiceRow(voice) }
-            Toggle("Spoken phase cues", isOn: option(\.voice))
-            Toggle("Occasional encouragement", isOn: option(\.encouragement))
+            Toggle(isOn: option(\.voice)) {
+                SettingsRow(title: "Spoken phase cues", icon: "speaker.wave.2")
+            }
+            Toggle(isOn: option(\.encouragement)) {
+                SettingsRow(title: "Occasional encouragement", icon: "quote.bubble")
+            }
             LabeledContent("Voice level") {
                 Slider(value: option(\.voiceVolume), in: 0.2...1, onEditingChanged: { editing in
                     if !editing { AppHaptics.changedSelection() }
@@ -25,6 +30,7 @@ struct CoachVoiceSection: View {
                 Text("Music lowers during cues, then returns. Use your phone’s volume controls.")
             }
         }
+        .listRowBackground(RunStyle.card(scheme))
         .onAppear { speaker.onFailure = { previewFailed = true } }
         .onDisappear { speaker.stop() }
         .onChange(of: journal.workoutOptions) { _, _ in speaker.stop() }
@@ -40,9 +46,11 @@ struct CoachVoiceSection: View {
             Button { select(voice) } label: {
                 HStack(spacing: 12) {
                     Image(systemName: journal.workoutOptions.selectedCoach == voice ? "checkmark.circle.fill" : "circle")
-                        .font(.title3).foregroundStyle(RunStyle.orange)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(journal.workoutOptions.selectedCoach == voice ? RunStyle.orange : Color.secondary)
+                        .frame(width: 32, height: 36)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(voice.name) · \(voice.gender)").font(.body.weight(.semibold))
+                        Text("\(voice.name) · \(voice.gender)").font(.body.weight(.medium))
                         Text(voice.blurb).font(.caption).foregroundStyle(.secondary)
                     }.foregroundStyle(.primary)
                     Spacer(minLength: 0)

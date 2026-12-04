@@ -21,8 +21,8 @@ struct YouView: View {
     var body: some View {
         NavigationStack {
             List {
-                AccountBackupSection()
                 profileSection
+                AccountBackupSection()
                 appearanceSection
                 freeSection
                 preferencesSection
@@ -87,13 +87,7 @@ struct YouView: View {
 
     private var freeSection: some View {
         Section {
-            Label {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Free. For every step.").font(.headline)
-                    Text("All features are free. Tips are optional.").font(.caption).foregroundStyle(.secondary)
-                }
-            } icon: { Image(systemName: "checkmark.seal.fill").foregroundStyle(RunStyle.orange) }
-                .padding(.vertical, 5)
+            SettingsRow(title: "Free. For every step.", detail: "All features are free. Tips are optional.", icon: "checkmark.seal.fill")
             Button { page = .tips } label: {
                 row("Support EleRun", detail: "Optional tip", icon: "heart")
             }
@@ -103,19 +97,21 @@ struct YouView: View {
     }
 
     private var preferencesSection: some View {
-        Section("Preferences") {
+        Section {
             Picker(selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
                 ForEach(RunUnits.allCases) { Text($0.title).tag($0) }
             } label: { SettingsRow(title: "Units", icon: "ruler") }
-            Text(store.preferences.units.summary).font(.caption).foregroundStyle(.secondary)
-        }.listRowBackground(RunStyle.card(scheme))
+        } header: { Text("Preferences") }
+        footer: { Text(store.preferences.units.summary) }
+            .listRowBackground(RunStyle.card(scheme))
     }
 
     private var timeOffSection: some View {
         Section {
             Button(action: togglePlan) {
-                Label(store.preferences.planPaused ? "Resume my plan" : "Pause my plan", systemImage: store.preferences.planPaused ? "play.circle" : "pause.circle")
-            }.foregroundStyle(RunStyle.orange)
+                SettingsRow(title: store.preferences.planPaused ? "Resume my plan" : "Pause my plan",
+                            icon: store.preferences.planPaused ? "play.circle" : "pause.circle")
+            }
         } header: { Text("Time off") }
         footer: { Text("Pausing turns scheduled days into rest days.") }
             .listRowBackground(RunStyle.card(scheme))

@@ -7,6 +7,7 @@ struct ActiveWorkoutPanel: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     let session: ActiveSession
+    @ScaledMetric(relativeTo: .largeTitle) private var timerSize = 68.0
     private var runtime: WorkoutRuntime { journal.runtime }
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in panel(at: timeline.date) }
@@ -42,7 +43,7 @@ struct ActiveWorkoutPanel: View {
             VStack(spacing: 12) {
                 Text(completed ? "Done." : phase.0.title).font(.headline).foregroundStyle(.secondary)
                 Text(remaining)
-                    .font(.system(size: 68, weight: .semibold)).tracking(-2).monospacedDigit()
+                    .font(.system(size: timerSize, weight: .semibold)).tracking(-2).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .accessibilityLabel("Time remaining in this phase").accessibilityValue(remaining)
                 Text("\(WorkoutRecord.clock(elapsed)) total elapsed")
@@ -55,7 +56,7 @@ struct ActiveWorkoutPanel: View {
         let outdoor = session.options?.mode == .outdoor
         let reading = WorkoutDistanceReading(kilometers: outdoor ? runtime.distanceMeters / 1000 : nil, units: units)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 2)
-        return LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
             MetricTile(title: outdoor ? "GPS distance" : "Distance · add after", value: reading.value, unit: reading.unit)
             MetricTile(title: "Current GPS pace", reading: currentPace)
             MetricTile(title: "Recent Health heart rate", value: recentHeartRate(at: date), unit: "bpm")
