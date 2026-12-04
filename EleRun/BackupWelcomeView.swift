@@ -12,7 +12,10 @@ struct BackupWelcomeView: View {
                     if backup.signedIn && !backup.needsPasswordReset {
                         Label(backup.status, systemImage: "cloud")
                         Button("Continue") { dismiss() }.buttonStyle(.feedbackProminent)
-                    } else if !backup.accountMismatch { EmailAccountForm(requiresBackupConsent: true) }
+                    } else if !backup.accountMismatch {
+                        if !backup.needsPasswordReset { NativeAppleSignIn() }
+                        EmailAccountForm(requiresBackupConsent: true)
+                    }
                     if backup.accountMismatch { NavigationLink("Review account choice") { AccountBackupView() } }
                     Button("Skip — use EleRun without an account") { dismiss() }
                         .font(.headline).frame(maxWidth: .infinity, minHeight: 48).disabled(backup.busy)

@@ -5,7 +5,6 @@ import SwiftUI
 /// Apple handles authorization; Supabase verifies the identity token and raw nonce.
 struct NativeAppleSignIn: View {
     @Environment(CloudBackupStore.self) private var backup
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.dismiss) private var dismiss
     @State private var nonce: String?
     @State private var pendingCredential: AppleSignInCredential?
@@ -35,8 +34,7 @@ struct NativeAppleSignIn: View {
     }
 
     private var appleButton: some View {
-        SignInWithAppleButton(.signIn, onRequest: prepare, onCompletion: complete)
-            .signInWithAppleButtonStyle(scheme == .dark ? .white : .black)
+        AppleAuthorizationButton(onRequest: prepare, onCompletion: complete)
             .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50)
             .disabled(backup.busy)
             .accessibilityIdentifier("account.appleSignIn")

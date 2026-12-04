@@ -60,7 +60,10 @@ struct AccountBackupView: View {
             if backup.signedIn && !backup.needsSignIn && !backup.needsPasswordReset {
                 Button("Sync now") { Task { await backup.sync() } }.disabled(backup.busy)
                 if let message = backup.message { Text(message).font(.caption).foregroundStyle(.secondary) }
-            } else if !backup.accountMismatch { EmailAccountForm() }
+            } else if !backup.accountMismatch {
+                if !backup.needsPasswordReset { NativeAppleSignIn() }
+                EmailAccountForm()
+            }
         } header: { Text("Backup & restore") }
         footer: { Text("Optional backup and restore. Sync runs while EleRun is open. Active workouts sync after ending.") }
     }

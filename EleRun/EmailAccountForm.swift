@@ -20,7 +20,6 @@ struct EmailAccountForm: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if !settingPassword && !recovering {
-                NativeAppleSignIn()
                 Picker("Account", selection: $creating.selectionFeedback()) {
                     Text("Sign up").tag(true)
                     Text("Log in").tag(false)
