@@ -64,7 +64,7 @@ struct WorkoutElevationChart: View {
             AreaMark(x: .value("Active minutes", sample.minutes),
                      yStart: .value("Baseline", domain.lowerBound),
                      yEnd: .value("Elevation", sample.altitude),
-                     series: .value("GPS segment", sample.series), stacking: .unstacked)
+                     series: .value("GPS segment", sample.series))
                 .foregroundStyle(LinearGradient(colors: [RunStyle.orange.opacity(0.28), RunStyle.orange.opacity(0.02)],
                                                 startPoint: .top, endPoint: .bottom))
             LineMark(x: .value("Active minutes", sample.minutes), y: .value("Elevation", sample.altitude),
