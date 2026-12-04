@@ -49,13 +49,6 @@ struct FitnessView: View {
                 }
                 Text("Do a timed walk, jog, or run test for a VO₂max estimate.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                HStack(spacing: 8) {
-                    Label("Prepare", systemImage: "checklist")
-                    Image(systemName: "chevron.right")
-                    Label("Test", systemImage: "stopwatch")
-                    Image(systemName: "chevron.right")
-                    Text("Review")
-                }.font(.caption.weight(.medium)).foregroundStyle(RunStyle.orange)
             }.padding(.vertical, 10)
         }
     }
@@ -67,19 +60,12 @@ struct FitnessView: View {
                 }.buttonStyle(.feedbackPlain).accessibilityIdentifier("fitnessTest.choose.\(kind.rawValue)")
             }
         } header: { Text("Choose a test") }
-        footer: { Text("Use a measured outdoor course. GPS is optional.") }
     }
     private func testRow(_ kind: FieldTestKind) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: kind.symbol).font(.title2).foregroundStyle(RunStyle.orange)
                 .frame(width: 42, height: 48).background(RunStyle.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
-            VStack(alignment: .leading, spacing: 5) {
-                Text(kind.title(units: store.preferences.units)).font(.headline)
-                Text(kind.method).font(.caption.weight(.medium)).foregroundStyle(RunStyle.orange)
-                Text(kind.subtitle).font(.subheadline).foregroundStyle(.secondary)
-                Text(kind == .cooper ? "Male study group · ages 18–52 in EleRun" : kind == .rockport ? "Study ages 30–69" : "Study ages 18–29")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+            Text(kind.title(units: store.preferences.units)).font(.headline)
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary).padding(.top, 6)
         }.padding(.vertical, 10)
@@ -91,8 +77,6 @@ struct FitnessView: View {
             }
             LabeledContent("Cardio-age comparison", value: store.cardioAge.map { FitnessScience.ageLabel($0) + " years" } ?? "Complete your profile")
             LabeledContent("Based on", value: store.fitnessSourceLabel)
-            Text("It’s still an estimate.")
-                .font(.footnote).foregroundStyle(.secondary)
             Button("Edit profile & exercise habits") { sheet = .profile }
         }
     }

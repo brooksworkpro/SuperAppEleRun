@@ -6,15 +6,11 @@ struct ExerciseHabitsEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Your usual exercise").font(.headline)
-            Text("Use your usual exercise habits, not your planned routine.")
-                .font(.subheadline).foregroundStyle(.secondary)
             frequency
             if let choice = habits.frequency, choice != .lessThanWeekly {
                 intensity
                 duration
             }
-            Text("Current habits, not exercise goals.")
-                .font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
     private var frequency: some View {
@@ -59,16 +55,9 @@ struct ProfileEstimatePreview: View {
             if let vo2 {
                 LabeledContent("Aerobic fitness", value: String(format: "%.0f mL/kg/min", vo2))
                 LabeledContent("Estimated cardio age", value: FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: vo2, sex: profile.referenceSex)))
-                Text("Estimated VO₂peak from your profile. Not a measured result.")
-                    .font(.caption).foregroundStyle(.secondary)
-                Text("Study error: about 5–6 mL/kg/min; individual error may be larger.")
-                    .font(.caption).foregroundStyle(.secondary)
             } else {
                 Text(ProfileFitnessEstimate.unavailableReason(profile)).font(.subheadline).foregroundStyle(.secondary)
             }
-            Text("Entered results and selected Health readings take priority.")
-                .font(.caption).foregroundStyle(.secondary)
-            Link("HUNT study · Nes and colleagues, 2011", destination: ResearchSources.huntEstimate).font(.caption)
         }.runCard()
     }
 }

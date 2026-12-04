@@ -105,7 +105,7 @@ struct FieldTestReviewView: View {
                 Text("Cardio-age comparison: \(FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: estimate, sex: profile.referenceSex))) years")
                     .font(.subheadline).foregroundStyle(.secondary)
             }.padding(.vertical, 8)
-            Text("Saving replaces your profile estimate. It’s still an estimate.")
+            Text("Saving replaces your profile estimate.")
                 .font(.footnote).foregroundStyle(.secondary)
             Button(saved ? "Result saved" : "Save & use estimate") { save(performance, estimate: estimate) }
                 .font(.headline).foregroundStyle(RunStyle.orange).disabled(saved)

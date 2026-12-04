@@ -59,8 +59,6 @@ struct ProfileEditor: View {
             Picker("Fitness comparison group", selection: $draft.referenceSex.selectionFeedback()) {
                 ForEach(ReferenceSex.allCases.reversed()) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
-            Text("HUNT uses male and female reference groups. This selects the equation, not your gender.")
-                .font(.caption2).foregroundStyle(.secondary)
         }
     }
     private var measurementCards: some View {

@@ -6,9 +6,7 @@ struct FieldTestFlowView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @State private var runtime: FieldTestRuntime
-    @State private var confirmStart = false
     @State private var showStartIssue = false
-    @State private var useGPS = false
     @State private var validation: String?
     @State private var testProfile: RunnerProfile?
     @State private var showProfile = false
@@ -53,7 +51,7 @@ struct FieldTestFlowView: View {
             Spacer(minLength: 24)
             Text("Start Test").font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-            PrimaryButton(title: "Start", action: requestStart)
+            PrimaryButton(title: "Start", action: start)
                 .accessibilityIdentifier("fitnessTest.start")
             Spacer(minLength: 24)
         }
@@ -61,33 +59,12 @@ struct FieldTestFlowView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))
         .accessibilityIdentifier("fitnessTest.launch")
-        .alert("Ready to start?", isPresented: $confirmStart) {
-            Button("I’m ready — start") { start(usingGPS: false) }
-            Button("I’m ready — start with GPS") { start(usingGPS: true) }
-            Button("Cancel", role: .cancel) { }
-        } message: { Text(readinessConfirmation) }
         .alert("Can’t start test", isPresented: $showStartIssue) {
             if store.state.isDemo || profileWeightIssue != nil {
                 Button("Edit profile") { showProfile = true }
             }
             Button("OK", role: .cancel) { }
         } message: { Text(validation ?? "Please try again.") }
-    }
-    private var readinessConfirmation: String {
-        let course = kind == .cooper ? "outdoor course" : "outdoor \(kind.courseDistance(units: store.preferences.units)) course"
-        var items = [
-            "• Warmed up for at least 5 minutes.",
-            "• Feeling well and symptom-free, with no exercise restrictions; health concerns reviewed.",
-            "• Flat, measured \(course) in safe conditions."
-        ]
-        if kind.needsPulse {
-            items.append("• Can measure finish pulse immediately; no affecting medicine or condition.")
-        }
-        if kind != .rockport { items.append("• Already run or jog regularly and comfortably.") }
-        if kind == .cooper { items.append("• Helper ready to mark distance at 12:00.") }
-        items.append("Stop for chest pain, faintness, or unusual breathlessness. Seek urgent help when needed.")
-        items.append("Keep this screen open and phone unlocked.")
-        return items.joined(separator: "\n\n")
     }
     private var profileWeightIssue: String? {
         guard store.profile.weightKG.isFinite, (25...300).contains(store.profile.weightKG) else {
@@ -99,7 +76,7 @@ struct FieldTestFlowView: View {
         if store.state.isDemo { return "Set up your own profile before testing. Don’t use sample measurements." }
         if store.safetyHold { return "Your check-in includes warning symptoms. Do not start a fitness test. Seek medical advice; for severe symptoms now, contact local emergency services." }
         if store.state.activeSession != nil { return "Finish or discard your current workout before starting a fitness test." }
-        return kind.eligibilityIssue(age: store.profile.age, sex: store.profile.referenceSex)
+        return nil
     }
     private var running: some View {
         ScrollView {
@@ -117,14 +94,6 @@ struct FieldTestFlowView: View {
                     PrimaryButton(title: "Finish course") { runtime.finishMile() }
                         .accessibilityIdentifier("fitnessTest.finishMile")
                 }
-                if useGPS {
-                    VStack(spacing: 6) {
-                        Text("GPS reference: \(store.preferences.units.distance(runtime.gpsMeters / 1000))").font(.headline)
-                        Text(runtime.gps.status(units: store.preferences.units)).font(.caption).foregroundStyle(.secondary)
-                        Text("Do not finish from GPS alone.").font(.caption).foregroundStyle(.secondary)
-                    }.runCard()
-                }
-                Text("Stop for warning symptoms. Do not continue just to obtain a result.").font(.footnote).foregroundStyle(.secondary)
                 Button("Stop test — no result", role: .destructive) {
                     runtime.abort("Test stopped. No estimate saved.")
                 }.frame(minHeight: 48)
@@ -140,26 +109,16 @@ struct FieldTestFlowView: View {
             Button("Back to Fitness check") { dismiss() }.buttonStyle(.feedbackProminent).tint(RunStyle.orange)
         }
     }
-    private func requestStart() {
-        if let issue = startBlocker ?? profileWeightIssue {
-            validation = issue
-            showStartIssue = true
-            return
-        }
-        validation = nil
-        confirmStart = true
-    }
-    // Both alert actions explicitly confirm the safety and protocol requirements.
-    private func start(usingGPS: Bool) {
+    private func start() {
         guard runtime.phase == .ready else { return }
         if let issue = startBlocker ?? profileWeightIssue {
             validation = issue
             showStartIssue = true
             return
         }
+        validation = nil
         testProfile = store.profile
-        useGPS = usingGPS
-        runtime.prepareGPS(usingGPS)
+        runtime.prepareGPS(false)
         previousIdleSetting = UIApplication.shared.isIdleTimerDisabled
         UIApplication.shared.isIdleTimerDisabled = true
         runtime.start()
@@ -180,8 +139,6 @@ struct FieldTestFlowView: View {
         if phase == .background {
             runtime.abort("The app closed or phone locked. Test canceled; no estimate saved.")
             runtime.gps.stop()
-        } else if phase == .active, runtime.phase == .ready, useGPS {
-            runtime.prepareGPS(true)
         }
     }
     private func close() {

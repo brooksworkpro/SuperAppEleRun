@@ -26,7 +26,7 @@ struct PlanView: View {
                     ForEach(dates, id: \.self) { date in
                         NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }.buttonStyle(.feedbackPlain)
                     }
-                    Label("Plans update after saved workouts and check-ins. No catch-up sessions.", systemImage: "sparkles")
+                    Label("Plans update after saved workouts and check-ins.", systemImage: "sparkles")
                         .font(.caption).foregroundStyle(.secondary).padding(.vertical, 12)
                     Button("Edit run days & session time") { sheet = .schedule }.font(.subheadline.weight(.semibold))
                     journal
@@ -141,7 +141,7 @@ struct PlanDayView: View {
                         Divider()
                     }
                 }
-                Text("Keep a conversational pace. Stop if you feel unwell.")
+                Text("Keep a conversational pace.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Open workout timer") { workout = true }
             }.padding(24)
