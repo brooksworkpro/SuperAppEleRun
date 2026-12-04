@@ -21,7 +21,7 @@ struct ActiveWorkoutPanel: View {
                 Text(session.options?.mode == .outdoor ? "OUTDOOR" : "INDOOR").font(.caption).foregroundStyle(.secondary)
             }
             clock(elapsed: elapsed, phase: phase, completed: completed)
-            Text(completed ? "Take a moment to notice what you accomplished. Finish and save when you're ready." : phase.0.cue)
+            Text(completed ? "Workout complete. Finish and save." : phase.0.cue)
                 .font(.title3.weight(.medium)).multilineTextAlignment(.center).frame(minHeight: 70)
             metrics(at: date)
             status
@@ -34,7 +34,7 @@ struct ActiveWorkoutPanel: View {
             Circle().trim(from: 0, to: elapsed / max(1, session.totalSeconds))
                 .stroke(RunStyle.orange, style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
             VStack(spacing: 9) {
-                Text(completed ? "You showed up." : phase.0.title).font(.title2.bold())
+                Text(completed ? "Done." : phase.0.title).font(.title2.bold())
                 Text(remaining)
                     .font(.system(size: 55, weight: .light)).monospacedDigit()
                     .accessibilityLabel("Time remaining in this phase")

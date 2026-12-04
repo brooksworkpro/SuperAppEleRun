@@ -29,7 +29,7 @@ struct WorkoutFlowView: View {
                     } else { preparation }
                 }.padding(24)
             }.background(RunStyle.canvas(scheme))
-                .navigationTitle(store.state.activeSession == nil ? "Your next step" : "Your workout")
+                .navigationTitle("Workout")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
                 .interactiveDismissDisabled(store.state.activeSession != nil)
@@ -40,7 +40,7 @@ struct WorkoutFlowView: View {
                 .confirmationDialog("Discard this workout?", isPresented: $discard, titleVisibility: .visible) {
                     Button("Discard workout", role: .destructive) { store.discardSession(); dismiss() }
                     Button("Keep workout", role: .cancel) { }
-                } message: { Text("This workout and its recorded route will not be added to your journal.") }
+                } message: { Text("This workout won’t be saved.") }
                 .onAppear {
                     if !initializedChoice {
                         kind = repeatSource?.repeatPlan?.workoutKind ?? store.preferredWorkout
@@ -53,8 +53,8 @@ struct WorkoutFlowView: View {
     private var preparation: some View {
         VStack(alignment: .leading, spacing: 24) {
             Image(systemName: "figure.run.circle").font(.system(size: 70)).foregroundStyle(RunStyle.orange)
-            Text(repeatSource == nil ? "Show up for\nyour future self." : "Go again.").font(.largeTitle.bold())
-            Text(repeatSource == nil ? "A little movement, at a pace that feels right for you." : "Another session, saved separately. Choose either workout type below.")
+            Text(repeatSource == nil ? "Ready?" : "Go again.").font(.largeTitle.bold())
+            Text(repeatSource == nil ? "Walk or jog at your own pace." : "New workout. Saved separately.")
                 .foregroundStyle(.secondary)
             Picker("Workout", selection: $kind.selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
@@ -95,14 +95,14 @@ struct WorkoutFlowView: View {
             Label(store.workoutOptions.voice ? "Voice coaching on" : "Visual cues only", systemImage: store.workoutOptions.voice ? "speaker.wave.2" : "speaker.slash")
                 .font(.subheadline.weight(.semibold))
             Text(store.workoutOptions.mode == .outdoor
-                 ? "GPS estimates route and distance. Auto-pause uses motion and confirmed no-step data, with a short stop grace period and automatic movement resume. GPS is not required to pause; carry your iPhone."
-                 : "GPS stays off. Enter treadmill miles or kilometers at the end. Carry your iPhone for auto-pause. On iOS 26+, allow workout access for locked-screen coaching; no workout is exported until you choose to export it.")
+                 ? "GPS tracks your route and distance. Auto-pause works when you stop moving. Carry your phone."
+                 : "Timer only. Enter distance at the end. Carry your phone for auto-pause.")
                 .font(.caption).foregroundStyle(.secondary)
             if store.workoutOptions.mode == .indoor {
                 Button("Allow locked-screen coaching (optional)") {
                     Task { await store.runtime.prepareBackgroundCoaching() }
                 }.font(.subheadline)
-                Text("You can start without this permission. Keep EleRun open for indoor cues if workout access is unavailable.")
+                Text("You can start without this. Keep the app open if needed.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             NavigationLink { WorkoutSettingsView() } label: { Label("Workout & coaching options", systemImage: "slider.horizontal.3") }
@@ -115,7 +115,7 @@ struct WorkoutFlowView: View {
             Text(plan.title).font(.headline)
             PlanTimeline(phases: plan.phases)
             Text(plan.reason).font(.subheadline).foregroundStyle(.secondary)
-            Text("Includes 5-minute warm-up and cool-down walks. Adapts after each saved workout and check-in; not a medical prescription. You can stop or walk at any time.")
+            Text("Includes 5-minute warm-up and cool-down. You can stop or walk anytime.")
                 .font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
@@ -149,7 +149,7 @@ struct WorkoutFlowView: View {
             Button("End Workout") { review = store.runtime.recordForReview() }
                 .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
             Button("Discard workout", role: .destructive) { discard = true }.font(.caption)
-            Text("Close keeps this session running or paused as shown. If recording is interrupted by a restart, it restores paused at its last checkpoint.")
+            Text("Closing keeps the workout running or paused. It will restore if interrupted.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }
