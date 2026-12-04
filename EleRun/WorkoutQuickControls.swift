@@ -34,9 +34,11 @@ struct WorkoutQuickControls: View {
                 Text(value.wrappedValue ? "On" : "Off")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer(minLength: 8)
-                Toggle(title, isOn: value)
+                Toggle(title, isOn: value.selectionFeedback())
+                    .toggleStyle(.switch)
                     .labelsHidden().tint(RunStyle.orange)
                     .accessibilityLabel(title == "Pause" ? "Pause workout" : "Voice coaching")
+                    .accessibilityAction { value.wrappedValue.toggle() }
                     .accessibilityIdentifier(identifier)
             }
         }
