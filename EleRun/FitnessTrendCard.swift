@@ -18,7 +18,7 @@ struct FitnessTrendCard: View {
                 }.accessibilityLabel("Manage fitness results")
             }
             if points.count > 1 {
-                chart.frame(height: 170)
+                chart.frame(height: 220)
                 Text(store.fitnessProgress.detail)
                     .font(.caption).foregroundStyle(change >= 0 ? RunStyle.green : RunStyle.orange)
             } else {
@@ -35,9 +35,9 @@ struct FitnessTrendCard: View {
         Chart {
             ForEach(points) { point in
                 AreaMark(x: .value("Date", point.date), yStart: .value("Baseline", lowerBound), yEnd: .value("Estimated fitness age", point.age))
-                    .foregroundStyle(LinearGradient(colors: [RunStyle.orange.opacity(0.3), .clear], startPoint: .top, endPoint: .bottom))
+                    .foregroundStyle(LinearGradient(colors: [RunStyle.orange.opacity(0.22), RunStyle.orange.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                 LineMark(x: .value("Date", point.date), y: .value("Estimated fitness age", point.age))
-                    .foregroundStyle(RunStyle.orange).lineStyle(StrokeStyle(lineWidth: 2.5))
+                    .foregroundStyle(RunStyle.orange).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             }
             RuleMark(y: .value("Your age", store.profile.age))
                 .foregroundStyle(Color.secondary.opacity(0.5)).lineStyle(StrokeStyle(dash: [4, 4]))

@@ -68,12 +68,15 @@ struct CompletedWorkoutCardDetails: View {
     let units: RunUnits
     var includesClimbingSummary = true
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            WorkoutClockTimes(workout: workout)
-                .font(.subheadline)
-            Text(units.completedDistance(workout.completedDistanceKM)).font(.subheadline.weight(.semibold))
+        let reading = WorkoutDistanceReading(kilometers: workout.completedDistanceKM, units: units)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 16) {
+                MetricTile(title: "Distance", value: reading.value, unit: reading.unit)
+                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec")
+            }
+            if let alternate = reading.alternate { Text(alternate).font(.caption).foregroundStyle(.secondary) }
             if let km = workout.completedDistanceKM, km > 0 {
-                Text(workout.pace(units: units)).font(.caption).foregroundStyle(.secondary)
+                Text("Avg pace · \(workout.pace(units: units))").font(.caption).foregroundStyle(.secondary)
             }
             if includesClimbingSummary, let capture = workout.capture,
                let summary = WorkoutElevation(capture: capture).summary(units: units) {

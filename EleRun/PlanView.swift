@@ -20,7 +20,7 @@ struct PlanView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     PageHeader(title: "Your next 7 days", subtitle: "\(scheduledCount) sessions · about \(plannedMinutes) minutes.")
                     if store.state.isDemo { DemoBanner { sheet = .schedule } }
                     ForEach(dates, id: \.self) { date in
@@ -44,30 +44,34 @@ struct PlanView: View {
         let today = Calendar.current.isDateInToday(date)
         let plan = store.trainingPlan(at: date)
         return HStack(spacing: 16) {
-            VStack(spacing: 4) {
-                Text(date.formatted(.dateTime.weekday(.abbreviated)).uppercased()).font(.caption.bold()).foregroundStyle(today ? RunStyle.orange : .secondary)
-                Text(date.formatted(.dateTime.day())).font(.title2.weight(.medium)).monospacedDigit()
-            }.frame(width: 36)
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(spacing: 6) {
+                Text(date.formatted(.dateTime.weekday(.abbreviated))).font(.caption.weight(.semibold))
+                Text(date.formatted(.dateTime.day())).font(.title2.bold()).monospacedDigit()
+            }.foregroundStyle(today ? RunStyle.orange : .primary)
+                .frame(width: 48, height: 64)
+                .background(today ? RunStyle.orange.opacity(0.1) : RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 14))
+            VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
-                    Text(scheduled ? "Planned workout" : "Rest day").font(.headline)
-                    if today { Text("TODAY").font(.system(size: 9, weight: .bold)).tracking(1).foregroundStyle(.white).padding(5).background(RunStyle.orange, in: Capsule()) }
+                    Text(scheduled ? plan.title : "Rest day").font(.headline)
+                    if today { Text("TODAY").font(.caption2.weight(.bold)).foregroundStyle(RunStyle.orange) }
                 }
                 if scheduled {
+                    Text("\(plan.minutes) min").font(.title3.weight(.semibold)).monospacedDigit()
                     PlanTimeline(phases: plan.phases)
-                    Text("\(plan.minutes) min · \(plan.title)").font(.caption2).foregroundStyle(.secondary)
                     Text(plan.reason).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                } else { Text("Rest day.").font(.caption).foregroundStyle(.secondary) }
+                }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-        }.runCard().overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(today ? RunStyle.orange.opacity(0.7) : .clear, lineWidth: 1.3))
+        }.runCard().overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(today ? RunStyle.orange.opacity(0.7) : .clear, lineWidth: 1.3))
     }
     private var journal: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 SectionHeading(title: "Recent workouts")
-                Button { sheet = .log } label: { Image(systemName: "plus.circle").font(.title2).frame(width: 44, height: 44) }.accessibilityLabel("Log a workout")
+                Button { sheet = .log } label: {
+                    Label("Log a workout", systemImage: "plus").font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                }.accessibilityLabel("Log a workout")
             }
             if store.workouts.isEmpty {
                 Text("No saved workouts. Start on Today or add a completed workout.")
@@ -93,21 +97,26 @@ struct WorkoutJournalRow: View {
     @Environment(EleRunStore.self) private var store
     let workout: WorkoutRecord
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let units = store.preferences.units
+        let reading = WorkoutDistanceReading(kilometers: workout.completedDistanceKM, units: units)
+        VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                IconBubble(symbol: workout.effort == .light ? "figure.walk" : "figure.run")
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 5) {
                     Text(workout.title).font(.headline).lineLimit(2)
-                    if store.state.isDemo {
-                        Text("Sample journey").font(.caption2).foregroundStyle(.secondary)
-                    }
+                    Text(workout.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+                        .font(.caption).foregroundStyle(.secondary)
+                    if store.state.isDemo { Text("Sample journey").font(.caption).foregroundStyle(.secondary) }
                 }
                 Spacer(minLength: 4)
-                Text(WorkoutRecord.clock(workout.seconds)).font(.subheadline.monospacedDigit())
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
             }
-            CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units, includesClimbingSummary: false)
+            HStack(alignment: .top, spacing: 16) {
+                MetricTile(title: "Distance", value: reading.value, unit: reading.unit)
+                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec")
+            }
+            if let alternate = reading.alternate { Text(alternate).font(.caption).foregroundStyle(.secondary) }
             if let capture = workout.capture,
-               let elevation = WorkoutElevation(capture: capture).detail(units: store.preferences.units) {
+               let elevation = WorkoutElevation(capture: capture).detail(units: units) {
                 Text(elevation).font(.caption).foregroundStyle(.secondary)
                     .accessibilityLabel("Estimated elevation: \(elevation)")
             }
@@ -123,10 +132,13 @@ struct PlanDayView: View {
     @State private var workout = false
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                IconBubble(symbol: scheduled ? "figure.run" : "leaf")
-                Text(scheduled ? "Planned workout" : "Rest day").font(.largeTitle.bold())
-                Text(scheduled ? "\(store.trainingPlan(at: date).minutes) minutes · \(store.trainingPlan(at: date).title)" : "No scheduled workout today.").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
+                Text(scheduled ? store.trainingPlan(at: date).title : "Rest day").font(.largeTitle.bold())
+                if scheduled {
+                    MetricTile(title: "Planned duration", value: "\(store.trainingPlan(at: date).minutes)", unit: "min").runCard()
+                } else {
+                    Text("No scheduled workout today.").foregroundStyle(.secondary)
+                }
                 if scheduled {
                     Text(store.trainingPlan(at: date).reason).font(.subheadline)
                     PlanTimeline(phases: store.trainingPlan(at: date).phases)

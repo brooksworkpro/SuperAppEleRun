@@ -37,6 +37,8 @@ struct YouView: View {
                 Section { footer }.listRowBackground(Color.clear)
             }
             .listStyle(.insetGrouped).scrollContentBackground(.hidden)
+            .environment(\.defaultMinListRowHeight, 60)
+            .listSectionSpacing(RunStyle.sectionSpacing)
             .background(RunStyle.canvas(scheme)).navigationTitle("You").navigationBarTitleDisplayMode(.inline)
             .sheet(item: $sheet) { sheetContent($0) }
             .navigationPage(item: $page) { destination in
@@ -57,8 +59,17 @@ struct YouView: View {
     private var profileSection: some View {
         Section {
             Button { sheet = .profile } label: {
-                row(store.displayName.isEmpty ? "My profile" : store.displayName,
-                    detail: "Name, schedule, and basics", icon: "person.crop.circle")
+                HStack(spacing: 16) {
+                    Image(systemName: "person.crop.circle.fill").font(.system(size: 48, weight: .light))
+                        .foregroundStyle(.secondary).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(store.displayName.isEmpty ? "My profile" : store.displayName)
+                            .font(.title2.bold()).foregroundStyle(.primary)
+                        Text("Name, schedule, and basics").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                }.padding(.vertical, 12).contentShape(Rectangle())
             }
             NavigationLink { MeasurementsView() } label: { row("My measurements", detail: "Edit anytime", icon: "ruler", chevron: false) }
         }.listRowBackground(RunStyle.card(scheme))
@@ -68,7 +79,7 @@ struct YouView: View {
         Section {
             Picker(selection: Binding(get: { store.state.appearance }, set: { store.setAppearance($0) }).selectionFeedback()) {
                 ForEach(Appearance.allCases) { Text($0 == .system ? "Automatic" : $0.rawValue).tag($0) }
-            } label: { Label("Light or dark", systemImage: "circle.lefthalf.filled") }
+            } label: { SettingsRow(title: "Light or dark", icon: "circle.lefthalf.filled") }
         } header: { Text("Appearance") }
         footer: { Text("Follows your iPhone.") }
             .listRowBackground(RunStyle.card(scheme))
@@ -93,9 +104,9 @@ struct YouView: View {
 
     private var preferencesSection: some View {
         Section("Preferences") {
-            Picker("Units", selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
+            Picker(selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
                 ForEach(RunUnits.allCases) { Text($0.title).tag($0) }
-            }
+            } label: { SettingsRow(title: "Units", icon: "ruler") }
             Text(store.preferences.units.summary).font(.caption).foregroundStyle(.secondary)
         }.listRowBackground(RunStyle.card(scheme))
     }
@@ -143,15 +154,7 @@ struct YouView: View {
     }
 
     private func row(_ title: String, detail: String? = nil, icon: String, chevron: Bool = true) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon).font(.body).foregroundStyle(RunStyle.orange).frame(width: 25)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.body).foregroundStyle(.primary)
-                if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
-            }
-            Spacer(minLength: 0)
-            if chevron { Image(systemName: "chevron.right").font(.caption2.weight(.semibold)).foregroundStyle(.tertiary) }
-        }.padding(.vertical, 5).contentShape(Rectangle())
+        SettingsRow(title: title, detail: detail, icon: icon, chevron: chevron)
     }
     private func setUnits(_ units: RunUnits) {
         var preferences = store.preferences; preferences.units = units; store.setPreferences(preferences)

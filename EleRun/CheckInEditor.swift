@@ -80,12 +80,18 @@ struct CheckInEditor: View {
                         TextField("Diastolic", text: $diastolic)
                         Text("mmHg").foregroundStyle(.secondary)
                     }.keyboardType(.numberPad)
+                        .font(.title3.weight(.semibold)).monospacedDigit()
+                        .padding(14).frame(minHeight: 54)
+                        .background(RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 14))
                 }
             }.runCard()
             MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, input: .pulse)
-            Picker("Recovery", selection: $recovery.selectionFeedback()) {
-                ForEach(["Fresh", "Okay", "Tired"], id: \.self) { Text($0).tag($0) }
-            }.pickerStyle(.segmented)
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Recovery").font(.headline)
+                Picker("Recovery", selection: $recovery.selectionFeedback()) {
+                    ForEach(["Fresh", "Okay", "Tired"], id: \.self) { Text($0).tag($0) }
+                }.pickerStyle(.segmented)
+            }.runCard()
         }
     }
     private func load() {
@@ -135,16 +141,19 @@ struct DotRating: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.headline)
-            HStack(spacing: 0) {
-                Text(low).font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
                 ForEach(1...5, id: \.self) { number in
                     Button { value = number } label: {
-                        Circle().fill(number <= value ? RunStyle.orange : Color.primary.opacity(0.1)).frame(width: 20, height: 20)
-                            .frame(minWidth: 31, minHeight: 44)
+                        Circle().fill(number <= value ? RunStyle.orange : Color.primary.opacity(0.1)).frame(width: 24, height: 24)
+                            .frame(maxWidth: .infinity, minHeight: 48)
                     }.buttonStyle(.feedbackPlain).accessibilityLabel("\(title): \(number) of 5").accessibilityAddTraits(number == value ? .isSelected : [])
                 }
-                Text(high).font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
             }
+            HStack {
+                Text(low)
+                Spacer()
+                Text(high)
+            }.font(.caption).foregroundStyle(.secondary)
         }
     }
 }

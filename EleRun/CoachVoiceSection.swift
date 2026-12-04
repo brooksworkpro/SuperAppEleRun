@@ -59,7 +59,7 @@ struct CoachVoiceSection: View {
             .buttonStyle(.feedbackBorderless).tint(RunStyle.orange)
             .accessibilityLabel("Preview \(voice.name)")
             .accessibilityIdentifier("coach.preview.\(voice.rawValue)")
-        }.padding(.vertical, 4)
+        }.padding(.vertical, 8)
     }
 
     private func select(_ voice: CoachVoice) {

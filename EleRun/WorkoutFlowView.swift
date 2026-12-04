@@ -24,6 +24,12 @@ struct WorkoutFlowView: View {
         NavigationStack {
             workoutContent
                 .background(RunStyle.canvas(scheme))
+                .safeAreaInset(edge: .bottom) {
+                    if !touchLocked, store.state.activeSession != nil {
+                        sessionActions.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 8)
+                            .background(.ultraThinMaterial)
+                    }
+                }
                 .navigationTitle(touchLocked ? "Screen locked" : "Workout")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { workoutToolbar }
@@ -56,7 +62,7 @@ struct WorkoutFlowView: View {
                     if let session = store.state.activeSession {
                         WorkoutQuickControls(session: session)
                         ActiveWorkoutPanel(session: session)
-                        sessionActions
+                        sessionSecondaryActions
                     } else { preparation }
                 }.padding(24)
             }
@@ -166,22 +172,31 @@ struct WorkoutFlowView: View {
     }
 
     private var sessionActions: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 12) {
             if store.safetyHold {
                 Text("Warning symptoms are recorded. Hold off on resuming and seek medical advice.").font(.callout).foregroundStyle(RunStyle.orange)
             }
-            if let session = store.state.activeSession, session.elapsed(at: .now) < session.totalSeconds {
-                PrimaryButton(title: session.isPaused ? "Resume workout" : "Pause workout") {
-                    store.togglePause()
+            HStack(spacing: 12) {
+                if let session = store.state.activeSession, session.elapsed(at: .now) < session.totalSeconds {
+                    PrimaryButton(title: session.isPaused ? "Resume" : "Pause") { store.togglePause() }
+                        .disabled(store.safetyHold && session.isPaused)
+                        .accessibilityIdentifier("workout.pause")
                 }
-                .disabled(store.safetyHold && session.isPaused)
-                .accessibilityIdentifier("workout.pause")
+                Button { review = store.runtime.recordForReview() } label: {
+                    Text("Finish").font(.headline).frame(maxWidth: .infinity, minHeight: 60)
+                        .foregroundStyle(.primary)
+                        .background(RunStyle.raised(scheme), in: Capsule())
+                        .overlay(Capsule().strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
+                }.buttonStyle(.feedbackPlain).accessibilityIdentifier("workout.finish")
             }
-            Button("End Workout") { review = store.runtime.recordForReview() }
-                .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
-            Button("Discard workout", role: .destructive) { discard = true }.font(.caption)
+        }
+    }
+    private var sessionSecondaryActions: some View {
+        VStack(spacing: 12) {
+            Button("Discard workout", role: .destructive) { discard = true }
+                .font(.subheadline).frame(minHeight: 44)
             Text("Closing keeps the workout running or paused.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }
+        }.frame(maxWidth: .infinity)
     }
 }

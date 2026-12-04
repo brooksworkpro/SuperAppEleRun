@@ -20,6 +20,9 @@ enum RunStyle {
     static let green = Color(hex: 0x34C98A)
     static let blue = Color(hex: 0x2FB6FF)
     static let purple = Color(hex: 0x8E5CF5)
+    static let cornerRadius: CGFloat = 22
+    static let sectionSpacing: CGFloat = 24
+    static let cardPadding: CGFloat = 16
     static func canvas(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x0A0A0B : 0xF4F4F1) }
     static func card(_ scheme: ColorScheme) -> Color { scheme == .dark ? Color(hex: 0x161618) : .white }
     static func raised(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x222225 : 0xECECE7) }
@@ -30,9 +33,11 @@ enum RunStyle {
 struct RunCard: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     func body(content: Content) -> some View {
-        content.padding(20).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(RunStyle.hairline(scheme).opacity(0.7), lineWidth: 0.5))
+        content.padding(RunStyle.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous)
+                .strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
+            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.035), radius: 10, x: 0, y: 4)
     }
 }
 
@@ -66,7 +71,7 @@ struct PrimaryButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title).font(.system(size: 19, weight: .semibold))
+            Text(title).font(.title3.weight(.semibold)).padding(.horizontal, 16)
                 .frame(maxWidth: .infinity).frame(minHeight: 60)
                 .foregroundStyle(.white).background(RunStyle.orange, in: Capsule())
         }.buttonStyle(.feedbackPlain)
@@ -77,12 +82,48 @@ struct MetricTile: View {
     let title: String
     let value: String
     let unit: String
+    @ScaledMetric(relativeTo: .title) private var numberSize = 32.0
+
+    init(title: String, value: String, unit: String) {
+        self.title = title; self.value = value; self.unit = unit
+    }
+
+    init(title: String, reading: String) {
+        let parts = reading.split(separator: " ", maxSplits: 1)
+        self.init(title: title, value: parts.first.map(String.init) ?? "—",
+                  unit: parts.count > 1 ? String(parts[1]) : "")
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Eyebrow(text: title)
-            Text(value).font(.title2.weight(.medium)).tracking(-0.5).monospacedDigit()
-            Text(unit).font(.caption).foregroundStyle(.secondary)
-        }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(value).font(.system(size: numberSize, weight: .semibold))
+                .tracking(-0.8).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(.primary)
+            Text(unit.isEmpty ? " " : unit).font(.subheadline).foregroundStyle(.secondary)
+            Text(title).font(.caption).foregroundStyle(.secondary).padding(.top, 4)
+                .fixedSize(horizontal: false, vertical: true)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title), \(value) \(unit)")
+    }
+}
+
+struct SettingsRow: View {
+    let title: String
+    var detail: String? = nil
+    let icon: String
+    var chevron = false
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon).font(.body.weight(.medium)).foregroundStyle(.secondary)
+                .frame(width: 32, height: 36).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(title).font(.body.weight(.medium)).foregroundStyle(.primary)
+                if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+            }
+            Spacer(minLength: 4)
+            if chevron { Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary) }
+        }.frame(minHeight: 52).padding(.vertical, 4).contentShape(Rectangle())
     }
 }
 
@@ -109,7 +150,7 @@ struct PageHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("EleRun").font(.largeTitle.bold())
+                Text("EleRun").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer()
                 if let action {
                     Button(action: action) {
@@ -121,8 +162,8 @@ struct PageHeader: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 Eyebrow(text: Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
-                Text(title).font(.title.bold()).tracking(-0.5)
-                if let subtitle { Text(subtitle).font(.body).foregroundStyle(.secondary) }
+                Text(title).font(.largeTitle.bold()).tracking(-0.8)
+                if let subtitle { Text(subtitle).font(.body.weight(.medium)).foregroundStyle(.secondary) }
             }
         }.padding(.top, 12)
     }

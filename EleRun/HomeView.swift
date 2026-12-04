@@ -26,21 +26,23 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     PageHeader(title: greeting, subtitle: todaySubtitle) { requestCheckIn = true }
+                    CardioAgeCard { page = .fitness }
+                    HomeMetrics()
+                    todayCard
+                    WeekActivityCard()
+                    CardioTrendLabel()
+                    FitnessProgressCard()
+                    TodayRecoveryCard()
+                    recentWorkouts
+                    weeklyButton
                     HomeBackupCard()
                     if store.state.isDemo { DemoBanner { sheet = .profile } }
                     else if store.needsProfileSetup {
                         Button("Add your name and basic info") { sheet = .profile }
                             .font(.subheadline.weight(.semibold)).runCard()
                     }
-                    CardioAgeCard { page = .fitness }
-                    CardioTrendLabel()
-                    FitnessProgressCard()
-                    TodayRecoveryCard()
-                    WeekActivityCard()
-                    todayCard
-                    weeklyButton
                 }.padding(.horizontal, 20).padding(.bottom, 28)
             }.background(RunStyle.canvas(scheme))
                 .toolbar(.hidden, for: .navigationBar)
@@ -83,15 +85,14 @@ struct HomeView: View {
         } else if let workout = todaysWorkout {
             VStack(alignment: .leading, spacing: 16) {
                 Eyebrow(text: store.state.isDemo ? "Sample journey" : "Done today", color: RunStyle.positive(scheme))
-                Label("Done.", systemImage: "checkmark.circle.fill").font(.title2.bold())
-                Text("\(Int(workout.seconds / 60)) minutes.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                Label(workout.title, systemImage: "checkmark.circle.fill").font(.title2.bold())
                 CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units)
                 PrimaryButton(title: "Go again", symbol: "arrow.clockwise") { repeatedWorkout = workout }
                     .accessibilityIdentifier("today.goAgain")
                 Button("Start a different workout") { sheet = .workout }
-                    .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
-                Button("View today’s workout") { selectedWorkout = workout }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
+                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(minHeight: 44)
+                Button("View today’s workout") { selectedWorkout = workout }
+                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(minHeight: 44)
             }.runCard()
         } else if restDay {
             VStack(alignment: .leading, spacing: 16) {
@@ -107,13 +108,18 @@ struct HomeView: View {
 
     private var workoutCard: some View {
         VStack(alignment: .leading, spacing: 20) {
-            HStack {
-                Text("TODAY'S WORKOUT").font(.caption.weight(.semibold)).tracking(1.5).foregroundStyle(RunStyle.orange)
-                Spacer()
-                Text("\(store.todayPlan.minutes) min").font(.caption).foregroundStyle(.secondary)
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Eyebrow(text: "Today's workout")
+                    Text(store.safetyHold ? "Check-in warning" : store.todaysKind == .walkRun ? "Walk–run" : "Easy walk")
+                        .font(.title.bold()).tracking(-0.6)
+                }
+                Spacer(minLength: 0)
+                if !store.safetyHold {
+                    MetricTile(title: "Duration", value: "\(store.todayPlan.minutes)", unit: "min")
+                        .frame(maxWidth: 94)
+                }
             }
-            Text(store.safetyHold ? "Check-in warning" : store.todaysKind == .walkRun ? "Walk–run" : "Easy walk")
-                .font(.title.weight(.medium)).tracking(-0.6)
             if store.safetyHold {
                 Text("Your check-in includes warning symptoms. Hold off on exercise and seek medical advice.")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -126,11 +132,11 @@ struct HomeView: View {
                 Text(store.todayPlan.reason)
                     .font(.caption).padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
-                Button { page = .science } label: {
-                    Label("About this workout", systemImage: "info.circle").font(.subheadline.weight(.medium))
-                }
                 PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout") { sheet = .workout }
-                Text("GPS or timer.").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                Button { page = .science } label: {
+                    Label("About this workout", systemImage: "info.circle")
+                        .font(.subheadline.weight(.medium)).frame(minHeight: 44)
+                }.foregroundStyle(.secondary)
             }
         }.runCard()
     }
@@ -138,6 +144,17 @@ struct HomeView: View {
         HStack(spacing: 5) {
             Capsule().fill(color).frame(width: 16, height: 5)
             Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+    @ViewBuilder private var recentWorkouts: some View {
+        if !store.workouts.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                SectionHeading(title: "Recent workouts")
+                ForEach(store.workouts.prefix(2)) { workout in
+                    Button { selectedWorkout = workout } label: { WorkoutJournalRow(workout: workout) }
+                        .buttonStyle(.feedbackPlain)
+                }
+            }
         }
     }
     private var weeklyButton: some View {

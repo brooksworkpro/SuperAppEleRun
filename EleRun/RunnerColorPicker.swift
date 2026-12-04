@@ -66,6 +66,7 @@ extension RunnerSlot {
 }
 
 struct ColorWheelTile: View {
+    @Environment(\.colorScheme) private var scheme
     let owned: Bool
     let action: () -> Void
     var body: some View {
@@ -76,8 +77,9 @@ struct ColorWheelTile: View {
                     .overlay(Image(systemName: owned ? "plus" : "lock.fill").foregroundStyle(.white).bold())
                 Text("Custom").font(.caption.weight(.semibold)).frame(minHeight: 28)
                 Text(owned ? "Color wheel" : "Final unlock").font(.caption2).foregroundStyle(.secondary).frame(minHeight: 24)
-            }.padding(.vertical, 14).frame(maxWidth: .infinity)
-                .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 18))
+            }.padding(.vertical, 16).frame(maxWidth: .infinity)
+                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
+                .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
         }.buttonStyle(.feedbackPlain).accessibilityLabel(owned ? "Custom color, open color wheel" : "Custom color locked, final unlock. View requirements")
     }
 }

@@ -90,7 +90,8 @@ struct MeasurementStepper: View {
     }
     private func numberField(_ binding: Binding<String>, index: Int, label: String) -> some View {
         TextField("0", text: binding)
-            .font(.title2.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.6)
+            .font(.title.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.6)
+            .frame(minHeight: 52)
             .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : input.isWaist ? .decimalPad : .numberPad)
             .focused($focus, equals: index)
             .padding(.vertical, 6).padding(.horizontal, 5)
@@ -166,7 +167,7 @@ struct MeasurementStepper: View {
             refresh()
         } label: {
             Image(systemName: symbol).font(.title3.weight(.semibold)).foregroundStyle(.primary)
-                .frame(width: 44, height: 44).background(.primary.opacity(0.065), in: Circle())
+                .frame(width: 50, height: 50).background(.primary.opacity(0.065), in: Circle())
         }.buttonStyle(.feedbackPlain).accessibilityLabel("\(change > 0 ? "Increase" : "Decrease") \(title)")
     }
 }

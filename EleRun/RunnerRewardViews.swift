@@ -31,10 +31,10 @@ struct RunnerRewardCard: View {
         Button(action: action) {
             VStack(spacing: 10) {
                 ZStack {
-                    RunnerItemArt(item: item).frame(width: 46, height: 46)
+                    RunnerItemArt(item: item).frame(width: 46, height: 46).opacity(owned ? 1 : 0.4)
                     if !owned {
-                        Circle().fill(.black.opacity(0.5)).frame(width: 46, height: 46)
-                        Image(systemName: "lock.fill").font(.caption.bold()).foregroundStyle(.white)
+                        Image(systemName: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                            .padding(6).background(RunStyle.raised(scheme), in: Circle()).offset(x: 20, y: 16)
                     }
                 }.accessibilityHidden(true)
                 Text(item.name).font(.caption.weight(.semibold)).foregroundStyle(owned ? .primary : .secondary)
@@ -42,9 +42,9 @@ struct RunnerRewardCard: View {
                 Text(equipped ? "Wearing" : owned ? "Ready" : unlockLabel)
                     .font(.caption2).foregroundStyle(equipped ? RunStyle.orange : .secondary)
                     .multilineTextAlignment(.center).frame(minHeight: 24)
-            }.padding(.horizontal, 5).padding(.vertical, 14).frame(maxWidth: .infinity)
-                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 18))
-                .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(equipped ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: equipped ? 2 : 1))
+            }.padding(.horizontal, 10).padding(.vertical, 16).frame(maxWidth: .infinity)
+                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
+                .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(equipped ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: equipped ? 2 : 1))
                 .overlay(alignment: .topTrailing) {
                     if equipped { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }
                 }

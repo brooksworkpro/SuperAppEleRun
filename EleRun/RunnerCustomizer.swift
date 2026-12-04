@@ -22,8 +22,8 @@ struct RunnerCustomizer: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                RunnerStage().frame(height: 270).frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
+                RunnerStage().frame(height: 310).frame(maxWidth: .infinity)
                 progressCard
                 Picker("Runner section", selection: $section.selectionFeedback()) {
                     ForEach(Section.allCases) { Text($0.rawValue).tag($0) }
@@ -66,9 +66,7 @@ struct RunnerCustomizer: View {
             Text("One new piece every 3 activity days.").font(.caption).foregroundStyle(.secondary)
             SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
             Text(store.levelJourney.caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-        }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
-            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(RunStyle.hairline(scheme), lineWidth: 0.5))
+        }.runCard()
     }
 
     @ViewBuilder private var collection: some View {

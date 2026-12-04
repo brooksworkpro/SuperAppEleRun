@@ -22,7 +22,7 @@ struct MeasurementsView: View {
     @State private var selected: MeasurementField?
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 20) {
                 Text("Edit here. Choose shared readings in You → Apple Health.")
                     .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 14)
                 ForEach(MeasurementField.fields) { field in
@@ -44,7 +44,8 @@ struct MeasurementsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 3)
-            Text(value(field)).font(.subheadline.weight(.semibold)).monospacedDigit()
+            Text(value(field)).font(.title3.weight(.semibold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
@@ -74,7 +75,7 @@ struct MeasurementEditor: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     IconBubble(symbol: field.symbol)
                     if field == .pressure { pressureFields } else { stepper }
                     if field != .elevation {

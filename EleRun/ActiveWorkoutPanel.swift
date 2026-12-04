@@ -4,6 +4,8 @@ import UIKit
 struct ActiveWorkoutPanel: View {
     @Environment(EleRunStore.self) private var journal
     @Environment(\.openURL) private var openURL
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     let session: ActiveSession
     private var runtime: WorkoutRuntime { journal.runtime }
     var body: some View {
@@ -13,51 +15,65 @@ struct ActiveWorkoutPanel: View {
         let elapsed = session.elapsed(at: date)
         let phase = session.phase(at: date)
         let completed = elapsed >= session.totalSeconds
-        return VStack(spacing: 24) {
+        return VStack(spacing: 20) {
             HStack {
                 Label(session.autoPaused == true ? "AUTO-PAUSED" : session.isPaused ? "PAUSED" : "RECORDING", systemImage: session.isPaused ? "pause.circle" : "circle.fill")
-                    .font(.caption.monospaced()).foregroundStyle(RunStyle.orange)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(session.isPaused ? RunStyle.orange : RunStyle.positive(scheme))
                 Spacer()
                 Text(session.options?.mode == .outdoor ? "OUTDOOR" : "INDOOR").font(.caption).foregroundStyle(.secondary)
             }
             clock(elapsed: elapsed, phase: phase, completed: completed)
-            Text(completed ? "Workout complete. Finish and save." : phase.0.cue)
-                .font(.title3.weight(.medium)).multilineTextAlignment(.center).frame(minHeight: 70)
             metrics(at: date)
+            Text(completed ? "Workout complete. Finish and save." : phase.0.cue)
+                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if session.options?.mode == .outdoor, let capture = runtime.capture, capture.points.count > 1 {
+                WorkoutRouteView(capture: capture).frame(height: 150)
+            }
             status
         }
     }
     private func clock(elapsed: Double, phase: (WorkoutPhase, Double), completed: Bool) -> some View {
         let remaining = WorkoutRecord.clock(ceil(max(0, phase.0.seconds - phase.1)))
         return ZStack {
-            Circle().stroke(.primary.opacity(0.07), lineWidth: 10)
+            Circle().stroke(RunStyle.raised(scheme), lineWidth: 12)
             Circle().trim(from: 0, to: elapsed / max(1, session.totalSeconds))
-                .stroke(RunStyle.orange, style: StrokeStyle(lineWidth: 10, lineCap: .round)).rotationEffect(.degrees(-90))
-            VStack(spacing: 9) {
-                Text(completed ? "Done." : phase.0.title).font(.title2.bold())
+                .stroke(RunStyle.orange.gradient, style: StrokeStyle(lineWidth: 12, lineCap: .round)).rotationEffect(.degrees(-90))
+            VStack(spacing: 12) {
+                Text(completed ? "Done." : phase.0.title).font(.headline).foregroundStyle(.secondary)
                 Text(remaining)
-                    .font(.system(size: 55, weight: .light)).monospacedDigit()
-                    .accessibilityLabel("Time remaining in this phase")
-                    .accessibilityValue(remaining)
+                    .font(.system(size: 68, weight: .semibold)).tracking(-2).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .accessibilityLabel("Time remaining in this phase").accessibilityValue(remaining)
                 Text("\(WorkoutRecord.clock(elapsed)) total elapsed")
-                    .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-            }
-        }.frame(maxWidth: 290).aspectRatio(1, contentMode: .fit).padding(12)
+                    .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+            }.padding(30)
+        }.frame(maxWidth: 340).aspectRatio(1, contentMode: .fit).padding(.vertical, 8)
     }
     private func metrics(at date: Date) -> some View {
-        VStack(spacing: 18) {
-            HStack {
-                MetricTile(title: "Goal", value: "\(Int(session.totalSeconds / 60))", unit: "minutes")
-                MetricTile(title: "Distance", value: session.options?.mode == .outdoor ? journal.preferences.units.distance(runtime.distanceMeters / 1000) : "Manual", unit: session.options?.mode == .outdoor ? "GPS estimate" : "add when finished")
-            }
-            if let speed = runtime.currentSpeed, speed >= 0.3, !session.isPaused {
-                LabeledContent("Current GPS pace", value: pace(speed)).font(.subheadline.monospacedDigit())
-            }
-            if let hr = runtime.currentHR, date.timeIntervalSince(hr.date) >= 0, date.timeIntervalSince(hr.date) <= 60 {
-                LabeledContent("Recent Health heart rate", value: "\(Int(hr.bpm)) bpm").font(.subheadline.monospacedDigit())
-                Text("A shared sample, not an iPhone heart-rate sensor. No heart-rate target is prescribed.").font(.caption).foregroundStyle(.secondary)
+        let units = journal.preferences.units
+        let outdoor = session.options?.mode == .outdoor
+        let reading = WorkoutDistanceReading(kilometers: outdoor ? runtime.distanceMeters / 1000 : nil, units: units)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 2)
+        return LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
+            MetricTile(title: outdoor ? "GPS distance" : "Distance · add after", value: reading.value, unit: reading.unit)
+            MetricTile(title: "Current GPS pace", reading: currentPace)
+            MetricTile(title: "Recent Health heart rate", value: recentHeartRate(at: date), unit: "bpm")
+            if outdoor, let capture = runtime.capture, let ascent = WorkoutElevation(capture: capture).ascent {
+                MetricTile(title: "Elevation gain", reading: units.elevation(ascent))
+            } else {
+                MetricTile(title: "Workout remaining", value: WorkoutRecord.clock(max(0, session.totalSeconds - session.elapsed(at: date))), unit: "min:sec")
             }
         }.runCard()
+    }
+    private var currentPace: String {
+        guard let speed = runtime.currentSpeed, speed >= 0.3, !session.isPaused else { return "—" }
+        return journal.preferences.units.pace(seconds: 1000 / speed, kilometers: 1)
+    }
+    private func recentHeartRate(at date: Date) -> String {
+        guard let hr = runtime.currentHR, date.timeIntervalSince(hr.date) >= 0,
+              date.timeIntervalSince(hr.date) <= 60 else { return "—" }
+        return "\(Int(hr.bpm))"
     }
     private var status: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -70,14 +86,9 @@ struct ActiveWorkoutPanel: View {
                     }
                 }
             }
-            if session.options?.mode == .outdoor, session.options?.autoPause == true {
-                Text(runtime.motion.status)
-            }
+            if session.options?.mode == .outdoor, session.options?.autoPause == true { Text(runtime.motion.status) }
             if let message = runtime.activityMessage { Text(message) }
             Text("GPS distance and ascent are estimates.")
         }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-    }
-    private func pace(_ speed: Double) -> String {
-        journal.preferences.units.pace(seconds: 1000 / speed, kilometers: 1)
     }
 }

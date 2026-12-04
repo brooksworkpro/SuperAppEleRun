@@ -27,10 +27,12 @@ struct WorkoutSavedMoment: View {
     var body: some View {
         Group {
             hero
-            Section("Your saved workout") {
-                CompletedWorkoutMetrics(workout: workout, units: store.preferences.units)
+            Section {
+                WorkoutSummaryGrid(workout: workout, units: store.preferences.units).runCard()
+                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
             if let capture = workout.capture { WorkoutCaptureSection(capture: capture) }
+            Section("Timing") { WorkoutClockTimes(workout: workout, includesDate: false) }
             if rewardsVisible && hasRewards { rewards }
             if store.state.activeSession == nil && !store.safetyHold {
                 Section {
@@ -45,7 +47,7 @@ struct WorkoutSavedMoment: View {
                 }
             }
             Section {
-                PrimaryButton(title: "Continue", symbol: "checkmark", action: done)
+                PrimaryButton(title: "Done", symbol: "checkmark", action: done)
                     .accessibilityIdentifier("workout.savedContinue")
                     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
             }
@@ -55,22 +57,16 @@ struct WorkoutSavedMoment: View {
     private var hero: some View {
         Section {
             VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: "checkmark.circle.fill").font(.system(size: 44))
+                Label("Workout saved", systemImage: "checkmark.circle.fill")
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(confirmed ? RunStyle.positive(scheme) : RunStyle.orange)
                     .scaleEffect(confirmed || reduceMotion ? 1 : 0.97)
-                Text("Workout saved").font(.title2.weight(.semibold))
-                Text("Saved to your workout history.").font(.subheadline).foregroundStyle(.secondary)
-                if let capture = workout.capture,
-                   let climbing = WorkoutElevation(capture: capture).summary(units: store.preferences.units) {
-                    Text(climbing).font(.subheadline)
-                }
-                if let reason = workout.training?.plan?.reason {
-                    Text(reason).font(.caption).foregroundStyle(.secondary)
-                }
-            }.padding(.vertical, 10)
+                WorkoutDistanceHero(workout: workout, units: store.preferences.units)
+            }.padding(.vertical, 4)
                 .accessibilityIdentifier("workout.savedConfirmation")
                 .task { await reveal() }
-        }
+        }.listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
     }
 
     private var rewards: some View {

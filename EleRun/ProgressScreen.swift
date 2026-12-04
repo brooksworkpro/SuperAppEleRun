@@ -14,7 +14,7 @@ struct AwardsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     header
                     overview
                     filters
@@ -53,7 +53,7 @@ struct AwardsView: View {
     private var runnerCard: some View {
         NavigationLink { RunnerCustomizer() } label: {
             VStack(alignment: .leading, spacing: 8) {
-                RunnerStage(animated: false).frame(height: 92).frame(maxWidth: .infinity)
+                RunnerStage(animated: false).frame(height: 124).frame(maxWidth: .infinity)
                 Eyebrow(text: "Level \(store.level)", color: RunStyle.orange)
                 Text(store.levelName).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
                 SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
@@ -106,9 +106,7 @@ struct AwardsView: View {
 
 private extension View {
     func summaryCard(scheme: ColorScheme) -> some View {
-        self.padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
-            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(RunStyle.hairline(scheme).opacity(0.7), lineWidth: 0.5))
+        self.runCard()
     }
 }
 

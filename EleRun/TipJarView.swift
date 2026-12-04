@@ -102,8 +102,9 @@ struct TipJarView: View {
                         ProgressView().accessibilityLabel("Confirming tip")
                     }
                 }
-                .padding(20)
-                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
+                .padding(RunStyle.cardPadding)
+                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
+                .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
         }
         .buttonStyle(.feedbackPlain)
         .disabled(tips.isPurchasing || scenePhase != .active)

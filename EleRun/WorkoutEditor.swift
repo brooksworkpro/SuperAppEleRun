@@ -3,6 +3,7 @@ import SwiftUI
 struct WorkoutEditor: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     private let original: WorkoutRecord
     let endingSession: Bool
     private let goAgain: ((WorkoutRecord) -> Void)?
@@ -49,6 +50,15 @@ struct WorkoutEditor: View {
         return workout
     }
 
+    private var reviewedSummary: WorkoutRecord {
+        var workout = reviewedTiming
+        workout.title = title
+        workout.distanceKM = reviewedDistanceKM
+        workout.distanceWasEdited = original.distanceWasEdited == true || (distance != originalDistanceText && original.capture != nil)
+        workout.effort = effort
+        return workout
+    }
+
     init(record: WorkoutRecord, units: RunUnits, endingSession: Bool = false,
          goAgain: ((WorkoutRecord) -> Void)? = nil) {
         original = record
@@ -78,7 +88,10 @@ struct WorkoutEditor: View {
                     reviewSections
                 }
             }
-            .navigationTitle(savedWorkout != nil ? "Workout saved" : endingSession ? "You made it happen." : existing ? "Edit workout" : "Log a workout")
+            .scrollContentBackground(.hidden)
+            .background(RunStyle.canvas(scheme))
+            .listSectionSpacing(RunStyle.sectionSpacing)
+            .navigationTitle(savedWorkout != nil ? "Workout saved" : endingSession ? "Review workout" : existing ? "Edit workout" : "Log a workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { AppBackButton() }
@@ -111,9 +124,13 @@ struct WorkoutEditor: View {
     }
 
     @ViewBuilder private var reviewSections: some View {
-        if endingSession { finishHero }
-        details
+        finishHero
+        Section {
+            WorkoutSummaryGrid(workout: reviewedSummary, units: distanceUnits).runCard()
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+        }
         if let capture = original.capture { WorkoutCaptureSection(capture: capture) }
+        details
         effortSection
         if original.training != nil { trainingSection }
         if existing && !store.state.isDemo && store.health.isAvailable { healthSection }
@@ -121,7 +138,7 @@ struct WorkoutEditor: View {
         if endingSession { factSection }
         if let validation { Section { Text(validation).foregroundStyle(.red) } }
         Section {
-            PrimaryButton(title: endingSession ? "Finished" : "Save workout", symbol: "checkmark", action: save)
+            PrimaryButton(title: "Save workout", symbol: "checkmark", action: save)
                 .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
         }
         if existing {
@@ -137,22 +154,13 @@ struct WorkoutEditor: View {
 
     private var finishHero: some View {
         Section {
-            VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: "checkmark.seal.fill").font(.system(size: 48)).foregroundStyle(RunStyle.orange)
-                Text("Review your workout.").font(.title2.bold())
-                Text("Review and save your workout.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+            WorkoutDistanceHero(workout: reviewedSummary, units: distanceUnits)
+            if endingSession {
                 Text((original.capture?.distanceMeters ?? 0) > 0 ? "Edit GPS distance or time. Your route stays unchanged." : "No GPS distance. Enter a known distance or leave blank.")
                     .font(.caption).foregroundStyle(.secondary)
-                if let capture = original.capture,
-                   let climbing = WorkoutElevation(capture: capture).summary(units: distanceUnits) {
-                    Text(climbing).font(.subheadline)
-                }
-                if let reason = original.training?.plan?.reason {
-                    Text(reason).font(.caption).foregroundStyle(.secondary)
-                }
-            }.padding(.vertical, 10)
-        }
+            }
+        }.listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
     }
 
     private var details: some View {

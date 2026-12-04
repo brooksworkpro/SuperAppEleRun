@@ -65,8 +65,8 @@ struct AppearanceOptionTile: View {
                         Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(color)
                     }
                     if !owned {
-                        Circle().fill(.black.opacity(0.5)).frame(width: 46, height: 46)
-                        Image(systemName: "lock.fill").font(.caption.bold()).foregroundStyle(.white)
+                        Image(systemName: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+                            .padding(6).background(RunStyle.raised(scheme), in: Circle()).offset(x: 20, y: 16)
                     }
                 }.accessibilityHidden(true)
                 Text(title).font(.caption.weight(.semibold)).foregroundStyle(owned ? .primary : .secondary)
@@ -75,9 +75,9 @@ struct AppearanceOptionTile: View {
                     .font(.caption2).foregroundStyle(selected ? RunStyle.orange : .secondary)
                     .multilineTextAlignment(.center).frame(minHeight: 24)
             }
-            .padding(.horizontal, 5).padding(.vertical, 14).frame(maxWidth: .infinity)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(selected ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: selected ? 2 : 1))
+            .padding(.horizontal, 10).padding(.vertical, 16).frame(maxWidth: .infinity)
+            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
+            .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(selected ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: selected ? 2 : 1))
             .overlay(alignment: .topTrailing) {
                 if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }
             }

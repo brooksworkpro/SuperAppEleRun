@@ -5,13 +5,8 @@ struct AccountBackupSection: View {
     var body: some View {
         Section {
             NavigationLink { AccountBackupView() } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(backup.signedIn ? "Account & backup" : "Save your progress").font(.headline)
-                        Text(backup.signedIn ? backup.status : "Optional account · all features stay free")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                } icon: { Image(systemName: "cloud").foregroundStyle(RunStyle.orange) }
+                SettingsRow(title: backup.signedIn ? "Account & backup" : "Save your progress",
+                            detail: backup.signedIn ? backup.status : "Optional account · all features stay free", icon: "cloud")
             }
         }
     }

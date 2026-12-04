@@ -20,25 +20,17 @@ struct CardioAgeCard: View {
             ZStack {
                 glow
                 glassBody
-                Circle().stroke(AngularGradient(colors: ringColors, center: .center, angle: .degrees(-30)), lineWidth: 2.5)
-                    .padding(24)
+                Circle().stroke(AngularGradient(colors: ringColors, center: .center, angle: .degrees(-30)), lineWidth: 3)
+                    .padding(14)
                 specular
                 Circle().trim(from: 0, to: progress.fraction)
-                    .stroke(progressColor.gradient, style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                    .rotationEffect(.degrees(-90)).padding(34)
+                    .stroke(progressColor.gradient, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                    .rotationEffect(.degrees(-90)).padding(26)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.9), value: progress.fraction)
                     .accessibilityHidden(true)
-                VStack(spacing: 8) {
-                    Text("CARDIO AGE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(.secondary)
-                    Text(store.cardioAge.map(FitnessScience.ageLabel) ?? "—")
-                        .font(.system(size: 112, weight: .ultraLight)).tracking(-6).minimumScaleFactor(0.7)
-                    Text("Real age \(store.profile.age)").font(.subheadline.weight(.medium))
-                        .foregroundStyle(progress.atOwnAge ? RunStyle.positive(scheme) : .secondary)
-                    Text(store.fitnessEstimateCaption)
-                        .font(.caption2).foregroundStyle(.secondary)
-                }.padding(30)
-            }.frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
-                .contentShape(Circle())
+                reading
+            }.frame(maxWidth: 410).aspectRatio(1, contentMode: .fit)
+                .frame(maxWidth: .infinity).contentShape(Circle())
         }.buttonStyle(.feedbackPlain)
             .accessibilityLabel(store.cardioAge.map { "Estimated cardio age \(FitnessScience.ageLabel($0)). Age \(store.profile.age). \(store.fitnessSourceLabel). View fitness details." } ?? "Complete your profile for a cardio-age estimate.")
             .onAppear {
@@ -46,9 +38,19 @@ struct CardioAgeCard: View {
                 withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { breathing = true }
             }
     }
+    private var reading: some View {
+        VStack(spacing: 6) {
+            Text("CARDIO AGE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(.secondary)
+            Text(store.cardioAge.map(FitnessScience.ageLabel) ?? "—")
+                .font(.system(size: 120, weight: .light)).tracking(-6).lineLimit(1).minimumScaleFactor(0.7)
+            Text("Real age \(store.profile.age)").font(.subheadline.weight(.medium))
+                .foregroundStyle(progress.atOwnAge ? RunStyle.positive(scheme) : .secondary)
+            Text(store.fitnessEstimateCaption).font(.caption2).foregroundStyle(.secondary)
+        }.padding(38)
+    }
     private var glassBody: some View {
         Circle().fill(RadialGradient(colors: scheme == .dark ? [Color(hex: 0x14161B), Color(hex: 0x07080A)] : [.white, Color(hex: 0xEEEEEA)],
-                                    center: UnitPoint(x: 0.45, y: 0.4), startRadius: 0, endRadius: 210)).padding(24)
+                                    center: UnitPoint(x: 0.45, y: 0.4), startRadius: 0, endRadius: 210)).padding(14)
     }
     private var specular: some View {
         GeometryReader { geo in
@@ -60,32 +62,71 @@ struct CardioAgeCard: View {
     private var glow: some View {
         ZStack {
             Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: breathing ? 16 : 12)
-                .blur(radius: 19).opacity(scheme == .dark ? 0.28 : 0.12)
-            Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: 5).blur(radius: 5).opacity(0.25)
-        }.padding(24).accessibilityHidden(true)
+                .blur(radius: 19).opacity(scheme == .dark ? 0.22 : 0.10)
+            Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: 5).blur(radius: 5).opacity(0.2)
+        }.padding(14).accessibilityHidden(true)
+    }
+}
+
+struct HomeMetrics: View {
+    @Environment(EleRunStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var weeklyDistance: String {
+        let distances = store.workouts.filter { store.weekInterval.contains($0.date) }.compactMap(\.completedDistanceKM)
+        return distances.isEmpty ? "—" : store.preferences.units.distance(distances.reduce(0, +))
+    }
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
+        layout {
+            MetricTile(title: "Distance this week", reading: weeklyDistance)
+            MetricTile(title: "Last workout", value: store.workouts.first.map { WorkoutRecord.clock($0.seconds) } ?? "—", unit: "min:sec")
+        }.runCard()
     }
 }
 
 struct WeekActivityCard: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(\.colorScheme) private var scheme
+    private var days: [Date] {
+        (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: store.weekInterval.start) }
+    }
+    private func minutes(on day: Date) -> Double {
+        store.workouts.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }.reduce(0) { $0 + $1.heartMinutes }
+    }
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
-                Eyebrow(text: "Activity minutes this week")
+                Text("This week").font(.title3.bold())
                 Spacer(minLength: 8)
-                (Text("\(Int(store.weekMinutes))").font(.title3.bold()) + Text(" / 150").font(.subheadline).foregroundColor(.secondary))
-                    .monospacedDigit().fixedSize()
+                Text("\(Int(store.weekMinutes)) / 150 min").font(.subheadline.weight(.semibold)).monospacedDigit()
             }
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.primary.opacity(0.10))
-                    Capsule().fill(RunStyle.orange.gradient)
-                        .frame(width: geometry.size.width * min(store.weekMinutes / 300, 1))
-                    Rectangle().fill(.secondary).frame(width: 2).offset(x: geometry.size.width / 2)
-                }
-            }.frame(height: 16)
+            HStack(alignment: .bottom, spacing: 12) {
+                ForEach(days, id: \.self) { day in dayBar(day) }
+            }.padding(.top, 8)
             Text(store.weekMinutes >= 150 ? "150-minute guideline reached. Based on reported activity." : "Adult guideline: 150 min a week. Vigorous minutes count twice.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }.runCard().accessibilityElement(children: .combine)
+        }.runCard()
+    }
+    private func dayBar(_ day: Date) -> some View {
+        let today = Calendar.current.isDateInToday(day)
+        let minutes = minutes(on: day)
+        let maximum = max(30, days.map { self.minutes(on: $0) }.max() ?? 0)
+        return VStack(spacing: 10) {
+            ZStack(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: 6).fill(RunStyle.raised(scheme))
+                if minutes > 0 {
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(today ? RunStyle.orange.gradient : RunStyle.positive(scheme).gradient)
+                        .frame(height: max(4, 100 * min(minutes / maximum, 1)))
+                }
+            }.frame(height: 100)
+            Text(day.formatted(.dateTime.weekday(.abbreviated)))
+                .font(.caption2.weight(today ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.65)
+                .foregroundStyle(today ? Color.primary : .secondary)
+                .frame(maxWidth: .infinity, minHeight: 26)
+                .background(today ? RunStyle.raised(scheme) : .clear, in: Capsule())
+        }.frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide))), \(Int(minutes)) activity minutes\(today ? ", today" : "")")
     }
 }
