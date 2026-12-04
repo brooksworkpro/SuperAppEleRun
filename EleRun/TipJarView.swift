@@ -12,16 +12,20 @@ struct TipJarView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     introduction
-                    ExternalSupportLink()
                     content
-                    reassurance
                 }
                 .padding(24)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                reassurance
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 20)
+                    .background(RunStyle.canvas(scheme))
+            }
             .background(RunStyle.canvas(scheme))
-            .navigationTitle("Support EleRun")
+            .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .task { await tips.prepare() }
@@ -74,9 +78,6 @@ struct TipJarView: View {
             } else if tips.products.isEmpty {
                 unavailable
             } else {
-                Text("Choose a one-time tip")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(tips.products, id: \.productIdentifier) { product in
                     tipButton(product)
                 }
@@ -92,22 +93,17 @@ struct TipJarView: View {
         Button {
             Task { await tips.purchase(product) }
         } label: {
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(product.localizedTitle).font(.headline)
-                    Text("One time").font(.caption).foregroundStyle(.secondary)
+            Text(product.localizedPriceString)
+                .font(.title2.bold())
+                .foregroundStyle(RunStyle.orange)
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .overlay(alignment: .trailing) {
+                    if tips.purchasingID == product.productIdentifier {
+                        ProgressView().accessibilityLabel("Confirming tip")
+                    }
                 }
-                Spacer(minLength: 8)
-                if tips.purchasingID == product.productIdentifier {
-                    ProgressView().accessibilityLabel("Confirming tip")
-                } else {
-                    Text(product.localizedPriceString)
-                        .font(.headline).foregroundStyle(RunStyle.orange)
-                }
-            }
-            .padding(20).frame(minHeight: 76)
-            .foregroundStyle(.primary)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
+                .padding(20)
+                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
         }
         .buttonStyle(.feedbackPlain)
         .disabled(tips.isPurchasing || scenePhase != .active)
@@ -147,12 +143,10 @@ struct TipJarView: View {
     }
 
     private var reassurance: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("No subscription. No extra features or rewards.", systemImage: "checkmark.seal")
-            Text("Apple handles checkout. RevenueCat processes purchases, without your journal or Health data.")
-            Text("Tips support the developer, not a charity.")
-        }
-        .font(.caption).foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        Text("All features free. Optional tips only.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 }
