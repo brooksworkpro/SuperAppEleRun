@@ -42,7 +42,7 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Workout access supports locked-screen coaching. Workouts, distance and routes are saved to Health only when you export.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>EleRun records outdoor routes and distance, even while locked. Tests can show optional GPS distance while open.</string>
+	<string>EleRun records outdoor routes and distance, even while locked. Fitness tests use GPS distance and live timing while open.</string>
 	<key>NSMotionUsageDescription</key>
 	<string>Motion enables optional workout auto-pause and resume. Carry your iPhone to detect movement.</string>
 	<key>NSSupportsLiveActivities</key>

@@ -77,7 +77,7 @@ private struct FAQItem: Identifiable {
         FAQItem(id: "milestones", category: "Results & progress", title: "When does EleRun celebrate fitness progress?",
             answer: "When a new result lowers your best cardio-age estimate."),
         FAQItem(id: "tests", category: "Results & progress", title: "Can I complete a fitness test in EleRun?",
-            answer: "Yes. Open Fitness check and follow a test’s instructions."),
+            answer: "Yes. Choose a test in Fitness. GPS tracks it; enter your finish heart rate to apply the result."),
         FAQItem(id: "minutes", category: "Results & progress", title: "How are activity minutes counted?",
             answer: "Moderate minutes count once. Vigorous minutes count twice."),
         FAQItem(id: "levels", category: "Results & progress", title: "How do levels, tiers and badges work?",

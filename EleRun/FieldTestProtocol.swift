@@ -11,25 +11,7 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .cooper: "12-minute run / walk"
         }
     }
-    func title(units: RunUnits) -> String {
-        guard needsPulse else { return title }
-        return "One-mile \(self == .rockport ? "walk" : "jog")"
-    }
-    func courseDistance(units: RunUnits) -> String {
-        "one measured mile (1,760 yd)"
-    }
-    func instructions(units: RunUnits) -> [String] {
-        guard needsPulse else { return instructions }
-        var steps = instructions
-        let distance = "one mile (1,760 yd / 5,280 ft)"
-        steps[0] = "Use a flat outdoor course measured to exactly \(distance). Four 400 m laps are short of a mile. Use the marked endpoint, not GPS. No treadmills."
-        if self == .rockport {
-            steps[2] = "Walk briskly for the whole course. No jogging or running. Start and tap Finish course at measured markers. No pauses."
-        } else {
-            steps[2] = "Jog steadily for the whole course. No walking breaks or sprinting. Start and finish at measured markers."
-        }
-        return steps
-    }
+    func title(units: RunUnits) -> String { title }
     var method: String {
         switch self {
         case .rockport: "Rockport · Kline 1987"
@@ -37,7 +19,9 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .cooper: "Cooper 1968"
         }
     }
+    // Retain the original source for existing measured-course results.
     var sourceKey: String { "\(method) · guided test v1" }
+    var gpsSourceKey: String { "\(method) · GPS test v2" }
     var symbol: String {
         switch self {
         case .rockport: "figure.walk"
@@ -45,36 +29,7 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .cooper: "stopwatch"
         }
     }
-    var needsPulse: Bool { self != .cooper }
-    var subtitle: String {
-        switch self {
-        case .rockport: "Brisk walk · finish pulse required"
-        case .byuJog: "Steady, non-maximal jog · finish pulse required"
-        case .cooper: "Hard-effort distance test · regular runners only"
-        }
-    }
-    var instructions: [String] {
-        switch self {
-        case .rockport:
-            ["Use a flat, measured outdoor mile (1,760 yd). Four 400 m laps are short. No treadmills.",
-             "Walk gently for at least five minutes. Prepare to measure your finish pulse.",
-             "Walk briskly for the full mile. No jogging or running. Start and finish at marked endpoints; no pauses.",
-             "Measure pulse immediately: use a monitor or 10-second count. Do not use resting pulse.",
-             "Cool down walking if you feel well."]
-        case .byuJog:
-            ["Use a flat, measured outdoor mile (1,760 yd). Four 400 m laps are short. No treadmills.",
-             "Warm up for five minutes. Only test if you already jog comfortably. Prepare to measure your finish pulse.",
-             "Jog steadily; no walking breaks or sprinting. Start and finish at measured markers.",
-             "Study limits: men ≥8 min; women ≥9 min; finish pulse ≤180 bpm. These are equation limits, not safe targets. Don’t force your pace.",
-             "Measure pulse immediately: a monitor or 10-second count. Cool down walking if well."]
-        case .cooper:
-            ["Use a flat, measured outdoor course in mild conditions. Have a helper track timing and distance.",
-             "Warm up for at least five minutes. Strenuous test for healthy, regular runners; not beginners.",
-             "Cover as much distance as safely possible in 12 minutes. Keep an even pace. Walk as needed; stop for warning symptoms.",
-             "Use course markings. Your helper records your exact position at 12:00. Enter distance afterward; GPS is only a reference.",
-             "Cool down walking for 5–10 minutes if well. Don’t repeat a hard test in the same session."]
-        }
-    }
+    var usesPulseInEquation: Bool { self != .cooper }
     var researchURL: URL {
         switch self {
         case .rockport: ResearchSources.rockport
@@ -100,35 +55,46 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
     var pulseMethod: String?
     var gpsMeters: Double?
 
+    var usesGPS: Bool { version == 2 }
+    var sourceKey: String { usesGPS ? kind.gpsSourceKey : kind.sourceKey }
+
     func validationIssue(units: RunUnits) -> String? {
         validationIssue?.replacingOccurrences(of: "about 1,754 m",
             with: "about \(units.courseDistance(1.09 * 1.609344))")
-            .replacingOccurrences(of: "exactly one measured mile", with: "exactly \(kind.courseDistance(units: units))")
     }
 
     var validationIssue: String? {
+        guard version == 1 || version == 2 else { return "This test version is not supported. No result saved." }
         let sex: ReferenceSex = maleStudyGroup ? .male : .female
         if let issue = kind.eligibilityIssue(sex: sex) { return issue }
         guard elapsedSeconds.isFinite, elapsedSeconds > 0,
               measuredMeters.isFinite, measuredMeters > 0,
               weightKG.isFinite, (25...300).contains(weightKG) else {
-            return "Check the test time, measured distance and profile weight."
+            return "Check the test time, distance and profile weight."
         }
-        if kind.needsPulse {
-            guard abs(measuredMeters - 1609.344) < 0.01 else { return "This protocol requires exactly one measured mile." }
-            guard let finishPulse, (40...220).contains(finishPulse) else {
-                return "Enter your immediate finish pulse (40–220 bpm). Entry limits aren’t exercise targets."
+        if usesGPS {
+            guard let gpsMeters, gpsMeters.isFinite, gpsMeters > 0,
+                  abs(gpsMeters - measuredMeters) < 0.01 else {
+                return "The GPS measurement is incomplete. No result saved."
             }
+        }
+        if kind.usesPulseInEquation || usesGPS {
+            guard let finishPulse, (40...220).contains(finishPulse) else {
+                return "Enter your heart rate at the finish (40–220 bpm)."
+            }
+        }
+        if kind.usesPulseInEquation {
+            guard abs(measuredMeters - 1609.344) < 0.01 else { return "This protocol requires exactly one mile." }
             if kind == .byuJog {
                 let minimum = maleStudyGroup ? 480.0 : 540.0
-                guard elapsedSeconds >= minimum, finishPulse <= 180 else {
+                guard elapsedSeconds >= minimum, let finishPulse, finishPulse <= 180 else {
                     return "Outside this equation’s limits: ≥\(maleStudyGroup ? "8" : "9") minutes and finish pulse ≤180 bpm. No estimate saved. Don’t change pace to qualify."
                 }
             }
         } else {
             guard abs(elapsedSeconds - 720) < 0.01 else { return "The Cooper test requires a full, uninterrupted 12 minutes." }
             guard measuredMeters / 1609.344 >= 1.09 else {
-                return "No reliable estimate below about 1,754 m. Keep your profile estimate; don’t push for a score."
+                return "No reliable estimate below about 1,754 m. Your current estimate is unchanged."
             }
         }
         guard let value = rawEstimate, value.isFinite, (10...90).contains(value) else {

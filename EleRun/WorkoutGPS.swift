@@ -6,6 +6,9 @@ import Observation
 final class WorkoutGPS {
     var status = "GPS starts with your outdoor workout"
     var hasFix = false
+    var needsLocationSettings = false
+    var hasPreciseLocation = true
+    var failed = false
     private var accuracyMeters: Double?
     func status(units: RunUnits) -> String {
         guard hasFix, let accuracyMeters else { return status }
@@ -20,9 +23,12 @@ final class WorkoutGPS {
 
     var denied: Bool { manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted }
 
-    func start() {
+    func start(recordInBackground: Bool = true) {
         guard task == nil else { return }
-        guard !denied, CLLocationManager.locationServicesEnabled() else {
+        failed = false
+        needsLocationSettings = denied || !CLLocationManager.locationServicesEnabled()
+        hasPreciseLocation = manager.authorizationStatus == .notDetermined || manager.accuracyAuthorization == .fullAccuracy
+        guard !needsLocationSettings else {
             status = "Location unavailable · timer continues, add distance later"
             return
         }
@@ -32,13 +38,15 @@ final class WorkoutGPS {
         } else if manager.authorizationStatus == .notDetermined {
             manager.requestWhenInUseAuthorization()
         }
-        background = CLBackgroundActivitySession()
+        if recordInBackground { background = CLBackgroundActivitySession() }
         task = Task { [weak self] in
             do {
                 for try await update in CLLocationUpdate.liveUpdates(.fitness) {
                     guard !Task.isCancelled, let self else { break }
+                    self.hasPreciseLocation = self.manager.accuracyAuthorization == .fullAccuracy
                     if #available(iOS 18, *) {
                         if update.authorizationDenied || update.authorizationRestricted || update.authorizationDeniedGlobally {
+                            self.needsLocationSettings = true
                             self.status = "Location unavailable · timer continues, add distance later"
                             self.hasFix = false
                             self.onGap?()
@@ -59,6 +67,8 @@ final class WorkoutGPS {
                     self.onLocation?(location)
                 }
             } catch {
+                guard !Task.isCancelled else { return }
+                self?.failed = true
                 self?.hasFix = false
                 self?.status = "GPS interrupted · timer continues, add or correct distance later"
                 self?.onGap?()

@@ -64,7 +64,9 @@ struct ScienceView: View {
     private var fitnessEstimate: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Fitness estimate").font(.title2.bold())
-            Text("Estimates use age, waist, resting pulse, and usual exercise habits.")
+            Text("Completed fitness tests become your current baseline. Without a result, estimates use your profile.")
+            Text("Tests use GPS distance and continuous timing. GPS is approximate; flat routes and consistent conditions improve comparisons.")
+            Text("Rockport and BYU use finish heart rate. Cooper records it but calculates from 12-minute distance only.")
         }.font(.subheadline).runCard()
     }
 

@@ -5,12 +5,14 @@ struct FieldTestFlowView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var runtime: FieldTestRuntime
     @State private var showStartIssue = false
     @State private var validation: String?
     @State private var testProfile: RunnerProfile?
     @State private var showProfile = false
     @State private var confirmDiscard = false
+    @State private var resultApplied = false
     @State private var previousIdleSetting: Bool?
     let kind: FieldTestKind
 
@@ -24,12 +26,15 @@ struct FieldTestFlowView: View {
                 .navigationTitle(runtime.phase == .ready ? "" : kind.title(units: store.preferences.units))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton(action: close) } }
-                .interactiveDismissDisabled(runtime.phase != .ready)
+                .interactiveDismissDisabled(runtime.phase != .ready && !resultApplied)
                 .sheet(isPresented: $showProfile) { ProfileEditor(startFresh: store.state.isDemo) }
                 .alert("Discard this attempt?", isPresented: $confirmDiscard) {
                     Button("Discard", role: .destructive) { runtime.cleanup(); dismiss() }
                     Button("Keep open", role: .cancel) { }
                 } message: { Text("An unfinished test does not create a fitness result.") }
+                .alert("Can’t start test", isPresented: $showStartIssue) { startIssueActions } message: {
+                    Text(validation ?? "Please try again.")
+                }
                 .onChange(of: runtime.phase) { _, phase in phaseChanged(phase) }
                 .onChange(of: scenePhase) { _, phase in sceneChanged(phase) }
                 .onDisappear { runtime.cleanup(); restoreIdleTimer() }
@@ -38,10 +43,10 @@ struct FieldTestFlowView: View {
     @ViewBuilder private var content: some View {
         switch runtime.phase {
         case .ready: preparation
-        case .running: running
+        case .locating, .running: tracking
         case .finished:
             if let testProfile {
-                FieldTestReviewView(kind: kind, runtime: runtime, profile: testProfile)
+                FieldTestReviewView(kind: kind, runtime: runtime, profile: testProfile, resultApplied: $resultApplied)
             }
         case .aborted: interrupted
         }
@@ -49,22 +54,20 @@ struct FieldTestFlowView: View {
     private var preparation: some View {
         VStack(spacing: 32) {
             Spacer(minLength: 24)
-            Text("Start Test").font(.largeTitle.bold())
-                .accessibilityAddTraits(.isHeader)
-            PrimaryButton(title: "Start", action: start)
-                .accessibilityIdentifier("fitnessTest.start")
+            Text("Start Test").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            PrimaryButton(title: "Start", action: start).accessibilityIdentifier("fitnessTest.start")
             Spacer(minLength: 24)
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemGroupedBackground))
         .accessibilityIdentifier("fitnessTest.launch")
-        .alert("Can’t start test", isPresented: $showStartIssue) {
-            if store.state.isDemo || profileWeightIssue != nil {
-                Button("Edit profile") { showProfile = true }
-            }
-            Button("OK", role: .cancel) { }
-        } message: { Text(validation ?? "Please try again.") }
+    }
+    @ViewBuilder private var startIssueActions: some View {
+        if store.state.isDemo || profileWeightIssue != nil {
+            Button("Edit profile") { showProfile = true }
+        }
+        Button("OK", role: .cancel) { }
     }
     private var profileWeightIssue: String? {
         guard store.profile.weightKG.isFinite, (25...300).contains(store.profile.weightKG) else {
@@ -78,27 +81,56 @@ struct FieldTestFlowView: View {
         if store.state.activeSession != nil { return "Finish or discard your current workout before starting a fitness test." }
         return nil
     }
-    private var running: some View {
+    private var tracking: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                Label(kind.method, systemImage: kind.symbol).font(.headline).foregroundStyle(RunStyle.orange)
-                Image(systemName: kind.symbol).font(.system(size: 64)).foregroundStyle(RunStyle.orange).padding(.top, 20)
-                Text(runtime.timeLabel).font(.system(size: 64, weight: .semibold, design: .rounded)).monospacedDigit()
-                    .contentTransition(.numericText()).accessibilityIdentifier("fitnessTest.timer")
-                Text(kind == .cooper ? "Time remaining · ends at 12:00" : "Continuous time · \(kind.courseDistance(units: store.preferences.units))").font(.subheadline).foregroundStyle(.secondary)
-                if kind == .cooper {
-                    ProgressView(value: min(1, runtime.elapsed / 720)).tint(RunStyle.orange)
-                    Text("Your helper should note your measured distance exactly when the timer ends. The phone will vibrate.")
-                } else {
-                    Text("\(kind == .rockport ? "Walk" : "Jog") to the end marker of \(kind.courseDistance(units: store.preferences.units)). Tap below at the marker, then measure your finish pulse immediately.")
-                    PrimaryButton(title: "Finish course") { runtime.finishMile() }
-                        .accessibilityIdentifier("fitnessTest.finishMile")
-                }
+            VStack(spacing: 28) {
+                trackingStatus
+                timeProgress
+                distanceProgress
                 Button("Stop test — no result", role: .destructive) {
                     runtime.abort("Test stopped. No estimate saved.")
                 }.frame(minHeight: 48)
             }.multilineTextAlignment(.center).padding(24)
+        }.background(Color(.systemGroupedBackground))
+    }
+    private var trackingStatus: some View {
+        VStack(spacing: 12) {
+            Image(systemName: kind.symbol).font(.system(size: 48)).foregroundStyle(RunStyle.orange)
+            if runtime.phase == .locating {
+                ProgressView().tint(RunStyle.orange)
+                Text("Finding GPS…").font(.headline)
+            } else {
+                Label(runtime.hasAccurateFix ? "GPS tracking" : "Waiting for GPS", systemImage: "location.fill")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }.padding(.top, 16)
+    }
+    private var timeProgress: some View {
+        VStack(spacing: 10) {
+            Text(runtime.phase == .locating ? "—:—" : runtime.timeLabel)
+                .font(.system(size: 64, weight: .semibold, design: .rounded)).monospacedDigit()
+                .contentTransition(.numericText()).accessibilityIdentifier("fitnessTest.timer")
+            Text(kind == .cooper ? "Time remaining" : "Elapsed time").font(.subheadline).foregroundStyle(.secondary)
+            if kind == .cooper {
+                Text("Elapsed \(runtime.elapsedLabel)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            ProgressView(value: runtime.progress).tint(RunStyle.orange)
+                .accessibilityLabel("Test progress")
         }
+    }
+    private var distanceProgress: some View {
+        VStack(spacing: 8) {
+            Text(runtime.phase == .locating ? "—" : liveDistanceLabel)
+                .font(.system(size: 38, weight: .semibold, design: .rounded)).monospacedDigit()
+                .accessibilityIdentifier("fitnessTest.liveDistance")
+            Text(kind == .cooper ? "GPS distance" : "GPS distance · goal 1 mile")
+                .font(.subheadline).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity).padding(24).background(.background, in: RoundedRectangle(cornerRadius: 24))
+    }
+    private var liveDistanceLabel: String {
+        let units = store.preferences.units
+        let value = units.distanceValue(runtime.gpsMeters / 1000)
+        return value.formatted(.number.precision(.fractionLength(2))) + " " + units.distanceSymbol
     }
     private var interrupted: some View {
         ContentUnavailableView {
@@ -106,11 +138,16 @@ struct FieldTestFlowView: View {
         } description: {
             Text(runtime.interruption ?? "No fitness estimate was created.")
         } actions: {
-            Button("Back to Fitness check") { dismiss() }.buttonStyle(.feedbackProminent).tint(RunStyle.orange)
+            if runtime.needsLocationSettings {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+            }
+            Button("Try again", action: start).buttonStyle(.feedbackProminent).tint(RunStyle.orange)
         }
     }
     private func start() {
-        guard runtime.phase == .ready else { return }
+        guard runtime.phase == .ready || runtime.phase == .aborted else { return }
         if let issue = startBlocker ?? profileWeightIssue {
             validation = issue
             showStartIssue = true
@@ -118,15 +155,14 @@ struct FieldTestFlowView: View {
         }
         validation = nil
         testProfile = store.profile
-        runtime.prepareGPS(false)
         previousIdleSetting = UIApplication.shared.isIdleTimerDisabled
         UIApplication.shared.isIdleTimerDisabled = true
         runtime.start()
+        if runtime.phase == .aborted { restoreIdleTimer() }
     }
     private func phaseChanged(_ phase: FieldTestRuntime.Phase) {
-        if phase == .finished {
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-        }
+        if phase == .running { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        if phase == .finished { UINotificationFeedbackGenerator().notificationOccurred(.success) }
         if phase == .finished || phase == .aborted { restoreIdleTimer() }
     }
     private func restoreIdleTimer() {
@@ -138,11 +174,10 @@ struct FieldTestFlowView: View {
     private func sceneChanged(_ phase: ScenePhase) {
         if phase == .background {
             runtime.abort("The app closed or phone locked. Test canceled; no estimate saved.")
-            runtime.gps.stop()
         }
     }
     private func close() {
-        if runtime.phase == .running || runtime.phase == .finished { confirmDiscard = true }
+        if !resultApplied && (runtime.phase == .running || runtime.phase == .finished) { confirmDiscard = true }
         else { dismiss() }
     }
 }
