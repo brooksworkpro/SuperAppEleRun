@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, renameSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, renameSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Production-only tooling. Raw audio and receipts are ignored, never bundled.
@@ -14,9 +14,12 @@ const reportPath = join(root, 'audio-validation.json');
 const verifyOnly = process.argv.includes('--verify');
 const availableOnly = process.argv.includes('--available');
 const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
-if (manifest.version !== 2 || manifest.lines.length !== 450 || new Set(manifest.lines.map(l => l.id)).size !== 450) {
-  throw new Error('Invalid production manifest');
+if (manifest.version !== 3 || Object.keys(manifest.voices).sort().join(',') !== 'james,sarah') {
+  throw new Error('Invalid per-coach production manifest');
 }
+const tasks = Object.entries(manifest.voices).flatMap(([voice, library]) => library.recordings.map(line => ({ voice, line })));
+const expectedNames = new Set(tasks.map(({ voice, line }) => `${voice}_${line.id}.mp3`));
+if (tasks.length !== expectedNames.size) throw new Error('Duplicate production recording');
 for (const dir of [raw, normalized]) mkdirSync(dir, { recursive: true });
 const receipts = existsSync(receiptPath) ? JSON.parse(readFileSync(receiptPath, 'utf8')) : {};
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
@@ -50,9 +53,8 @@ function checkFinal(stats, name) {
 }
 let processed = 0, reused = 0;
 const missing = [], validated = [], hashes = new Set();
-for (const line of manifest.lines) {
-  if (!/^v2_[a-z_]+_[0-9]{3}$/.test(line.id)) throw new Error('Invalid recording ID');
-  for (const voice of ['sarah', 'james']) {
+for (const { voice, line } of tasks) {
+    if (!/^v3_[a-f0-9]{24}$/.test(line.id)) throw new Error('Invalid recording ID');
     const name = `${voice}_${line.id}.mp3`;
     const source = join(raw, name), destination = join(bundled, name);
     if (verifyOnly) {
@@ -65,9 +67,9 @@ for (const line of manifest.lines) {
       continue;
     }
     const receipt = receipts[name];
-    if (receipt && existsSync(destination) && hash(destination) === receipt.finalHash) { reused++; continue; }
-    // Preserve the two previously generated clips before touching their delivery copies.
-    if (!existsSync(source) && existsSync(destination)) copyFileSync(destination, source);
+    if (receipt && existsSync(source) && existsSync(destination)
+      && hash(source) === receipt.rawHash && hash(destination) === receipt.finalHash) { reused++; continue; }
+    // A delivery copy is never a substitute for an untouched source recording.
     if (!existsSync(source)) { missing.push(name); continue; }
     const stats = measure(source);
     // Level from measured speech loudness and gently limit peaks with lookahead.
@@ -75,7 +77,7 @@ for (const line of manifest.lines) {
     // Always render from the untouched raw source, never a delivery copy.
     const output = join(normalized, name);
     let gain = -18 - Number(stats.input_i), final;
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 8; attempt++) {
       const filter = `aresample=192000,volume=${gain}dB,alimiter=limit=0.794328:attack=5:release=60:level=false:latency=true`;
       run(['-y', '-xerror', '-i', source, '-map_metadata', '-1', '-af', filter,
         '-ar', '44100', '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '128k', output]);
@@ -95,9 +97,14 @@ for (const line of manifest.lines) {
     atomicJSON(receiptPath, receipts);
     processed++;
     if (processed % 50 === 0) console.log(JSON.stringify({ processed, reused, name }));
-  }
 }
-const summary = { expected: 900, processed, reused, verified: validated.length, missing: missing.length };
+const summary = { expected: tasks.length, processed, reused, verified: validated.length, missing: missing.length };
 if (verifyOnly) atomicJSON(reportPath, { ...summary, recordings: validated, missingFiles: missing });
 console.log(JSON.stringify(summary));
 if (missing.length && !availableOnly) throw new Error(`Missing ${missing.length} recordings; first: ${missing[0]}`);
+if (process.argv.includes('--prune-previous')) {
+  if (!verifyOnly || missing.length) throw new Error('Verify the complete replacement before pruning');
+  const retired = readdirSync(bundled).filter(name => /^(sarah|james)_.*\.mp3$/.test(name) && !expectedNames.has(name));
+  for (const name of retired) unlinkSync(join(bundled, name));
+  console.log(JSON.stringify({ removedRetiredRecordings: retired.length }));
+}

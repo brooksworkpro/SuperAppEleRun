@@ -13,7 +13,7 @@ enum CoachVoice: String, Codable, CaseIterable, Identifiable {
 
 /// Context keys for offline original-voice recordings, including the expanded
 /// manifest. No system speech or claims of measured improvement.
-enum CoachCue: String {
+enum CoachCue: String, CaseIterable {
     case warmup, startEasy = "start_easy", jog, jogAgain = "jog_again"
     case walk, walkEarned = "walk_earned", cooldown, done, paused, resumed
     case easyReminder = "easy_reminder", almost
@@ -29,28 +29,6 @@ enum CoachCue: String {
     case indoorStart = "indoor_start", oneMinute = "one_minute", talkTest = "talk_test"
     case general, walkEncouragement = "walk_encouragement", jogEncouragement = "jog_encouragement"
     case warmupEncouragement = "warmup_encouragement", cooldownEncouragement = "cooldown_encouragement"
-
-    var recordingNames: [String] {
-        CoachRecordingLibrary.recordingNames(for: self) + originalRecordingNames
-    }
-
-    private var originalRecordingNames: [String] {
-        let count: Int
-        switch self {
-        case .general, .walkEncouragement, .jogEncouragement, .warmupEncouragement, .cooldownEncouragement:
-            return []
-        case .jog: count = 4
-        case .warmup, .startEasy, .jogAgain, .walk, .walkEarned, .cooldown, .paused, .resumed,
-             .halfway, .oneMinute, .talkTest:
-            count = 3
-        case .done:
-            // The fourth original clip claims immediate heart improvement; don't use it.
-            count = 3
-        case .almost, .autoResumed, .comeback, .effortHigh, .hill, .hydrate: count = 2
-        default: count = 1
-        }
-        return (1...count).map { $0 == 1 ? rawValue : "\(rawValue)_\($0)" }
-    }
 }
 
 enum CoachPhrases {

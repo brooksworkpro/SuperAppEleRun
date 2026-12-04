@@ -1,44 +1,58 @@
 import Foundation
 
-/// Bundled, prerecorded speech only. The production manifest is the source of
-/// truth for the expanded library; no network or voice service is used in-app.
+/// Offline recordings indexed by each coach's own approved script.
+/// Deliberately never falls back to the retired shared or original recordings.
 enum CoachRecordingLibrary {
     private struct Manifest: Decodable, Sendable {
         let version: Int
-        let lines: [Line]
+        let voices: [String: Library]
     }
 
-    private struct Line: Decodable, Sendable {
+    private struct Library: Decodable, Sendable {
+        let recordings: [Recording]
+        let cues: [String: [String]]
+    }
+
+    private struct Recording: Decodable, Sendable {
         let id: String
-        let cue: String
+        let text: String
     }
 
-    private static let namesByCue: [String: [String]] = {
+    private static let libraries: [String: Library] = {
         let bundle = Bundle.main
         guard let url = bundle.url(forResource: "CoachLibrary", withExtension: "json")
             ?? bundle.url(forResource: "CoachLibrary", withExtension: "json", subdirectory: "Resources") else {
-            NSLog("EleRun expanded coach manifest is missing; using original recordings.")
+            NSLog("EleRun coach manifest is missing.")
             return [:]
         }
         do {
-            let data = try Data(contentsOf: url)
-            let manifest = try JSONDecoder().decode(Manifest.self, from: data)
-            guard manifest.version == 2, manifest.lines.count == 450,
-                  Set(manifest.lines.map(\.id)).count == manifest.lines.count,
-                  manifest.lines.allSatisfy({ $0.id.range(of: "^v2_[a-z_]+_[0-9]{3}$", options: .regularExpression) != nil }) else {
-                NSLog("EleRun expanded coach manifest is invalid; using original recordings.")
+            let manifest = try JSONDecoder().decode(Manifest.self, from: Data(contentsOf: url))
+            guard manifest.version == 3,
+                  Set(manifest.voices.keys) == Set(CoachVoice.allCases.map(\.rawValue)),
+                  manifest.voices.values.allSatisfy(valid) else {
+                NSLog("EleRun per-coach manifest is invalid.")
                 return [:]
             }
-            return Dictionary(grouping: manifest.lines, by: \.cue).mapValues { $0.map(\.id) }
+            return manifest.voices
         } catch {
             NSLog("EleRun could not decode the bundled coach manifest: %@", String(describing: error))
             return [:]
         }
     }()
 
-    static func recordingNames(for cue: CoachCue) -> [String] {
-        // Both walking-transition cues use the same context-safe recovery pool.
-        let category = cue == .walkEarned ? CoachCue.walk.rawValue : cue.rawValue
-        return namesByCue[category] ?? []
+    private static func valid(_ library: Library) -> Bool {
+        let ids = Set(library.recordings.map(\.id))
+        guard !ids.isEmpty, ids.count == library.recordings.count,
+              Set(library.cues.keys) == Set(CoachCue.allCases.map(\.rawValue)),
+              library.recordings.allSatisfy({ recording in
+                  !recording.text.isEmpty && recording.id.range(of: "^v3_[a-f0-9]{24}$", options: .regularExpression) != nil
+              }) else { return false }
+        return library.cues.values.allSatisfy { names in
+            !names.isEmpty && Set(names).count == names.count && Set(names).isSubset(of: ids)
+        }
+    }
+
+    static func recordingNames(for cue: CoachCue, coach: CoachVoice) -> [String] {
+        libraries[coach.rawValue]?.cues[cue.rawValue] ?? []
     }
 }

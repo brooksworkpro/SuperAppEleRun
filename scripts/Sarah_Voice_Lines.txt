@@ -1,0 +1,588 @@
+SARAH (warm, calm female) — full lines
+
+=== almost ===
+Change coming up.
+Almost time to switch.
+This stretch is almost done.
+A few seconds left.
+We're about to switch.
+Just a little longer.
+Almost at the end of this part.
+We'll switch in a moment.
+Stay easy. Change is close.
+This part is nearly done.
+Switch is coming.
+Almost time for the next bit.
+Keep it easy. About to switch.
+A few more seconds.
+Next part is coming.
+You're close to the change.
+Almost ready to switch.
+This stretch ends soon.
+Just about time to change.
+Next switch is almost here.
+Change is only a few seconds away.
+Not long until we switch.
+Keep your pace for a few more seconds.
+This part is almost over.
+We'll switch soon.
+Almost done with this stretch.
+Change is just ahead.
+A little more time, then we switch.
+This stretch is winding down.
+Coming up to a change.
+Next cue is close.
+A few more seconds before we change.
+We're about to switch.
+Almost at your next change.
+Let this stretch finish.
+Next part coming soon.
+Your change is coming.
+Stay relaxed as this part ends.
+Just a short bit left.
+We're nearly at the next part.
+A few seconds left in this stretch.
+New rhythm coming.
+Almost through this part.
+Finish this stretch easy.
+Almost time for the next cue.
+Switch will be here soon.
+A moment more in this rhythm.
+Coming to the end of this part.
+Next stretch is almost here.
+This part is nearly behind you.
+Stay comfortable. We'll change soon.
+Just about at the switch.
+Only a little time left.
+Next part is close.
+Nearly the end of this rhythm.
+We'll move on in a few seconds.
+Keep it easy as the change comes.
+This section is almost over.
+Switch is just around the corner.
+Get ready for the change.
+
+=== auto_paused ===
+You've stopped. Workout paused.
+Auto-pause on. Take your time.
+Timer paused while you're still.
+I've paused the workout.
+Movement stopped. Timer is paused.
+Paused. Start moving when you're ready.
+
+=== auto_resumed ===
+You're moving again. Workout's back on.
+Auto-resume. Keep going.
+Timer's running again.
+You're moving. Workout continues.
+Back on. Keep your pace.
+Movement detected. Workout resumed.
+
+=== comeback ===
+Welcome back. Start with an easy walk.
+Good to have you back. Let's go easy.
+Fresh session. Start gentle.
+Coming back after a break. Start easy.
+Let's ease back in with a walk.
+Welcome back. No pressure on pace.
+Start with an easy warm-up walk.
+You're here again. Keep it easy.
+Time to settle back in. Easy walk first.
+Let's start this return with a walk.
+
+=== cooldown ===
+Cool-down starts now. Ease into a walk.
+Time to cool down. Slow it down.
+Main part is done. Walk it out.
+Let's finish with an easy walk.
+Cool-down time. Keep moving gently.
+Ease into your closing walk.
+Start your cool-down walk now.
+Let's bring it down. Easy pace.
+Final walking stretch. Let it ease off.
+Time to wind down with a walk.
+
+=== done ===
+That's the end. Take a moment.
+Session done. Nice work.
+You're finished. Take your time.
+That's your session. Check it later if you want.
+We've reached the end. Good job.
+Workout timer is finished.
+All done. Well done today.
+Session complete. Take a breath.
+That's it for today. Nice effort.
+You're done. Take it easy now.
+
+=== easy_reminder ===
+Keep it easy.
+Stay comfortable.
+No need to push.
+Easy pace.
+Keep it light.
+Stay relaxed.
+Easy does it.
+Keep the effort low.
+Stay in control.
+Easy and steady.
+
+=== effort_high ===
+If it feels hard, slow down.
+You can ease off anytime.
+If it's more than comfortable, back off.
+You don't have to push through.
+If you're working harder than you wanted, slow down.
+Ease off if you need to.
+You can drop the effort whenever.
+If it's too much, walk.
+Slow down if it feels high.
+You decide the pace.
+
+=== encourage_1 ===
+Keep it up.
+You're doing fine.
+Stay with it.
+Nice work.
+Keep going.
+You've got this.
+Stay steady.
+Good job.
+Keep moving.
+You're doing well.
+
+=== encourage_10 ===
+Keep it up.
+Stay steady.
+You're doing fine.
+Keep going.
+Stay relaxed.
+Nice work.
+Keep the effort easy.
+Stay with it.
+Good job.
+Keep moving.
+
+=== encourage_11 ===
+Stay with it.
+Keep going.
+You're in control.
+Nice and steady.
+Keep it easy.
+Stay relaxed.
+Good work.
+Keep it up.
+Stay with the pace.
+You're doing well.
+
+=== encourage_12 ===
+Keep it easy.
+Stay comfortable.
+No need to push harder.
+Easy does it.
+Keep going.
+Stay relaxed.
+You're doing fine.
+Keep it up.
+Stay with it.
+Good.
+
+=== encourage_13 ===
+Stay with the pace.
+Keep it consistent.
+Nice and easy.
+Stay relaxed.
+Keep going.
+You're doing well.
+Stay comfortable.
+Keep it up.
+Good work.
+Stay with it.
+
+=== encourage_15 ===
+Keep going.
+Stay with it.
+You're doing fine.
+Nice and steady.
+Keep the effort easy.
+Stay relaxed.
+Good job.
+Keep it up.
+Stay with the pace.
+You're doing well.
+
+=== encourage_16 ===
+Stay relaxed.
+Keep it easy.
+No rush.
+Easy pace.
+Keep going.
+Stay with it.
+You're doing fine.
+Keep it up.
+Good work.
+Stay comfortable.
+
+=== encourage_4 ===
+Stay with the pace.
+Keep it consistent.
+Nice and steady.
+Stay relaxed.
+Keep the effort easy.
+You're in a good rhythm.
+Stay with it.
+Keep it going.
+Nice pace.
+Stay comfortable.
+
+=== encourage_5 ===
+Keep going.
+You're doing good.
+Stay with the effort.
+Nice and easy.
+Keep it up.
+Stay relaxed.
+You're in control.
+Keep moving.
+Good work.
+Stay with it.
+
+=== encourage_6 ===
+Keep the pace easy.
+Stay comfortable.
+No need to push.
+Easy does it.
+Keep it light.
+Stay relaxed.
+You're doing fine.
+Keep going.
+Stay with the easy pace.
+Good.
+
+=== encourage_7 ===
+Stay with it.
+Keep going.
+You're doing well.
+Nice and steady.
+Keep the effort controlled.
+Stay relaxed.
+Good work.
+Keep it up.
+You're in a good spot.
+Stay with the pace.
+
+=== encourage_8 ===
+Keep it easy.
+Stay comfortable.
+No rush.
+Easy pace.
+Keep going.
+Stay relaxed.
+You're doing fine.
+Keep it up.
+Stay with it.
+Good job.
+
+=== encourage_9 ===
+Stay with the rhythm.
+Keep it going.
+Nice and easy.
+Stay relaxed.
+Keep the pace.
+You're doing well.
+Stay comfortable.
+Keep moving.
+Good.
+Stay with it.
+
+=== form_arms ===
+Relax your arms.
+Keep your arms loose.
+Let your arms swing easy.
+Don't clench your hands.
+Arms should feel light.
+Swing your arms naturally.
+Keep the arms relaxed.
+Hands loose.
+Arms moving easy.
+Don't force the arm swing.
+
+=== form_breath ===
+Breathe easy.
+Let your breathing settle.
+Don't hold your breath.
+Breathe in and out naturally.
+Keep the breathing relaxed.
+Find a steady breath.
+Breathe however feels good.
+Let the breath come easy.
+Stay relaxed in your breathing.
+Don't force the breath.
+
+=== form_look ===
+Look ahead.
+Eyes up.
+Don't look at your feet.
+Look where you're going.
+Keep your head up.
+Eyes forward.
+Look straight ahead.
+Head up, eyes forward.
+Don't stare down.
+Look ahead of you.
+
+=== form_posture ===
+Stand tall.
+Keep your posture up.
+Don't hunch over.
+Chest up.
+Shoulders back a little.
+Stay upright.
+Good posture.
+Don't lean too far forward.
+Keep your back tall.
+Posture up.
+
+=== form_strides ===
+Short steps.
+Keep the steps short.
+Don't overstride.
+Small steps are fine.
+Keep the stride easy.
+Don't reach too far.
+Short and light.
+Keep the steps under you.
+Easy short steps.
+Don't lengthen the stride.
+
+=== general ===
+Keep going.
+You're doing fine.
+Stay with it.
+Nice and steady.
+Keep it up.
+You've got this.
+Stay consistent.
+Keep moving.
+Good work.
+Stay with the pace.
+
+=== halfway ===
+Halfway there.
+You're at the halfway point.
+Half done.
+Halfway mark.
+You're halfway through.
+Halfway done.
+Middle of the session.
+You're halfway.
+Half the way there.
+Halfway point reached.
+
+=== hill ===
+Hill coming up. Shorten your steps.
+There's a hill. Keep the steps short.
+Hill ahead. Ease into it.
+Short steps on the hill.
+Don't push the hill.
+Take the hill easy.
+Hill. Shorten up.
+Keep it controlled on the hill.
+Hill coming. Stay relaxed.
+Short steps up the hill.
+
+=== hydrate ===
+Take a sip if you need it.
+Drink some water if you want.
+Hydrate if you need to.
+Sip some water.
+Grab a drink if you need one.
+Water if you need it.
+Take a drink.
+Sip if you need to.
+Hydrate.
+Drink some water.
+
+=== indoor_start ===
+Starting indoors. Easy pace.
+Indoor session starts now.
+Let's go. Easy start.
+Indoor workout begins.
+Start easy indoors.
+Here we go. Indoor session.
+Easy start indoors.
+Indoor run starts now.
+Let's begin. Easy pace.
+Indoor session. Start easy.
+
+=== jog ===
+First easy jog starts now. Keep it slow.
+Let's try the first jog. Short steps.
+Time for the first jog. Keep it easy.
+Ease into a gentle jog.
+First jog. Start soft.
+Move into your first easy jog.
+Here comes the first jog. Keep it light.
+Begin jogging gently.
+First jog starts here. Small steps.
+Let's change to an easy jog.
+
+=== jog_again ===
+Back to an easy jog. Start gentle.
+Time to jog again. Keep it light.
+Another easy jog. No need to go faster.
+Ease back into your jog.
+Jogging again. Keep it easy.
+Let's return to an easy jog.
+Next jog starts here. Keep it comfortable.
+Back into a jog. Your own pace.
+Time for another jogging stretch.
+Start jogging gently again.
+
+=== jog_encouragement ===
+Keep the jog easy enough to talk.
+Let the jog stay gentle.
+Short steps are fine.
+If the jog feels hard, slow down or walk.
+You can make this jog slower than the last one.
+Keep your shoulders loose while you jog.
+No need to chase a pace.
+Relax your hands.
+Easy jogging is different for everyone. Keep yours comfortable.
+Let the jog stay easy. You can always slow down.
+
+=== one_minute ===
+One minute left.
+One minute to go.
+One minute remaining.
+Just one minute.
+One minute left in this part.
+One minute remaining.
+One minute to go.
+Almost one minute left.
+One minute.
+One minute remaining in this stretch.
+
+=== paused ===
+Workout paused.
+Paused.
+Timer is paused.
+I've paused it.
+Workout is paused.
+Paused. Take your time.
+
+=== resumed ===
+Workout resumed.
+Back on.
+Timer is running again.
+Resumed.
+You're back on.
+Workout continues.
+
+=== sample ===
+This is a sample voice.
+Sample coach line.
+This is how the coach sounds.
+Sample voice.
+Here's a sample.
+Sample coaching line.
+
+=== start_easy ===
+Move into your walking session. Keep it easy.
+Time for an easy, steady walk.
+Keep walking. Leave a little room in your breathing.
+Your main walk begins now. Keep it comfortable.
+Stay on your feet and find an easy walking rhythm.
+Settle into the walk. Comfortable pace is good.
+Let's keep this walk relaxed and steady.
+You're into the walking part. Keep the pace friendly.
+Walk on at an effort you can keep up.
+Find your everyday walking stride. Keep it easy.
+Keep moving into a steady walk. You set the pace.
+Warm-up is done. Continue with a comfortable walk.
+Time to settle in. Walk at a pace where you can talk.
+Continue walking easily.
+The main walk starts now. Keep it easy.
+
+=== talk_test ===
+You should be able to talk.
+If you can't talk, slow down.
+Keep it so you can say a sentence.
+Talk test. You should be able to speak.
+If talking is hard, ease off.
+You should be able to talk while you move.
+Keep the effort so you can talk.
+If you can't get a sentence out, slow down.
+Talking should be possible.
+Keep it so you can talk.
+
+=== walk ===
+Back to a walk.
+Time to walk.
+Walk now.
+Let's walk.
+Back to walking.
+Walk for a bit.
+Time for a walk.
+Walk it out.
+Back to an easy walk.
+Walk now. Easy pace.
+
+=== walk_earned ===
+You've earned a walk.
+Walk break.
+Time for your walk.
+You've earned this walk.
+Walk break starts now.
+Take your walk.
+You've earned the walk.
+Walk now. You earned it.
+Walk break. Take it.
+You've earned this walking stretch.
+
+=== walk_encouragement ===
+Walking is the session. Let it count.
+Keep your walking steps natural.
+Let your walking pace leave room to talk.
+No need to turn this walk into a speed test.
+Easy walking is fine. Keep it gentle.
+Let your arms swing as you walk.
+If you need a slower walk, that's fine.
+This walking stretch can be easy. You're not falling behind.
+Stay comfortable. Natural walking rhythm is enough.
+Walk at the pace you have today.
+
+=== warmup ===
+Let's begin with an easy walk. Take a moment to settle in.
+Start walking gently. No need to find your pace right away.
+Warm-up starts now. Keep the first steps comfortable.
+Ease into a walk.
+Time to get moving. Start with a relaxed walk.
+We'll start on foot, nice and easy.
+Begin your warm-up walk. Gentle start.
+Take those first easy steps.
+Start with a comfortable walk.
+Warm-up time. Walk easy.
+Let's start slowly. Easy walk first.
+You're underway. Keep this opening walk easy.
+Begin walking at a pace that feels natural.
+First, a little time to warm up.
+Welcome to your session. Start walking easy.
+Here we go. Use this warm-up to get comfortable.
+Take it gently as you begin.
+Start your easy walk now.
+Let's get settled with a walk. Small steps are fine.
+Your session starts here. Walk easy.
+
+=== warmup_encouragement ===
+You're still warming up. No hurry.
+Let the warm-up stay gentle.
+Use this opening walk to see how you feel.
+Keep patience with the warm-up.
+If the first few minutes feel stiff, stay comfortable.
+A warm-up isn't a pace test.
+Let your breathing settle. Keep the opening easy.
+Give yourself a little more time to settle.
+You don't need to be ready all at once.
+Start gently. No need to decide the whole session yet.
+Let your arms move naturally. Keep the shoulders easy.
+Stay with this gentle start. No bonus for rushing.

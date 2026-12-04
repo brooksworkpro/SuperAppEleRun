@@ -1,4 +1,4 @@
-import { generateKeyPairSync, sign, createPublicKey } from 'node:crypto';
+import { generateKeyPairSync, sign, createPublicKey, createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -32,32 +32,31 @@ if (command === 'public-key') {
   console.log(JSON.stringify(await (await request({ action: 'status' })).json(), null, 2));
 } else if (command === 'generate') {
   const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
-  const tasks = manifest.lines.flatMap(line => ['sarah', 'james'].map(voice => ({ line, voice })));
-  const limit = process.argv[3] ? Number(process.argv[3]) : tasks.length;
-  if (!Number.isInteger(limit) || limit < 1 || limit > tasks.length) throw new Error('Invalid file limit');
-  // Preserve raw downloads separately. Only decoded, loudness-checked audio is promoted to the app.
+  if (manifest.version !== 3) throw new Error('Expected per-coach v3 catalog');
+  const tasks = Object.entries(manifest.voices).flatMap(([voice, catalog]) => catalog.recordings.map(line => ({ line, voice })));
+  const pending = tasks.filter(({ line, voice }) => !existsSync(join(privateDir, 'raw', `${voice}_${line.id}.mp3`)));
+  const limit = process.argv[3] ? Number(process.argv[3]) : pending.length;
+  if (!Number.isInteger(limit) || limit < 0 || limit > pending.length) throw new Error('Invalid file limit');
   const output = join(privateDir, 'raw');
-  const bundled = 'EleRun/Resources/Voice';
   mkdirSync(output, { recursive: true });
-  let index = 0, completed = 0, skipped = 0, failed = false;
-  const expectedChars = manifest.lines.reduce((sum, l) => sum + l.text.length * 2, 0);
-  console.log(JSON.stringify({ plannedFiles: tasks.length, plannedCharacters: expectedChars }));
+  let index = 0, completed = 0, failed = false;
+  console.log(JSON.stringify({ plannedFiles: pending.length, plannedCharacters: pending.reduce((sum, task) => sum + task.line.text.length, 0) }));
   const worker = async () => {
-    while (!failed && index < Math.min(tasks.length, limit)) {
-      const { line, voice } = tasks[index++];
-      const name = `${voice}_${line.id}.mp3`;
-      const path = join(output, name);
-      if ([path, join(bundled, name)].some(file => existsSync(file) && readFileSync(file).length > 1500)) {
-        skipped++; continue;
-      }
+    while (!failed && index < limit) {
+      const { line, voice } = pending[index++];
+      const path = join(output, `${voice}_${line.id}.mp3`);
       try {
         const response = await request({ action: 'render', voice, id: line.id });
+        const expectedHash = createHash('sha256').update(line.text).digest('hex');
+        if (response.headers.get('x-coach-voice') !== voice || response.headers.get('x-coach-text-sha256') !== expectedHash) {
+          throw new Error('Recording does not match this coach and script');
+        }
         const bytes = Buffer.from(await response.arrayBuffer());
-        if (bytes.length < 1500) throw new Error('Empty or truncated recording');
+        if (bytes.length < 1500 || !response.headers.get('content-type')?.includes('audio/mpeg')) throw new Error('Invalid recording');
         writeFileSync(`${path}.partial`, bytes);
         renameSync(`${path}.partial`, path);
         completed++;
-        if (completed % 20 === 0 || limit <= 4) console.log(JSON.stringify({ completed, skipped, id: line.id, voice }));
+        if (completed % 20 === 0 || limit <= 4) console.log(JSON.stringify({ completed, id: line.id, voice }));
       } catch (error) {
         failed = true;
         console.error(JSON.stringify({ failed: line.id, voice, error: error.message }));
@@ -65,8 +64,26 @@ if (command === 'public-key') {
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  console.log(JSON.stringify({ completed, skipped, failed }));
+  console.log(JSON.stringify({ completed, skipped: tasks.length - pending.length, failed }));
   if (failed) process.exitCode = 1;
+} else if (command === 'verify-words') {
+  const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
+  const results = [];
+  const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const [voice, library] of Object.entries(manifest.voices)) {
+    for (const cue of ['start_easy', 'sample']) {
+      const id = library.cues[cue][0];
+      const expected = library.recordings.find(line => line.id === id).text;
+      const audio = readFileSync(`EleRun/Resources/Voice/${voice}_${id}.mp3`).toString('base64');
+      const result = await (await request({ action: 'transcribe', voice, id, audio })).json();
+      if (result.expected !== expected) throw new Error('Cloud and bundled script differ');
+      const matches = normalize(result.transcription) === normalize(expected);
+      results.push({ ...result, matches });
+      console.log(JSON.stringify({ voice, cue, expected, transcription: result.transcription, matches }));
+    }
+  }
+  writeFileSync(join(privateDir, 'transcripts-v3.json'), JSON.stringify(results, null, 2) + '\n');
+  if (results.some(result => !result.matches)) throw new Error('Spoken words need review');
 } else {
-  throw new Error('Choose public-key, status, or generate [fileLimit].');
+  throw new Error('Choose public-key, status, generate [fileLimit], or verify-words.');
 }
