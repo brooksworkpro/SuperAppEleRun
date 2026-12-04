@@ -116,7 +116,7 @@ final class CloudBackupStore {
         busy = true; message = nil
         do {
             try await api.requestRecovery(email: email)
-            message = "If an account exists for this email, a reset link is on its way. Open it on this iPhone, then choose a new password."
+            message = "If the account exists, a reset email is on its way. Open it on this iPhone to set a new password."
         } catch { message = error.localizedDescription }
         busy = false
     }

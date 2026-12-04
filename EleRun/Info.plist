@@ -38,13 +38,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSHealthShareUsageDescription</key>
-	<string>EleRun reads the measurements and recent heart-rate samples you choose to share and uses available readings automatically. You can keep any field manual in Apple Health settings inside EleRun.</string>
+	<string>EleRun uses the measurements and heart-rate readings you share. You can keep individual fields manual.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>EleRun supports workout sessions while locked and saves reviewed workouts, distance and routes to Apple Health only when you choose to export.</string>
+	<string>Workout access supports locked-screen coaching. Workouts, distance and routes are saved to Health only when you export.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>EleRun records outdoor workout routes and distance, including while locked. Fitness tests can also show optional GPS distance while the test screen is open.</string>
+	<string>EleRun records outdoor routes and distance, even while locked. Tests can show optional GPS distance while open.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>EleRun uses motion and step-stop events for optional indoor and outdoor workout auto-pause and resume. Carry your iPhone to detect your movement.</string>
+	<string>Motion enables optional workout auto-pause and resume. Carry your iPhone to detect movement.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

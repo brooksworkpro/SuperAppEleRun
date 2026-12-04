@@ -72,7 +72,7 @@ struct ActiveWorkoutPanel: View {
             }
             if session.options?.autoPause == true { Text(runtime.motion.status) }
             if let message = runtime.activityMessage { Text(message) }
-            Text("GPS distance and ascent are estimates. Route gaps are not filled in, and intensity stays self-reported.")
+            Text("GPS distance and ascent are estimates.")
         }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
     }
     private func pace(_ speed: Double) -> String {

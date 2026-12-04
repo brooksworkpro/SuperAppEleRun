@@ -43,7 +43,7 @@ struct TipJarView: View {
                 .accessibilityHidden(true)
             Text("Help keep the lights on.")
                 .font(.title2.bold()).multilineTextAlignment(.center)
-            Text("An optional tip helps cover development and running costs. Every feature stays free, whether you contribute or not.")
+            Text("Optional tips support EleRun. All features stay free.")
                 .font(.body).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -59,7 +59,7 @@ struct TipJarView: View {
                        symbol: "heart.fill")
         case .pending:
             resultCard(title: "Waiting for Apple’s approval",
-                       message: "Your tip is pending. There’s no need to try again while Apple finishes the request. You can keep using all of EleRun.",
+                       message: "Tip pending. Wait for Apple to finish; don’t retry.",
                        symbol: "clock")
         default:
             purchaseOptions
@@ -154,7 +154,7 @@ struct TipJarView: View {
     private var reassurance: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("No subscription. No extra features or rewards.", systemImage: "checkmark.seal")
-            Text("Apple handles checkout. RevenueCat processes purchase records; EleRun does not send your workout journal or Health data to RevenueCat.")
+            Text("Apple handles checkout. RevenueCat processes purchases, without your journal or Health data.")
             Text("Tips support the developer, not a charity.")
         }
         .font(.caption).foregroundStyle(.secondary)

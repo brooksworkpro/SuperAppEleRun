@@ -21,8 +21,8 @@ struct CoachVoiceSection: View {
             Text("Voice coach")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Both original recorded coaches are free and available offline. Each coach remembers every line you hear, preferring unheard lines and avoiding repeats for seven days when the context allows. Tap a play button to listen; your choice is used for the next workout.")
-                Text("A short tone plays right before the coach speaks. Music is lowered during coaching, then restored. Your iPhone volume controls final loudness.")
+                Text("Both voices work offline. Your choice applies to new workouts.")
+                Text("Music lowers during cues, then returns. Use your phone’s volume controls.")
             }
         }
         .onAppear { speaker.onFailure = { previewFailed = true } }

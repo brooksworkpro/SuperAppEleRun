@@ -27,7 +27,7 @@ struct ProfileEditor: View {
                     ExerciseHabitsEditor(habits: $habits)
                     ProfileEstimatePreview(profile: estimateProfile)
                     schedule
-                    Text("Your entries keep priority. You can optionally choose shared measurements in You → Apple Health.")
+                    Text("Your entries take priority. Choose shared readings in You → Apple Health.")
                         .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
                     if let validation { Text(validation).font(.callout).foregroundStyle(.red) }
                 }.padding(20).padding(.bottom, 20)
@@ -47,7 +47,7 @@ struct ProfileEditor: View {
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Set up your profile").font(.title2.bold())
-            Text("Add your first name and check your age and measurements so EleRun can personalize your experience. Saving starts your own journal and removes only the sample workouts and fitness results.")
+            Text("Add your name, age, and measurements. Saving removes sample workouts and fitness results.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }.padding(.bottom, 10)
     }
@@ -59,7 +59,7 @@ struct ProfileEditor: View {
             Picker("Fitness comparison group", selection: $draft.referenceSex.selectionFeedback()) {
                 ForEach(ReferenceSex.allCases.reversed()) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
-            Text("HUNT used separate male and female study groups. This choice selects the fitness equation and comparison, not your gender identity.")
+            Text("HUNT uses male and female reference groups. This selects the equation, not your gender.")
                 .font(.caption2).foregroundStyle(.secondary)
         }
     }
@@ -86,7 +86,7 @@ struct ProfileEditor: View {
             Picker("Time per session", selection: Binding(get: { draft.sessionMinutes ?? 20 }, set: { draft.sessionMinutes = $0 }).selectionFeedback()) {
                 ForEach([20, 30, 45, 60], id: \.self) { Text("\($0)m").tag($0) }
             }.pickerStyle(.segmented)
-            Text("Choose days and a length you can manage comfortably. You can repeat or shorten a session and take extra rest days.")
+            Text("Choose your days and session length. Take extra rest when needed.")
                 .font(.caption).foregroundStyle(.secondary)
         }.padding(.top, 14)
     }

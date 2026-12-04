@@ -23,12 +23,12 @@ struct MeasurementsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Edit your measurements here. You can choose to use individual readings from Apple Health in You → Apple Health.")
+                Text("Edit here. Choose shared readings in You → Apple Health.")
                     .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 14)
                 ForEach(MeasurementField.fields) { field in
                     Button { selected = field } label: { row(field) }.buttonStyle(.feedbackPlain)
                 }
-                Text("Age, waist, resting pulse and exercise habits are used for the automatic fitness estimate. Edit exercise habits in My profile. Height, weight and elevation are saved for your records, not used to adjust this estimate.")
+                Text("Estimates use age, waist, resting pulse, and exercise habits. Edit habits in My profile.")
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 10)
             }.padding(20)
         }.background(RunStyle.canvas(scheme)).navigationTitle("My measurements").navigationBarTitleDisplayMode(.inline)
@@ -76,9 +76,9 @@ struct MeasurementEditor: View {
                 VStack(alignment: .leading, spacing: 22) {
                     IconBubble(symbol: field.symbol)
                     if field == .pressure { pressureFields } else { stepper }
-                    Text(field == .heart ? "This is your baseline resting heart rate. Individual check-in readings stay in your check-in history." : "Your manual entry is the value EleRun will use. You can return to update it anytime.")
+                    Text(field == .heart ? "Baseline resting pulse. Check-in readings stay in your history." : "EleRun uses this manual entry.")
                         .font(.subheadline).foregroundStyle(.secondary)
-                    if field == .elevation { Text("No altitude correction is applied to fitness age; a reliable individual correction needs more evidence.").font(.caption).foregroundStyle(.secondary) }
+                    if field == .elevation { Text("Elevation doesn’t change your fitness estimate.").font(.caption).foregroundStyle(.secondary) }
                     if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
                 }.padding(24)
             }.background(RunStyle.canvas(scheme)).navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
@@ -103,7 +103,7 @@ struct MeasurementEditor: View {
                 Text("/").foregroundStyle(.secondary)
                 TextField("Diastolic", text: $diastolic)
             }.font(.title2).keyboardType(.numberPad).padding(18).background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 16))
-            Text("Enter the reading from your cuff. EleRun does not measure or diagnose blood pressure.").font(.caption).foregroundStyle(.secondary)
+            Text("Enter your cuff reading.").font(.caption).foregroundStyle(.secondary)
         }
     }
     private var range: ClosedRange<Double> {

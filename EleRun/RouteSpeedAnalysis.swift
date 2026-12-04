@@ -84,8 +84,8 @@ struct RouteSpeedLegend: View {
             Text("Solid: jog · Dashed: walk, warm-up & cool-down")
                 .font(.caption.weight(.medium))
             Text(hasSpeedComparison
-                 ? "Compared with your median recorded speed, separately for walks and jogs: usual is within ±20%; blue is slower, orange faster. Gray means too little speed data. This is not an effort rating or a pace target."
-                 : "Not enough reliable speed samples to compare this route. Gray shows the recorded path; missing GPS sections are never connected.")
+                 ? "Your usual speed ±20%, compared separately for walks and jogs. Blue: slower. Orange: faster. Gray: too little data."
+                 : "Not enough speed data. Gray shows your route; gaps stay unconnected.")
                 .font(.caption).foregroundStyle(.secondary)
         }.accessibilityElement(children: .combine)
     }

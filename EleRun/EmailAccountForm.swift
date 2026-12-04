@@ -70,7 +70,7 @@ struct EmailAccountForm: View {
             }.font(.subheadline).frame(minHeight: 44).disabled(backup.busy)
         }
         if settingPassword {
-            Text(addingCredentials ? "Use your own email and password for this existing backup account. If you change the email, confirm it before signing out. Your progress stays linked to the same account." : "Open the reset email on this iPhone, then choose a new password here. Backup resumes after you save it.")
+            Text(addingCredentials ? "Add email and password to this account. Confirm email changes before signing out. Your progress stays linked." : "Open the reset email on this iPhone. Save a new password to resume backup.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

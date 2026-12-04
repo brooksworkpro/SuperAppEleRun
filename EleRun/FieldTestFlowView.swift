@@ -60,7 +60,7 @@ struct FieldTestFlowView: View {
                 Text(kind.population).font(.footnote).foregroundStyle(.secondary)
             }
             Section("Before you test") {
-                Text("This app cannot clear you for exercise. Do not test if you feel unwell, have symptoms, or have been advised not to exercise. Ask a qualified health professional about conditions or medicines that affect exercise.")
+                Text("Do not test if unwell, symptomatic, or advised against exercise. Ask a doctor about relevant conditions or medicines.")
                 Text("Stop immediately for chest pain, faintness, severe or unusual breathlessness, or other warning symptoms. Seek urgent help when needed; do not keep going to finish the test.")
                     .foregroundStyle(.secondary)
             }.font(.subheadline)
@@ -71,7 +71,7 @@ struct FieldTestFlowView: View {
             Section {
                 Link("Read the original study", destination: kind.researchURL)
                 Link("Practical test instructions", destination: kind == .cooper ? ResearchSources.cooperGuide : ResearchSources.fieldTestGuide)
-                Text("A field test uses your exercise performance, but is not guaranteed to be more accurate for you than a profile estimate. Conditions, pacing, timing and pulse measurement affect the result.")
+                Text("Results depend on conditions, pacing, timing, and pulse accuracy.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -114,10 +114,10 @@ struct FieldTestFlowView: View {
             }
             Toggle("Show optional GPS distance", isOn: $useGPS)
             if useGPS {
-                Text(runtime.gps.hasFix ? runtime.gps.status(units: store.preferences.units) : "GPS is optional. If it is unavailable, time your measured course without it.")
+                Text(runtime.gps.hasFix ? runtime.gps.status(units: store.preferences.units) : "GPS is optional. Use your measured course if unavailable.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            Text("GPS is only a distance reference, not proof of a measured course. Keep this screen open and the phone unlocked. Leaving the app cancels the attempt. Timing never pauses automatically.")
+            Text("GPS can’t verify the course. Keep this screen open and phone unlocked. Leaving cancels the test; timing never pauses.")
                 .font(.footnote).foregroundStyle(.secondary)
         }.tint(RunStyle.orange)
     }
@@ -134,7 +134,7 @@ struct FieldTestFlowView: View {
         }
     }
     private var startBlocker: String? {
-        if store.state.isDemo { return "Set up your own profile before taking a test. Sample measurements must not be used to calculate your result." }
+        if store.state.isDemo { return "Set up your own profile before testing. Don’t use sample measurements." }
         if store.safetyHold { return "Your check-in includes warning symptoms. Do not start a fitness test. Seek medical advice; for severe symptoms now, contact local emergency services." }
         if store.state.activeSession != nil { return "Finish or discard your current workout before starting a fitness test." }
         return kind.eligibilityIssue(age: store.profile.age, sex: store.profile.referenceSex)
@@ -164,7 +164,7 @@ struct FieldTestFlowView: View {
                 }
                 Text("Stop for warning symptoms. Do not continue just to obtain a result.").font(.footnote).foregroundStyle(.secondary)
                 Button("Stop test — no result", role: .destructive) {
-                    runtime.abort("You stopped the test. No fitness estimate was created. Take care of yourself before considering another attempt.")
+                    runtime.abort("Test stopped. No estimate saved.")
                 }.frame(minHeight: 48)
             }.multilineTextAlignment(.center).padding(24)
         }
@@ -184,7 +184,7 @@ struct FieldTestFlowView: View {
               !kind.needsPulse || pulseUnaffected,
               kind == .rockport || regularRunner,
               kind != .cooper || helperReady else {
-            validation = "Read and confirm each preparation item first. If any item does not apply, do not start this test."
+            validation = "Confirm each item first. Don’t start if any item doesn’t apply."
             return
         }
         guard store.profile.weightKG.isFinite, (25...300).contains(store.profile.weightKG) else {
@@ -209,7 +209,7 @@ struct FieldTestFlowView: View {
     }
     private func sceneChanged(_ phase: ScenePhase) {
         if phase == .background {
-            runtime.abort("The app left the screen or the phone locked. This test was interrupted, so no VO₂max estimate was created.")
+            runtime.abort("The app closed or phone locked. Test canceled; no estimate saved.")
             runtime.gps.stop()
         } else if phase == .active, runtime.phase == .ready, useGPS {
             runtime.prepareGPS(true)

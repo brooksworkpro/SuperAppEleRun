@@ -37,8 +37,8 @@ struct HealthView: View {
         HStack(alignment: .top, spacing: 12) {
             IconBubble(symbol: store.safetyHold ? "exclamationmark.heart" : "hammer.fill")
             VStack(alignment: .leading, spacing: 8) {
-                Text(store.safetyHold ? "Put your health first" : "Building your baseline").font(.title3.bold())
-                Text(store.safetyHold ? "Your check-in includes warning symptoms. Pause exercise and seek medical advice. If symptoms are happening now, call emergency services." : store.state.isDemo ? "You're viewing sample trends. Make it yours on Today to start with your own data." : "Every saved workout and check-in adds to your personal picture.")
+                Text(store.safetyHold ? "Check-in warning" : "Your activity").font(.title3.bold())
+                Text(store.safetyHold ? "Your check-in includes warning symptoms. Pause exercise and seek medical advice. If symptoms are happening now, call emergency services." : store.state.isDemo ? "Sample data. Choose Make it yours on Today." : "Your saved workouts and check-ins.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }.runCard().overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(RunStyle.orange.opacity(0.3)))
@@ -125,7 +125,7 @@ struct HeartMinutesChart: View {
         VStack(alignment: .leading, spacing: 18) {
             Eyebrow(text: "Activity minutes · 12 weeks")
             chart.frame(height: 150)
-            Text("WHO recommends 150–300 moderate or 75–150 vigorous minutes per week. Your reported vigorous minutes count double here.")
+            Text("WHO: 150–300 moderate minutes weekly. Vigorous minutes count twice.")
                 .font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
@@ -169,10 +169,10 @@ struct MonthlyReportView: View {
                 VStack(alignment: .leading, spacing: 22) {
                     Text("Your monthly activity").font(.largeTitle.bold())
                     Text(store.state.isDemo ? "Sample journey · this month's summary" : "Your logged activity this month").font(.subheadline).foregroundStyle(.secondary)
-                    MetricTile(title: "Sessions", value: "\(runs.count)", unit: "times you showed up").runCard()
+                    MetricTile(title: "Sessions", value: "\(runs.count)", unit: "workouts saved").runCard()
                     MetricTile(title: "Activity minutes", value: "\(Int(runs.reduce(0) { $0 + $1.heartMinutes }))", unit: "moderate + twice vigorous minutes").runCard()
                     MetricTile(title: "Distance", value: store.preferences.units.completedDistance(distanceKM), unit: "GPS and entered distances").runCard()
-                    Text("Keep the habit manageable. Make room for recovery, and use your weekly check-in to notice how you feel. These are activity totals, not a diagnosis of heart health.").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Totals from your saved workouts this month.").font(.subheadline).foregroundStyle(.secondary)
                 }.padding(24)
             }.background(RunStyle.canvas(scheme)).navigationTitle(Date().formatted(.dateTime.month(.wide)))
                 .navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

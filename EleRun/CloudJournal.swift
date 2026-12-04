@@ -139,7 +139,7 @@ enum BackupError: LocalizedError {
         case .newerJournal: "This backup needs a newer version of EleRun. Update the app before restoring."
         case .localStorage: "Couldn’t save safely on this phone. No local progress has been replaced."
         case .changedElsewhere: "Your backup changed on another phone. Tap Sync now to try again."
-        case .wrongAccount: "This phone’s journal is linked to a different backup account. Review the account choice before uploading or restoring progress."
+        case .wrongAccount: "This journal is linked to another account. Review before uploading or restoring."
         }
     }
 }

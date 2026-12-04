@@ -78,12 +78,12 @@ enum ProfileFitnessEstimate {
 
     static func unavailableReason(_ profile: RunnerProfile) -> String {
         if !(20...90).contains(profile.age) {
-            return "The profile estimate is for ages 20–90, the age range studied in HUNT. You can still use EleRun and optionally add an existing fitness result."
+            return "Profile estimates cover ages 20–90. You can add an existing result."
         }
         if profile.exerciseHabits?.index == nil {
-            return "Answer the exercise questions in Profile to calculate your estimate. You do not need a VO₂max test result."
+            return "Answer the exercise questions in Profile to see your estimate."
         }
-        return "Check your waist measurement and resting pulse. These entries do not give a usable estimate; EleRun will not replace it with a made-up number."
+        return "Check your waist and resting pulse. No estimate is available."
     }
 }
 

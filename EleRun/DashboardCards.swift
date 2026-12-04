@@ -40,7 +40,7 @@ struct CardioAgeCard: View {
             }.frame(maxWidth: .infinity).aspectRatio(1, contentMode: .fit)
                 .contentShape(Circle())
         }.buttonStyle(.feedbackPlain)
-            .accessibilityLabel(store.cardioAge.map { "Estimated cardio age \(FitnessScience.ageLabel($0)). Age \(store.profile.age). \(store.fitnessSourceLabel). View fitness details." } ?? "Complete your profile for a cardio age estimate. No VO₂max test is required.")
+            .accessibilityLabel(store.cardioAge.map { "Estimated cardio age \(FitnessScience.ageLabel($0)). Age \(store.profile.age). \(store.fitnessSourceLabel). View fitness details." } ?? "Complete your profile for a cardio-age estimate.")
             .onAppear {
                 guard !reduceMotion else { return }
                 withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { breathing = true }

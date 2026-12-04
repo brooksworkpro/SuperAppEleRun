@@ -27,7 +27,7 @@ struct FitnessTrendCard: View {
                 Text(store.isProfileEstimate ? "A test result is optional. Profile estimates are not plotted as test results." : "You can add an existing result from a lab, fitness test or wearable.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-            Text("The chart uses entered results or selected Apple Health readings. Cardio age is a comparison with study averages, not your heart’s actual age.")
+            Text("Entered results and selected Health readings. Estimates only.")
                 .font(.caption2).foregroundStyle(.secondary)
         }.runCard()
     }

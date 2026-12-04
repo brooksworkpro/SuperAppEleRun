@@ -41,7 +41,7 @@ final class WorkoutRuntime {
         }
         motion.onChange = { [weak self] in self?.detectStop() }
         coach.onFailure = { [weak self] in
-            self?.status = "Audio cue unavailable. Check output volume and route in Control Center, or pause and try a coach's play button on You."
+            self?.status = "Audio unavailable. Check volume and output in Control Center."
         }
         coach.onInterruption = { [weak self] in
             self?.status = "Audio interrupted · workout paused. Resume when you are ready."
@@ -66,7 +66,7 @@ final class WorkoutRuntime {
         announcedLastMinute = lastEncouragement >= session.totalSeconds - 60
         ended = false
         warned.removeAll()
-        status = session.recovered == true ? "Session restored and paused at its last checkpoint. Resume to continue recording." : nil
+        status = session.recovered == true ? "Restored paused at the last checkpoint. Resume to continue." : nil
         NSLog("EleRun workout runtime attached (%@).", session.options?.mode.rawValue ?? "Indoor")
         loop = Task { [weak self] in
             // Finish constructing and saving the session before touching optional services.
@@ -90,7 +90,7 @@ final class WorkoutRuntime {
         if session.options?.autoPause == true { motion.start() }
         if #available(iOS 26, *), let journal, session.options?.mode != .outdoor {
             let background = (backgroundSession as? BackgroundWorkoutSession) ?? BackgroundWorkoutSession()
-            background.onFailure = { [weak self] in self?.status = "Indoor background workout access is unavailable or interrupted. Keep EleRun open for cues and automatic pause/resume." }
+            background.onFailure = { [weak self] in self?.status = "Indoor background access unavailable. Keep EleRun open for cues and auto-pause." }
             background.start(health: journal.health.store, mode: .indoor, walking: session.kind == .walk)
             backgroundSession = background
         }
@@ -246,7 +246,7 @@ final class WorkoutRuntime {
         session.checkpoint = .now
         var next = journal.state
         next.activeSession = session
-        if !journal.commit(next) { status = "Recording could not be checkpointed. Keep EleRun open and resolve the journal error before leaving." }
+        if !journal.commit(next) { status = "Couldn’t save the checkpoint. Keep EleRun open; resolve the journal error." }
     }
 
     private func updateActivity(force: Bool) async {

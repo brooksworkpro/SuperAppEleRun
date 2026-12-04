@@ -28,7 +28,7 @@ struct FitnessView: View {
                 Section("Other options") {
                     Button("Add an existing lab or wearable result") { sheet = .external }
                     Button("Read the methods & research") { sheet = .science }
-                    Text("You don’t need a test. Your profile estimate works if you don’t have one.")
+                    Text("You can use your profile estimate without taking a test.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
@@ -47,7 +47,7 @@ struct FitnessView: View {
                         Text("Test your fitness.").font(.title.bold())
                     }
                 }
-                Text("Do a walk, jog, or run test. EleRun times it and estimates your VO₂max.")
+                Text("Do a timed walk, jog, or run test for a VO₂max estimate.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Label("Prepare", systemImage: "checklist")
@@ -91,7 +91,7 @@ struct FitnessView: View {
             }
             LabeledContent("Cardio-age comparison", value: store.cardioAge.map { FitnessScience.ageLabel($0) + " years" } ?? "Complete your profile")
             LabeledContent("Based on", value: store.fitnessSourceLabel)
-            Text("A finished test can replace your profile estimate. It’s still an estimate.")
+            Text("It’s still an estimate.")
                 .font(.footnote).foregroundStyle(.secondary)
             Button("Edit profile & exercise habits") { sheet = .profile }
         }
@@ -99,7 +99,7 @@ struct FitnessView: View {
     private var results: some View {
         Section {
             if store.fitnessResults.isEmpty {
-                Text("No tests yet. Pick one above or keep using your profile estimate.")
+                Text("No tests yet. Choose one or use your profile estimate.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             ForEach(store.fitnessResults.reversed()) { result in
@@ -156,7 +156,7 @@ private struct FitnessResultDetailView: View {
                 } else {
                     Section { Text("From an existing result or Apple Health. EleRun has no test details.").font(.subheadline).foregroundStyle(.secondary) }
                 }
-                Section { Text("Tests and wearables estimate fitness. Labs measure oxygen use. Compare results from the same method.").font(.footnote).foregroundStyle(.secondary) }
+                Section { Text("Compare results from the same test.").font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("Fitness result").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -188,11 +188,11 @@ struct FitnessEntryView: View {
                     DatePicker("Test date", selection: $date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
                 }
                 Section {
-                    Text("Only enter a VO₂max number you already have from a lab, test, or wearable.")
-                    Text("Cardio age compares your number to study averages. It’s not your real age.")
+                    Text("Only enter a VO₂max number you already have.")
+                    Text("Cardio age is an estimate, not your real age.")
                 }.font(.footnote).foregroundStyle(.secondary)
                 if store.state.isDemo {
-                    Section { Text("You're editing the sample journal. To start your own, use Make it yours on Today.").font(.footnote) }
+                    Section { Text("Sample journal. Choose Make it yours on Today to start fresh.").font(.footnote) }
                 }
                 if let validation { Section { Text(validation).foregroundStyle(.red) } }
             }

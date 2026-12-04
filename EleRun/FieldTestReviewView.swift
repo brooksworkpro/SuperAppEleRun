@@ -35,7 +35,7 @@ struct FieldTestReviewView: View {
                 estimateSection(performance, estimate: estimate)
             }
             Section {
-                Text("If you feel well, cool down with easy walking. This is a field-test estimate, not measured oxygen use or a diagnosis. Compare repeat attempts using the same protocol and similar conditions.")
+                Text("Cool down walking if you feel well. Compare the same test in similar conditions.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Link("Study and method", destination: kind.researchURL)
             }
@@ -57,7 +57,7 @@ struct FieldTestReviewView: View {
             if kind.needsPulse {
                 Text("Measure your finish pulse now").font(.title3.bold()).foregroundStyle(RunStyle.orange)
                 pulseWindow
-                Text("Use a monitor reading taken at the finish, or count your pulse for the first 10 seconds after finishing. Enter the number you counted below. If you missed the finish reading, do not use a later resting pulse.")
+                Text("Use a finish monitor reading or an immediate 10-second count. If missed, don’t enter a later pulse.")
                     .font(.subheadline)
             } else {
                 Text("Enter the distance marked at 12:00, not the distance you reached during your cool-down.").font(.subheadline)
@@ -82,7 +82,7 @@ struct FieldTestReviewView: View {
                 .keyboardType(.numberPad).accessibilityIdentifier("fitnessTest.pulse")
             if let pulse { LabeledContent("Finish pulse", value: "\(pulse) bpm") }
             Toggle("I measured this immediately at the finish, not after recovery", isOn: $immediatePulse)
-            Text("A 10-second count is multiplied by 6. EleRun does not read your pulse from the iPhone or substitute a saved Health or resting-heart-rate reading.")
+            Text("10-second count × 6 = bpm. Enter your measured pulse; Health readings aren’t used.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
     }
@@ -90,7 +90,7 @@ struct FieldTestReviewView: View {
         Section("Measured distance at 12:00") {
             TextField("Distance · \(store.preferences.units == .imperial ? "ft" : "m")", text: $measuredDistance)
                 .keyboardType(.numberPad).accessibilityIdentifier("fitnessTest.distance")
-            Text("Use the marked total distance in \(store.preferences.units == .imperial ? "feet" : "meters"), including the final partial lap. Have your helper record it at 12:00. A standard track is 400 m per lap; four laps are not exactly one mile. Do not round each lap’s conversion before adding them.")
+            Text("Record total marked distance in \(store.preferences.units == .imperial ? "feet" : "meters") at 12:00, including partial laps. Use unrounded distances; four 400 m laps aren’t a mile.")
                 .font(.footnote).foregroundStyle(.secondary)
             if runtime.usesGPS {
                 LabeledContent("GPS reference only", value: store.preferences.units.distance(runtime.gpsMeters / 1000))
@@ -105,7 +105,7 @@ struct FieldTestReviewView: View {
                 Text("Cardio-age comparison: \(FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: estimate, sex: profile.referenceSex))) years")
                     .font(.subheadline).foregroundStyle(.secondary)
             }.padding(.vertical, 8)
-            Text("Saving uses this result in place of the profile estimate. It does not prove that your fitness improved or that this estimate is closer to your true VO₂max.")
+            Text("Saving replaces your profile estimate. It’s still an estimate.")
                 .font(.footnote).foregroundStyle(.secondary)
             Button(saved ? "Result saved" : "Save & use estimate") { save(performance, estimate: estimate) }
                 .font(.headline).foregroundStyle(RunStyle.orange).disabled(saved)
@@ -129,7 +129,7 @@ struct FieldTestReviewView: View {
     }
     private func calculate() {
         guard followedProtocol, !kind.needsPulse || immediatePulse else {
-            validation = "Confirm that you followed the full protocol\(kind.needsPulse ? " and measured pulse immediately at the finish" : ""). Otherwise this attempt cannot give an estimate."
+            validation = "Enter a result only if you followed the full protocol\(kind.needsPulse ? " and measured pulse immediately at the finish" : "")."
             return
         }
         guard let performance else { validation = "Enter the measured distance at 12:00."; return }
@@ -165,9 +165,9 @@ struct FieldTestEvidenceView: View {
             LabeledContent("Age at test", value: "\(performance.age)")
             LabeledContent("Study group", value: performance.maleStudyGroup ? "Male" : "Female")
             if performance.kind.needsPulse { LabeledContent("Weight at test", value: store.preferences.units.weight(performance.weightKG)) }
-            Text("Study equation in its published units; EleRun converts your saved measurements automatically.")
+            Text("Published equation; measurements are converted automatically.")
             Text(performance.kind.equation)
-            Text("The timer was run in EleRun; the measured course and protocol were confirmed by the user. GPS did not determine the calculation. Raw inputs are retained with this result.")
+            Text("Timed in EleRun. Course and protocol confirmed by you. GPS isn’t used in the calculation.")
             Link("Original study", destination: performance.kind.researchURL)
             if performance.kind != .cooper { Link("Equation and practical instructions · University of Houston", destination: ResearchSources.fieldTestGuide) }
         }.font(.caption).foregroundStyle(.secondary).padding(.vertical, 10)

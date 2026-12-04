@@ -13,9 +13,9 @@ struct CloudAuthError: LocalizedError {
         case "user_already_exists", "email_exists":
             "Try logging in with this email, or use Forgot password."
         case "weak_password", "validation_failed":
-            "Use a valid email and a password with at least 8 characters. The account service may require a stronger password."
+            "Use a valid email and a password of 8+ characters."
         case "otp_expired", "flow_state_expired", "flow_state_not_found", "bad_code_verifier":
-            "This email link has expired or belongs to another device. Request a new link here and open it on this iPhone."
+            "This link expired or belongs to another device. Request a new link on this iPhone."
         case "email_address_not_authorized", "email_provider_disabled", "signup_disabled":
             "Email sign-up or delivery is unavailable. You can keep using EleRun without an account."
         case "same_password": "Choose a different password."

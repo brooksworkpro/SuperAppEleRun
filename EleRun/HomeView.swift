@@ -81,7 +81,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 16) {
                 Eyebrow(text: store.preferences.planPaused ? "Time off" : "Rest day")
                 Label("Rest day", systemImage: "leaf").font(.title2.bold())
-                Text("Rest day. Next workout is waiting when you want it.")
+                Text("Rest day.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Start an extra workout") { sheet = .workout }
                 Button("Adjust my schedule") { sheet = .profile }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
@@ -114,7 +114,7 @@ struct HomeView: View {
                     Label("About this workout", systemImage: "info.circle").font(.subheadline.weight(.medium))
                 }
                 PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout") { sheet = .workout }
-                Text("GPS or timer · voice options").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                Text("GPS or timer.").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
             }
         }.runCard()
     }

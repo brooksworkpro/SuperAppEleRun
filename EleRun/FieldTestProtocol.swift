@@ -22,11 +22,11 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         guard needsPulse else { return instructions }
         var steps = instructions
         let distance = "one mile (1,760 yd / 5,280 ft)"
-        steps[0] = "Use a flat, accurately measured outdoor course of exactly \(distance). Four 400 m track laps are short of one mile. Use the marked mile endpoint, not a rounded conversion or GPS. Do not use a treadmill."
+        steps[0] = "Use a flat outdoor course measured to exactly \(distance). Four 400 m laps are short of a mile. Use the marked endpoint, not GPS. No treadmills."
         if self == .rockport {
-            steps[2] = "Walk the entire measured course as briskly as you safely can without jogging or running. Start at the course marker and tap Finish course at the end marker. There is no pause."
+            steps[2] = "Walk briskly for the whole course. No jogging or running. Start and tap Finish course at measured markers. No pauses."
         } else {
-            steps[2] = "Jog steadily for the full measured course without walking breaks or sprinting. This is not a race. Start and finish the timer at the measured markers."
+            steps[2] = "Jog steadily for the whole course. No walking breaks or sprinting. Start and finish at measured markers."
         }
         return steps
     }
@@ -57,29 +57,29 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .rockport: "Studied in healthy men and women aged 30–69."
         case .byuJog: "Studied in relatively fit men and women aged 18–29."
-        case .cooper: "The original equation was studied in 115 male Air Force personnel aged 17–52. EleRun limits it to adults aged 18–52 in the male study group."
+        case .cooper: "Male reference group. EleRun supports ages 18–52."
         }
     }
     var instructions: [String] {
         switch self {
         case .rockport:
-            ["Use a flat, accurately measured outdoor mile (1,760 yd). Four 400 m laps are short of a mile. Do not use a treadmill.",
-             "Warm up with at least five minutes of easy walking. Know how you will measure your pulse before you start.",
-             "Walk the entire mile as briskly as you safely can without jogging or running. Start at the course marker and tap Finish mile at the end marker. There is no pause.",
-             "Measure your pulse immediately at the finish using a monitor, or count for 10 seconds and enter the count. Do not use your resting pulse.",
-             "Cool down with easy walking if you feel well. The original study used repeated walks; a single app attempt is a less controlled estimate."]
+            ["Use a flat, measured outdoor mile (1,760 yd). Four 400 m laps are short. No treadmills.",
+             "Walk gently for at least five minutes. Prepare to measure your finish pulse.",
+             "Walk briskly for the full mile. No jogging or running. Start and finish at marked endpoints; no pauses.",
+             "Measure pulse immediately: use a monitor or 10-second count. Do not use resting pulse.",
+             "Cool down walking if you feel well."]
         case .byuJog:
-            ["Use a flat, accurately measured outdoor mile (1,760 yd), not a treadmill. Four 400 m laps are not a full mile.",
-             "Warm up for at least five minutes. This test is for people who already jog comfortably. Prepare to measure your finish pulse.",
-             "Jog steadily for the full mile without walking breaks or sprinting. This is not a race. Start and finish the timer at the measured markers.",
-             "The study required at least 8 minutes for men or 9 minutes for women, and a heart rate no higher than 180 bpm. These are equation limits, not safe heart-rate targets. Do not force your pace to get a score.",
-             "Measure pulse immediately at the finish with a monitor or a 10-second count. Cool down with easy walking if you feel well."]
+            ["Use a flat, measured outdoor mile (1,760 yd). Four 400 m laps are short. No treadmills.",
+             "Warm up for five minutes. Only test if you already jog comfortably. Prepare to measure your finish pulse.",
+             "Jog steadily; no walking breaks or sprinting. Start and finish at measured markers.",
+             "Study limits: men ≥8 min; women ≥9 min; finish pulse ≤180 bpm. These are equation limits, not safe targets. Don’t force your pace.",
+             "Measure pulse immediately: a monitor or 10-second count. Cool down walking if well."]
         case .cooper:
-            ["Use a flat, accurately measured outdoor track or course in mild conditions. Arrange for someone to help with timing and distance if possible.",
-             "Warm up for at least five minutes. This is a strenuous test for apparently healthy, regularly active runners—not a beginner workout.",
-             "Cover as much distance as you safely can in exactly 12 minutes, aiming for an even pace. Walking is allowed when needed. Never continue through warning symptoms.",
-             "Keep track of distance from course markings. At 12:00 the timer ends; note your exact finish position. Enter the measured distance afterward. GPS is only a reference.",
-             "Cool down by walking slowly for 5–10 minutes if you feel well. Do not repeat a hard test in the same session to chase a higher number."]
+            ["Use a flat, measured outdoor course in mild conditions. Have a helper track timing and distance.",
+             "Warm up for at least five minutes. Strenuous test for healthy, regular runners; not beginners.",
+             "Cover as much distance as safely possible in 12 minutes. Keep an even pace. Walk as needed; stop for warning symptoms.",
+             "Use course markings. Your helper records your exact position at 12:00. Enter distance afterward; GPS is only a reference.",
+             "Cool down walking for 5–10 minutes if well. Don’t repeat a hard test in the same session."]
         }
     }
     var researchURL: URL {
@@ -93,17 +93,17 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .rockport: "132.853 − 0.0769 × weight (lb) − 0.3877 × age + 6.315 × male study group (1 or 0) − 3.2649 × time (decimal minutes) − 0.1565 × finish pulse (bpm)."
         case .byuJog: "100.5 + 8.344 × male study group (1 or 0) − 0.1636 × weight (kg) − 1.438 × time (decimal minutes) − 0.1928 × finish pulse (bpm)."
-        case .cooper: "(Distance in miles − 0.3138) ÷ 0.0278. This inverts the distance regression printed in Cooper’s 1968 paper; it is not a laboratory measurement."
+        case .cooper: "(Distance in miles − 0.3138) ÷ 0.0278."
         }
     }
     func eligibilityIssue(age: Int, sex: ReferenceSex) -> String? {
         switch self {
         case .rockport:
-            return (30...69).contains(age) ? nil : "This walk equation was studied at ages 30–69. EleRun will not extend it to your profile’s age. Your profile estimate remains available."
+            return (30...69).contains(age) ? nil : "This test covers ages 30–69. Keep your profile estimate instead."
         case .byuJog:
-            return (18...29).contains(age) ? nil : "This jog equation was studied at ages 18–29. EleRun will not extend it to your profile’s age. Try a suitable walking test or keep the profile estimate."
+            return (18...29).contains(age) ? nil : "This test covers ages 18–29. Choose another test or your profile estimate."
         case .cooper:
-            return (18...52).contains(age) && sex == .male ? nil : "EleRun uses the original Cooper equation only for adults aged 18–52 in the male study group. It does not assume the equation has equal accuracy for other groups."
+            return (18...52).contains(age) && sex == .male ? nil : "This equation is limited to the male reference group, ages 18–52."
         }
     }
 }
@@ -137,22 +137,22 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
         if kind.needsPulse {
             guard abs(measuredMeters - 1609.344) < 0.01 else { return "This protocol requires exactly one measured mile." }
             guard let finishPulse, (40...220).contains(finishPulse) else {
-                return "Enter the pulse measured immediately at the finish (40–220 bpm). This app entry range is not a safe exercise range."
+                return "Enter your immediate finish pulse (40–220 bpm). Entry limits aren’t exercise targets."
             }
             if kind == .byuJog {
                 let minimum = maleStudyGroup ? 480.0 : 540.0
                 guard elapsedSeconds >= minimum, finishPulse <= 180 else {
-                    return "The jog was outside the study’s limits: at least \(maleStudyGroup ? "8" : "9") minutes and a finish pulse no higher than 180 bpm. No estimate will be saved. Do not speed up or keep exercising to meet a number."
+                    return "Outside this equation’s limits: ≥\(maleStudyGroup ? "8" : "9") minutes and finish pulse ≤180 bpm. No estimate saved. Don’t change pace to qualify."
                 }
             }
         } else {
             guard abs(elapsedSeconds - 720) < 0.01 else { return "The Cooper test requires a full, uninterrupted 12 minutes." }
             guard measuredMeters / 1609.344 >= 1.09 else {
-                return "Cooper’s original paper marked the lowest distance estimates as unreliable. EleRun does not calculate below that published distance limit (about 1,754 m). Keep your profile estimate; do not push harder to get a score."
+                return "No reliable estimate below about 1,754 m. Keep your profile estimate; don’t push for a score."
             }
         }
         guard let value = rawEstimate, value.isFinite, (10...90).contains(value) else {
-            return "The equation returned a value outside EleRun’s display range of 10–90 mL/kg/min. No fitness result will be created; check your measurements rather than treating this as a diagnosis."
+            return "Outside the display range (10–90 mL/kg/min). Check your inputs; no result saved."
         }
         return nil
     }

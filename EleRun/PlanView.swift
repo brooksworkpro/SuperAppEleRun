@@ -21,12 +21,12 @@ struct PlanView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    PageHeader(title: "Your next 7 days", subtitle: "\(scheduledCount) sessions, about \(plannedMinutes) minutes. Your pace, your week.")
+                    PageHeader(title: "Your next 7 days", subtitle: "\(scheduledCount) sessions · about \(plannedMinutes) minutes.")
                     if store.state.isDemo { DemoBanner { sheet = .schedule } }
                     ForEach(dates, id: \.self) { date in
                         NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }.buttonStyle(.feedbackPlain)
                     }
-                    Label("Each session adapts to your saved workouts and check-ins. Upcoming previews update after you save; missed sessions are never added as catch-up workouts.", systemImage: "sparkles")
+                    Label("Plans update after saved workouts and check-ins. No catch-up sessions.", systemImage: "sparkles")
                         .font(.caption).foregroundStyle(.secondary).padding(.vertical, 12)
                     Button("Edit run days & session time") { sheet = .schedule }.font(.subheadline.weight(.semibold))
                     journal
@@ -57,7 +57,7 @@ struct PlanView: View {
                     PlanTimeline(phases: plan.phases)
                     Text("\(plan.minutes) min · \(plan.title)").font(.caption2).foregroundStyle(.secondary)
                     Text(plan.reason).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                } else { Text("A little room for recovery.").font(.caption).foregroundStyle(.secondary) }
+                } else { Text("Rest day.").font(.caption).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
@@ -70,7 +70,7 @@ struct PlanView: View {
                 Button { sheet = .log } label: { Image(systemName: "plus.circle").font(.title2).frame(width: 44, height: 44) }.accessibilityLabel("Log a workout")
             }
             if store.workouts.isEmpty {
-                Text("No workouts saved yet. Start one on Today, or add a walk or run you have already completed.")
+                Text("No saved workouts. Start on Today or add a completed workout.")
                     .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).runCard()
             }
             ForEach(store.workouts) { workout in
@@ -141,7 +141,7 @@ struct PlanDayView: View {
                         Divider()
                     }
                 }
-                Text("Keep it conversational, and stop if you feel unwell. Your plan adapts after saved workouts and check-ins; it is not a fitness test or a medical prescription.")
+                Text("Keep a conversational pace. Stop if you feel unwell.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Open workout timer") { workout = true }
             }.padding(24)

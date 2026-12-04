@@ -39,8 +39,8 @@ struct WorkoutSavedMoment: View {
                             .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
                     }.accessibilityIdentifier("workout.savedGoAgain")
                     Text(workout.repeatPlan != nil
-                         ? "Repeat the same type and intervals as a separate workout, or choose something different."
-                         : "Start another workout. This entry has no saved intervals to repeat exactly.")
+                         ? "Repeat these intervals or choose a different workout."
+                         : "No saved intervals to repeat. Choose a new workout.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -59,7 +59,7 @@ struct WorkoutSavedMoment: View {
                     .foregroundStyle(confirmed ? RunStyle.positive(scheme) : RunStyle.orange)
                     .scaleEffect(confirmed || reduceMotion ? 1 : 0.97)
                 Text("Workout saved").font(.title2.weight(.semibold))
-                Text("Your activity is safely in your journal.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Saved to your journal.").font(.subheadline).foregroundStyle(.secondary)
                 if let capture = workout.capture,
                    let climbing = WorkoutElevation(capture: capture).summary(units: store.preferences.units) {
                     Text(climbing).font(.subheadline)
@@ -83,7 +83,7 @@ struct WorkoutSavedMoment: View {
                         Image(systemName: step.kind == .pose ? "figure.run" : "circle.lefthalf.filled")
                             .font(.title2).foregroundStyle(RunStyle.orange).frame(width: 40)
                     }
-                    Text("\(step.name) is now in your collection.").font(.subheadline)
+                    Text("Added \(step.name) to your collection.").font(.subheadline)
                 }
             }
             ForEach(medals) { medal in

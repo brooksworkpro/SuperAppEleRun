@@ -16,7 +16,7 @@ struct WorkoutRouteView: View {
             if let last = capture.points.last { Marker("Finish", systemImage: "flag.checkered", coordinate: last.coordinate).tint(RunStyle.orange) }
         }.mapStyle(.standard(pointsOfInterest: .excludingAll))
             .clipShape(RoundedRectangle(cornerRadius: 18))
-            .accessibilityLabel("Recorded GPS route. Blue is slower, green usual, orange faster than your typical speed in this workout. Dashed lines are walks, solid lines jogs. Gray is unclassified; gaps are not connected.")
+            .accessibilityLabel("GPS route. Blue: slower; green: usual; orange: faster within this workout. Dashed: walks; solid: jogs; gray: unknown. Gaps stay unconnected.")
     }
 }
 
@@ -37,7 +37,7 @@ struct WorkoutCaptureSection: View {
                 }
                 RouteSpeedLegend(hasSpeedComparison: RouteSpeedAnalysis(points: capture.points).hasSpeedComparison)
             } else if capture.mode == .outdoor {
-                Text("No usable route was recorded. Location access or GPS quality may have limited this workout; enter a known distance or leave it blank.")
+                Text("No route recorded. Enter a known distance or leave blank.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             if let kilometers = capture.recordedDistanceKM {
@@ -53,11 +53,11 @@ struct WorkoutCaptureSection: View {
             }
             if let average = capture.averageHR {
                 LabeledContent("Mean sampled heart rate", value: "\(Int(average.rounded())) bpm")
-                Text("From available shared Health samples during the workout. Coverage may be incomplete; this is not continuous sensor monitoring.")
+                Text("Available Health samples only. Coverage may be incomplete.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if capture.gaps > 0 {
-                Text("\(capture.gaps) GPS-quality gaps. Distance and elevation may be incomplete. You can correct the reviewed distance without changing the original route.")
+                Text("\(capture.gaps) GPS gaps. Distance and elevation may be incomplete.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             splitRows
@@ -70,7 +70,7 @@ struct WorkoutCaptureSection: View {
                 LabeledContent("GPS checkpoint · \(units.distance(Double(split.id)))",
                     value: WorkoutRecord.clock(capture.splits.filter { $0.id <= split.id }.reduce(0) { $0 + $1.seconds }))
             }
-            Text("This older workout saved checkpoints without route points. Times are cumulative; full-mile split times are unavailable.")
+            Text("Cumulative checkpoint times only. Mile splits aren’t available.")
                 .font(.caption).foregroundStyle(.secondary)
         } else {
             let splits = capture.displaySplits(units: units)
@@ -78,7 +78,7 @@ struct WorkoutCaptureSection: View {
                 LabeledContent("\(units.splitName) \(split.id)", value: WorkoutRecord.clock(split.seconds))
             }
             if !splits.isEmpty {
-                Text("GPS \(units == .imperial ? "mile" : "kilometer") splits, excluding pauses. Boundary times are interpolated from recorded fixes. Edited distance does not recalculate these splits.")
+                Text("GPS \(units == .imperial ? "mile" : "kilometer") splits exclude pauses. Distance edits don’t change split times.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

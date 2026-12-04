@@ -131,10 +131,10 @@ struct WorkoutEditor: View {
         Section {
             VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: "checkmark.seal.fill").font(.system(size: 48)).foregroundStyle(RunStyle.orange)
-                Text("One workout. A vote for you.").font(.title2.bold())
-                Text("Review what you did, add your distance, and save it to your journey.")
+                Text("Review your workout.").font(.title2.bold())
+                Text("Review and save your workout.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                Text((original.capture?.distanceMeters ?? 0) > 0 ? "GPS estimates are included below. Correct distance or active time if needed; your original route stays unchanged." : "No usable GPS distance was recorded. Add a known treadmill or tracker distance below, or leave it blank.")
+                Text((original.capture?.distanceMeters ?? 0) > 0 ? "Edit GPS distance or time. Your route stays unchanged." : "No GPS distance. Enter a known distance or leave blank.")
                     .font(.caption).foregroundStyle(.secondary)
                 if let capture = original.capture,
                    let climbing = WorkoutElevation(capture: capture).summary(units: distanceUnits) {
@@ -150,7 +150,7 @@ struct WorkoutEditor: View {
     private var details: some View {
         Section("Your reviewed workout") {
             if store.state.isDemo && existing {
-                Text("You’re viewing the sample journey. Distances below are calculated from this workout’s saved value.")
+                Text("Sample workout.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             TextField("Workout name", text: $title)
@@ -185,7 +185,7 @@ struct WorkoutEditor: View {
                 ForEach(Effort.allCases) { item in Text(item.rawValue).tag(item) }
             }.pickerStyle(.segmented)
             Text(effort.guidance).font(.subheadline)
-            Text("\(Int(max(0, minutes * effort.multiplier))) activity minutes · moderate minutes count once; vigorous minutes count twice. Light activity stays in your journal but does not add to this total. Your rating covers the whole session, including easier warm-up and recovery time.")
+            Text("\(Int(max(0, minutes * effort.multiplier))) activity minutes. Moderate counts once; vigorous twice; light adds none. Rate the whole workout.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -199,7 +199,7 @@ struct WorkoutEditor: View {
                 Text("Skip rating").tag(Optional<WorkoutFeeling>.none)
                 ForEach(WorkoutFeeling.allCases) { Text($0.title).tag(Optional($0)) }
             }
-            Text("This rating adapts your next plan separately from heart-minute intensity. Easy or comfortable sessions may progress slowly; hard or too-much ratings ease it back. Skipping a rating never advances the plan.")
+            Text("Your rating guides the next plan. Hard sessions ease it back. Skipping a rating holds progress.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -216,14 +216,14 @@ struct WorkoutEditor: View {
                     if store.health.busy { ProgressView() }
                 }
             }.disabled(store.health.busy)
-            Text("Save your edits here first, then reopen this workout to export the saved version. Exporting again updates the same EleRun workout. Real routes are not retimed if you edit the date or active time.")
+            Text("Save edits before exporting. Re-exporting updates the same workout. Edited times don’t change your route.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
 
     private var factSection: some View {
         let fact = HealthFacts.fact(id: original.id, minutes: minutes)
-        return Section("A little science for your finish") {
+        return Section("Activity facts") {
             VStack(alignment: .leading, spacing: 9) {
                 Label(fact.title, systemImage: "sparkles").font(.headline).foregroundStyle(RunStyle.orange)
                 Text(fact.body).font(.subheadline)
@@ -243,7 +243,7 @@ struct WorkoutEditor: View {
             guard let parsedDistance, parsedDistance.isFinite, parsedDistance > 0, parsedDistance <= 500 else {
                 let maximum = ((500 * distanceScale * 1000).rounded(.down) / 1000)
                     .formatted(.number.precision(.fractionLength(0...3)).grouping(.never))
-                validation = "Enter a distance above 0 and up to \(maximum) \(distanceUnit), or leave it blank. Decimals are welcome."; return
+                validation = "Enter a distance above 0, up to \(maximum) \(distanceUnit), or leave blank."; return
             }
         }
         var record = original
@@ -303,18 +303,18 @@ enum HealthFacts {
     static let who = ResearchSources.who
     static func fact(id: UUID, minutes: Double) -> HealthFact {
         let facts: [(String, String, String, URL)] = [
-            ("Short periods count", "WHO’s 2020 guidelines removed the requirement for activity to last at least 10 minutes to count toward the weekly recommendation.", "WHO · 2020 guidelines", who),
-            ("Walking can be moderate activity", "The American Heart Association lists brisk walking as an example of moderate aerobic activity. How hard it feels matters; speed alone does not determine your effort.", "American Heart Association", aha),
-            ("Spread activity through the week", "The AHA recommends at least 150 minutes of moderate activity, 75 minutes of vigorous activity, or a combination, preferably spread throughout the week.", "American Heart Association", aha),
-            ("Use talking to judge effort", "During moderate activity you breathe harder but can still talk. During vigorous activity, talking becomes much harder.", "American Heart Association", aha),
-            ("Benefits beyond fitness", "The AHA reports that regular physical activity can help sleep, thinking and quality of life. One workout does not guarantee these changes.", "American Heart Association", aha),
-            ("Activity is not limited to exercise", "WHO includes walking for transport, household tasks, work and leisure activity in its definition of physical activity.", "WHO · 2020 guidelines", who),
-            ("Increase gradually", "The AHA recommends increasing the amount and intensity of activity gradually, especially when you are starting to be more active.", "American Heart Association", aha),
-            ("How activity minutes add up", "The adult guideline treats one vigorous minute as equivalent to two moderate minutes. EleRun applies that conversion to the effort you report for the session.", "WHO · 2020 guidelines", who),
-            ("Include strength activity", "WHO recommends muscle-strengthening activities involving all major muscle groups on at least two days each week, in addition to aerobic activity.", "WHO · 2020 guidelines", who),
-            ("Some activity is better than none", "WHO recommends starting with small amounts of activity and gradually increasing the frequency, intensity and duration over time.", "WHO · 2020 guidelines", who),
-            ("Spend less time sitting", "WHO recommends limiting sedentary time. Replacing sitting with physical activity of any intensity, including light activity, provides health benefits.", "WHO · 2020 guidelines", who),
-            ("Balance matters as you get older", "For adults aged 65 and over, WHO recommends activities that combine balance and strength on at least three days each week to support function and help prevent falls.", "WHO · 2020 guidelines", who)
+            ("Short periods count", "WHO counts activity of any duration toward weekly totals.", "WHO · 2020 guidelines", who),
+            ("Walking can be moderate activity", "AHA lists brisk walking as moderate activity. Judge effort, not speed alone.", "American Heart Association", aha),
+            ("Spread activity through the week", "AHA: 150 moderate or 75 vigorous minutes weekly, or a mix. Spread them through the week.", "American Heart Association", aha),
+            ("Use talking to judge effort", "Moderate: you can talk. Vigorous: talking is harder.", "American Heart Association", aha),
+            ("Benefits beyond fitness", "Regular activity can support sleep, thinking, and quality of life.", "American Heart Association", aha),
+            ("Activity is not limited to exercise", "Walking, housework, work, and leisure activity all count.", "WHO · 2020 guidelines", who),
+            ("Increase gradually", "AHA recommends increasing activity gradually, especially when starting out.", "American Heart Association", aha),
+            ("How activity minutes add up", "One vigorous minute counts as two moderate minutes. EleRun uses your reported effort.", "WHO · 2020 guidelines", who),
+            ("Include strength activity", "WHO recommends strength work for major muscles at least twice weekly.", "WHO · 2020 guidelines", who),
+            ("Some activity is better than none", "Start small. Build up gradually.", "WHO · 2020 guidelines", who),
+            ("Spend less time sitting", "Replace sitting with movement, including light activity.", "WHO · 2020 guidelines", who),
+            ("Balance matters as you get older", "For ages 65+, WHO recommends balance and strength activities three days weekly. These support daily function and help prevent falls.", "WHO · 2020 guidelines", who)
         ]
         let index = id.uuidString.utf8.reduce(0) { $0 + Int($1) } % facts.count
         let item = facts[index]

@@ -151,6 +151,6 @@ struct CheckInPrompt: ViewModifier {
         }.alert("You're checked in for this week", isPresented: $alreadyDone) {
             Button("View & edit") { presented = true }
             Button("Not now", role: .cancel) { }
-        } message: { Text("Your answers are saved. Would you like to change them?") }
+        } message: { Text("Your answers are saved. Edit them?") }
     }
 }

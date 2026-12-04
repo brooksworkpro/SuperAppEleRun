@@ -8,9 +8,9 @@ struct BackupWelcomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     Image(systemName: "figure.run.circle.fill").font(.system(size: 64)).foregroundStyle(RunStyle.orange)
-                    Text("Your progress,\nwherever you go.").font(.largeTitle.bold())
-                    Text("An optional account saves your workouts, measurements, awards and settings, ready for your next iPhone.").font(.title3)
-                    Text("Your private backup includes saved health entries and routes and is stored with Supabase. It is only for backup and restore, never advertising.").font(.caption).foregroundStyle(.secondary)
+                    Text("Back up your journal.").font(.largeTitle.bold())
+                    Text("Optional backup for workouts, measurements, awards, and settings.").font(.title3)
+                    Text("Supabase stores your private backup, including Health entries and routes. Used only for backup and restore, never advertising.").font(.caption).foregroundStyle(.secondary)
                     if backup.signedIn && !backup.needsPasswordReset {
                         Label(backup.status, systemImage: "cloud")
                         Button("Continue") { dismiss() }.buttonStyle(.feedbackProminent)
@@ -19,7 +19,7 @@ struct BackupWelcomeView: View {
                     Button("Skip — use EleRun without an account") { dismiss() }
                         .font(.headline).frame(maxWidth: .infinity, minHeight: 48).disabled(backup.busy)
                         .accessibilityIdentifier("account.skip")
-                    Text("EleRun stays free. Nothing is locked behind an account. Your progress stays on this phone, and you can sign up or log in later from You.")
+                    Text("Free without an account. Sign up or log in later in You.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }.padding(28)
             }.navigationTitle("Welcome to EleRun").navigationBarTitleDisplayMode(.inline)

@@ -33,21 +33,21 @@ struct ScienceView: View {
     private var activityGuidance: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("What WHO recommends").font(.title2.bold())
-            Text("WHO recommends 150–300 minutes of moderate activity a week, or 75–150 minutes of vigorous activity, or a mix. Some activity is better than none. Strength work on at least 2 days a week is also recommended.")
+            Text("Aim for 150–300 moderate or 75–150 vigorous minutes weekly. A mix counts too. Add strength work twice a week.")
         }.font(.subheadline).runCard()
     }
 
     private var effortGuidance: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("How to judge effort").font(.title2.bold())
-            Text("Moderate means you can still talk. Vigorous means talking is hard. EleRun uses how the workout felt, not pace.")
+            Text("Moderate: you can talk. Vigorous: talking is hard. EleRun uses reported effort, not pace.")
         }.font(.subheadline).runCard()
     }
 
     private var usingEleRun: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Using EleRun").font(.title2.bold())
-            Text("1. Add your profile and pick your days.\n2. Start a walk or walk-and-jog.\n3. Review and save.\n4. Check in once a week.\nThe plan adjusts a little after each workout.")
+            Text("1. Set your schedule.\n2. Start a walk or walk-and-jog.\n3. Review and save.\n4. Check in weekly.")
             NavigationLink("Guidance behind your adaptive plan") { TrainingGuidanceView() }
         }.font(.subheadline).runCard()
     }
@@ -55,21 +55,21 @@ struct ScienceView: View {
     private var fitnessEstimate: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Fitness estimate").font(.title2.bold())
-            Text("EleRun can estimate your VO₂max from age, waist, resting heart rate, and usual exercise habits using a published equation. A lab or wearable number is better if you have one.")
+            Text("Estimates use age, waist, resting pulse, and usual exercise habits.")
         }.font(.subheadline).runCard()
     }
 
     private var cardioAge: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Cardio age").font(.title2.bold())
-            Text("Cardio age compares your estimated VO₂max to average values from a study. It is not your real age or the age of your heart.")
+            Text("Cardio age is an estimate, not your real age.")
         }.font(.subheadline).runCard()
     }
 
     private var limitations: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Limitations").font(.title2.bold())
-            Text("Saving a workout does not automatically change your fitness estimate. EleRun does not diagnose anything or decide if exercise is safe for you. Always talk to a doctor if you have symptoms or questions.")
+            Text("Workouts don’t automatically change your fitness estimate.")
         }.font(.subheadline).runCard()
     }
 

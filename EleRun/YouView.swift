@@ -59,7 +59,7 @@ struct YouView: View {
                 ForEach(Appearance.allCases) { Text($0 == .system ? "Automatic" : $0.rawValue).tag($0) }
             } label: { Label("Light or dark", systemImage: "circle.lefthalf.filled") }
         } header: { Text("Appearance") }
-        footer: { Text("Follows your iPhone. Runner colors are in Awards.") }
+        footer: { Text("Follows your iPhone.") }
             .listRowBackground(RunStyle.card(scheme))
     }
 
@@ -95,18 +95,18 @@ struct YouView: View {
                 Label(store.preferences.planPaused ? "Resume my plan" : "Pause my plan", systemImage: store.preferences.planPaused ? "play.circle" : "pause.circle")
             }.foregroundStyle(RunStyle.orange)
         } header: { Text("Time off") }
-        footer: { Text("Pausing turns scheduled days into rest days. Your history stays.") }
+        footer: { Text("Pausing turns scheduled days into rest days.") }
             .listRowBackground(RunStyle.card(scheme))
     }
 
     private var healthSection: some View {
         Section {
             Button { sheet = .fitness } label: { row("Fitness check", detail: "Walk, jog, or run tests", icon: "gauge.with.dots.needle.67percent") }
-            Button { requestCheckIn = true } label: { row("Weekly check-in", detail: store.currentCheckIn == nil ? "How was your week?" : "Completed · view or edit", icon: "checklist") }
-            NavigationLink { AppleHealthView() } label: { row("Apple Health", detail: store.preferences.healthRequested == true ? "Manage shared data & manual priority" : "Optional · choose what to share", icon: "heart", chevron: false) }
+            Button { requestCheckIn = true } label: { row("Weekly check-in", detail: store.currentCheckIn == nil ? "How was your week?" : "Done · tap to edit", icon: "checklist") }
+            NavigationLink { AppleHealthView() } label: { row("Apple Health", detail: store.preferences.healthRequested == true ? "Manage shared readings" : "Optional sharing", icon: "heart", chevron: false) }
             NavigationLink { WorkoutSettingsView() } label: { row("Workout & coaching", detail: "GPS, voice, and auto-pause", icon: "slider.horizontal.3", chevron: false) }
         } header: { Text("Health") }
-        footer: { Text("Health readings are optional. You can edit anything manually.") }
+        footer: { Text("Health readings are optional.") }
             .listRowBackground(RunStyle.card(scheme))
     }
 
@@ -126,7 +126,7 @@ struct YouView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Your journal is saved on this iPhone. An optional email account backs it up for a new phone.")
+            Text("Saved on this iPhone. Optional email backup lets you restore on another phone.")
             Text("Consult your doctor prior to exercise. This app is not health advice.")
         }.font(.caption).foregroundStyle(.secondary).listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
     }

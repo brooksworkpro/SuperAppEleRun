@@ -37,9 +37,9 @@ struct RunnerCustomColorView: View {
                 } else {
                     Section {
                         Label("The final unlock", systemImage: "lock.fill").font(.headline)
-                        Text("The color wheel opens after every gear, solid color, trail, pose and theme in your ordered path.")
+                        Text("Custom color wheel unlocks last.")
                         Text(RunnerUnlockPath.caption(RunnerUnlockPath.wheelID)).font(.subheadline)
-                        Text("Keep showing up at your own pace. Nothing is purchased.").font(.caption).foregroundStyle(.secondary)
+                        Text("Earned, not purchased.").font(.caption).foregroundStyle(.secondary)
                     }
                 }
             }

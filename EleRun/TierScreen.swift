@@ -8,13 +8,13 @@ struct TierScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 hero
-                Text("Time moving or distance. Your way.").font(.title2.bold())
-                Text("Walks and runs both count. Reach each tier through saved moving time or entered distance, whichever gets you there first. These are milestones, not training targets.")
+                Text("Moving time or distance.").font(.title2.bold())
+                Text("Walks and runs count. Tiers use saved moving time or entered distance.")
                     .font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
                 VStack(spacing: 0) {
                     ForEach(RewardJourney.tiers) { tier in tierRow(tier) }
                 }.padding(.horizontal, 16).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))
-                Text("No deadline, no speed requirement. Take recovery days whenever you need them. Distance is manually entered, not GPS-verified.")
+                Text("No deadline or speed requirement. Distance is entered, not GPS-verified.")
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(20).padding(.bottom, 20)
         }.background(RunStyle.canvas(scheme)).navigationTitle("Your tier").navigationBarTitleDisplayMode(.inline)

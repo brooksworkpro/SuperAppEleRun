@@ -115,14 +115,14 @@ struct RunnerProgressInfo: View {
                         Text(next.name).font(.headline)
                         SwiftUI.ProgressView(value: Double(min(store.runnerActivity[.workouts], next.activityDays)), total: Double(next.activityDays)).tint(RunStyle.orange)
                         Text("\(store.runnerActivity[.workouts]) / \(next.activityDays) activity days").font(.caption)
-                        Text("Earlier steps come first. One new option every three activity days.").font(.footnote).foregroundStyle(.secondary)
+                        Text("Earlier steps first. One piece every 3 activity days.").font(.footnote).foregroundStyle(.secondary)
                     }.runCard()
                 }
                 Toggle("Unlock sounds", isOn: Binding(get: { store.runnerVault.soundEnabled }, set: { value in
                     var vault = store.runnerVault; vault.soundEnabled = value
                     _ = store.saveRunnerVault(vault)
                 })).runCard()
-                Text("These are cosmetic milestones, not training prescriptions. Respect symptoms, rest when you need to, and never change your exercise just to unlock something. Reduce Motion turns off the running animation.")
+                Text("Don’t exercise just to unlock gear. Reduce Motion stops animations.")
                     .font(.footnote).foregroundStyle(.secondary).lineSpacing(4)
             }.padding(24)
         }.background(RunStyle.canvas(scheme)).navigationTitle("How rewards work").navigationBarTitleDisplayMode(.inline)
@@ -131,10 +131,10 @@ struct RunnerProgressInfo: View {
     }
     private var rules: some View {
         VStack(alignment: .leading, spacing: 20) {
-            rule("Earning levels", "Each level needs more experience points (XP) than the last. Earn 5 XP per activity minute, counting up to 300 minutes per calendar week; 25 XP for a saved activity of at least 10 minutes once per day; and 40 XP for a weekly check-in. These are app rewards, not health scores.")
-            rule("One ordered path", "Save a walk or run of at least 10 minutes for one activity-day credit per local date. Every three activity days unlocks the next option. Gear, colors, trails, poses and themes share this sequence; later steps cannot be chosen early.")
-            rule("The final reward", "The custom color wheel comes after every other option. Longer distances, faster workouts, extra workouts on the same day and check-ins do not skip steps. Rest days never remove credit.")
-            rule("Your collection", "Previously recorded ownership remains saved, but earlier gaps in the path must be completed before later options can be used. Earned steps never expire. Spark-to-Solar tiers still use moving time or distance, separately from cosmetic unlocks.")
+            rule("Earning levels", "5 XP per activity minute, up to 300 minutes weekly. A saved 10-minute workout adds 25 XP once daily. Weekly check-ins add 40 XP. Higher levels need more XP.")
+            rule("One ordered path", "Save a 10-minute walk or run for one daily credit. Every 3 activity days unlocks one option, in order.")
+            rule("The final reward", "Custom wheel unlocks last. Distance, speed, and extra same-day workouts don’t skip steps.")
+            rule("Your collection", "Fill earlier gaps to use later pieces. Unlocked pieces stay yours. Tiers use moving time or distance, separate from cosmetics.")
         }.runCard()
     }
     private func rule(_ title: String, _ body: String) -> some View {

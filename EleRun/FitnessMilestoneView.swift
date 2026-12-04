@@ -86,8 +86,8 @@ struct FitnessMilestoneView: View {
             Text(milestone.reachedOwnAge ? "Your estimate is\nat or below your age." : "A new result.\nA lower estimate.")
                 .font(.largeTitle.weight(.semibold)).tracking(-1)
             Text(milestone.reachedOwnAge
-                 ? "Your latest result gives a cardio-age comparison at or below \(milestone.actualAge), using the HUNT study averages."
-                 : "Your latest fitness result gives a lower cardio-age comparison than your earlier result from the same source.")
+                 ? "Your cardio-age estimate is at or below \(milestone.actualAge)."
+                 : "Lower than your earlier result from the same source.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }.multilineTextAlignment(.center)
     }
@@ -108,10 +108,10 @@ struct FitnessMilestoneView: View {
     }
     private var encouragement: some View {
         VStack(spacing: 10) {
-            Text("Keep the habit. Make room for recovery.").font(.headline)
-            Text("No extra workout needed to celebrate. Notice what feels easier, take your rest days, and compare future results using the same method.")
+            Text("Future results").font(.headline)
+            Text("Compare future results using the same test.")
                 .font(.subheadline).foregroundStyle(.secondary)
-            Text("\(milestone.source) · \(milestone.date.formatted(date: .abbreviated, time: .omitted))\nHUNT reference estimate, not biological age or proof of a medical change.")
+            Text("\(milestone.source) · \(milestone.date.formatted(date: .abbreviated, time: .omitted))\nHUNT estimate.")
                 .font(.caption2).foregroundStyle(.secondary)
         }.multilineTextAlignment(.center)
     }

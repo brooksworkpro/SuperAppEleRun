@@ -8,19 +8,19 @@ struct WorkoutSettingsView: View {
                 Picker("Default workout", selection: option(\.mode).selectionFeedback()) {
                     ForEach(RecordingMode.allCases) { Text($0.rawValue).tag($0) }
                 }
-                Text("Outdoor workouts request location only when you start. Indoor workouts keep GPS off and let you enter treadmill distance after finishing.")
+                Text("Outdoor uses GPS. Indoor uses a timer; enter distance afterward.")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Automatic pause & resume", isOn: option(\.autoPause))
-                Text("Works in every phase using motion and step-stop events, with GPS movement as an outdoor cross-check. Carry your iPhone: leaving it on a treadmill shelf cannot detect your steps. Motion permission is required; lost GPS alone never means you stopped.")
+                Text("Auto-pause needs motion access. Carry your phone, including on treadmills.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             CoachVoiceSection()
             trainingSection
             Section {
                 NavigationLink { AppleHealthView() } label: { Label("Apple Health", systemImage: "heart") }
-                Text("Outdoor tracking and spoken cues can continue with the phone locked when iOS permits background execution. On iOS 26+, Health workout access supports indoor background coaching. Earlier systems may suspend indoor cues; keep EleRun open if you need every spoken cue.")
+                Text("Outdoor cues can continue while locked. Indoor cues need iOS 26+ workout access; otherwise keep EleRun open. iOS may interrupt recording.")
                     .font(.caption).foregroundStyle(.secondary)
-                Text("A force-quit, restart, lost permission, or system interruption can stop recording. Reopened workouts pause at their last saved checkpoint rather than inventing movement.")
+                Text("Interrupted workouts reopen paused at their last saved checkpoint.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Workout & coaching").navigationBarTitleDisplayMode(.inline)
@@ -34,11 +34,11 @@ struct WorkoutSettingsView: View {
             }).selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }
-            Text("Your chosen time is an upper limit. The first two weeks start a little shorter, with easy walking or short beginner jogs. Selected days stay yours; adjacent jogging days become recovery walks.")
+            Text("Your chosen time is a limit. The first two weeks start shorter. Choose Walk or Walk & Jog each time.")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("Each new workout reviews your recent activity and check-in. Comfortable, completed weeks can add a little time, then a little jogging. Hard effort, incomplete sessions, missed days or poor recovery hold or ease the plan. Warning symptoms stop the recommendation.")
+            Text("Recent workouts and check-ins guide small plan changes. Warning symptoms block new workouts.")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("No speed or heart-rate targets, fitness scores or automatic VO₂max changes. Works offline, without an account.")
+            Text("Works offline. No account needed.")
                 .font(.caption).foregroundStyle(.secondary)
             NavigationLink("Guidance behind your plan") { TrainingGuidanceView() }
         }

@@ -6,14 +6,14 @@ struct ExerciseHabitsEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Your usual exercise").font(.headline)
-            Text("Think about your usual routine, not the plan you hope to follow. These answers help estimate your fitness without a test.")
+            Text("Use your usual exercise habits, not your planned routine.")
                 .font(.subheadline).foregroundStyle(.secondary)
             frequency
             if let choice = habits.frequency, choice != .lessThanWeekly {
                 intensity
                 duration
             }
-            Text("Describe what you already do. These choices are not instructions to exercise harder.")
+            Text("Current habits, not exercise goals.")
                 .font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
@@ -59,14 +59,14 @@ struct ProfileEstimatePreview: View {
             if let vo2 {
                 LabeledContent("Aerobic fitness", value: String(format: "%.0f mL/kg/min", vo2))
                 LabeledContent("Estimated cardio age", value: FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: vo2, sex: profile.referenceSex)))
-                Text("Calculated from age, waist, resting pulse and exercise habits. This estimates peak oxygen use (VO₂peak); it is not a measured VO₂max or the age of your heart.")
+                Text("Estimated VO₂peak from your profile. Not a measured result.")
                     .font(.caption).foregroundStyle(.secondary)
-                Text("The study's standard error was about 5–6 mL/kg/min. An individual's error can be larger. Profile edits update the estimate, not proof of a fitness change.")
+                Text("Study error: about 5–6 mL/kg/min; individual error may be larger.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Text(ProfileFitnessEstimate.unavailableReason(profile)).font(.subheadline).foregroundStyle(.secondary)
             }
-            Text("An entered fitness result or a selected Apple Health reading takes priority on your dashboard.")
+            Text("Entered results and selected Health readings take priority.")
                 .font(.caption).foregroundStyle(.secondary)
             Link("HUNT study · Nes and colleagues, 2011", destination: ResearchSources.huntEstimate).font(.caption)
         }.runCard()

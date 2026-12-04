@@ -75,11 +75,11 @@ final class TipJarStore {
         } catch ErrorCode.paymentPendingError {
             notice = .pending
         } catch ErrorCode.purchaseNotAllowedError {
-            notice = .problem("In-app purchases are restricted on this iPhone. Review your App Store account and Screen Time purchase settings. Every EleRun feature is still free.")
+            notice = .problem("Purchases restricted. Check your App Store account and Screen Time settings.")
         } catch ErrorCode.storeProblemError {
             notice = .problem("The App Store could not complete the tip. Check your Apple Account and purchase history before trying again.")
         } catch {
-            notice = .problem("The tip could not be confirmed. Check your connection and App Store purchase history before trying again. Your journal is unchanged.")
+            notice = .problem("Tip unconfirmed. Check your connection and App Store purchases before retrying.")
         }
     }
 }

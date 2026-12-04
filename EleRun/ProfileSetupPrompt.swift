@@ -12,11 +12,11 @@ struct ProfileSetupPrompt: View {
                 VStack(alignment: .leading, spacing: 18) {
                     IconBubble(symbol: "person.crop.circle.badge.plus")
                     Text("Make EleRun yours").font(.title.bold())
-                    Text("Enter your name and basic info so EleRun can personalize your experience.")
+                    Text("Add your name and basic info.")
                         .font(.body)
                     Text(store.state.isDemo
-                         ? "You're viewing sample data. Review the starting measurements and replace them with your own. Saving your profile starts your personal journal."
-                         : "Check your age and measurements, too. Your existing workouts and progress will stay in your journal.")
+                         ? "Sample data. Check the measurements. Saving starts your own journal."
+                         : "Check your age and measurements. Your workouts and progress stay saved.")
                         .font(.subheadline).foregroundStyle(.secondary)
                     PrimaryButton(title: "Enter my details") { showProfile = true }
                     Button("Not now") { dismiss() }.frame(maxWidth: .infinity, minHeight: 44)

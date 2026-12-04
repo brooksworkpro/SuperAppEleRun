@@ -75,8 +75,8 @@ final class HealthManager {
             guard journal.preferences.healthRequested == true else { return }
             journal.saveHealthSnapshot(HealthSnapshot(refreshedAt: .now, readings: readings))
             message = readings.isEmpty
-                ? "No recent shared samples were returned. Apple keeps read permissions private. To review sharing, open Health → your profile picture → Apps → EleRun."
-                : "Shared readings refreshed and used automatically for selected fields. Your saved manual entries remain available."
+                ? "No recent samples. Apple keeps read permissions private. Check Health → profile → Apps → EleRun."
+                : "Readings refreshed. Selected fields use them; manual entries stay saved."
         } catch {
             // Do not continue showing old imported values as freshly authorized after a failed read.
             journal.saveHealthSnapshot(nil)
@@ -112,19 +112,19 @@ final class HealthManager {
             let types: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.distanceWalkingRunning), HKSeriesType.workoutRoute()]
             try await store.requestAuthorization(toShare: types, read: [])
             guard store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else {
-                exportMessage = "Workout saving is not permitted. You can change this in Apple Health › Data Access & Devices › EleRun."
+                exportMessage = "Workout export isn’t allowed. Review Health → profile → Apps → EleRun."
                 return
             }
             switch try await HealthWorkoutWriter.save(workout, to: store) {
             case .saved:
-                exportMessage = "Saved to Apple Health. Exporting this workout again updates the same EleRun workout rather than creating a duplicate."
+                exportMessage = "Saved to Apple Health. Re-exporting updates the same workout."
             case .confirmationUnavailable:
-                exportMessage = "Apple Health finished the save request but could not return the workout for confirmation or route attachment. It may already be saved. Unlock your iPhone and check Apple Health before retrying. Your EleRun journal is safe."
+                exportMessage = "Save unconfirmed; the route wasn’t attached. It may already be saved. Unlock your phone and check Health before retrying. Your journal is unchanged."
             case .routeNotSaved:
-                exportMessage = "Your workout was saved to Apple Health, but its route could not be attached. Unlock your iPhone and review route-sharing access before exporting again. Your EleRun route is unchanged."
+                exportMessage = "Workout saved, but route wasn’t attached. Unlock your phone and check route-sharing access before retrying. Your EleRun route is unchanged."
             }
         } catch {
-            exportMessage = "The workout could not be saved to Apple Health. Your EleRun journal is safe. Check Health permissions and try again."
+            exportMessage = "Couldn’t save to Apple Health. Your journal is safe. Check Health permissions and retry."
         }
     }
 }
@@ -141,29 +141,29 @@ struct HealthAccessFailure {
 
         if systemError.localizedDescription.localizedCaseInsensitiveContains("entitlement") {
             title = "This app version needs a Health access fix"
-            recovery = "iOS reports that this installed version is missing required app permissions for Apple Health. A corrected app build is needed. Deleting EleRun or changing Health switches will not fix this."
+            recovery = "This version needs a Health access fix. Update EleRun; don’t delete it. Changing Health switches won’t fix this."
             return
         }
 
         switch code {
         case .some(.errorDatabaseInaccessible):
             title = "Unlock your iPhone to use Health"
-            recovery = "Health data is locked right now. Unlock your iPhone, return to this screen and try again."
+            recovery = "Unlock your iPhone, return here, and try again."
         case .some(.errorHealthDataRestricted):
             title = "Health access is restricted on this iPhone"
-            recovery = "A device restriction is preventing Health access. If this is a managed iPhone, check with its administrator. Your manual journal still works."
+            recovery = "Check device restrictions or ask your administrator. Manual entries still work."
         case .some(.errorHealthDataUnavailable):
             title = "Health is unavailable right now"
-            recovery = "Open Apple's Health app to check that it is available on this device, then return to EleRun and try again."
+            recovery = "Check that Apple Health opens, then try again here."
         case .some(.errorUserCanceled):
             title = "Health access request canceled"
-            recovery = "No new access request was completed. You can try again whenever you are ready."
+            recovery = "No access request completed. Try again anytime."
         case .some(.errorInvalidArgument):
             title = "EleRun's Health request could not be completed"
-            recovery = "iOS rejected the request. The error details below can help identify what needs correcting in the app. You do not need to delete EleRun."
+            recovery = "iOS rejected the request. Share the error details for help. Don’t delete EleRun."
         default:
             title = "Health access was not completed"
-            recovery = "iOS could not complete the permission request. Keep your iPhone unlocked and try again. If you already chose permissions, review them in Health using the instructions below."
+            recovery = "Keep your iPhone unlocked and retry. Review existing permissions in Health."
         }
     }
 }

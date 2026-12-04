@@ -60,7 +60,7 @@ struct WorkoutFlowView: View {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented).accessibilityIdentifier("workout.kind")
             if repeatSource != nil && repeatSource?.repeatPlan == nil {
-                Text("This entry has no saved intervals to repeat exactly. Choose a new workout; your earlier activity stays unchanged.")
+                Text("No saved intervals. Choose a new workout; earlier entries stay unchanged.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             planOverview
@@ -95,8 +95,8 @@ struct WorkoutFlowView: View {
             Label(store.workoutOptions.voice ? "Voice coaching on" : "Visual cues only", systemImage: store.workoutOptions.voice ? "speaker.wave.2" : "speaker.slash")
                 .font(.subheadline.weight(.semibold))
             Text(store.workoutOptions.mode == .outdoor
-                 ? "GPS tracks your route and distance. Auto-pause works when you stop moving. Carry your phone."
-                 : "Timer only. Enter distance at the end. Carry your phone for auto-pause.")
+                 ? "GPS tracks distance. Auto-pause when you stop."
+                 : "Timer only. Enter distance at the end.")
                 .font(.caption).foregroundStyle(.secondary)
             if store.workoutOptions.mode == .indoor {
                 Button("Allow locked-screen coaching (optional)") {
@@ -115,7 +115,7 @@ struct WorkoutFlowView: View {
             Text(plan.title).font(.headline)
             PlanTimeline(phases: plan.phases)
             Text(plan.reason).font(.subheadline).foregroundStyle(.secondary)
-            Text("Includes 5-minute warm-up and cool-down. You can stop or walk anytime.")
+            Text("Includes warm-up and cool-down. You can stop anytime.")
                 .font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
@@ -149,7 +149,7 @@ struct WorkoutFlowView: View {
             Button("End Workout") { review = store.runtime.recordForReview() }
                 .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
             Button("Discard workout", role: .destructive) { discard = true }.font(.caption)
-            Text("Closing keeps the workout running or paused. It will restore if interrupted.")
+            Text("Closing keeps the workout running or paused.")
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
     }

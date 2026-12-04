@@ -86,13 +86,13 @@ struct RunnerReward: Identifiable, Equatable {
     var color: Color { Color(uiColor: RunnerPalette.color(palette)) }
     var description: String {
         switch slot {
-        case .suit: "A simple athletic layer, carried forward from your earlier collection."
-        case .shoes: "A considered detail in every stride. Clean lines and \(palette.lowercased()) accents."
-        case .headwear: "An understated finishing touch in \(palette.lowercased())."
-        case .eyewear: "A fine silhouette with a \(palette.lowercased()) tint."
-        case .accessory: "A small, personal detail in \(palette.lowercased())."
-        case .finish: "A quiet \(palette.lowercased()) colorway for your runner."
-        case .effect: design == 0 ? "Just you and your stride. No trail or effect." : "A subtle animated effect in \(palette.lowercased()). Change its color in Colors. Motion follows your iPhone’s Reduce Motion setting."
+        case .suit: "Athletic layer from your earlier collection."
+        case .shoes: "Shoes with \(palette.lowercased()) accents."
+        case .headwear: "Headwear in \(palette.lowercased())."
+        case .eyewear: "Eyewear with a \(palette.lowercased()) tint."
+        case .accessory: "Accessory in \(palette.lowercased())."
+        case .finish: "Runner color: \(palette.lowercased())."
+        case .effect: design == 0 ? "No trail or effect." : "Animated effect in \(palette.lowercased()). Change it in Colors. Follows Reduce Motion."
         }
     }
 }

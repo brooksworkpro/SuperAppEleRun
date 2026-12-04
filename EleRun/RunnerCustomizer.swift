@@ -63,7 +63,7 @@ struct RunnerCustomizer: View {
                 Text("Next: \(next.name) · \(min(store.runnerActivity[.workouts], next.activityDays))/\(next.activityDays) activity days")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.orange)
             }
-            Text("One new piece every 3 activity days. No skipping.").font(.caption).foregroundStyle(.secondary)
+            Text("One new piece every 3 activity days.").font(.caption).foregroundStyle(.secondary)
             SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
             Text(store.levelJourney.caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
@@ -104,7 +104,7 @@ struct RunnerCustomizer: View {
             Picker("Apply color to", selection: $colorTarget.selectionFeedback()) {
                 ForEach(RunnerSlot.colorTargets) { Text($0.colorTitle).tag($0) }
             }
-            Text("Colors unlock in order. Custom color wheel is last.")
+            Text("Colors unlock in order.")
                 .font(.caption).foregroundStyle(.secondary)
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(RunnerSolidColor.all) { color in
@@ -170,7 +170,7 @@ struct RunnerCustomizer: View {
     }
 
     private var collectionNote: some View {
-        Text(store.state.isDemo ? "Sample mode. Preview and try earned pieces." : "Preview locked pieces. Rest days don’t remove what you’ve earned.")
+        Text(store.state.isDemo ? "Sample mode. Try earned pieces." : "Preview locked pieces. Unlocked pieces stay yours.")
             .font(.footnote).foregroundStyle(.secondary).lineSpacing(3)
     }
 

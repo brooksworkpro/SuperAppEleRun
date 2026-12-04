@@ -20,10 +20,10 @@ struct RunnerRewardDetail: View {
                     }
                     if !item.starter {
                         RunnerProgressRows(item: item, activity: store.runnerActivity)
-                        Text(owned ? "Yours to keep, even when you take time off." : "\(RunnerUnlockPath.caption(item.id)). Earlier steps must unlock first. One activity day is a saved walk or run of at least 10 minutes, with one credit per day. There’s no deadline.")
+                        Text(owned ? "Yours to keep." : "\(RunnerUnlockPath.caption(item.id)). Unlock earlier steps first. Save a 10-minute walk or run; one credit per day.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
-                    Text("Earned solid colors work on every part. The custom wheel unlocks last, after all earlier steps.")
+                    Text("Earned colors work on every part. Custom wheel unlocks last.")
                         .font(.caption).foregroundStyle(.secondary)
                     action
                 }.padding(24).padding(.bottom, 20)
