@@ -19,6 +19,7 @@ struct BackupWelcomeView: View {
                         .accessibilityIdentifier("account.skip")
                 }.padding(28)
             }.navigationTitle("Welcome to EleRun").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
                 .interactiveDismissDisabled(backup.busy)
         }
     }

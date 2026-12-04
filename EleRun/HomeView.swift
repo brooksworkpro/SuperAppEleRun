@@ -1,14 +1,17 @@
 import SwiftUI
 
 private enum HomeSheet: String, Identifiable {
-    case profile, fitness, workout, science
+    case profile, workout
     var id: String { rawValue }
 }
+
+private enum HomePage { case fitness, science }
 
 struct HomeView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     @State private var sheet: HomeSheet?
+    @State private var page: HomePage?
     @State private var selectedWorkout: WorkoutRecord?
     @State private var repeatedWorkout: WorkoutRecord?
     @State private var checkIn = false
@@ -31,7 +34,7 @@ struct HomeView: View {
                         Button("Add your name and basic info") { sheet = .profile }
                             .font(.subheadline.weight(.semibold)).runCard()
                     }
-                    CardioAgeCard { sheet = .fitness }
+                    CardioAgeCard { page = .fitness }
                     CardioTrendLabel()
                     FitnessProgressCard()
                     TodayRecoveryCard()
@@ -42,6 +45,12 @@ struct HomeView: View {
             }.background(RunStyle.canvas(scheme))
                 .toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
+                .navigationPage(item: $page) { destination in
+                    switch destination {
+                    case .fitness: FitnessView()
+                    case .science: ScienceView()
+                    }
+                }
                 .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units) }
                 .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
@@ -117,7 +126,7 @@ struct HomeView: View {
                 Text(store.todayPlan.reason)
                     .font(.caption).padding(14).frame(maxWidth: .infinity, alignment: .leading)
                     .background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 16))
-                Button { sheet = .science } label: {
+                Button { page = .science } label: {
                     Label("About this workout", systemImage: "info.circle").font(.subheadline.weight(.medium))
                 }
                 PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout") { sheet = .workout }
@@ -148,9 +157,7 @@ struct HomeView: View {
     @ViewBuilder private func sheetContent(_ destination: HomeSheet) -> some View {
         switch destination {
         case .profile: ProfileEditor(startFresh: store.state.isDemo)
-        case .fitness: FitnessView()
         case .workout: WorkoutFlowView()
-        case .science: ScienceView()
         }
     }
 }

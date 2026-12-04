@@ -32,6 +32,7 @@ struct MeasurementsView: View {
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 10)
             }.padding(20)
         }.background(RunStyle.canvas(scheme)).navigationTitle("My measurements").navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
             .sheet(item: $selected) { MeasurementEditor(field: $0) }
     }
     private func row(_ field: MeasurementField) -> some View {
@@ -84,7 +85,7 @@ struct MeasurementEditor: View {
                 }.padding(24)
             }.background(RunStyle.canvas(scheme)).navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .topBarLeading) { AppBackButton() }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save", action: save).bold().disabled(!invalidMeasurements.isEmpty)
                     }

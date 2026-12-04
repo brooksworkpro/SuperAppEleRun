@@ -1,11 +1,10 @@
 import SwiftUI
 
 struct ScienceView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     introduction
@@ -20,7 +19,7 @@ struct ScienceView: View {
                 }.padding(22).padding(.bottom, 24)
             }.background(RunStyle.canvas(scheme))
                 .navigationTitle("How EleRun works").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .toolbar(.visible, for: .navigationBar)
         }
     }
 

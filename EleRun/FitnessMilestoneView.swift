@@ -29,7 +29,7 @@ struct FitnessProgressCard: View {
                 }
             }
         }.runCard()
-            .sheet(item: $milestone) { FitnessMilestoneView(milestone: $0) }
+            .navigationPage(item: $milestone) { FitnessMilestoneView(milestone: $0) }
             .sheet(isPresented: $showProfile) { ProfileEditor(startFresh: false) }
     }
 }
@@ -44,7 +44,7 @@ struct FitnessMilestoneView: View {
     private var accent: Color { milestone.reachedOwnAge ? RunStyle.positive(scheme) : RunStyle.blue }
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(spacing: 24) {
                     Text(milestone.reachedOwnAge ? "A PERSONAL MILESTONE" : "PROGRESS WORTH NOTICING")
@@ -57,7 +57,7 @@ struct FitnessMilestoneView: View {
                 }.padding(26).padding(.top, 22).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme))
                 .navigationTitle("Fitness result").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .toolbar(.visible, for: .navigationBar)
                 .onAppear(perform: celebrate)
         }
     }

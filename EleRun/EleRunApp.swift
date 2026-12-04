@@ -54,13 +54,15 @@ struct RootView: View {
             AwardsView().tabItem { Label("Awards", systemImage: "medal") }.tag(3)
             YouView().tabItem { Label("You", systemImage: "person.crop.circle") }.tag(4)
         }
+        .modifier(PersistentTabBar())
+        .toolbar(.visible, for: .tabBar)
         .sheet(item: $sheet) { destination in
             switch destination {
             case .workout: WorkoutFlowView()
             case .setup: ProfileSetupPrompt()
             case .welcome: BackupWelcomeView().onDisappear { welcomeSeen = true }
             case .account: NavigationStack { AccountBackupView()
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { sheet = nil } } }
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton { sheet = nil } } }
             }
             }
         }

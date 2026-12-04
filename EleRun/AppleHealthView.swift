@@ -28,6 +28,7 @@ struct AppleHealthView: View {
                 Text("Local edits and deletions don’t change Health. Re-export to update, or manage it in Health.")
             }.font(.subheadline)
         }.navigationTitle("Apple Health").navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
             .task { await health.prepare(journal: journal) }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active, !health.busy else { return }

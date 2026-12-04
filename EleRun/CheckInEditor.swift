@@ -34,7 +34,7 @@ struct CheckInEditor: View {
                 }.padding(20).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
                 .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
                 .onAppear(perform: load)
         }

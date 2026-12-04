@@ -1,25 +1,28 @@
 import SwiftUI
 
 private enum FitnessSheet: Identifiable {
-    case test(FieldTestKind), external, profile, science, result(FitnessResult)
+    case test(FieldTestKind), external, profile
     var id: String {
         switch self {
         case .test(let kind): "test-\(kind.id)"
         case .external: "external"
         case .profile: "profile"
-        case .science: "science"
-        case .result(let result): "result-\(result.id)"
         }
     }
+}
+
+private enum FitnessPage {
+    case science, result(FitnessResult)
 }
 
 struct FitnessView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: FitnessSheet?
+    @State private var page: FitnessPage?
 
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 introduction
                 tests
@@ -27,14 +30,20 @@ struct FitnessView: View {
                 results
                 Section("Other options") {
                     Button("Add an existing lab or wearable result") { sheet = .external }
-                    Button("Read the methods & research") { sheet = .science }
+                    Button("Read the methods & research") { page = .science }
                     Text("You can use your profile estimate without taking a test.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Fitness").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar(.visible, for: .navigationBar)
             .sheet(item: $sheet) { sheetContent($0) }
+            .navigationPage(item: $page) { destination in
+                switch destination {
+                case .science: ScienceView()
+                case .result(let result): FitnessResultDetailView(result: result)
+                }
+            }
         }
     }
     private var introduction: some View {
@@ -86,7 +95,7 @@ struct FitnessView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             ForEach(store.fitnessResults.reversed()) { result in
-                Button { sheet = .result(result) } label: { resultRow(result) }
+                Button { page = .result(result) } label: { resultRow(result) }
                     .buttonStyle(.feedbackPlain)
                     .swipeActions {
                         if store.state.fitnessResults.contains(where: { $0.id == result.id }) {
@@ -116,8 +125,6 @@ struct FitnessView: View {
         case .test(let kind): FieldTestFlowView(kind: kind)
         case .external: FitnessEntryView()
         case .profile: ProfileEditor(startFresh: store.state.isDemo)
-        case .science: ScienceView()
-        case .result(let result): FitnessResultDetailView(result: result)
         }
     }
 }
@@ -126,7 +133,7 @@ private struct FitnessResultDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let result: FitnessResult
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 Section {
                     Text(String(format: "%.0f", result.vo2max)).font(.system(size: 48, weight: .semibold, design: .rounded)).foregroundStyle(RunStyle.orange)
@@ -142,7 +149,7 @@ private struct FitnessResultDetailView: View {
                 Section { Text("Compare results from the same test.").font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("Fitness result").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar(.visible, for: .navigationBar)
         }
     }
 }
@@ -179,7 +186,7 @@ struct FitnessEntryView: View {
             }
             .navigationTitle("Add existing result").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) { AppBackButton() }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
             }
         }

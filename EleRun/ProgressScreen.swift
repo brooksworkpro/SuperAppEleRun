@@ -5,7 +5,6 @@ struct AwardsView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var filter = "All"
-    @State private var selectedBadge: RunBadge?
     private var badges: [RunBadge] { RunBadge.badges(store: store) }
     private var filtered: [RunBadge] { filter == "All" ? badges : badges.filter { $0.category == filter } }
     private var columns: [GridItem] {
@@ -28,7 +27,6 @@ struct AwardsView: View {
                 }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 30)
             }
             .background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
-            .sheet(item: $selectedBadge) { BadgeDetail(badge: $0) }
         }
     }
 
@@ -95,7 +93,7 @@ struct AwardsView: View {
     }
 
     private func badgeButton(_ badge: RunBadge) -> some View {
-        Button { selectedBadge = badge } label: {
+        NavigationLink { BadgeDetail(badge: badge) } label: {
             VStack(spacing: 8) {
                 BadgeEmblem(badge: badge).frame(height: 84)
                 Text(badge.title).font(.caption.weight(.semibold))
@@ -115,19 +113,11 @@ private extension View {
 }
 
 struct BadgeDetail: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     let badge: RunBadge
     var body: some View {
         ScrollView {
             VStack(spacing: 26) {
-                HStack {
-                    Spacer()
-                    Button { dismiss() } label: {
-                        Image(systemName: "xmark").font(.subheadline.weight(.semibold)).frame(width: 44, height: 44)
-                            .background(RunStyle.card(scheme), in: Circle())
-                    }.buttonStyle(.feedbackPlain).accessibilityLabel("Close medal")
-                }
                 BadgeEmblem(badge: badge).frame(width: 220, height: 220).padding(.vertical, 24)
                 VStack(spacing: 12) {
                     Eyebrow(text: badge.category)
@@ -137,6 +127,8 @@ struct BadgeDetail: View {
                         .font(.subheadline.weight(.semibold)).foregroundStyle(badge.earned ? RunStyle.orange : .secondary).padding(.top, 6)
                 }
             }.padding(24)
-        }.background(RunStyle.canvas(scheme)).presentationDetents([.large])
+        }.background(RunStyle.canvas(scheme))
+            .navigationTitle("Award").navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
     }
 }

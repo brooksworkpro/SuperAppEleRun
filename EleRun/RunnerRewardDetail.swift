@@ -8,7 +8,7 @@ struct RunnerRewardDetail: View {
     private var owned: Bool { store.runnerVault.owns(item) }
     private var equipped: Bool { store.runnerVault.selection(item.slot).id == item.id }
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     RunnerStage(preview: item).frame(height: 270)
@@ -28,7 +28,7 @@ struct RunnerRewardDetail: View {
                     action
                 }.padding(24).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme)).navigationTitle("Your runner").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } } }
+                .toolbar(.visible, for: .navigationBar)
         }
     }
     private var action: some View {

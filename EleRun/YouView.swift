@@ -1,15 +1,18 @@
 import SwiftUI
 
 private enum YouSheet: String, Identifiable {
-    case profile, fresh, fitness, science, faq, tips
+    case profile, fresh
     var id: String { rawValue }
 }
+
+private enum YouPage { case fitness, science, faq, tips }
 
 struct YouView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openURL) private var openURL
     @State private var sheet: YouSheet?
+    @State private var page: YouPage?
     @State private var checkIn = false
     @State private var requestCheckIn = false
     @State private var mailUnavailable = false
@@ -36,6 +39,14 @@ struct YouView: View {
             .listStyle(.insetGrouped).scrollContentBackground(.hidden)
             .background(RunStyle.canvas(scheme)).navigationTitle("You").navigationBarTitleDisplayMode(.inline)
             .sheet(item: $sheet) { sheetContent($0) }
+            .navigationPage(item: $page) { destination in
+                switch destination {
+                case .fitness: FitnessView()
+                case .science: ScienceView()
+                case .faq: FAQView()
+                case .tips: TipJarView()
+                }
+            }
             .sheet(isPresented: $checkIn) { CheckInEditor() }
             .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
             .alert("Mail isn't available", isPresented: $mailUnavailable) { Button("OK", role: .cancel) { } }
@@ -72,7 +83,7 @@ struct YouView: View {
                 }
             } icon: { Image(systemName: "checkmark.seal.fill").foregroundStyle(RunStyle.orange) }
                 .padding(.vertical, 5)
-            Button { sheet = .tips } label: {
+            Button { page = .tips } label: {
                 row("Support EleRun", detail: "Optional tip", icon: "heart")
             }
             .accessibilityIdentifier("you.supportEleRun")
@@ -101,7 +112,7 @@ struct YouView: View {
 
     private var healthSection: some View {
         Section {
-            Button { sheet = .fitness } label: { row("Fitness check", detail: "Walk, jog, or run tests", icon: "gauge.with.dots.needle.67percent") }
+            Button { page = .fitness } label: { row("Fitness check", detail: "Walk, jog, or run tests", icon: "gauge.with.dots.needle.67percent") }
             Button { requestCheckIn = true } label: { row("Weekly check-in", detail: store.currentCheckIn == nil ? "How was your week?" : "Done · tap to edit", icon: "checklist") }
             NavigationLink { AppleHealthView() } label: { row("Apple Health", detail: store.preferences.healthRequested == true ? "Manage shared readings" : "Optional sharing", icon: "heart", chevron: false) }
             NavigationLink { WorkoutSettingsView() } label: { row("Workout & coaching", detail: "GPS, voice, and auto-pause", icon: "slider.horizontal.3", chevron: false) }
@@ -112,13 +123,13 @@ struct YouView: View {
 
     private var aboutSection: some View {
         Section("About") {
-            Button { sheet = .science } label: { row("How EleRun works", icon: "function") }
+            Button { page = .science } label: { row("How EleRun works", icon: "function") }
         }.listRowBackground(RunStyle.card(scheme))
     }
 
     private var supportSection: some View {
         Section("Support & sharing") {
-            Button { sheet = .faq } label: { row("Help & support", detail: "FAQ", icon: "questionmark.bubble") }
+            Button { page = .faq } label: { row("Help & support", detail: "FAQ", icon: "questionmark.bubble") }
             Button(action: shareEmail) { row("Share EleRun by email", icon: "envelope") }
             ShareLink(item: shareText) { row("Share another way", icon: "square.and.arrow.up") }
         }.listRowBackground(RunStyle.card(scheme))
@@ -159,10 +170,6 @@ struct YouView: View {
         switch destination {
         case .profile: ProfileEditor(startFresh: store.state.isDemo)
         case .fresh: ProfileEditor(startFresh: true)
-        case .fitness: FitnessView()
-        case .science: ScienceView()
-        case .faq: FAQView()
-        case .tips: TipJarView()
         }
     }
 }

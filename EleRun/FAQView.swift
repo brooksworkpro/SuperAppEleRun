@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct FAQView: View {
-    @Environment(\.dismiss) private var dismiss
     @State private var search = ""
     private var filtered: [FAQItem] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -13,7 +12,7 @@ struct FAQView: View {
         FAQItem.categories.filter { category in filtered.contains { $0.category == category } }
     }
     var body: some View {
-        NavigationStack {
+        Group {
             List {
                 if search.isEmpty { hero }
                 ForEach(categories, id: \.self) { category in
@@ -30,7 +29,7 @@ struct FAQView: View {
             .overlay { if filtered.isEmpty { ContentUnavailableView.search(text: search) } }
             .searchable(text: $search, prompt: "Search questions")
             .navigationTitle("Help & support").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar(.visible, for: .navigationBar)
         }
     }
     private var hero: some View {

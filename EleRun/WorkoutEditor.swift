@@ -71,9 +71,7 @@ struct WorkoutEditor: View {
             .navigationTitle(savedWorkout != nil ? "Workout saved" : endingSession ? "You made it happen." : existing ? "Edit workout" : "Log a workout")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(savedWorkout != nil ? "Done" : endingSession ? "Back" : "Cancel") { dismiss() }
-                }
+                ToolbarItem(placement: .topBarLeading) { AppBackButton() }
             }
             .sheet(item: $repeatRequest) { WorkoutFlowView(repeating: $0) }
             .confirmationDialog("Delete this workout?", isPresented: $deleteConfirmation, titleVisibility: .visible) {

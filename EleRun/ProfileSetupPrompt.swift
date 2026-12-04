@@ -25,7 +25,7 @@ struct ProfileSetupPrompt: View {
             }
             .background(RunStyle.canvas(scheme))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
             .sheet(isPresented: $showProfile, onDismiss: profileClosed) {
                 ProfileEditor(startFresh: store.state.isDemo)
             }

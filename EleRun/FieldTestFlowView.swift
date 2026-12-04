@@ -23,7 +23,7 @@ struct FieldTestFlowView: View {
             content
                 .navigationTitle(runtime.phase == .ready ? "" : kind.title(units: store.preferences.units))
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) } }
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton(action: close) } }
                 .interactiveDismissDisabled(runtime.phase != .ready)
                 .sheet(isPresented: $showProfile) { ProfileEditor(startFresh: store.state.isDemo) }
                 .alert("Discard this attempt?", isPresented: $confirmDiscard) {

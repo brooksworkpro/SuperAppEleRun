@@ -28,7 +28,7 @@ struct HealthView: View {
                     PrimaryButton(title: store.currentCheckIn == nil ? "Check in this week" : "Check in again") { requestCheckIn = true }
                 }.padding(20).padding(.bottom, 24)
             }.background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
-                .sheet(item: $sheet) { sheetContent($0) }
+                .navigationPage(item: $sheet) { sheetContent($0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
         }
@@ -105,7 +105,7 @@ struct HealthView: View {
     @ViewBuilder private func sheetContent(_ target: HealthSheet) -> some View {
         switch target {
         case .fitness: FitnessView()
-        case .measurements: NavigationStack { MeasurementsView() }
+        case .measurements: MeasurementsView()
         case .report: MonthlyReportView()
         }
     }
@@ -153,7 +153,6 @@ struct HeartMinutesChart: View {
 
 struct MonthlyReportView: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     private var runs: [WorkoutRecord] {
         guard let month = Calendar.current.dateInterval(of: .month, for: Date()) else { return [] }
@@ -164,7 +163,7 @@ struct MonthlyReportView: View {
         return distances.isEmpty ? nil : distances.reduce(0, +)
     }
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     Text("Your monthly activity").font(.largeTitle.bold())
@@ -175,7 +174,7 @@ struct MonthlyReportView: View {
                     Text("Totals from your saved workouts this month.").font(.subheadline).foregroundStyle(.secondary)
                 }.padding(24)
             }.background(RunStyle.canvas(scheme)).navigationTitle(Date().formatted(.dateTime.month(.wide)))
-                .navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+                .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
         }
     }
 }

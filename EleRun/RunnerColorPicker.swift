@@ -44,7 +44,7 @@ struct RunnerCustomColorView: View {
                 }
             }
             .navigationTitle("Custom color").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
             .onAppear {
                 guard !prepared else { return }
                 color = store.runnerVault.color(target); prepared = true

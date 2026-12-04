@@ -32,6 +32,7 @@ struct AccountBackupView: View {
             if backup.deleted { Section { Text("Your cloud account and backup were deleted. Your journal remains on this phone.") } }
         }
         .navigationTitle("Account & backup").navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
         .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button("Sign out") { Task { await backup.signOut() } }
         } message: { Text("Your journal stays here. Backup pauses until you log in again.") }

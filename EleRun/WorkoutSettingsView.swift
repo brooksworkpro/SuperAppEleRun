@@ -24,6 +24,7 @@ struct WorkoutSettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.navigationTitle("Workout & coaching").navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
     }
     private var trainingSection: some View {
         Section("Adaptive plan") {

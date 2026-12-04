@@ -32,7 +32,8 @@ struct RunnerUnlockReveal: View {
             }
             .background(RunStyle.canvas(scheme)).navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItem(placement: .topBarLeading) { AppBackButton() }
+                ToolbarItem(placement: .principal) {
                     Text("\(min(index + 1, batch.items.count)) / \(batch.items.count)").font(.caption).monospacedDigit().foregroundStyle(.secondary)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -127,7 +128,7 @@ struct RunnerProgressInfo: View {
             }.padding(24)
         }.background(RunStyle.canvas(scheme)).navigationTitle("How rewards work").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
-            .sheet(item: $selected) { RunnerRewardDetail(item: $0) }
+            .navigationPage(item: $selected) { RunnerRewardDetail(item: $0) }
     }
     private var rules: some View {
         VStack(alignment: .leading, spacing: 20) {

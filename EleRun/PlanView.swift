@@ -147,6 +147,7 @@ struct PlanDayView: View {
             }.padding(24)
         }.background(RunStyle.canvas(scheme))
             .navigationTitle(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-            .navigationBarTitleDisplayMode(.inline).sheet(isPresented: $workout) { WorkoutFlowView() }
+            .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
+            .sheet(isPresented: $workout) { WorkoutFlowView() }
     }
 }

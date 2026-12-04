@@ -8,7 +8,7 @@ struct TipJarView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        NavigationStack {
+        Group {
             ScrollView {
                 VStack(spacing: 24) {
                     introduction
@@ -23,12 +23,7 @@ struct TipJarView: View {
             .background(RunStyle.canvas(scheme))
             .navigationTitle("Support EleRun")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.disabled(tips.isPurchasing)
-                }
-            }
-            .interactiveDismissDisabled(tips.isPurchasing)
+            .toolbar(.visible, for: .navigationBar)
             .task { await tips.prepare() }
         }
     }

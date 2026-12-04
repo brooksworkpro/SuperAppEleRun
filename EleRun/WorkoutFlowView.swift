@@ -31,7 +31,7 @@ struct WorkoutFlowView: View {
             }.background(RunStyle.canvas(scheme))
                 .navigationTitle("Workout")
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
                 .interactiveDismissDisabled(store.state.activeSession != nil)
                 .sheet(item: $review, onDismiss: finishReview) {
                     WorkoutEditor(record: $0, units: store.preferences.units, endingSession: true,

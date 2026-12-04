@@ -8,6 +8,10 @@
 - Reference manifest, simulation report and science notes are not clinical validation. Physical-device reliability and legal website work are separate from simulator compilation.
 
 ## Decisions
+### Navigation
+- Keep Today/Plan/Health/Awards/You visible while browsing. Fitness, saved fitness results, methods, FAQ, tips, monthly reports, measurements, medals, fitness milestones and runner-piece details push within the selected tab; these pages never own nested NavigationStacks. `navigationPage(item:)` supports state-owned optional destinations without changing journal model conformances. Tab bar never minimizes on iOS26+.
+- Focused editors, setup/account welcome, active workouts/tests and reward reveals may cover the tabs but always have a visible top-left `AppBackButton` (chevron + Back). Back preserves prior cancel/discard semantics; active workouts continue when left, unfinished tests ask before discarding. Welcome can be left during account work; tip purchases continue in the app-owned store when navigating away. Leaving a reward reveal never acknowledges uncollected rewards. Explicitly show the navigation bar on every pushed destination from a hidden-bar tab root.
+
 ### Core experience and data
 - Five tabs: Today, Plan, Health, Awards, You. Ember #FF5A1F, oxygen #2FB6FF, mint #34C98A; warm light #F4F4F1/dark #0A0A0B, surfaces #FFFFFF/#161618, 28pt cards, SF headers, capsule buttons. Today has original glass/rim cardio orb and warning/active/completed/rest/scheduled states. Plan has seven-day schedule and editable/deletable history; Health manual readings and Charts; You grouped settings.
 - Seed editable samples only when no journal exists. Make-it-yours clears samples only after explicit form save; cancel retains data. Never import screenshot personal values or overwrite saved/unreadable data. Samples have blank names; never rename real Alex users. Once-per-launch dismissible setup prompt for demo/incomplete profiles, never over active workouts/recovery. Profile edits retain real history.

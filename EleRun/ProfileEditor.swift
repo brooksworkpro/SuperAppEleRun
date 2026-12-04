@@ -35,7 +35,7 @@ struct ProfileEditor: View {
                 .navigationTitle(startFresh ? "Make it yours" : "Profile")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .topBarLeading) { AppBackButton() }
                     ToolbarItem(placement: .confirmationAction) {
                         Button("Save", action: save).bold().disabled(!invalidMeasurements.isEmpty)
                     }

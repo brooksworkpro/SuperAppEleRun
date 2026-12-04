@@ -43,7 +43,7 @@ struct RunnerCustomizer: View {
             NavigationLink { RunnerProgressInfo() } label: { Image(systemName: "info.circle") }
                 .accessibilityLabel("How runner rewards work")
         } }
-        .sheet(item: $selected) { RunnerRewardDetail(item: $0) }
+        .navigationPage(item: $selected) { RunnerRewardDetail(item: $0) }
         .fullScreenCover(item: $reveal) { RunnerUnlockReveal(batch: $0) }
         .sheet(item: $appearancePreview) { RunnerAppearancePreviewView(preview: $0) }
         .sheet(isPresented: $customColor) { RunnerCustomColorView(target: colorTarget) }
@@ -205,6 +205,7 @@ private struct EarlierRunnerCollection: View {
                 }
             }.padding(20)
         }.background(RunStyle.canvas(scheme)).navigationTitle("Earlier collection").navigationBarTitleDisplayMode(.inline)
-            .sheet(item: $selected) { RunnerRewardDetail(item: $0) }
+            .toolbar(.visible, for: .navigationBar)
+            .navigationPage(item: $selected) { RunnerRewardDetail(item: $0) }
     }
 }

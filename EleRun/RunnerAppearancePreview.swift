@@ -30,7 +30,7 @@ struct RunnerAppearancePreviewView: View {
                     Button("Done") { dismiss() }.buttonStyle(.feedbackProminent).tint(accent)
                 }.padding(24)
             }.navigationTitle("Preview").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
         }
     }
     @ViewBuilder private var previewArt: some View {
