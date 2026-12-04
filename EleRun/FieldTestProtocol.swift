@@ -53,13 +53,6 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .cooper: "Hard-effort distance test · regular runners only"
         }
     }
-    var population: String {
-        switch self {
-        case .rockport: "Studied in healthy men and women aged 30–69."
-        case .byuJog: "Studied in relatively fit men and women aged 18–29."
-        case .cooper: "Male reference group. EleRun supports ages 18–52."
-        }
-    }
     var instructions: [String] {
         switch self {
         case .rockport:
@@ -89,22 +82,9 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         case .cooper: ResearchSources.cooper
         }
     }
-    var equation: String {
-        switch self {
-        case .rockport: "132.853 − 0.0769 × weight (lb) − 0.3877 × age + 6.315 × male study group (1 or 0) − 3.2649 × time (decimal minutes) − 0.1565 × finish pulse (bpm)."
-        case .byuJog: "100.5 + 8.344 × male study group (1 or 0) − 0.1636 × weight (kg) − 1.438 × time (decimal minutes) − 0.1928 × finish pulse (bpm)."
-        case .cooper: "(Distance in miles − 0.3138) ÷ 0.0278."
-        }
-    }
-    func eligibilityIssue(age: Int, sex: ReferenceSex) -> String? {
-        switch self {
-        case .rockport:
-            return (30...69).contains(age) ? nil : "This test covers ages 30–69. Keep your profile estimate instead."
-        case .byuJog:
-            return (18...29).contains(age) ? nil : "This test covers ages 18–29. Choose another test or your profile estimate."
-        case .cooper:
-            return (18...52).contains(age) && sex == .male ? nil : "This equation is limited to the male reference group, ages 18–52."
-        }
+    func eligibilityIssue(sex: ReferenceSex) -> String? {
+        guard self == .cooper, sex != .male else { return nil }
+        return "This equation is limited to the male reference group."
     }
 }
 
@@ -128,7 +108,7 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
 
     var validationIssue: String? {
         let sex: ReferenceSex = maleStudyGroup ? .male : .female
-        if let issue = kind.eligibilityIssue(age: age, sex: sex) { return issue }
+        if let issue = kind.eligibilityIssue(sex: sex) { return issue }
         guard elapsedSeconds.isFinite, elapsedSeconds > 0,
               measuredMeters.isFinite, measuredMeters > 0,
               weightKG.isFinite, (25...300).contains(weightKG) else {

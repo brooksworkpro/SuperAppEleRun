@@ -10,7 +10,6 @@ struct FieldTestReviewView: View {
     @State private var immediatePulse = false
     @State private var showEstimate = false
     @State private var validation: String?
-    @State private var milestone: FitnessMilestone?
     @State private var saved = false
     @State private var resultID = UUID()
     let kind: FieldTestKind
@@ -46,7 +45,6 @@ struct FieldTestReviewView: View {
         .onChange(of: measuredDistance) { _, _ in clearCalculation() }
         .onChange(of: followedProtocol) { _, _ in clearCalculation() }
         .onChange(of: immediatePulse) { _, _ in clearCalculation() }
-        .sheet(item: $milestone, onDismiss: { dismiss() }) { FitnessMilestoneView(milestone: $0) }
     }
     private var finishHeader: some View {
         Section {
@@ -102,8 +100,6 @@ struct FieldTestReviewView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(String(format: "%.0f", estimate)).font(.system(size: 46, weight: .semibold, design: .rounded)).foregroundStyle(RunStyle.orange)
                 Text("estimated VO₂max · mL/kg/min").font(.subheadline)
-                Text("Cardio-age comparison: \(FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: estimate, sex: profile.referenceSex))) years")
-                    .font(.subheadline).foregroundStyle(.secondary)
             }.padding(.vertical, 8)
             Text("Saving replaces your profile estimate.")
                 .font(.footnote).foregroundStyle(.secondary)
@@ -144,8 +140,7 @@ struct FieldTestReviewView: View {
             source: kind.sourceKey, fieldTest: performance)
         if store.saveFitness(result) {
             saved = true
-            if let pending = store.state.fitnessJourney?.pending, pending.id == result.id { milestone = pending }
-            else { dismiss() }
+            dismiss()
         } else { validation = store.errorMessage ?? "Your result could not be saved. Try again." }
     }
 }
@@ -162,11 +157,9 @@ struct FieldTestEvidenceView: View {
                 LabeledContent("Finish pulse", value: "\(pulse) bpm")
                 Text(performance.pulseMethod ?? "Finish pulse").font(.caption)
             }
-            LabeledContent("Age at test", value: "\(performance.age)")
             LabeledContent("Study group", value: performance.maleStudyGroup ? "Male" : "Female")
             if performance.kind.needsPulse { LabeledContent("Weight at test", value: store.preferences.units.weight(performance.weightKG)) }
             Text("Published equation; measurements are converted automatically.")
-            Text(performance.kind.equation)
             Text("Timed in EleRun. Course and protocol confirmed by you. GPS isn’t used in the calculation.")
             Link("Original study", destination: performance.kind.researchURL)
             if performance.kind != .cooper { Link("Equation and practical instructions · University of Houston", destination: ResearchSources.fieldTestGuide) }

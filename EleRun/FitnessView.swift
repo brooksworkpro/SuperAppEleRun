@@ -75,7 +75,6 @@ struct FitnessView: View {
             if let vo2 = store.currentVO2 {
                 LabeledContent(store.isProfileEstimate ? "Profile VO₂peak estimate" : "Current VO₂max value", value: String(format: "%.0f mL/kg/min", vo2))
             }
-            LabeledContent("Cardio-age comparison", value: store.cardioAge.map { FitnessScience.ageLabel($0) + " years" } ?? "Complete your profile")
             LabeledContent("Based on", value: store.fitnessSourceLabel)
             Button("Edit profile & exercise habits") { sheet = .profile }
         }
@@ -156,7 +155,6 @@ struct FitnessEntryView: View {
     @State private var methodName = ""
     @State private var date = Date()
     @State private var validation: String?
-    @State private var milestone: FitnessMilestone?
 
     var body: some View {
         NavigationStack {
@@ -173,7 +171,6 @@ struct FitnessEntryView: View {
                 }
                 Section {
                     Text("Only enter a VO₂max number you already have.")
-                    Text("Cardio age is an estimate, not your real age.")
                 }.font(.footnote).foregroundStyle(.secondary)
                 if store.state.isDemo {
                     Section { Text("Sample journal. Choose Make it yours on Today to start fresh.").font(.footnote) }
@@ -185,7 +182,6 @@ struct FitnessEntryView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
             }
-            .sheet(item: $milestone, onDismiss: { dismiss() }) { FitnessMilestoneView(milestone: $0) }
         }
     }
     private func save() {
@@ -198,8 +194,7 @@ struct FitnessEntryView: View {
         }
         let result = FitnessResult(date: date, vo2max: number, source: source == "Field-test estimate" ? "External field test · \(name)" : source)
         if store.saveFitness(result) {
-            if let pending = store.state.fitnessJourney?.pending, pending.id == result.id { milestone = pending }
-            else { dismiss() }
+            dismiss()
         } else { validation = store.errorMessage ?? "Your result could not be saved. Please try again." }
     }
 }
