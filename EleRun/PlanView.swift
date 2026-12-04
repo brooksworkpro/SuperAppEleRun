@@ -41,10 +41,14 @@ struct PlanView: View {
                 Text("\(first.formatted(.dateTime.month(.abbreviated).day())) – \(last.formatted(.dateTime.month(.abbreviated).day()))")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
             }
-            ForEach(dates, id: \.self) { date in
-                NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }
-                    .buttonStyle(.feedbackPlain)
-            }
+            VStack(spacing: 0) {
+                ForEach(dates, id: \.self) { date in
+                    NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }
+                        .buttonStyle(.feedbackPlain)
+                    if date != dates.last { Divider().padding(.horizontal, 16) }
+                }
+            }.clipShape(RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
+                .runCard(padding: 0)
         }
     }
 
@@ -52,30 +56,7 @@ struct PlanView: View {
         !store.preferences.planPaused && store.runDays.contains(Calendar.current.component(.weekday, from: date))
     }
     private func dayRow(_ date: Date) -> some View {
-        let scheduled = isScheduled(date)
-        let today = Calendar.current.isDateInToday(date)
-        let plan = store.trainingPlan(at: date)
-        return HStack(spacing: 16) {
-            VStack(spacing: 6) {
-                Text(date.formatted(.dateTime.weekday(.abbreviated))).font(.caption.weight(.semibold))
-                Text(date.formatted(.dateTime.day())).font(.title2.bold()).monospacedDigit()
-            }.foregroundStyle(today ? RunStyle.orange : .primary)
-                .frame(width: 48, height: 64)
-                .background(today ? RunStyle.orange.opacity(0.1) : RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 14))
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 6) {
-                    Text(scheduled ? plan.title : "Rest day").font(.headline)
-                    if today { Text("TODAY").font(.caption2.weight(.bold)).foregroundStyle(RunStyle.orange) }
-                }
-                if scheduled {
-                    Text("\(plan.minutes) min").font(.title3.weight(.semibold)).monospacedDigit()
-                    PlanTimeline(phases: plan.phases)
-                    Text(plan.reason).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-        }.runCard().overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(today ? RunStyle.orange.opacity(0.7) : .clear, lineWidth: 1.3))
+        PlanScheduleRow(date: date, scheduled: isScheduled(date), plan: store.trainingPlan(at: date))
     }
     private var journal: some View {
         let headerLayout = typeSize.isAccessibilitySize
@@ -118,26 +99,27 @@ struct WorkoutJournalRow: View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(workout.title).font(.headline).lineLimit(2)
-                    Text(workout.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
-                        .font(.caption).foregroundStyle(.secondary)
-                    if store.state.isDemo { Text("Sample journey").font(.caption).foregroundStyle(.secondary) }
+        layout {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(workout.title).font(.headline).lineLimit(2)
+                Text(workout.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
+                    .font(.caption).foregroundStyle(.secondary)
+                Text("\(WorkoutRecord.clock(workout.seconds)) min:sec")
+                    .font(.subheadline.weight(.medium)).monospacedDigit()
+                    .accessibilityLabel("Active time, \(WorkoutRecord.clock(workout.seconds)) minutes:seconds")
+                if store.state.isDemo { Text("Sample journey").font(.caption).foregroundStyle(.secondary) }
+                if let alternate = reading.alternate { Text(alternate).font(.caption).foregroundStyle(.secondary) }
+                if let capture = workout.capture,
+                   let elevation = WorkoutElevation(capture: capture).detail(units: units) {
+                    Text(elevation).font(.caption).foregroundStyle(.secondary)
+                        .accessibilityLabel("Estimated elevation: \(elevation)")
                 }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-            }
-            layout {
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .top, spacing: 12) {
                 MetricTile(title: "Distance", value: reading.value, unit: reading.unit, compact: true)
-                MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec", compact: true)
-            }
-            if let alternate = reading.alternate { Text(alternate).font(.caption).foregroundStyle(.secondary) }
-            if let capture = workout.capture,
-               let elevation = WorkoutElevation(capture: capture).detail(units: units) {
-                Text(elevation).font(.caption).foregroundStyle(.secondary)
-                    .accessibilityLabel("Estimated elevation: \(elevation)")
+                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 96)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary).padding(.top, 8)
             }
         }.runCard()
     }

@@ -3,6 +3,7 @@ import SwiftUI
 struct WorkoutQuickControls: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     let session: ActiveSession
 
     private var voice: Binding<Bool> {
@@ -15,36 +16,38 @@ struct WorkoutQuickControls: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            switchCard("Voice", symbol: session.options?.voice == true ? "speaker.wave.2" : "speaker.slash",
-                       value: voice, identifier: "workout.voice")
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
+            switchCard("Voice", value: voice, identifier: "workout.voice")
             if session.options?.mode == .outdoor {
-                switchCard("Auto-pause", symbol: "pause.circle", value: autoPause,
-                           identifier: "workout.autoPause")
+                switchCard("Auto-pause", value: autoPause, identifier: "workout.autoPause")
             }
         }
     }
 
-    private func switchCard(_ title: String, symbol: String, value: Binding<Bool>,
-                            identifier: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(title, systemImage: symbol).font(.subheadline.weight(.semibold))
-            HStack {
-                Text(value.wrappedValue ? "On" : "Off")
-                    .font(.caption).foregroundStyle(.secondary)
-                Spacer(minLength: 8)
-                Toggle(title, isOn: value.selectionFeedback())
-                    .toggleStyle(.switch)
-                    .labelsHidden().tint(RunStyle.orange)
-                    .accessibilityLabel(title == "Auto-pause" ? "Automatic pause and resume" : "Voice coaching")
-                    .accessibilityAction { value.wrappedValue.toggle() }
-                    .accessibilityIdentifier(identifier)
+    private func switchCard(_ title: String, value: Binding<Bool>, identifier: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                Text(title).font(.caption.weight(.semibold)).fixedSize()
+                Spacer(minLength: 0)
+                control(title, value: value, identifier: identifier)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title).font(.subheadline.weight(.semibold))
+                control(title, value: value, identifier: identifier)
             }
         }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22)
-            .strokeBorder(RunStyle.hairline(scheme), lineWidth: 0.5)
-            .allowsHitTesting(false))
+        .padding(12).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
+    }
+
+    private func control(_ title: String, value: Binding<Bool>, identifier: String) -> some View {
+        Toggle(title, isOn: value.selectionFeedback())
+            .toggleStyle(.switch).labelsHidden().tint(RunStyle.orange)
+            .accessibilityLabel(title == "Auto-pause" ? "Automatic pause and resume" : "Voice coaching")
+            .accessibilityAction { value.wrappedValue.toggle() }
+            .accessibilityIdentifier(identifier)
     }
 }

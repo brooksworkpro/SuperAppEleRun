@@ -80,7 +80,7 @@ struct WorkoutElevationChart: View {
         .chartYAxis {
             AxisMarks(position: .leading, values: [minimum, maximum]) {
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
-                AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
+                    .foregroundStyle(Color.secondary.opacity(0.2))
             }
         }
         .chartXAxisLabel("Active minutes", alignment: .trailing)

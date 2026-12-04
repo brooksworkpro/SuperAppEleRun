@@ -77,11 +77,20 @@ struct HomeMetrics: View {
         return distances.isEmpty ? "—" : store.preferences.units.distance(distances.reduce(0, +))
     }
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-        layout {
-            MetricTile(title: "Distance this week", reading: weeklyDistance)
-            MetricTile(title: "Last workout", value: store.workouts.first.map { WorkoutRecord.clock($0.seconds) } ?? "—", unit: "min:sec")
-        }.runCard()
+        let recovery = store.safetyHold ? nil : store.currentCheckIn?.recovery
+        let count = typeSize.isAccessibilitySize ? 1 : recovery == nil ? 2 : 3
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: count)
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+            MetricTile(title: "Distance this week", reading: weeklyDistance, compact: recovery != nil)
+            MetricTile(title: "Last workout", value: store.workouts.first.map { WorkoutRecord.clock($0.seconds) } ?? "—",
+                       unit: "min:sec", compact: recovery != nil)
+            if let recovery {
+                MetricTile(title: "Reported recovery", value: recovery, unit: "", compact: true)
+            }
+        }
+        .padding(.vertical, 16)
+        .overlay(alignment: .top) { Divider() }
+        .overlay(alignment: .bottom) { Divider() }
     }
 }
 
@@ -113,14 +122,16 @@ struct WeekActivityCard: View {
         let minutes = minutes(on: day)
         let maximum = max(30, days.map { self.minutes(on: $0) }.max() ?? 0)
         return VStack(spacing: 10) {
+            Text("\(Int(minutes))").font(.caption2.weight(.medium)).monospacedDigit()
+                .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
             ZStack(alignment: .bottom) {
                 RoundedRectangle(cornerRadius: 6).fill(RunStyle.raised(scheme))
                 if minutes > 0 {
                     RoundedRectangle(cornerRadius: 6)
                         .fill(today ? RunStyle.orange.gradient : RunStyle.positive(scheme).gradient)
-                        .frame(height: max(4, 100 * min(minutes / maximum, 1)))
+                        .frame(height: max(4, 120 * min(minutes / maximum, 1)))
                 }
-            }.frame(height: 100)
+            }.frame(height: 120)
             Text(day.formatted(.dateTime.weekday(.abbreviated)))
                 .font(.caption2.weight(today ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.65)
                 .foregroundStyle(today ? Color.primary : .secondary)

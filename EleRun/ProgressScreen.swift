@@ -42,38 +42,46 @@ struct AwardsView: View {
         }
     }
 
-    @ViewBuilder private var overview: some View {
-        if typeSize.isAccessibilitySize {
-            VStack(spacing: 12) { runnerCard; tierCard }
-        } else {
-            HStack(alignment: .top, spacing: 12) { runnerCard; tierCard }
-        }
+    private var overview: some View {
+        VStack(spacing: 16) { runnerCard; tierCard }
     }
 
     private var runnerCard: some View {
-        NavigationLink { RunnerCustomizer() } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                RunnerStage(animated: false).frame(height: 156).frame(maxWidth: .infinity)
-                Eyebrow(text: "Level \(store.level)", color: RunStyle.orange)
-                Text(store.levelName).font(.headline).lineLimit(1).minimumScaleFactor(0.75)
-                SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(RunStyle.orange)
-                Text(store.levelJourney.remaining).font(.caption).monospacedDigit().foregroundStyle(.secondary)
-            }.summaryCard(scheme: scheme)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 16))
+        return NavigationLink { RunnerCustomizer() } label: {
+            VStack(alignment: .leading, spacing: 16) {
+                layout {
+                    RunnerStage(animated: false).frame(height: 196)
+                        .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 148)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Eyebrow(text: "Level \(store.level)")
+                        Text(store.levelName).font(.title2.bold())
+                        SwiftUI.ProgressView(value: store.levelJourney.fraction).tint(.secondary)
+                        Text(store.levelJourney.remaining).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                RunnerUnlockProgress()
+            }.runCard()
         }.buttonStyle(.feedbackPlain).foregroundStyle(.primary)
-            .accessibilityLabel("Your runner, level \(store.level), \(store.levelName). Customize your runner.")
+            .accessibilityHint("Customize your runner.")
             .accessibilityIdentifier("awards.yourRunner")
     }
 
     private var tierCard: some View {
         let journey = store.tierJourney
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16)) : AnyLayout(HStackLayout(spacing: 16))
         return NavigationLink { TierScreen() } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                TierEmblem(tier: journey.tier).frame(width: 92, height: 92).frame(maxWidth: .infinity, minHeight: 156)
-                Eyebrow(text: "Your tier", color: journey.tier.color)
-                Text(journey.tier.name).font(.headline)
-                SwiftUI.ProgressView(value: journey.fraction).tint(journey.tier.color)
-                Text(journey.next.map { "Next: \($0.name)" } ?? "The top tier").font(.caption).foregroundStyle(.secondary)
-            }.summaryCard(scheme: scheme)
+            layout {
+                TierEmblem(tier: journey.tier).frame(width: 76, height: 76)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(journey.tier.name).font(.headline)
+                    SwiftUI.ProgressView(value: journey.fraction).tint(journey.tier.color)
+                    Text(journey.next.map { "Next: \($0.name)" } ?? "The top tier").font(.caption).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+            }.runCard()
         }.buttonStyle(.feedbackPlain).foregroundStyle(.primary).accessibilityIdentifier("awards.yourTier")
     }
 
@@ -101,12 +109,6 @@ struct AwardsView: View {
                     .frame(minHeight: 34, alignment: .top)
             }.frame(maxWidth: .infinity)
         }.buttonStyle(.feedbackPlain).accessibilityLabel("\(badge.title), \(badge.earned ? "earned" : "locked"). View requirements")
-    }
-}
-
-private extension View {
-    func summaryCard(scheme: ColorScheme) -> some View {
-        self.runCard()
     }
 }
 

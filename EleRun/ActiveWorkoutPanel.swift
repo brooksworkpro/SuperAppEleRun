@@ -16,7 +16,7 @@ struct ActiveWorkoutPanel: View {
         let elapsed = session.elapsed(at: date)
         let phase = session.phase(at: date)
         let completed = elapsed >= session.totalSeconds
-        return VStack(spacing: 20) {
+        return VStack(spacing: 16) {
             HStack {
                 Label(session.autoPaused == true ? "AUTO-PAUSED" : session.isPaused ? "PAUSED" : "RECORDING", systemImage: session.isPaused ? "pause.circle" : "circle.fill")
                     .font(.caption.weight(.semibold))
@@ -29,7 +29,9 @@ struct ActiveWorkoutPanel: View {
             Text(completed ? "Workout complete. Finish and save." : phase.0.cue)
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             if session.options?.mode == .outdoor, let capture = runtime.capture, capture.points.count > 1 {
-                WorkoutRouteView(capture: capture).frame(height: 150)
+                WorkoutRouteView(capture: capture).frame(height: 190)
+                    .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius)
+                        .strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
             }
             status
         }
@@ -41,7 +43,8 @@ struct ActiveWorkoutPanel: View {
             Circle().trim(from: 0, to: elapsed / max(1, session.totalSeconds))
                 .stroke(RunStyle.orange.gradient, style: StrokeStyle(lineWidth: 12, lineCap: .round)).rotationEffect(.degrees(-90))
             VStack(spacing: 12) {
-                Text(completed ? "Done." : phase.0.title).font(.headline).foregroundStyle(.secondary)
+                Text(completed ? "Done." : phase.0.title)
+                    .font(.title3.weight(.semibold)).foregroundStyle(.primary)
                 Text(remaining)
                     .font(.system(size: timerSize, weight: .semibold)).tracking(-2).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.6)
@@ -49,7 +52,8 @@ struct ActiveWorkoutPanel: View {
                 Text("\(WorkoutRecord.clock(elapsed)) total elapsed")
                     .font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
             }.padding(30)
-        }.frame(maxWidth: 340).aspectRatio(1, contentMode: .fit).padding(.vertical, 8)
+        }.frame(maxWidth: typeSize.isAccessibilitySize ? 340 : 300)
+            .aspectRatio(1, contentMode: .fit).padding(.vertical, 4)
     }
     private func metrics(at date: Date) -> some View {
         let units = journal.preferences.units
@@ -57,13 +61,13 @@ struct ActiveWorkoutPanel: View {
         let reading = WorkoutDistanceReading(kilometers: outdoor ? runtime.distanceMeters / 1000 : nil, units: units)
         let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 2)
         return LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-            MetricTile(title: outdoor ? "GPS distance" : "Distance · add after", value: reading.value, unit: reading.unit)
-            MetricTile(title: "Current GPS pace", reading: currentPace)
-            MetricTile(title: "Recent Health heart rate", value: recentHeartRate(at: date), unit: "bpm")
+            MetricTile(title: outdoor ? "GPS distance" : "Distance · add after", value: reading.value, unit: reading.unit, prominent: true)
+            MetricTile(title: "Current GPS pace", reading: currentPace, prominent: true)
+            MetricTile(title: "Recent Health heart rate", value: recentHeartRate(at: date), unit: "bpm", prominent: true)
             if outdoor, let capture = runtime.capture, let ascent = WorkoutElevation(capture: capture).ascent {
-                MetricTile(title: "Elevation gain", reading: units.elevation(ascent))
+                MetricTile(title: "Elevation gain", reading: units.elevation(ascent), prominent: true)
             } else {
-                MetricTile(title: "Workout remaining", value: WorkoutRecord.clock(max(0, session.totalSeconds - session.elapsed(at: date))), unit: "min:sec")
+                MetricTile(title: "Workout remaining", value: WorkoutRecord.clock(max(0, session.totalSeconds - session.elapsed(at: date))), unit: "min:sec", prominent: true)
             }
         }.runCard()
     }

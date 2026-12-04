@@ -65,18 +65,20 @@ struct AppearanceOptionTile: View {
                         Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(color)
                     }
                     if !owned {
-                        Image(systemName: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                            .padding(6).background(RunStyle.raised(scheme), in: Circle()).offset(x: 20, y: 16)
+                        Image(systemName: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.primary)
+                            .padding(7).background(RunStyle.raised(scheme), in: Circle())
+                            .overlay(Circle().strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
+                            .offset(x: 20, y: 16)
                     }
                 }.accessibilityHidden(true)
-                Text(title).font(.caption.weight(.semibold)).foregroundStyle(owned ? .primary : .secondary)
+                Text(title).font(.caption.weight(.semibold)).foregroundStyle(.primary)
                     .multilineTextAlignment(.center).frame(minHeight: 28)
                 Text(selected ? selectedText : owned ? "Ready" : caption)
                     .font(.caption2).foregroundStyle(selected ? RunStyle.orange : .secondary)
                     .multilineTextAlignment(.center).frame(minHeight: 24)
             }
             .padding(.horizontal, 12).padding(.vertical, 16).frame(maxWidth: .infinity)
-            .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
+            .background(owned ? RunStyle.card(scheme) : RunStyle.canvas(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
             .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(selected ? RunStyle.orange : RunStyle.hairline(scheme), lineWidth: selected ? 2 : 1))
             .overlay(alignment: .topTrailing) {
                 if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }

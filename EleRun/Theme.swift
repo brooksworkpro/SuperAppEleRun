@@ -32,8 +32,9 @@ enum RunStyle {
 
 struct RunCard: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    var padding = RunStyle.cardPadding
     func body(content: Content) -> some View {
-        content.padding(RunStyle.cardPadding).frame(maxWidth: .infinity, alignment: .leading)
+        content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
             .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous)
                 .strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
@@ -42,7 +43,7 @@ struct RunCard: ViewModifier {
 }
 
 extension View {
-    func runCard() -> some View { modifier(RunCard()) }
+    func runCard(padding: CGFloat = RunStyle.cardPadding) -> some View { modifier(RunCard(padding: padding)) }
 }
 
 struct Eyebrow: View {
@@ -68,11 +69,12 @@ struct SectionHeading: View {
 struct PrimaryButton: View {
     let title: String
     var symbol = "arrow.up.right"
+    var minimumHeight: CGFloat = 60
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             Text(title).font(.title3.weight(.semibold)).padding(.horizontal, 16)
-                .frame(maxWidth: .infinity).frame(minHeight: 60)
+                .frame(maxWidth: .infinity).frame(minHeight: minimumHeight)
                 .foregroundStyle(.white).background(RunStyle.orange, in: Capsule())
         }.buttonStyle(.feedbackPlain)
     }
@@ -83,21 +85,24 @@ struct MetricTile: View {
     let value: String
     let unit: String
     let compact: Bool
+    let prominent: Bool
     @ScaledMetric(relativeTo: .title) private var numberSize = 32.0
 
-    init(title: String, value: String, unit: String, compact: Bool = false) {
-        self.title = title; self.value = value; self.unit = unit; self.compact = compact
+    init(title: String, value: String, unit: String, compact: Bool = false, prominent: Bool = false) {
+        self.title = title; self.value = value; self.unit = unit
+        self.compact = compact; self.prominent = prominent
     }
 
-    init(title: String, reading: String, compact: Bool = false) {
+    init(title: String, reading: String, compact: Bool = false, prominent: Bool = false) {
         let parts = reading.split(separator: " ", maxSplits: 1)
         self.init(title: title, value: parts.first.map(String.init) ?? "—",
-                  unit: parts.count > 1 ? String(parts[1]) : "", compact: compact)
+                  unit: parts.count > 1 ? String(parts[1]) : "", compact: compact, prominent: prominent)
     }
 
     var body: some View {
+        let size = numberSize * (compact ? 0.8 : prominent ? 1.25 : 1)
         VStack(alignment: .leading, spacing: 4) {
-            Text(value).font(.system(size: compact ? numberSize * 0.8 : numberSize, weight: .semibold))
+            Text(value).font(.system(size: size, weight: .semibold))
                 .tracking(-0.8).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 .foregroundStyle(.primary)
             Text(unit.isEmpty ? " " : unit).font(.subheadline).foregroundStyle(.secondary)

@@ -64,7 +64,7 @@ struct WorkoutFlowView: View {
                         ActiveWorkoutPanel(session: session)
                         sessionSecondaryActions
                     } else { preparation }
-                }.padding(24)
+                }.padding(20)
             }
         }
     }
@@ -178,12 +178,12 @@ struct WorkoutFlowView: View {
             }
             HStack(spacing: 12) {
                 if let session = store.state.activeSession, session.elapsed(at: .now) < session.totalSeconds {
-                    PrimaryButton(title: session.isPaused ? "Resume" : "Pause") { store.togglePause() }
+                    PrimaryButton(title: session.isPaused ? "Resume" : "Pause", minimumHeight: 68) { store.togglePause() }
                         .disabled(store.safetyHold && session.isPaused)
                         .accessibilityIdentifier("workout.pause")
                 }
                 Button { review = store.runtime.recordForReview() } label: {
-                    Text("Finish").font(.headline).frame(maxWidth: .infinity, minHeight: 60)
+                    Text("Finish").font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 68)
                         .foregroundStyle(.primary)
                         .background(RunStyle.raised(scheme), in: Capsule())
                         .overlay(Capsule().strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))

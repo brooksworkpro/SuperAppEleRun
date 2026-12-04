@@ -148,19 +148,3 @@ extension EleRunStore {
         TrainingEngine.plan(state: state, at: date, kind: kind)
     }
 }
-
-struct PlanTimeline: View {
-    let phases: [WorkoutPhase]
-    var body: some View {
-        GeometryReader { geometry in
-            let total = max(1, phases.reduce(0) { $0 + $1.seconds })
-            let width = max(1, geometry.size.width - CGFloat(max(0, phases.count - 1)) * 2)
-            HStack(spacing: 2) {
-                ForEach(phases) { phase in
-                    Capsule().fill(phase.title == "Easy jog" ? RunStyle.orange : RunStyle.blue.opacity(0.5))
-                        .frame(width: max(1, width * phase.seconds / total))
-                }
-            }
-        }.frame(height: 10).accessibilityLabel("Workout phases, with jogs in orange and walks in blue")
-    }
-}

@@ -28,8 +28,10 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     PageHeader(title: greeting, subtitle: todaySubtitle) { requestCheckIn = true }
-                    CardioAgeCard { page = .fitness }
-                    HomeMetrics()
+                    VStack(spacing: 8) {
+                        CardioAgeCard { page = .fitness }
+                        HomeMetrics()
+                    }
                     todayCard
                     WeekActivityCard()
                     CardioTrendLabel()
@@ -128,7 +130,7 @@ struct HomeView: View {
                 Text(store.todaysKind == .walkRun ? "Walk and jog." : "Easy walk.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PlanTimeline(phases: store.todayPlan.phases)
-                HStack(spacing: 16) { legend("Jog", color: RunStyle.orange); legend("Walk", color: .primary.opacity(0.28)) }
+                HStack(spacing: 16) { legend("Jog", color: RunStyle.orange); legend("Walk", color: RunStyle.blue.opacity(0.65)) }
                 Text(store.todayPlan.reason)
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -59,15 +59,7 @@ struct RunnerCustomizer: View {
                 }
                 Text("Level \(store.level) · \(store.levelName)").font(.headline)
             }
-            if let next = store.nextRunnerUnlock {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Next: \(next.name)").font(.subheadline.weight(.semibold))
-                    SwiftUI.ProgressView(value: Double(min(store.runnerActivity[.workouts], next.activityDays)), total: Double(next.activityDays))
-                        .tint(RunStyle.orange)
-                    Text("\(min(store.runnerActivity[.workouts], next.activityDays))/\(next.activityDays) activity days")
-                        .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                }
-            }
+            RunnerUnlockProgress()
             Text("One new piece every 3 activity days.").font(.caption).foregroundStyle(.secondary)
             Divider()
             Text(store.levelJourney.caption).font(.caption).monospacedDigit().foregroundStyle(.secondary)

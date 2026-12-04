@@ -82,15 +82,11 @@ struct CheckInEditor: View {
                 Divider()
                 Toggle("Blood pressure", isOn: $addPressure)
                 if addPressure {
-                    HStack {
-                        TextField("Systolic", text: $systolic)
-                        Text("/")
-                        TextField("Diastolic", text: $diastolic)
-                        Text("mmHg").foregroundStyle(.secondary)
-                    }.keyboardType(.numberPad)
-                        .font(.title3.weight(.semibold)).monospacedDigit()
-                        .padding(14).frame(minHeight: 54)
-                        .background(RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 14))
+                    HStack(alignment: .bottom, spacing: 12) {
+                        pressureInput("Systolic", text: $systolic)
+                        pressureInput("Diastolic", text: $diastolic)
+                    }
+                    Text("mmHg").font(.caption).foregroundStyle(.secondary)
                 }
             }.runCard()
             MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, input: .pulse)
@@ -102,6 +98,18 @@ struct CheckInEditor: View {
             }.runCard()
         }
     }
+    private func pressureInput(_ title: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            TextField(title, text: text)
+                .keyboardType(.numberPad).font(.title2.weight(.semibold)).monospacedDigit()
+                .accessibilityLabel(title)
+                .padding(.horizontal, 12).frame(minHeight: 56)
+                .background(RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
+        }
+    }
+
     private func load() {
         guard !loaded else { return }
         loaded = true
