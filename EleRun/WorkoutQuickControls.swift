@@ -44,6 +44,7 @@ struct WorkoutQuickControls: View {
         .padding(16).frame(maxWidth: .infinity, alignment: .leading)
         .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22)
-            .strokeBorder(RunStyle.hairline(scheme), lineWidth: 0.5))
+            .strokeBorder(RunStyle.hairline(scheme), lineWidth: 0.5)
+            .allowsHitTesting(false))
     }
 }
