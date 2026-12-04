@@ -21,7 +21,6 @@ struct TrainingGuidanceView: View {
             }
             Section("Comfort and recovery come first") {
                 Text("Hard or unfinished workouts and poor recovery can shorten sessions. Missing check-ins or missed days hold increases. Go again repeats saved intervals as a separate workout.")
-                Text("Warning symptoms block workouts until a newer, clear check-in. Stop if unwell; seek medical advice about symptoms.")
                 Text("Distance doesn’t set pace. No fitness or recovery score is calculated.")
             }
             Section("Free and offline") {

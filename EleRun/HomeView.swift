@@ -13,6 +13,7 @@ struct HomeView: View {
     @State private var repeatedWorkout: WorkoutRecord?
     @State private var checkIn = false
     @State private var requestCheckIn = false
+    @State private var reviewRecordedSymptoms = false
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         let time = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
@@ -45,6 +46,12 @@ struct HomeView: View {
                 .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
+                .alert("Review recorded symptoms", isPresented: $reviewRecordedSymptoms) {
+                    Button("Symptoms have resolved") { store.resolveRecordedSymptoms() }
+                    Button("Keep workouts paused", role: .cancel) { }
+                } message: {
+                    Text("Keep workouts paused until the symptoms you recorded have resolved. Seek medical advice before resuming.")
+                }
         }
     }
 
@@ -101,7 +108,7 @@ struct HomeView: View {
             if store.safetyHold {
                 Text("Your check-in includes warning symptoms. Hold off on exercise and seek medical advice.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                PrimaryButton(title: "Review check-in") { checkIn = true }
+                PrimaryButton(title: "Review recorded symptoms") { reviewRecordedSymptoms = true }
             } else {
                 Text(store.todaysKind == .walkRun ? "Walk and jog." : "Easy walk.")
                     .font(.subheadline).foregroundStyle(.secondary)

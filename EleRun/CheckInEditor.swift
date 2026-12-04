@@ -10,10 +10,6 @@ struct CheckInEditor: View {
     @State private var mood = 3
     @State private var restingHR = 65
     @State private var recovery = "Okay"
-    @State private var chest = false
-    @State private var dizzy = false
-    @State private var pain = false
-    @State private var note = ""
     @State private var addWeight = false
     @State private var addWaist = false
     @State private var addPressure = false
@@ -32,11 +28,8 @@ struct CheckInEditor: View {
                     introduction
                     ratings
                     optionalMeasurements
-                    safety
-                    TextField("Anything else?", text: $note, axis: .vertical)
-                        .lineLimit(2...5).padding(18).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 20))
                     if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
-                    PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", action: save)
+                    PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in") { save() }
                         .disabled(!invalidMeasurements.isEmpty)
                 }.padding(20).padding(.bottom, 20)
             }.background(RunStyle.canvas(scheme))
@@ -95,30 +88,13 @@ struct CheckInEditor: View {
             }.pickerStyle(.segmented)
         }
     }
-    private var safety: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Eyebrow(text: "Anything else?")
-            VStack(spacing: 16) {
-                Toggle("Chest pain or pressure", isOn: $chest)
-                Divider()
-                Toggle("Dizziness or feeling faint", isOn: $dizzy)
-                Divider()
-                Toggle("Pain that changes how I move", isOn: $pain)
-            }.runCard()
-            if chest || dizzy || pain {
-                Text("If you have chest pain, dizziness, or pain that changes how you move, hold off on exercise and talk to a doctor.")
-                    .font(.callout).foregroundStyle(RunStyle.orange).padding(16).background(RunStyle.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
-            }
-        }
-    }
     private func load() {
         guard !loaded else { return }
         loaded = true
         weight = store.profile.weightKG; waist = store.profile.waistInches; restingHR = store.profile.restingHR
         guard let check = store.currentCheckIn else { return }
         overall = check.overall ?? 3; energy = check.energy; sleep = check.sleep ?? 3; mood = check.mood ?? 3
-        restingHR = check.restingHR; recovery = check.recovery; note = check.note
-        chest = check.chestPain ?? check.warningSymptoms; dizzy = check.dizziness ?? false; pain = check.movementPain ?? false
+        restingHR = check.restingHR; recovery = check.recovery
         addWeight = check.weightKG != nil; weight = check.weightKG ?? weight
         addWaist = check.waistInches != nil; waist = check.waistInches ?? waist
         addPressure = check.systolic != nil && check.diastolic != nil
@@ -132,12 +108,21 @@ struct CheckInEditor: View {
                 validation = "Check the blood pressure number."; return
             }
         }
-        var check = WeeklyCheckIn(date: store.currentCheckIn?.date ?? Date(), energy: energy, recovery: recovery,
-            restingHR: restingHR, warningSymptoms: chest || dizzy || pain, note: note)
+        // Keep existing notes and legacy flags even though their inputs are no longer shown.
+        var check = store.currentCheckIn ?? WeeklyCheckIn(date: Date(), energy: energy, recovery: recovery,
+            restingHR: restingHR, warningSymptoms: false, note: "")
+        check.energy = energy; check.recovery = recovery; check.restingHR = restingHR
         check.overall = overall; check.sleep = sleep; check.mood = mood
         check.weightKG = addWeight ? weight : nil; check.waistInches = addWaist ? waist : nil
         check.systolic = addPressure ? s : nil; check.diastolic = addPressure ? d : nil
-        check.chestPain = chest; check.dizziness = dizzy; check.movementPain = pain
+        if store.safetyHold,
+           let latest = store.state.checkIns.filter({ $0.date <= .now }).max(by: { $0.date < $1.date }) {
+            // A new week must not silently clear a previously recorded hold.
+            check.warningSymptoms = true
+            check.chestPain = latest.chestPain
+            check.dizziness = latest.dizziness
+            check.movementPain = latest.movementPain
+        }
         if store.saveCheckIn(check) { dismiss() }
     }
 }

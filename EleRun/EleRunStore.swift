@@ -73,6 +73,21 @@ final class EleRunStore {
         state.checkIns.first { weekInterval.contains($0.date) }
     }
     var safetyHold: Bool { TrainingEngine.hasWarningSymptoms(state: state, at: .now) }
+
+    @discardableResult
+    func resolveRecordedSymptoms() -> Bool {
+        guard safetyHold,
+              let latest = state.checkIns.filter({ $0.date <= .now }).max(by: { $0.date < $1.date }),
+              let index = state.checkIns.firstIndex(where: { $0.id == latest.id }) else { return true }
+        var next = state
+        // Explicit acknowledgement only; an ordinary check-in save never clears a hold.
+        next.checkIns[index].warningSymptoms = false
+        next.checkIns[index].chestPain = false
+        next.checkIns[index].dizziness = false
+        next.checkIns[index].movementPain = false
+        return commit(next)
+    }
+
     var needsEasyDay: Bool {
         guard let checkIn = currentCheckIn else { return false }
         return checkIn.energy <= 2 || checkIn.recovery == "Tired" || checkIn.restingHR >= profile.restingHR + 7

@@ -35,10 +35,10 @@ struct HealthView: View {
     }
     private var baseline: some View {
         HStack(alignment: .top, spacing: 12) {
-            IconBubble(symbol: store.safetyHold ? "exclamationmark.heart" : "hammer.fill")
+            IconBubble(symbol: "hammer.fill")
             VStack(alignment: .leading, spacing: 8) {
-                Text(store.safetyHold ? "Check-in warning" : "Your activity").font(.title3.bold())
-                Text(store.safetyHold ? "Your check-in includes warning symptoms. Pause exercise and seek medical advice. If symptoms are happening now, call emergency services." : store.state.isDemo ? "Sample data. Choose Make it yours on Today." : "Your saved workouts and check-ins.")
+                Text("Your activity").font(.title3.bold())
+                Text(store.state.isDemo ? "Sample data. Choose Make it yours on Today." : "Your saved workouts and check-ins.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         }.runCard().overlay(RoundedRectangle(cornerRadius: 28).strokeBorder(RunStyle.orange.opacity(0.3)))

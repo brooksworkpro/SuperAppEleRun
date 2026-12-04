@@ -3,6 +3,8 @@ import SwiftUI
 struct EmailAccountForm: View {
     @Environment(CloudBackupStore.self) private var backup
     var addingCredentials = false
+    var requiresBackupConsent = false
+    @State private var confirmBackup = false
     @State private var creating = true
     @State private var recovering = false
     @State private var email = ""
@@ -37,6 +39,12 @@ struct EmailAccountForm: View {
         .onChange(of: backup.signedIn) { _, _ in clearSecrets() }
         .onDisappear { password = ""; confirmation = "" }
         .onAppear { if addingCredentials { email = backup.email ?? "" } }
+        .alert("Back up your progress?", isPresented: $confirmBackup) {
+            Button("Continue") { performSubmit() }
+            Button("Cancel", role: .cancel) { clearSecrets() }
+        } message: {
+            Text("Supabase stores your private backup of workouts, measurements, awards and settings, including saved Health entries and routes. Used only for backup and restore, never advertising.")
+        }
     }
     private var fields: some View {
         VStack(spacing: 12) {
@@ -91,6 +99,15 @@ struct EmailAccountForm: View {
             }
         }
         validation = nil; focus = nil
+        if requiresBackupConsent && !settingPassword && !recovering {
+            confirmBackup = true
+            return
+        }
+        performSubmit()
+    }
+    private func performSubmit() {
+        guard !backup.busy else { return }
+        let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         let secret = password
         password = ""; confirmation = ""
         Task {

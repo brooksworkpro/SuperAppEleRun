@@ -36,7 +36,7 @@ struct WorkoutSettingsView: View {
             }
             Text("Your chosen time is a limit. The first two weeks start shorter. Choose Walk or Walk & Jog each time.")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("Recent workouts and check-ins guide small plan changes. Warning symptoms block new workouts.")
+            Text("Recent workouts and check-ins guide small plan changes.")
                 .font(.caption).foregroundStyle(.secondary)
             Text("Works offline. No account needed.")
                 .font(.caption).foregroundStyle(.secondary)
