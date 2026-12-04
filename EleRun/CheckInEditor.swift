@@ -33,7 +33,7 @@ struct CheckInEditor: View {
                     ratings
                     optionalMeasurements
                     safety
-                    TextField("Anything else we should know?", text: $note, axis: .vertical)
+                    TextField("Anything else?", text: $note, axis: .vertical)
                         .lineLimit(2...5).padding(18).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 20))
                     if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
                     PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", action: save)
@@ -48,9 +48,8 @@ struct CheckInEditor: View {
     }
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("WEEKLY CHECK-IN · ABOUT A MINUTE").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(RunStyle.orange)
+            Text("Weekly check-in").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(RunStyle.orange)
             Text("How was your week?").font(.largeTitle.bold()).tracking(-0.6)
-            Text("A moment to listen to your body.").font(.subheadline).foregroundStyle(.secondary)
         }
     }
     private var ratings: some View {
@@ -66,7 +65,7 @@ struct CheckInEditor: View {
     }
     private var optionalMeasurements: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Eyebrow(text: "Optional measurements")
+            Eyebrow(text: "Measurements (optional)")
             VStack(spacing: 14) {
                 Toggle("Weight", isOn: $addWeight)
                 if addWeight {
@@ -90,7 +89,7 @@ struct CheckInEditor: View {
                     }.keyboardType(.numberPad)
                 }
             }.runCard()
-            MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, input: .pulse, detail: "Entered by you")
+            MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, input: .pulse)
             Picker("Recovery", selection: $recovery.selectionFeedback()) {
                 ForEach(["Fresh", "Okay", "Tired"], id: \.self) { Text($0).tag($0) }
             }.pickerStyle(.segmented)
@@ -98,7 +97,7 @@ struct CheckInEditor: View {
     }
     private var safety: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Eyebrow(text: "Anything we should know?")
+            Eyebrow(text: "Anything else?")
             VStack(spacing: 16) {
                 Toggle("Chest pain or pressure", isOn: $chest)
                 Divider()
@@ -107,7 +106,7 @@ struct CheckInEditor: View {
                 Toggle("Pain that changes how I move", isOn: $pain)
             }.runCard()
             if chest || dizzy || pain {
-                Text("Pause exercise and seek medical advice before your next workout. If chest pain, faintness, or severe symptoms are happening now, call local emergency services. Do not use EleRun to decide whether symptoms are safe.")
+                Text("If you have chest pain, dizziness, or pain that changes how you move, hold off on exercise and talk to a doctor.")
                     .font(.callout).foregroundStyle(RunStyle.orange).padding(16).background(RunStyle.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 20))
             }
         }
@@ -130,7 +129,7 @@ struct CheckInEditor: View {
         let s = Int(systolic); let d = Int(diastolic)
         if addPressure {
             guard let s, let d, (60...260).contains(s), (30...160).contains(d), s > d else {
-                validation = "Please check the blood-pressure reading before saving."; return
+                validation = "Check the blood pressure number."; return
             }
         }
         var check = WeeklyCheckIn(date: store.currentCheckIn?.date ?? Date(), energy: energy, recovery: recovery,
