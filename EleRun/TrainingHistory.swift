@@ -47,7 +47,14 @@ struct TrainingHistory {
         return workouts.filter { $0.date >= start && $0.date < weekStart }
     }
     var lastPlan: TrainingPlan? {
-        plans.first { $0.training?.plan?.adjustment != .recoveryWalk }?.training?.plan
+        // Ignore old forced walking plans when the user chooses Walk & Jog.
+        // Keep the original records unchanged; they must not seed a zero-jog future.
+        plans.compactMap { $0.training?.plan }.first { plan in
+            guard plan.adjustment != .recoveryWalk, plan.adjustment != .symptoms,
+                  plan.mainSeconds.isFinite, plan.mainSeconds > 0,
+                  plan.jogSeconds.isFinite else { return false }
+            return configuration.kind == .walk || plan.jogSeconds > 0
+        }
     }
     var introducing: Bool {
         (calendar.dateComponents([.day], from: anchor, to: date).day ?? 0) < 14
@@ -80,13 +87,6 @@ struct TrainingHistory {
         // A normal rest interval is not a missed workout. No calendar catch-up sessions.
         return daysAway >= 3 && scheduledDates(from: max(last.date, day(-14)), to: date).contains {
             !calendar.isDate($0, inSameDayAs: last.date) && !attended($0, in: workouts)
-        }
-    }
-    var joggedYesterday: Bool {
-        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: date) else { return false }
-        return workouts.contains { workout in
-            calendar.isDate(workout.date, inSameDayAs: yesterday) &&
-                (jogSeconds(workout) > 0 || (workout.training?.plan == nil && workout.effort == .vigorous))
         }
     }
     var missedRecently: Bool {

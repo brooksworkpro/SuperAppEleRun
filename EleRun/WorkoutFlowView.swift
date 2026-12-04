@@ -7,7 +7,17 @@ struct WorkoutFlowView: View {
     @State private var kind: WorkoutKind = .walkRun
     @State private var review: WorkoutRecord?
     @State private var discard = false
-    private var plan: TrainingPlan { store.trainingPlan(at: .now, kind: kind) }
+    @State private var repeatSource: WorkoutRecord?
+    @State private var initializedChoice = false
+    private var matchingRepeatPlan: TrainingPlan? {
+        guard let plan = repeatSource?.repeatPlan, plan.workoutKind == kind else { return nil }
+        return plan
+    }
+    private var plan: TrainingPlan { matchingRepeatPlan ?? store.trainingPlan(at: .now, kind: kind) }
+
+    init(repeating workout: WorkoutRecord? = nil) {
+        _repeatSource = State(initialValue: workout)
+    }
 
     var body: some View {
         NavigationStack {
@@ -23,15 +33,19 @@ struct WorkoutFlowView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
                 .interactiveDismissDisabled(store.state.activeSession != nil)
-                .sheet(item: $review, onDismiss: { if store.state.activeSession == nil { dismiss() } }) {
-                    WorkoutEditor(record: $0, units: store.preferences.units, endingSession: true)
+                .sheet(item: $review, onDismiss: finishReview) {
+                    WorkoutEditor(record: $0, units: store.preferences.units, endingSession: true,
+                                  goAgain: prepareRepeat)
                 }
                 .confirmationDialog("Discard this workout?", isPresented: $discard, titleVisibility: .visible) {
                     Button("Discard workout", role: .destructive) { store.discardSession(); dismiss() }
                     Button("Keep workout", role: .cancel) { }
                 } message: { Text("This workout and its recorded route will not be added to your journal.") }
                 .onAppear {
-                    kind = store.preferredWorkout
+                    if !initializedChoice {
+                        kind = repeatSource?.repeatPlan?.workoutKind ?? store.preferredWorkout
+                        initializedChoice = true
+                    }
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
                 }
         }
@@ -39,19 +53,30 @@ struct WorkoutFlowView: View {
     private var preparation: some View {
         VStack(alignment: .leading, spacing: 24) {
             Image(systemName: "figure.run.circle").font(.system(size: 70)).foregroundStyle(RunStyle.orange)
-            Text("Show up for\nyour future self.").font(.largeTitle.bold())
-            Text("A little movement, at a pace that feels right for you.").foregroundStyle(.secondary)
+            Text(repeatSource == nil ? "Show up for\nyour future self." : "Go again.").font(.largeTitle.bold())
+            Text(repeatSource == nil ? "A little movement, at a pace that feels right for you." : "Another session, saved separately. Choose either workout type below.")
+                .foregroundStyle(.secondary)
             Picker("Workout", selection: $kind.selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
-            }.pickerStyle(.segmented)
+            }.pickerStyle(.segmented).accessibilityIdentifier("workout.kind")
+            if repeatSource != nil && repeatSource?.repeatPlan == nil {
+                Text("This entry has no saved intervals to repeat exactly. Choose a new workout; your earlier activity stays unchanged.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             planOverview
             recordingOptions
             if store.safetyHold {
                 Text("Your check-in includes warning symptoms. Pause exercise and seek medical advice before starting. If severe symptoms are happening now, call local emergency services.").foregroundStyle(RunStyle.orange)
             } else {
-                PrimaryButton(title: "Start \(store.workoutOptions.mode == .outdoor ? "outdoor workout" : "indoor workout")") {
-                    // Commit the core timer immediately. Optional permissions never gate Start.
-                    _ = store.beginSession(kind)
+                PrimaryButton(title: matchingRepeatPlan == nil
+                              ? "Start \(store.workoutOptions.mode == .outdoor ? "outdoor workout" : "indoor workout")"
+                              : "Start same workout again", action: startWorkout)
+                    .accessibilityIdentifier("workout.start")
+                if repeatSource == nil, let last = store.workouts.first {
+                    Button { prepareRepeat(last) } label: {
+                        Label("Go again · last workout", systemImage: "arrow.clockwise")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
+                    }.accessibilityIdentifier("workout.goAgain")
                 }
             }
         }
@@ -86,7 +111,7 @@ struct WorkoutFlowView: View {
     }
     private var planOverview: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Eyebrow(text: "\(plan.minutes) minutes · today's plan")
+            Eyebrow(text: "\(plan.minutes) minutes · \(matchingRepeatPlan == nil ? "today's plan" : "same saved structure")")
             Text(plan.title).font(.headline)
             PlanTimeline(phases: plan.phases)
             Text(plan.reason).font(.subheadline).foregroundStyle(.secondary)
@@ -94,6 +119,26 @@ struct WorkoutFlowView: View {
                 .font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
+    private func prepareRepeat(_ workout: WorkoutRecord) {
+        repeatSource = workout
+        kind = workout.repeatPlan?.workoutKind ?? store.preferredWorkout
+    }
+
+    private func finishReview() {
+        if store.state.activeSession == nil && repeatSource == nil { dismiss() }
+    }
+
+    private func startWorkout() {
+        // Commit a fresh timer immediately. Optional permissions never gate Start.
+        let started: Bool
+        if let source = repeatSource, matchingRepeatPlan != nil {
+            started = store.repeatSession(source)
+        } else {
+            started = store.beginSession(kind)
+        }
+        if started { repeatSource = nil }
+    }
+
     private var sessionActions: some View {
         VStack(spacing: 16) {
             if store.safetyHold {

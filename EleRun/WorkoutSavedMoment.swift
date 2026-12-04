@@ -19,6 +19,7 @@ struct WorkoutSavedMoment: View {
     let medals: [RunBadge]
     let levelMessage: String?
     let done: () -> Void
+    let goAgain: () -> Void
     @State private var confirmed = false
     @State private var rewardsVisible = false
     private var hasRewards: Bool { !unlocks.isEmpty || !medals.isEmpty || levelMessage != nil }
@@ -31,6 +32,18 @@ struct WorkoutSavedMoment: View {
             }
             if let capture = workout.capture { WorkoutCaptureSection(capture: capture) }
             if rewardsVisible && hasRewards { rewards }
+            if store.state.activeSession == nil && !store.safetyHold {
+                Section {
+                    Button(action: goAgain) {
+                        Label("Go again", systemImage: "arrow.clockwise")
+                            .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
+                    }.accessibilityIdentifier("workout.savedGoAgain")
+                    Text(workout.repeatPlan != nil
+                         ? "Repeat the same type and intervals as a separate workout, or choose something different."
+                         : "Start another workout. This entry has no saved intervals to repeat exactly.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
             Section {
                 PrimaryButton(title: "Continue", symbol: "checkmark", action: done)
                     .accessibilityIdentifier("workout.savedContinue")

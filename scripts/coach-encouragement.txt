@@ -1,0 +1,126 @@
+general|No need to judge the whole session. Just find a comfortable rhythm for now.
+general|Let your shoulders drop a little, if that feels comfortable.
+general|You can leave the numbers alone for a moment and notice how you're moving.
+general|A relaxed jaw can help you notice tension elsewhere. Let things soften.
+general|There's no perfect pace to find. Choose what feels manageable today.
+general|This time belongs to you. You don't have to turn it into a competition.
+general|Keep a little room in reserve. Easy doesn't need to feel like hard work.
+general|Let your hands stay loose. You don't need to carry tension in them.
+general|If your pace has drifted up, you're allowed to bring it back down.
+general|Take the session as it is today, rather than comparing it with another one.
+general|Check in with your breathing. You should have room for a few words.
+general|Look ahead when it's safe, and let your neck stay comfortable.
+general|You can change the pace without having to explain it to anyone.
+general|Nothing to make up, nothing to prove. Just keep it comfortable.
+general|Notice your arms for a moment. Let them swing without forcing the movement.
+general|If you're feeling tense, try a gentler pace before anything else.
+general|You don't need a big stride. Let your feet land where they feel natural.
+general|A slower patch doesn't spoil a session. It's just part of this one.
+general|Keep your attention on where you're going. The pace can take care of itself.
+general|You can have a quiet session. Not every workout needs a big moment.
+general|Let the next few steps be easy. There's no need to reach for more.
+general|Comfort can change as you go. You're allowed to adjust with it.
+general|If you need a break, take one. The session is here to fit you.
+general|Try loosening your fingers. Sometimes the small things feel better first.
+general|There's room for an ordinary day here. Keep the movement simple.
+general|Let your breath come naturally. You don't need to force a breathing pattern.
+general|Stay with an effort you can talk through, even if that means slowing down.
+general|Notice what feels comfortable, and give yourself more of that.
+general|It's okay to let someone else go past. Their pace isn't your instruction.
+general|Keep your gaze where it's useful, and give yourself space around others.
+general|You can take this one stretch at a time. The whole session can wait.
+general|A little less tension, a little less hurry. That's enough to focus on.
+general|If you're carrying your phone, keep your grip relaxed and watch your path.
+general|No special finish needed. A comfortable session can stay comfortable.
+general|Let your posture be relaxed rather than rigid. You don't need to hold a pose.
+general|You set the effort today. The timer isn't asking you to go faster.
+general|If you're thirsty, take a drink when it's safe and convenient.
+general|It's fine for the pace to vary. Keep the effort manageable as it changes.
+general|Leave a little space for how you feel right now, not just what you planned.
+general|Take a moment to soften your shoulders again. Then let the rhythm be.
+walk_encouragement|Walking is the session, not a gap in it. Let this part count as it is.
+walk_encouragement|Keep your walking steps natural. You don't need to stretch them out.
+walk_encouragement|Let your walking pace leave room for a conversation.
+walk_encouragement|There's no need to turn this walk into a speed test.
+walk_encouragement|Easy walking gives you room to settle. Keep the effort gentle.
+walk_encouragement|Let your arms swing comfortably as you walk. No need to exaggerate it.
+walk_encouragement|If you need a slower walking pace, that's available to you.
+walk_encouragement|This walking stretch can be unhurried. You aren't falling behind.
+walk_encouragement|Stay comfortable on your feet. A natural walking rhythm is enough.
+walk_encouragement|Walk at the pace you have today, not the one you remember from last time.
+walk_encouragement|Let the walk feel like a walk. Keep a little ease in it.
+walk_encouragement|Relax into these walking steps. There's nothing extra to add.
+walk_encouragement|You can shorten your steps if that makes the walk more comfortable.
+walk_encouragement|Keep the walk steady without making it stiff. Let yourself move naturally.
+walk_encouragement|If this is your recovery stretch, let your breathing settle before anything else.
+walk_encouragement|A gentle walk is a valid choice for the whole session too.
+walk_encouragement|Stay with an easy walking effort. You're allowed to enjoy the quieter pace.
+walk_encouragement|The walk doesn't need to look impressive. Comfortable is useful enough.
+walk_encouragement|Let your feet find their own rhythm as you walk.
+walk_encouragement|Keep walking lightly, with your attention on the space ahead.
+walk_encouragement|If your walk has become a march, you can take some pressure out of it.
+walk_encouragement|Walking time can be breathing room. Leave the pace easy.
+walk_encouragement|Take these steps without chasing the next part. This part belongs here.
+walk_encouragement|A comfortable walk needs no apology. Stay at the effort that suits you.
+jog_encouragement|Keep the jog easy enough that you could speak a short sentence.
+jog_encouragement|Let the jog be gentle. A faster pace isn't the goal of this stretch.
+jog_encouragement|Short, comfortable steps can be enough. You don't need to reach forwards.
+jog_encouragement|If the jog feels harder than planned, ease down or choose a walk.
+jog_encouragement|You can let this jogging stretch be slower than the last one.
+jog_encouragement|Keep a little softness in your shoulders as you jog.
+jog_encouragement|There's no need to chase a pace while you're finding your jogging rhythm.
+jog_encouragement|Try relaxed hands for a few steps. Let your arms move without effort.
+jog_encouragement|Easy jogging can look very different from person to person. Keep yours comfortable.
+jog_encouragement|Let the jog stay conversational. Slowing down is always an option.
+jog_encouragement|You don't have to lengthen your stride to call this a jog.
+jog_encouragement|If you're waiting for the walk, you can ease the jog down now.
+jog_encouragement|Keep the effort friendly. No one needs a sprint out of this stretch.
+jog_encouragement|The jog can be a gentle shuffle. There's no style mark to earn.
+jog_encouragement|Let your feet settle into a rhythm instead of trying to force one.
+jog_encouragement|It's okay to walk before the cue if that's what you need.
+jog_encouragement|Stay light and unhurried in the jog. Keep something in reserve.
+jog_encouragement|A change in breathing is a good reason to check your effort and ease off.
+jog_encouragement|You can keep this jog small and simple. There isn't a speed requirement.
+jog_encouragement|Let the next few jogging steps feel relaxed rather than stretched.
+jog_encouragement|If your shoulders are creeping up, soften them and ease the pace.
+jog_encouragement|You're allowed to choose a gentler jog at any point in the session.
+jog_encouragement|Keep your focus on a manageable effort, not on how fast the ground goes by.
+jog_encouragement|This is an easy jogging stretch. Let it stay that way.
+warmup_encouragement|You're still warming up. There's no hurry to feel fully settled.
+warmup_encouragement|Let the warm-up be gentle. You don't need to rush into the main part.
+warmup_encouragement|Use this opening walk to notice how you feel today.
+warmup_encouragement|Keep a little patience with the warm-up. It has a place in the session.
+warmup_encouragement|If the first few minutes feel stiff, keep things comfortable rather than forcing it.
+warmup_encouragement|A warm-up isn't a pace test. Let yourself ease into moving.
+warmup_encouragement|Your breathing can find its rhythm gradually. Keep the opening effort easy.
+warmup_encouragement|Give yourself a little more time to settle into this walk.
+warmup_encouragement|You don't need to be ready all at once. This warm-up is here for that.
+warmup_encouragement|Start gently and let today take shape. No need to decide the whole session yet.
+warmup_encouragement|Let your arms move naturally during the warm-up. Keep the shoulders easy.
+warmup_encouragement|Stay with this gentle start. There's no bonus for hurrying through it.
+cooldown_encouragement|Stay with the easy walk as you cool down. Let the session wind down gently.
+cooldown_encouragement|There's no need to squeeze more effort into the cool-down.
+cooldown_encouragement|Keep your closing walk relaxed. Let your breathing settle in its own time.
+cooldown_encouragement|The cool-down is a good place to let go of the pace numbers.
+cooldown_encouragement|You can slow this final walk a little if that feels comfortable.
+cooldown_encouragement|Let the last part of the session stay quiet and unhurried.
+cooldown_encouragement|Keep walking easily. The finish doesn't need a flourish.
+cooldown_encouragement|Your cool-down is still part of the session. Give it a little space.
+cooldown_encouragement|Relax your hands as you wind down. You can leave the effort behind.
+cooldown_encouragement|This closing walk doesn't need to be brisk. Let it feel easy.
+cooldown_encouragement|Take your time with the final steps. There's nothing left to chase.
+cooldown_encouragement|Let the session come to a gentle close, without adding a final burst.
+hill|This climb can change the effort. Shorten your steps and ease the pace if you need.
+hill|On a hill, the same pace can feel harder. Walking is a good option.
+hill|Let the uphill pace be slower. You don't need to match the flat ground.
+hill|If the climb feels demanding, take it down to an easy walk.
+hill|Keep your steps comfortable on the rise. There's no speed to defend.
+hill|A hill doesn't need a hard effort. Ease off and leave room to talk.
+hill|Let the slope set a gentler pace for this stretch. Keep it manageable.
+hill|Take the climb one comfortable step at a time. You can walk the whole way.
+effort_high|If talking is getting difficult, ease the pace or take a walking break.
+effort_high|If the effort feels too high, slow down. You don't need to wait for a cue.
+effort_high|A racing feeling is a reason to ease off, not something to push through.
+effort_high|Check how this feels. If it's more than comfortable, choose a gentler pace.
+effort_high|If you're working harder than you intended, let the next stretch be a walk.
+effort_high|You can step the effort down whenever you need. The timer doesn't decide that.

@@ -20,7 +20,7 @@ enum TrainingEngine {
         let now = Date()
         let date = calendar.isDate(requestedDate, inSameDayAs: now) ? now : min(requestedDate, now)
         let preferences = state.preferences ?? RunnerPreferences()
-        let chosenKind = kind ?? preferences.preferredWorkout ?? (preferences.startingStage == 0 ? .walk : .walkRun)
+        let chosenKind = kind ?? preferences.preferredWorkout ?? .walkRun
         let minutes = min(60, max(20, state.profile.sessionMinutes ?? 20))
         let days = Array(Set((state.profile.runDays ?? [2, 4, 6]).filter { (1...7).contains($0) })).sorted()
         let config = TrainingConfiguration(kind: chosenKind, minutes: minutes, days: days)
@@ -31,8 +31,9 @@ enum TrainingEngine {
         let rounds = min(8, Int(startingMain / 150))
         let starter = Dose(main: startingMain, jog: chosenKind == .walk ? 0 : Double(rounds * 60))
         let last = history.lastPlan
-        let base = Dose(main: min(targetMain, last?.mainSeconds ?? starter.main),
-                        jog: chosenKind == .walk ? 0 : min(targetMain, last?.jogSeconds ?? starter.jog))
+        let main = min(targetMain, max(60, last?.mainSeconds ?? starter.main))
+        let base = Dose(main: main,
+                        jog: chosenKind == .walk ? 0 : min(main, last?.jogSeconds ?? starter.jog))
         let decision = decide(history, base: base, starter: starter, targetMain: targetMain)
         let phases = phases(main: decision.0.main, jog: decision.0.jog)
         return TrainingPlan(stage: decision.0.jog > 0 ? 1 : 0,
@@ -49,23 +50,21 @@ enum TrainingEngine {
     private static func decide(_ history: TrainingHistory, base: Dose, starter: Dose,
                                targetMain: Double) -> (Dose, TrainingAdjustment, String) {
         if history.hasWarnings {
-            return (Dose(main: starter.main, jog: 0), .symptoms,
+            // Starting/resuming is blocked separately. Do not silently change the chosen type.
+            return (base, .symptoms,
                     "Your check-in includes warning symptoms. Hold off on exercise and seek medical advice.")
         }
         if history.poorRecovery || history.difficultRecently || history.incompleteRecently {
-            // Use what the person actually managed, never a fixed percentage reduction or stage penalty.
+            // Ease duration using observed time, without replacing the user's chosen workout.
             let lastTime = history.workouts.first?.seconds ?? (base.main + bookends)
             let main = min(base.main, max(60, lastTime - bookends))
-            return (Dose(main: main, jog: 0), .easier,
-                    "An easier walk based on your recent effort or recovery. Rest is always an option.")
+            let jog = history.configuration.kind == .walk ? 0 : max(1, floor(base.jog * main / base.main))
+            return (Dose(main: main, jog: jog), .easier,
+                    "Keeping your chosen workout gentle based on recent effort or recovery. You can walk or rest whenever you need to.")
         }
         if history.returning {
             return (Dose(main: min(base.main, starter.main), jog: min(base.jog, starter.jog)), .returning,
                     "An easier session to rebuild after your break. There is nothing to make up.")
-        }
-        if history.configuration.kind == .walkRun && history.joggedYesterday {
-            return (Dose(main: base.main, jog: 0), .recoveryWalk,
-                    "A walking day to leave recovery time between jogs.")
         }
         if history.introducing {
             return (base, .starting,
@@ -97,12 +96,6 @@ enum TrainingEngine {
                         "A little more time based on your recent consistency and recovery.")
             }
         } else if history.configuration.kind == .walkRun {
-            if base.jog == 0 {
-                // Reintroducing jogging after walking-only recovery uses the beginner example,
-                // not percentage growth from zero or an assumed historical running level.
-                return (Dose(main: min(base.main, starter.main), jog: starter.jog), .starting,
-                        "Short beginner jogs again after a comfortable period of walking.")
-            }
             let weeklyJog = history.priorWeek.reduce(0) { $0 + history.jogSeconds($1) }
             let jog = min(base.main, floor(base.jog * weeklyCeiling), floor(weeklyJog * weeklyCeiling / days))
             if jog > base.jog && mainCeiling >= base.main {

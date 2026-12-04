@@ -11,7 +11,7 @@ struct TrainingGuidanceView: View {
             }
             Section("Your first two weeks") {
                 Text("Sessions start five minutes below your chosen time, with five-minute warm-up and cool-down walks. Walk & Jog begins with one-minute jogs and walking recoveries, with no more than eight jogs. Extra time is walking. Easy Walk stays walking.")
-                Text("The short jogs use the NHS beginner example, adapted to your time—not the full NHS programme. Leave recovery time between jogs; selected back-to-back days can be walking days instead.")
+                Text("The short jogs use the NHS beginner example, adapted to your time—not the full NHS programme. Recovery time is worth considering, but EleRun never switches your chosen Walk & Jog to walking because you jogged recently. You can choose either type for each session.")
                 Link("NHS · Beginner running and recovery days", destination: ResearchSources.nhsStarting)
             }
             Section("What changes next") {
@@ -20,7 +20,7 @@ struct TrainingGuidanceView: View {
                 Link("Systematic review · Limits of the 10% rule", destination: ResearchSources.progressionReview)
             }
             Section("Comfort and recovery come first") {
-                Text("Hard effort, an unfinished session or poor recovery leads to easier walking. Vigorous activity, missing feedback, missed days or an already increased distance hold progression. A missed scheduled day after several days away prompts a gentler return. There is no catch-up training or automatic fourth-week penalty.")
+                Text("Hard effort, an unfinished session or poor recovery can shorten the next session without removing jogging from Walk & Jog. Vigorous activity, missing feedback, missed days or an already increased distance hold progression. A missed scheduled day after several days away prompts a gentler return. You can repeat a saved workout with Go again; extra sessions are separate journal entries, never automatic catch-up training.")
                 Text("Warning symptoms stop the workout recommendation until a newer check-in no longer reports them. If you feel unwell, stop; a plan cannot assess whether exercise is safe for you. Seek medical advice about symptoms or returning after illness or injury.")
                 Text("These practical scheduling safeguards apply the guidance; the exact app schedule has not been clinically validated or endorsed by these organizations. Distance never sets a faster pace, and no fitness or recovery score is calculated.")
             }

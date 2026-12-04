@@ -1,0 +1,324 @@
+warmup|Let's begin with an easy walk. Give yourself a little time to settle in.
+warmup|Start walking gently. There's no need to find your pace straight away.
+warmup|Your warm-up starts now. Keep the first few steps comfortable.
+warmup|Ease into a walk, and let the rest of the day wait for a moment.
+warmup|Time to get moving. Begin with a relaxed walk and loose shoulders.
+warmup|We'll start on foot, nice and easy. Let your breathing settle naturally.
+warmup|Begin your warm-up walk. A gentle start is all we're looking for.
+warmup|Take those first easy steps. You can build into the session gradually.
+warmup|Start with a comfortable walk. Leave plenty in reserve today.
+warmup|Warm-up time. Walk easily, and give yourself room to find a rhythm.
+warmup|Let's start slowly. An easy walk will bring you into the session.
+warmup|You're underway. Keep this opening walk gentle and unhurried.
+warmup|Begin walking at a pace that feels natural. Nothing to chase yet.
+warmup|First, a little time to warm up. Let your arms swing comfortably.
+warmup|Welcome to your session. Start walking, with the pace kept easy.
+warmup|Here we go. Use this warm-up walk to get comfortable moving.
+warmup|Take it gently as you begin. The warm-up is part of the workout.
+warmup|Start your easy walk now. Let the session come to you.
+warmup|Let's get settled with a walk. Small, comfortable steps are fine.
+warmup|Your session starts here. Walk lightly, and ease your way in.
+start_easy|Now settle into your easy walk. Choose a pace you could chat at.
+start_easy|Keep walking comfortably. This part is about finding a steady rhythm.
+start_easy|Move into your walking session. Let it feel manageable from the start.
+start_easy|Time for an easy, steady walk. You don't need to make it a race.
+start_easy|Carry on walking, with a little room left in your breathing.
+start_easy|Your main walk begins now. Keep the effort comfortable.
+start_easy|Stay on your feet and find an easy walking rhythm.
+start_easy|Settle into the walk. A comfortable pace is the right place to begin.
+start_easy|Let's keep this walk relaxed and steady. No need to hurry.
+start_easy|You're into the walking part now. Keep the pace friendly.
+start_easy|Walk on at an effort you can comfortably sustain.
+start_easy|Now find your everyday walking stride, and let it stay easy.
+start_easy|Keep moving into a steady walk. You set the pace here.
+start_easy|The warm-up is behind you. Continue with a comfortable walk.
+start_easy|Time to settle in. Walk at a pace that leaves you able to talk.
+start_easy|Continue walking easily. Let the next stretch feel unforced.
+jog|Your first easy jog starts now. Keep it slower than you think you need.
+jog|Let's try the first jog. Short, relaxed steps will do.
+jog|Time for your opening jog. Keep the effort conversational.
+jog|Ease into a gentle jog now. Walking is always an option.
+jog|First jog of the session. Start softly and leave some room in reserve.
+jog|Move into your first easy jog. There's no speed target to hit.
+jog|Here comes the first jog. Let it feel light and manageable.
+jog|Begin jogging gently. You don't need to prove anything in this first stretch.
+jog|Your first jog begins here. Take small steps and keep it comfortable.
+jog|Let's change to an easy jog. Give yourself time to find the rhythm.
+jog|Time to jog, gently. This is a change of movement, not a race.
+jog|Start the first jog at an easy effort. Relax your hands as you go.
+jog|First jogging stretch now. Keep it quiet, light, and unhurried.
+jog|Ease from walking into a jog. Stay at a pace you could talk through.
+jog|Let's begin the jogging part. A gentle shuffle is absolutely fine.
+jog|Your opening jog starts now. Keep your shoulders relaxed.
+jog|Try an easy jog here. You can return to walking whenever you need.
+jog|Time for the first gentle jog. Let comfort guide the pace.
+jog|Start jogging softly. Leave the faster pace for another kind of day.
+jog|First jog now. Find the easiest rhythm that feels natural to you.
+jog_again|Back to an easy jog. Start this stretch gently.
+jog_again|Time to jog again. Keep the steps light and relaxed.
+jog_again|Another gentle jog starts now. There's no need to go faster.
+jog_again|Ease back into your jog. Let the rhythm come naturally.
+jog_again|Jogging again now. Keep enough breath for a few words.
+jog_again|Let's return to an easy jog. Small steps are plenty.
+jog_again|Your next jog begins here. Keep the effort comfortable.
+jog_again|Back into a jog, at your own easy pace.
+jog_again|Time for another jogging stretch. Relax your hands as you begin.
+jog_again|Start jogging gently again. You can walk if you need to.
+jog_again|Here's the next jog. Let it be steady rather than speedy.
+jog_again|Ease out of the walk and into a comfortable jog.
+jog_again|Jog again now. Keep your shoulders loose and the pace easy.
+jog_again|Another easy jog. You don't have to match the last one.
+jog_again|Let's jog gently from here. Leave a little room in reserve.
+jog_again|Back to jogging. Settle in before thinking about pace.
+jog_again|The next jog starts now. Keep it light on your feet.
+jog_again|Return to your easy jogging rhythm. No hurry getting there.
+jog_again|A gentle jog again. Take this stretch as it comes.
+jog_again|Time to change back to jogging. Let your breathing guide you.
+jog_again|Start the next jog softly. Comfortable is enough.
+jog_again|Back into an easy jog now. Keep the movement relaxed.
+jog_again|Your next jogging stretch is underway. Let the pace stay friendly.
+jog_again|Let's jog again, with short steps and an easy effort.
+jog_again|Change to a gentle jog. Walking remains an option throughout.
+jog_again|Here's another jog. Begin at the pace that suits you now.
+jog_again|Ease into jogging again. You aren't chasing the clock.
+jog_again|Jogging time. Keep your arms moving naturally by your sides.
+jog_again|Return to a light jog. There's nothing to make up here.
+jog_again|Another jog begins. Stay with a rhythm that feels manageable.
+jog_again|Let's switch to jogging, without adding any extra speed.
+jog_again|Back to your gentle jog. Let this stretch be its own.
+jog_again|Begin the next jog comfortably. Loose hands, easy shoulders.
+jog_again|Time to jog again. Keep a little space in your breathing.
+jog_again|Your walking break ends here. Ease gently back into a jog.
+jog_again|Try another easy jog now. Keep it calm from the first step.
+jog_again|Back into jogging. A soft, steady rhythm is all you need.
+jog_again|The next jog is here. Start light and keep it unforced.
+jog_again|Let's move back to jogging. Your easy pace is the right pace.
+jog_again|Jog again, gently. You can always choose a walk instead.
+jog_again|Another jogging stretch now. Stay relaxed rather than reaching for speed.
+jog_again|Ease into the next jog. Let your feet find a comfortable rhythm.
+jog_again|Time for a light jog again. Keep your stride natural.
+jog_again|Back to an easy jog. No need to lengthen your steps.
+jog_again|Start jogging once more. Give yourself a gentle first few steps.
+jog_again|Your next jog starts now. Keep the effort easy to talk through.
+jog_again|Let's return to jogging, with the same relaxed approach.
+jog_again|Another easy jog begins here. Take the pace that works for you.
+walk|Change to a recovery walk now. Let the effort come down.
+walk|Walking time. Give your breathing a chance to settle.
+walk|Ease into a walk. This recovery is part of the session.
+walk|Back to walking now. There's no need to hurry through the break.
+walk|Take your walking recovery. Keep the steps comfortable.
+walk|Let the jog go and settle into an easy walk.
+walk|Time to walk. Relax your shoulders and find your breath.
+walk|Your recovery walk starts here. Let it do its job.
+walk|Switch to walking now. Take the pace down a little.
+walk|Walk gently for this stretch. You don't need to fill every moment with effort.
+walk|Let's return to a walk. Give yourself a proper breather.
+walk|Easy walking now. Let your arms swing loosely.
+walk|This is your walking break. Settle into a comfortable rhythm.
+walk|Change to a relaxed walk. Leave the jogging behind for now.
+walk|Walk from here. Let your breathing become easier before the next change.
+walk|Recovery time. Keep moving at a gentle walking pace.
+walk|Back to an easy walk. It's fine to slow right down.
+walk|Take this stretch on foot, with the effort kept low.
+walk|Now walk comfortably. This isn't time you need to make up.
+walk|Let yourself walk. Recovery belongs in the plan too.
+walk|Your next walking stretch begins now. Keep it unhurried.
+walk|Ease off into a walk. Give your legs a change of rhythm.
+walk|Time for an easy walking break. Let your hands relax.
+walk|Walk again now. Take a little pressure out of the pace.
+walk|Settle into your recovery walk. There's nothing to chase here.
+walk|Let's walk for a while. Keep it gentle enough to catch your breath.
+walk|Jogging gives way to walking now. Relax into the change.
+walk|Back on your walking rhythm. This stretch can be nice and easy.
+walk|Walking recovery starts now. Let the effort ease gradually.
+walk|Time to take the pace down and walk comfortably.
+walk|Walk gently from here. A slower rhythm is welcome.
+walk|Your walking break is here. Give yourself space to recover.
+walk|Let's switch to an easy walk. Keep your upper body loose.
+walk|Recover with a walk now. No need to push the walking pace.
+walk|Walk at a pace that lets your breathing settle.
+walk|Change back to walking. You've got time to take it gently.
+walk|A recovery walk now. Let your steps feel natural again.
+walk|Come down to an easy walk. The break is there for a reason.
+walk|Walking stretch starts here. Let go of any urge to rush.
+walk|Back to walking. Let your effort drop without stopping abruptly.
+walk|Let's ease into a gentle walk. Give yourself a quieter stretch.
+walk|Your jog ends here. Walk comfortably and let your breathing settle.
+walk|Take the next part as a walk. Keep it easy on yourself.
+walk|Walk now, with relaxed arms and an unhurried pace.
+walk|Time to recover on your feet. A gentle walk is enough.
+walk|Settle back into walking. Let the rhythm slow naturally.
+walk|This next stretch is a walk. Use it to ease the effort.
+walk|Return to a comfortable walk. You don't have to earn your recovery.
+cooldown|Your cool-down starts now. Ease into a gentle walk.
+cooldown|Time to cool down. Let the pace come down gradually.
+cooldown|The main part is finished. Walk easily as you wind down.
+cooldown|Let's finish with a relaxed walk. There's no need for a final push.
+cooldown|Cool-down time. Keep moving gently and let your breathing settle.
+cooldown|Ease into your closing walk. The hard part of the schedule is behind you.
+cooldown|Start your cool-down walk now. Keep it comfortable and unhurried.
+cooldown|Let's bring the session down gently. Walk at an easy pace.
+cooldown|Your final walking stretch begins here. Let the effort ease off.
+cooldown|Time to wind down with a walk. No sprint to the finish today.
+cooldown|Cool down from here. Give yourself permission to slow down.
+cooldown|The session is winding down. Walk gently for this last part.
+cooldown|Change to your cool-down walk. Let your arms hang comfortably.
+cooldown|Let's take a gentle walk to close the session.
+cooldown|Your cool-down is underway. Keep the pace soft and easy.
+cooldown|Time for the closing walk. Let your breathing find its own rhythm.
+cooldown|Bring the pace down now. This cool-down is part of the workout.
+cooldown|Walk easily into the final part. You've no pace to chase.
+cooldown|Let's ease out of the session with a comfortable walk.
+cooldown|Cool-down walk starts now. Take a quiet few minutes to finish.
+done|That's the end of your session. Take a moment before you carry on.
+done|Session complete. Thanks for spending this time on your feet.
+done|You're finished for today. Take your time as you stop.
+done|That's your session done. You can review it when you're ready.
+done|We've reached the end. Give yourself a quiet moment here.
+done|Your workout timer is finished. Settle yourself before moving on.
+done|All done with this session. It's okay to leave it there.
+done|That's the finish. Take a breath and enjoy a little pause.
+done|The session has ended. Thanks for letting me keep you company.
+done|You're at the end of the workout. There's nothing extra to add.
+done|That's today's session finished. Stop when it's comfortable to do so.
+done|Your planned session is complete. Take a moment for yourself.
+done|We're done here for today. You can look over the details next.
+done|The workout has finished. Ease back into the rest of your day.
+done|That's your time on the clock. Take a little space before you head off.
+done|Session finished. Let yourself enjoy being done for a moment.
+paused|Your workout is paused. Take the time you need.
+paused|Paused now. The workout will wait for you.
+paused|I've paused the session. Resume whenever you're ready.
+paused|Workout paused. There's no hurry to start again.
+paused|You're on pause. Get comfortable before carrying on.
+paused|The timer is paused. You can take a proper moment here.
+resumed|You're moving again. Ease back into the session.
+resumed|Workout resumed. Pick up gently from here.
+resumed|The timer is running again. Give yourself a few easy steps.
+resumed|Back underway. There's nothing to make up after a pause.
+resumed|Your session has resumed. Find a comfortable rhythm again.
+resumed|We're back. Settle into the movement at your own pace.
+auto_paused|You've stopped moving, so the workout is paused.
+auto_paused|Auto-pause is on. Take your time before moving again.
+auto_paused|The timer has paused while you're still.
+auto_paused|I've paused the workout for this stop.
+auto_paused|Your movement has stopped. The workout timer is paused.
+auto_paused|Automatically paused. Start moving when you're ready.
+auto_resumed|Movement picked up. Your workout has resumed.
+auto_resumed|You're moving again, and the timer is running.
+auto_resumed|Auto-resume is on. Ease back into your rhythm.
+auto_resumed|Your session is running again. Take the first steps gently.
+auto_resumed|Movement detected. We're back in the workout.
+auto_resumed|The timer has restarted with your movement. Keep it comfortable.
+almost|A change is coming up.
+almost|Nearly time to switch.
+almost|This stretch is almost done.
+almost|A few seconds to the next change.
+almost|Your next change is close.
+almost|Just a little longer here.
+almost|Nearly at the end of this stretch.
+almost|We'll change in a moment.
+almost|Stay easy. A change is near.
+almost|This part is nearly finished.
+almost|A switch is coming shortly.
+almost|Almost time for the next part.
+almost|Keep it gentle. We're nearly switching.
+almost|A few more seconds in this stretch.
+almost|The next part is coming up.
+almost|You're close to the change now.
+almost|Nearly ready for a new rhythm.
+almost|This stretch will end shortly.
+almost|Just about time to change.
+almost|The next switch is almost here.
+almost|A change is only moments away.
+almost|Not long until we switch.
+almost|Keep your rhythm for a few more seconds.
+almost|This part is coming to a close.
+almost|We'll switch over shortly.
+almost|Nearly there for this stretch.
+almost|The change is just ahead.
+almost|A little more time, then we switch.
+almost|This stretch is winding down.
+almost|Just coming up to a change.
+almost|The next cue is close now.
+almost|Another few seconds before we change.
+almost|We're approaching the switch.
+almost|Almost at your next change.
+almost|Let this stretch finish gently.
+almost|Next part coming in a moment.
+almost|Your change is coming soon.
+almost|Stay relaxed as this part ends.
+almost|Just a short bit before we switch.
+almost|We're nearly at the next part.
+almost|This stretch has a few seconds left.
+almost|A new rhythm is coming shortly.
+almost|Almost through this part now.
+almost|Let's finish this stretch easily.
+almost|Nearly time for the next cue.
+almost|The switch will be here soon.
+almost|A moment more in this rhythm.
+almost|Coming towards the end of this part.
+almost|Your next stretch is almost here.
+almost|This part is nearly behind you.
+almost|Stay comfortable. We'll change soon.
+almost|Just about at the switch now.
+almost|Only a little time before the change.
+almost|The next part is close at hand.
+almost|Nearly the end of this rhythm.
+almost|We'll move on in a few seconds.
+almost|Keep it easy as the change approaches.
+almost|This section is almost over.
+almost|A switch is just around the corner.
+almost|Get ready for a gentle change.
+comeback|Welcome back. Begin with an easy walk, without trying to make up lost time.
+comeback|Good to have you back. Let's start gently with a walk.
+comeback|It's a fresh session, not a catch-up. Ease into your warm-up walk.
+comeback|Returning after a break can feel different. Start with a comfortable walk.
+comeback|Let's ease back in. Walk gently and take today as it comes.
+comeback|Welcome back to your routine. Begin walking, with no pressure on pace.
+comeback|Start with a quiet warm-up walk. You don't owe the missed days anything.
+comeback|You're here again. Let's keep the opening walk nice and easy.
+comeback|Time to settle back in. A gentle walk is a good place to begin.
+comeback|Let's start this return with an easy walk. Today can stand on its own.
+comeback|Back for another session. Walk gently, and leave the old pace behind.
+comeback|Welcome back out. Give yourself a relaxed walk to get started.
+indoor_start|Let's begin indoors with an easy warm-up walk. Keep the space around you clear.
+indoor_start|Start your indoor warm-up walk. If you're on a treadmill, choose an easy pace.
+indoor_start|Indoor session starts now. Walk gently and settle into the space.
+indoor_start|Let's get moving inside. Begin with a comfortable walk.
+indoor_start|Warm up with a gentle indoor walk. There's no speed to chase.
+indoor_start|Your indoor session begins with walking. Make yourself comfortable first.
+indoor_start|Start walking easily. Let the indoor pace feel natural to you.
+indoor_start|Let's start this indoor workout gently. Take your time finding a rhythm.
+indoor_start|Walk to warm up now. If you're using a treadmill, keep its controls within reach.
+indoor_start|Easy indoor walking to begin. Keep your shoulders relaxed.
+indoor_start|You're underway indoors. Start with a gentle walk and an unhurried rhythm.
+indoor_start|Begin your warm-up walk inside. Give yourself time to settle in.
+halfway|You're halfway through the session. Keep the effort comfortable.
+halfway|That's the halfway point on the workout timer. No need to change your pace.
+halfway|Half the session is behind you now. Stay with your easy rhythm.
+halfway|You've reached halfway. Let the next part be just as unhurried.
+halfway|We're at the middle of the session. Keep a little room in reserve.
+halfway|Halfway on the clock. You don't need a faster second half.
+halfway|That's half your session completed. Keep the movement relaxed.
+halfway|You're at the halfway mark. Take the rest one stretch at a time.
+halfway|The workout timer has reached halfway. Comfortable is still the aim.
+halfway|Half the planned time has passed. Stay at a pace that suits you.
+halfway|Halfway through now. There's nothing you need to pick up.
+halfway|We've reached the middle. Keep it steady and easy from here.
+halfway|That's your halfway cue. Let your breathing keep guiding the pace.
+halfway|You're into the second half of the session. Keep the same gentle approach.
+one_minute|One minute left in the session. Keep the finish gentle.
+one_minute|Your final minute starts now. No need for a last push.
+one_minute|About a minute to go. Let the pace stay easy.
+one_minute|You're in the last minute. Give yourself a calm finish.
+one_minute|One minute remains on the workout timer. Keep walking comfortably.
+one_minute|The last minute is here. Let yourself wind down.
+one_minute|Just a minute left in this session. There's no race to the end.
+one_minute|You're coming into the final minute. Stay relaxed as you finish.
+one_minute|One more minute on the clock. Keep the effort low.
+one_minute|This is your last minute. An easy finish is enough.
+one_minute|A minute to the end now. Let your steps feel unhurried.
+one_minute|Your closing minute begins here. Keep it soft and steady.
+one_minute|We're down to the last minute. Leave the pace comfortable.
+one_minute|One minute left. Let the session end without adding extra effort.

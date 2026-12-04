@@ -10,6 +10,7 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var scheme
     @State private var sheet: HomeSheet?
     @State private var selectedWorkout: WorkoutRecord?
+    @State private var repeatedWorkout: WorkoutRecord?
     @State private var checkIn = false
     @State private var requestCheckIn = false
     private var greeting: String {
@@ -41,13 +42,14 @@ struct HomeView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
                 .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units) }
+                .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
         }
     }
 
     private var todaysWorkout: WorkoutRecord? {
-        store.workouts.first { Calendar.current.isDateInToday($0.date) && $0.seconds >= 600 }
+        store.workouts.first { Calendar.current.isDateInToday($0.date) }
     }
     private var restDay: Bool {
         store.preferences.planPaused || !store.runDays.contains(Calendar.current.component(.weekday, from: .now))
@@ -69,14 +71,19 @@ struct HomeView: View {
                 Text("\(Int(workout.seconds / 60)) minutes moving. A little recovery goes a long way.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units)
+                PrimaryButton(title: "Go again", symbol: "arrow.clockwise") { repeatedWorkout = workout }
+                    .accessibilityIdentifier("today.goAgain")
+                Button("Start a different workout") { sheet = .workout }
+                    .font(.subheadline.weight(.semibold)).frame(minHeight: 44)
                 Button("View today’s workout") { selectedWorkout = workout }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
             }.runCard()
         } else if restDay {
             VStack(alignment: .leading, spacing: 16) {
                 Eyebrow(text: store.preferences.planPaused ? "Time off" : "Rest day")
                 Label("Rest & recharge", systemImage: "leaf").font(.title2.bold())
-                Text("Room for recovery. No streak to protect, no workout to make up. Your next scheduled session will be here when you’re ready.")
+                Text("Room for recovery. No streak to protect, no workout to make up. You can still choose a walk or Walk & Jog whenever you want.")
                     .font(.subheadline).foregroundStyle(.secondary)
+                PrimaryButton(title: "Start an extra workout") { sheet = .workout }
                 Button("Adjust my schedule") { sheet = .profile }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
             }.runCard()
         } else { workoutCard }

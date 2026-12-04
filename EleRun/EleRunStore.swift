@@ -283,17 +283,28 @@ final class EleRunStore {
 
     @discardableResult
     func beginSession(_ kind: WorkoutKind) -> Bool {
+        startSession(kind: kind, plan: trainingPlan(at: .now, kind: kind))
+    }
+
+    func repeatSession(_ workout: WorkoutRecord) -> Bool {
+        guard state.workouts.contains(where: { $0.id == workout.id }),
+              let plan = workout.repeatPlan else { return false }
+        return startSession(kind: plan.workoutKind, plan: plan)
+    }
+
+    private func startSession(kind: WorkoutKind, plan: TrainingPlan) -> Bool {
         guard !safetyHold, state.activeSession == nil else { return false }
-        let plan = trainingPlan(at: .now, kind: kind)
         var next = state
         var selectedPreferences = preferences
         selectedPreferences.preferredWorkout = kind
         next.preferences = selectedPreferences
-        var session = ActiveSession(startedAt: .now, kind: kind, resumedAt: .now, goalMinutes: plan.minutes)
+        let now = Date.now
+        // New identity, zero elapsed time and an empty capture. Never reuse the last route.
+        var session = ActiveSession(startedAt: now, kind: kind, resumedAt: now, goalMinutes: plan.minutes)
         session.plan = plan
         session.options = workoutOptions
-        session.checkpoint = .now
-        session.capture = WorkoutCapture(mode: workoutOptions.mode, startedAt: session.startedAt)
+        session.checkpoint = now
+        session.capture = WorkoutCapture(mode: workoutOptions.mode, startedAt: now)
         next.activeSession = session
         guard commit(next) else { return false }
         runtime.attach(to: session)

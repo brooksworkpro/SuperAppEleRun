@@ -5,6 +5,8 @@ struct WorkoutEditor: View {
     @Environment(\.dismiss) private var dismiss
     private let original: WorkoutRecord
     let endingSession: Bool
+    private let goAgain: ((WorkoutRecord) -> Void)?
+    @State private var repeatRequest: WorkoutRecord?
     @State private var title: String
     @State private var date: Date
     @State private var minutes: Double
@@ -37,8 +39,10 @@ struct WorkoutEditor: View {
             : enteredDistance.map { $0 * distanceUnits.metersPerDistance / 1000 }
     }
 
-    init(record: WorkoutRecord, units: RunUnits, endingSession: Bool = false) {
+    init(record: WorkoutRecord, units: RunUnits, endingSession: Bool = false,
+         goAgain: ((WorkoutRecord) -> Void)? = nil) {
         original = record
+        self.goAgain = goAgain
         distanceUnits = units
         self.endingSession = endingSession
         _title = State(initialValue: record.title)
@@ -58,7 +62,8 @@ struct WorkoutEditor: View {
             Form {
                 if let savedWorkout {
                     WorkoutSavedMoment(workout: savedWorkout, unlocks: newUnlocks, medals: newMedals,
-                                       levelMessage: pendingLevelMessage, done: { dismiss() })
+                                       levelMessage: pendingLevelMessage, done: { dismiss() },
+                                       goAgain: { prepareRepeat(savedWorkout) })
                 } else {
                     reviewSections
                 }
@@ -70,6 +75,7 @@ struct WorkoutEditor: View {
                     Button(savedWorkout != nil ? "Done" : endingSession ? "Back" : "Cancel") { dismiss() }
                 }
             }
+            .sheet(item: $repeatRequest) { WorkoutFlowView(repeating: $0) }
             .confirmationDialog("Delete this workout?", isPresented: $deleteConfirmation, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { store.deleteWorkout(original.id); dismiss() }
                 Button("Cancel", role: .cancel) { }
@@ -84,6 +90,15 @@ struct WorkoutEditor: View {
             .alert("Apple Health", isPresented: Binding(get: { store.health.exportMessage != nil }, set: { if !$0 { store.health.exportMessage = nil } })) {
                 Button("OK", role: .cancel) { store.health.exportMessage = nil }
             } message: { Text(store.health.exportMessage ?? "") }
+        }
+    }
+
+    private func prepareRepeat(_ workout: WorkoutRecord) {
+        if let goAgain {
+            goAgain(workout)
+            dismiss()
+        } else {
+            repeatRequest = workout
         }
     }
 
@@ -102,6 +117,12 @@ struct WorkoutEditor: View {
                 .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
         }
         if existing {
+            if store.state.activeSession == nil && !store.safetyHold {
+                Section {
+                    Button { prepareRepeat(original) } label: { Label("Go again", systemImage: "arrow.clockwise") }
+                        .accessibilityIdentifier("workout.historyGoAgain")
+                }
+            }
             Section { Button("Delete workout", role: .destructive) { deleteConfirmation = true } }
         }
     }

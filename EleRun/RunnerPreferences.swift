@@ -77,9 +77,9 @@ extension EleRunStore {
     var runDays: [Int] { profile.runDays ?? [2, 4, 6] }
     var sessionMinutes: Int { profile.sessionMinutes ?? 20 }
     var preferredWorkout: WorkoutKind {
-        preferences.preferredWorkout ?? (preferences.startingStage == 0 ? .walk : .walkRun)
+        preferences.preferredWorkout ?? .walkRun
     }
-    var todaysKind: WorkoutKind { todayPlan.jogSeconds > 0 ? .walkRun : .walk }
+    var todaysKind: WorkoutKind { state.activeSession?.kind ?? preferredWorkout }
     var latestRestingHR: Int {
         state.checkIns.max(by: { $0.date < $1.date })?.restingHR ?? profile.restingHR
     }

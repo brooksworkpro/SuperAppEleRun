@@ -1,0 +1,2255 @@
+{
+  "version": 2,
+  "lines": [
+    {
+      "id": "v2_warmup_001",
+      "cue": "warmup",
+      "text": "Let's begin with an easy walk. Give yourself a little time to settle in."
+    },
+    {
+      "id": "v2_warmup_002",
+      "cue": "warmup",
+      "text": "Start walking gently. There's no need to find your pace straight away."
+    },
+    {
+      "id": "v2_warmup_003",
+      "cue": "warmup",
+      "text": "Your warm-up starts now. Keep the first few steps comfortable."
+    },
+    {
+      "id": "v2_warmup_004",
+      "cue": "warmup",
+      "text": "Ease into a walk, and let the rest of the day wait for a moment."
+    },
+    {
+      "id": "v2_warmup_005",
+      "cue": "warmup",
+      "text": "Time to get moving. Begin with a relaxed walk and loose shoulders."
+    },
+    {
+      "id": "v2_warmup_006",
+      "cue": "warmup",
+      "text": "We'll start on foot, nice and easy. Let your breathing settle naturally."
+    },
+    {
+      "id": "v2_warmup_007",
+      "cue": "warmup",
+      "text": "Begin your warm-up walk. A gentle start is all we're looking for."
+    },
+    {
+      "id": "v2_warmup_008",
+      "cue": "warmup",
+      "text": "Take those first easy steps. You can build into the session gradually."
+    },
+    {
+      "id": "v2_warmup_009",
+      "cue": "warmup",
+      "text": "Start with a comfortable walk. Leave plenty in reserve today."
+    },
+    {
+      "id": "v2_warmup_010",
+      "cue": "warmup",
+      "text": "Warm-up time. Walk easily, and give yourself room to find a rhythm."
+    },
+    {
+      "id": "v2_warmup_011",
+      "cue": "warmup",
+      "text": "Let's start slowly. An easy walk will bring you into the session."
+    },
+    {
+      "id": "v2_warmup_012",
+      "cue": "warmup",
+      "text": "You're underway. Keep this opening walk gentle and unhurried."
+    },
+    {
+      "id": "v2_warmup_013",
+      "cue": "warmup",
+      "text": "Begin walking at a pace that feels natural. Nothing to chase yet."
+    },
+    {
+      "id": "v2_warmup_014",
+      "cue": "warmup",
+      "text": "First, a little time to warm up. Let your arms swing comfortably."
+    },
+    {
+      "id": "v2_warmup_015",
+      "cue": "warmup",
+      "text": "Welcome to your session. Start walking, with the pace kept easy."
+    },
+    {
+      "id": "v2_warmup_016",
+      "cue": "warmup",
+      "text": "Here we go. Use this warm-up walk to get comfortable moving."
+    },
+    {
+      "id": "v2_warmup_017",
+      "cue": "warmup",
+      "text": "Take it gently as you begin. The warm-up is part of the workout."
+    },
+    {
+      "id": "v2_warmup_018",
+      "cue": "warmup",
+      "text": "Start your easy walk now. Let the session come to you."
+    },
+    {
+      "id": "v2_warmup_019",
+      "cue": "warmup",
+      "text": "Let's get settled with a walk. Small, comfortable steps are fine."
+    },
+    {
+      "id": "v2_warmup_020",
+      "cue": "warmup",
+      "text": "Your session starts here. Walk lightly, and ease your way in."
+    },
+    {
+      "id": "v2_start_easy_001",
+      "cue": "start_easy",
+      "text": "Now settle into your easy walk. Choose a pace you could chat at."
+    },
+    {
+      "id": "v2_start_easy_002",
+      "cue": "start_easy",
+      "text": "Keep walking comfortably. This part is about finding a steady rhythm."
+    },
+    {
+      "id": "v2_start_easy_003",
+      "cue": "start_easy",
+      "text": "Move into your walking session. Let it feel manageable from the start."
+    },
+    {
+      "id": "v2_start_easy_004",
+      "cue": "start_easy",
+      "text": "Time for an easy, steady walk. You don't need to make it a race."
+    },
+    {
+      "id": "v2_start_easy_005",
+      "cue": "start_easy",
+      "text": "Carry on walking, with a little room left in your breathing."
+    },
+    {
+      "id": "v2_start_easy_006",
+      "cue": "start_easy",
+      "text": "Your main walk begins now. Keep the effort comfortable."
+    },
+    {
+      "id": "v2_start_easy_007",
+      "cue": "start_easy",
+      "text": "Stay on your feet and find an easy walking rhythm."
+    },
+    {
+      "id": "v2_start_easy_008",
+      "cue": "start_easy",
+      "text": "Settle into the walk. A comfortable pace is the right place to begin."
+    },
+    {
+      "id": "v2_start_easy_009",
+      "cue": "start_easy",
+      "text": "Let's keep this walk relaxed and steady. No need to hurry."
+    },
+    {
+      "id": "v2_start_easy_010",
+      "cue": "start_easy",
+      "text": "You're into the walking part now. Keep the pace friendly."
+    },
+    {
+      "id": "v2_start_easy_011",
+      "cue": "start_easy",
+      "text": "Walk on at an effort you can comfortably sustain."
+    },
+    {
+      "id": "v2_start_easy_012",
+      "cue": "start_easy",
+      "text": "Now find your everyday walking stride, and let it stay easy."
+    },
+    {
+      "id": "v2_start_easy_013",
+      "cue": "start_easy",
+      "text": "Keep moving into a steady walk. You set the pace here."
+    },
+    {
+      "id": "v2_start_easy_014",
+      "cue": "start_easy",
+      "text": "The warm-up is behind you. Continue with a comfortable walk."
+    },
+    {
+      "id": "v2_start_easy_015",
+      "cue": "start_easy",
+      "text": "Time to settle in. Walk at a pace that leaves you able to talk."
+    },
+    {
+      "id": "v2_start_easy_016",
+      "cue": "start_easy",
+      "text": "Continue walking easily. Let the next stretch feel unforced."
+    },
+    {
+      "id": "v2_jog_001",
+      "cue": "jog",
+      "text": "Your first easy jog starts now. Keep it slower than you think you need."
+    },
+    {
+      "id": "v2_jog_002",
+      "cue": "jog",
+      "text": "Let's try the first jog. Short, relaxed steps will do."
+    },
+    {
+      "id": "v2_jog_003",
+      "cue": "jog",
+      "text": "Time for your opening jog. Keep the effort conversational."
+    },
+    {
+      "id": "v2_jog_004",
+      "cue": "jog",
+      "text": "Ease into a gentle jog now. Walking is always an option."
+    },
+    {
+      "id": "v2_jog_005",
+      "cue": "jog",
+      "text": "First jog of the session. Start softly and leave some room in reserve."
+    },
+    {
+      "id": "v2_jog_006",
+      "cue": "jog",
+      "text": "Move into your first easy jog. There's no speed target to hit."
+    },
+    {
+      "id": "v2_jog_007",
+      "cue": "jog",
+      "text": "Here comes the first jog. Let it feel light and manageable."
+    },
+    {
+      "id": "v2_jog_008",
+      "cue": "jog",
+      "text": "Begin jogging gently. You don't need to prove anything in this first stretch."
+    },
+    {
+      "id": "v2_jog_009",
+      "cue": "jog",
+      "text": "Your first jog begins here. Take small steps and keep it comfortable."
+    },
+    {
+      "id": "v2_jog_010",
+      "cue": "jog",
+      "text": "Let's change to an easy jog. Give yourself time to find the rhythm."
+    },
+    {
+      "id": "v2_jog_011",
+      "cue": "jog",
+      "text": "Time to jog, gently. This is a change of movement, not a race."
+    },
+    {
+      "id": "v2_jog_012",
+      "cue": "jog",
+      "text": "Start the first jog at an easy effort. Relax your hands as you go."
+    },
+    {
+      "id": "v2_jog_013",
+      "cue": "jog",
+      "text": "First jogging stretch now. Keep it quiet, light, and unhurried."
+    },
+    {
+      "id": "v2_jog_014",
+      "cue": "jog",
+      "text": "Ease from walking into a jog. Stay at a pace you could talk through."
+    },
+    {
+      "id": "v2_jog_015",
+      "cue": "jog",
+      "text": "Let's begin the jogging part. A gentle shuffle is absolutely fine."
+    },
+    {
+      "id": "v2_jog_016",
+      "cue": "jog",
+      "text": "Your opening jog starts now. Keep your shoulders relaxed."
+    },
+    {
+      "id": "v2_jog_017",
+      "cue": "jog",
+      "text": "Try an easy jog here. You can return to walking whenever you need."
+    },
+    {
+      "id": "v2_jog_018",
+      "cue": "jog",
+      "text": "Time for the first gentle jog. Let comfort guide the pace."
+    },
+    {
+      "id": "v2_jog_019",
+      "cue": "jog",
+      "text": "Start jogging softly. Leave the faster pace for another kind of day."
+    },
+    {
+      "id": "v2_jog_020",
+      "cue": "jog",
+      "text": "First jog now. Find the easiest rhythm that feels natural to you."
+    },
+    {
+      "id": "v2_jog_again_001",
+      "cue": "jog_again",
+      "text": "Back to an easy jog. Start this stretch gently."
+    },
+    {
+      "id": "v2_jog_again_002",
+      "cue": "jog_again",
+      "text": "Time to jog again. Keep the steps light and relaxed."
+    },
+    {
+      "id": "v2_jog_again_003",
+      "cue": "jog_again",
+      "text": "Another gentle jog starts now. There's no need to go faster."
+    },
+    {
+      "id": "v2_jog_again_004",
+      "cue": "jog_again",
+      "text": "Ease back into your jog. Let the rhythm come naturally."
+    },
+    {
+      "id": "v2_jog_again_005",
+      "cue": "jog_again",
+      "text": "Jogging again now. Keep enough breath for a few words."
+    },
+    {
+      "id": "v2_jog_again_006",
+      "cue": "jog_again",
+      "text": "Let's return to an easy jog. Small steps are plenty."
+    },
+    {
+      "id": "v2_jog_again_007",
+      "cue": "jog_again",
+      "text": "Your next jog begins here. Keep the effort comfortable."
+    },
+    {
+      "id": "v2_jog_again_008",
+      "cue": "jog_again",
+      "text": "Back into a jog, at your own easy pace."
+    },
+    {
+      "id": "v2_jog_again_009",
+      "cue": "jog_again",
+      "text": "Time for another jogging stretch. Relax your hands as you begin."
+    },
+    {
+      "id": "v2_jog_again_010",
+      "cue": "jog_again",
+      "text": "Start jogging gently again. You can walk if you need to."
+    },
+    {
+      "id": "v2_jog_again_011",
+      "cue": "jog_again",
+      "text": "Here's the next jog. Let it be steady rather than speedy."
+    },
+    {
+      "id": "v2_jog_again_012",
+      "cue": "jog_again",
+      "text": "Ease out of the walk and into a comfortable jog."
+    },
+    {
+      "id": "v2_jog_again_013",
+      "cue": "jog_again",
+      "text": "Jog again now. Keep your shoulders loose and the pace easy."
+    },
+    {
+      "id": "v2_jog_again_014",
+      "cue": "jog_again",
+      "text": "Another easy jog. You don't have to match the last one."
+    },
+    {
+      "id": "v2_jog_again_015",
+      "cue": "jog_again",
+      "text": "Let's jog gently from here. Leave a little room in reserve."
+    },
+    {
+      "id": "v2_jog_again_016",
+      "cue": "jog_again",
+      "text": "Back to jogging. Settle in before thinking about pace."
+    },
+    {
+      "id": "v2_jog_again_017",
+      "cue": "jog_again",
+      "text": "The next jog starts now. Keep it light on your feet."
+    },
+    {
+      "id": "v2_jog_again_018",
+      "cue": "jog_again",
+      "text": "Return to your easy jogging rhythm. No hurry getting there."
+    },
+    {
+      "id": "v2_jog_again_019",
+      "cue": "jog_again",
+      "text": "A gentle jog again. Take this stretch as it comes."
+    },
+    {
+      "id": "v2_jog_again_020",
+      "cue": "jog_again",
+      "text": "Time to change back to jogging. Let your breathing guide you."
+    },
+    {
+      "id": "v2_jog_again_021",
+      "cue": "jog_again",
+      "text": "Start the next jog softly. Comfortable is enough."
+    },
+    {
+      "id": "v2_jog_again_022",
+      "cue": "jog_again",
+      "text": "Back into an easy jog now. Keep the movement relaxed."
+    },
+    {
+      "id": "v2_jog_again_023",
+      "cue": "jog_again",
+      "text": "Your next jogging stretch is underway. Let the pace stay friendly."
+    },
+    {
+      "id": "v2_jog_again_024",
+      "cue": "jog_again",
+      "text": "Let's jog again, with short steps and an easy effort."
+    },
+    {
+      "id": "v2_jog_again_025",
+      "cue": "jog_again",
+      "text": "Change to a gentle jog. Walking remains an option throughout."
+    },
+    {
+      "id": "v2_jog_again_026",
+      "cue": "jog_again",
+      "text": "Here's another jog. Begin at the pace that suits you now."
+    },
+    {
+      "id": "v2_jog_again_027",
+      "cue": "jog_again",
+      "text": "Ease into jogging again. You aren't chasing the clock."
+    },
+    {
+      "id": "v2_jog_again_028",
+      "cue": "jog_again",
+      "text": "Jogging time. Keep your arms moving naturally by your sides."
+    },
+    {
+      "id": "v2_jog_again_029",
+      "cue": "jog_again",
+      "text": "Return to a light jog. There's nothing to make up here."
+    },
+    {
+      "id": "v2_jog_again_030",
+      "cue": "jog_again",
+      "text": "Another jog begins. Stay with a rhythm that feels manageable."
+    },
+    {
+      "id": "v2_jog_again_031",
+      "cue": "jog_again",
+      "text": "Let's switch to jogging, without adding any extra speed."
+    },
+    {
+      "id": "v2_jog_again_032",
+      "cue": "jog_again",
+      "text": "Back to your gentle jog. Let this stretch be its own."
+    },
+    {
+      "id": "v2_jog_again_033",
+      "cue": "jog_again",
+      "text": "Begin the next jog comfortably. Loose hands, easy shoulders."
+    },
+    {
+      "id": "v2_jog_again_034",
+      "cue": "jog_again",
+      "text": "Time to jog again. Keep a little space in your breathing."
+    },
+    {
+      "id": "v2_jog_again_035",
+      "cue": "jog_again",
+      "text": "Your walking break ends here. Ease gently back into a jog."
+    },
+    {
+      "id": "v2_jog_again_036",
+      "cue": "jog_again",
+      "text": "Try another easy jog now. Keep it calm from the first step."
+    },
+    {
+      "id": "v2_jog_again_037",
+      "cue": "jog_again",
+      "text": "Back into jogging. A soft, steady rhythm is all you need."
+    },
+    {
+      "id": "v2_jog_again_038",
+      "cue": "jog_again",
+      "text": "The next jog is here. Start light and keep it unforced."
+    },
+    {
+      "id": "v2_jog_again_039",
+      "cue": "jog_again",
+      "text": "Let's move back to jogging. Your easy pace is the right pace."
+    },
+    {
+      "id": "v2_jog_again_040",
+      "cue": "jog_again",
+      "text": "Jog again, gently. You can always choose a walk instead."
+    },
+    {
+      "id": "v2_jog_again_041",
+      "cue": "jog_again",
+      "text": "Another jogging stretch now. Stay relaxed rather than reaching for speed."
+    },
+    {
+      "id": "v2_jog_again_042",
+      "cue": "jog_again",
+      "text": "Ease into the next jog. Let your feet find a comfortable rhythm."
+    },
+    {
+      "id": "v2_jog_again_043",
+      "cue": "jog_again",
+      "text": "Time for a light jog again. Keep your stride natural."
+    },
+    {
+      "id": "v2_jog_again_044",
+      "cue": "jog_again",
+      "text": "Back to an easy jog. No need to lengthen your steps."
+    },
+    {
+      "id": "v2_jog_again_045",
+      "cue": "jog_again",
+      "text": "Start jogging once more. Give yourself a gentle first few steps."
+    },
+    {
+      "id": "v2_jog_again_046",
+      "cue": "jog_again",
+      "text": "Your next jog starts now. Keep the effort easy to talk through."
+    },
+    {
+      "id": "v2_jog_again_047",
+      "cue": "jog_again",
+      "text": "Let's return to jogging, with the same relaxed approach."
+    },
+    {
+      "id": "v2_jog_again_048",
+      "cue": "jog_again",
+      "text": "Another easy jog begins here. Take the pace that works for you."
+    },
+    {
+      "id": "v2_walk_001",
+      "cue": "walk",
+      "text": "Change to a recovery walk now. Let the effort come down."
+    },
+    {
+      "id": "v2_walk_002",
+      "cue": "walk",
+      "text": "Walking time. Give your breathing a chance to settle."
+    },
+    {
+      "id": "v2_walk_003",
+      "cue": "walk",
+      "text": "Ease into a walk. This recovery is part of the session."
+    },
+    {
+      "id": "v2_walk_004",
+      "cue": "walk",
+      "text": "Back to walking now. There's no need to hurry through the break."
+    },
+    {
+      "id": "v2_walk_005",
+      "cue": "walk",
+      "text": "Take your walking recovery. Keep the steps comfortable."
+    },
+    {
+      "id": "v2_walk_006",
+      "cue": "walk",
+      "text": "Let the jog go and settle into an easy walk."
+    },
+    {
+      "id": "v2_walk_007",
+      "cue": "walk",
+      "text": "Time to walk. Relax your shoulders and find your breath."
+    },
+    {
+      "id": "v2_walk_008",
+      "cue": "walk",
+      "text": "Your recovery walk starts here. Let it do its job."
+    },
+    {
+      "id": "v2_walk_009",
+      "cue": "walk",
+      "text": "Switch to walking now. Take the pace down a little."
+    },
+    {
+      "id": "v2_walk_010",
+      "cue": "walk",
+      "text": "Walk gently for this stretch. You don't need to fill every moment with effort."
+    },
+    {
+      "id": "v2_walk_011",
+      "cue": "walk",
+      "text": "Let's return to a walk. Give yourself a proper breather."
+    },
+    {
+      "id": "v2_walk_012",
+      "cue": "walk",
+      "text": "Easy walking now. Let your arms swing loosely."
+    },
+    {
+      "id": "v2_walk_013",
+      "cue": "walk",
+      "text": "This is your walking break. Settle into a comfortable rhythm."
+    },
+    {
+      "id": "v2_walk_014",
+      "cue": "walk",
+      "text": "Change to a relaxed walk. Leave the jogging behind for now."
+    },
+    {
+      "id": "v2_walk_015",
+      "cue": "walk",
+      "text": "Walk from here. Let your breathing become easier before the next change."
+    },
+    {
+      "id": "v2_walk_016",
+      "cue": "walk",
+      "text": "Recovery time. Keep moving at a gentle walking pace."
+    },
+    {
+      "id": "v2_walk_017",
+      "cue": "walk",
+      "text": "Back to an easy walk. It's fine to slow right down."
+    },
+    {
+      "id": "v2_walk_018",
+      "cue": "walk",
+      "text": "Take this stretch on foot, with the effort kept low."
+    },
+    {
+      "id": "v2_walk_019",
+      "cue": "walk",
+      "text": "Now walk comfortably. This isn't time you need to make up."
+    },
+    {
+      "id": "v2_walk_020",
+      "cue": "walk",
+      "text": "Let yourself walk. Recovery belongs in the plan too."
+    },
+    {
+      "id": "v2_walk_021",
+      "cue": "walk",
+      "text": "Your next walking stretch begins now. Keep it unhurried."
+    },
+    {
+      "id": "v2_walk_022",
+      "cue": "walk",
+      "text": "Ease off into a walk. Give your legs a change of rhythm."
+    },
+    {
+      "id": "v2_walk_023",
+      "cue": "walk",
+      "text": "Time for an easy walking break. Let your hands relax."
+    },
+    {
+      "id": "v2_walk_024",
+      "cue": "walk",
+      "text": "Walk again now. Take a little pressure out of the pace."
+    },
+    {
+      "id": "v2_walk_025",
+      "cue": "walk",
+      "text": "Settle into your recovery walk. There's nothing to chase here."
+    },
+    {
+      "id": "v2_walk_026",
+      "cue": "walk",
+      "text": "Let's walk for a while. Keep it gentle enough to catch your breath."
+    },
+    {
+      "id": "v2_walk_027",
+      "cue": "walk",
+      "text": "Jogging gives way to walking now. Relax into the change."
+    },
+    {
+      "id": "v2_walk_028",
+      "cue": "walk",
+      "text": "Back on your walking rhythm. This stretch can be nice and easy."
+    },
+    {
+      "id": "v2_walk_029",
+      "cue": "walk",
+      "text": "Walking recovery starts now. Let the effort ease gradually."
+    },
+    {
+      "id": "v2_walk_030",
+      "cue": "walk",
+      "text": "Time to take the pace down and walk comfortably."
+    },
+    {
+      "id": "v2_walk_031",
+      "cue": "walk",
+      "text": "Walk gently from here. A slower rhythm is welcome."
+    },
+    {
+      "id": "v2_walk_032",
+      "cue": "walk",
+      "text": "Your walking break is here. Give yourself space to recover."
+    },
+    {
+      "id": "v2_walk_033",
+      "cue": "walk",
+      "text": "Let's switch to an easy walk. Keep your upper body loose."
+    },
+    {
+      "id": "v2_walk_034",
+      "cue": "walk",
+      "text": "Recover with a walk now. No need to push the walking pace."
+    },
+    {
+      "id": "v2_walk_035",
+      "cue": "walk",
+      "text": "Walk at a pace that lets your breathing settle."
+    },
+    {
+      "id": "v2_walk_036",
+      "cue": "walk",
+      "text": "Change back to walking. You've got time to take it gently."
+    },
+    {
+      "id": "v2_walk_037",
+      "cue": "walk",
+      "text": "A recovery walk now. Let your steps feel natural again."
+    },
+    {
+      "id": "v2_walk_038",
+      "cue": "walk",
+      "text": "Come down to an easy walk. The break is there for a reason."
+    },
+    {
+      "id": "v2_walk_039",
+      "cue": "walk",
+      "text": "Walking stretch starts here. Let go of any urge to rush."
+    },
+    {
+      "id": "v2_walk_040",
+      "cue": "walk",
+      "text": "Back to walking. Let your effort drop without stopping abruptly."
+    },
+    {
+      "id": "v2_walk_041",
+      "cue": "walk",
+      "text": "Let's ease into a gentle walk. Give yourself a quieter stretch."
+    },
+    {
+      "id": "v2_walk_042",
+      "cue": "walk",
+      "text": "Your jog ends here. Walk comfortably and let your breathing settle."
+    },
+    {
+      "id": "v2_walk_043",
+      "cue": "walk",
+      "text": "Take the next part as a walk. Keep it easy on yourself."
+    },
+    {
+      "id": "v2_walk_044",
+      "cue": "walk",
+      "text": "Walk now, with relaxed arms and an unhurried pace."
+    },
+    {
+      "id": "v2_walk_045",
+      "cue": "walk",
+      "text": "Time to recover on your feet. A gentle walk is enough."
+    },
+    {
+      "id": "v2_walk_046",
+      "cue": "walk",
+      "text": "Settle back into walking. Let the rhythm slow naturally."
+    },
+    {
+      "id": "v2_walk_047",
+      "cue": "walk",
+      "text": "This next stretch is a walk. Use it to ease the effort."
+    },
+    {
+      "id": "v2_walk_048",
+      "cue": "walk",
+      "text": "Return to a comfortable walk. You don't have to earn your recovery."
+    },
+    {
+      "id": "v2_cooldown_001",
+      "cue": "cooldown",
+      "text": "Your cool-down starts now. Ease into a gentle walk."
+    },
+    {
+      "id": "v2_cooldown_002",
+      "cue": "cooldown",
+      "text": "Time to cool down. Let the pace come down gradually."
+    },
+    {
+      "id": "v2_cooldown_003",
+      "cue": "cooldown",
+      "text": "The main part is finished. Walk easily as you wind down."
+    },
+    {
+      "id": "v2_cooldown_004",
+      "cue": "cooldown",
+      "text": "Let's finish with a relaxed walk. There's no need for a final push."
+    },
+    {
+      "id": "v2_cooldown_005",
+      "cue": "cooldown",
+      "text": "Cool-down time. Keep moving gently and let your breathing settle."
+    },
+    {
+      "id": "v2_cooldown_006",
+      "cue": "cooldown",
+      "text": "Ease into your closing walk. The hard part of the schedule is behind you."
+    },
+    {
+      "id": "v2_cooldown_007",
+      "cue": "cooldown",
+      "text": "Start your cool-down walk now. Keep it comfortable and unhurried."
+    },
+    {
+      "id": "v2_cooldown_008",
+      "cue": "cooldown",
+      "text": "Let's bring the session down gently. Walk at an easy pace."
+    },
+    {
+      "id": "v2_cooldown_009",
+      "cue": "cooldown",
+      "text": "Your final walking stretch begins here. Let the effort ease off."
+    },
+    {
+      "id": "v2_cooldown_010",
+      "cue": "cooldown",
+      "text": "Time to wind down with a walk. No sprint to the finish today."
+    },
+    {
+      "id": "v2_cooldown_011",
+      "cue": "cooldown",
+      "text": "Cool down from here. Give yourself permission to slow down."
+    },
+    {
+      "id": "v2_cooldown_012",
+      "cue": "cooldown",
+      "text": "The session is winding down. Walk gently for this last part."
+    },
+    {
+      "id": "v2_cooldown_013",
+      "cue": "cooldown",
+      "text": "Change to your cool-down walk. Let your arms hang comfortably."
+    },
+    {
+      "id": "v2_cooldown_014",
+      "cue": "cooldown",
+      "text": "Let's take a gentle walk to close the session."
+    },
+    {
+      "id": "v2_cooldown_015",
+      "cue": "cooldown",
+      "text": "Your cool-down is underway. Keep the pace soft and easy."
+    },
+    {
+      "id": "v2_cooldown_016",
+      "cue": "cooldown",
+      "text": "Time for the closing walk. Let your breathing find its own rhythm."
+    },
+    {
+      "id": "v2_cooldown_017",
+      "cue": "cooldown",
+      "text": "Bring the pace down now. This cool-down is part of the workout."
+    },
+    {
+      "id": "v2_cooldown_018",
+      "cue": "cooldown",
+      "text": "Walk easily into the final part. You've no pace to chase."
+    },
+    {
+      "id": "v2_cooldown_019",
+      "cue": "cooldown",
+      "text": "Let's ease out of the session with a comfortable walk."
+    },
+    {
+      "id": "v2_cooldown_020",
+      "cue": "cooldown",
+      "text": "Cool-down walk starts now. Take a quiet few minutes to finish."
+    },
+    {
+      "id": "v2_done_001",
+      "cue": "done",
+      "text": "That's the end of your session. Take a moment before you carry on."
+    },
+    {
+      "id": "v2_done_002",
+      "cue": "done",
+      "text": "Session complete. Thanks for spending this time on your feet."
+    },
+    {
+      "id": "v2_done_003",
+      "cue": "done",
+      "text": "You're finished for today. Take your time as you stop."
+    },
+    {
+      "id": "v2_done_004",
+      "cue": "done",
+      "text": "That's your session done. You can review it when you're ready."
+    },
+    {
+      "id": "v2_done_005",
+      "cue": "done",
+      "text": "We've reached the end. Give yourself a quiet moment here."
+    },
+    {
+      "id": "v2_done_006",
+      "cue": "done",
+      "text": "Your workout timer is finished. Settle yourself before moving on."
+    },
+    {
+      "id": "v2_done_007",
+      "cue": "done",
+      "text": "All done with this session. It's okay to leave it there."
+    },
+    {
+      "id": "v2_done_008",
+      "cue": "done",
+      "text": "That's the finish. Take a breath and enjoy a little pause."
+    },
+    {
+      "id": "v2_done_009",
+      "cue": "done",
+      "text": "The session has ended. Thanks for letting me keep you company."
+    },
+    {
+      "id": "v2_done_010",
+      "cue": "done",
+      "text": "You're at the end of the workout. There's nothing extra to add."
+    },
+    {
+      "id": "v2_done_011",
+      "cue": "done",
+      "text": "That's today's session finished. Stop when it's comfortable to do so."
+    },
+    {
+      "id": "v2_done_012",
+      "cue": "done",
+      "text": "Your planned session is complete. Take a moment for yourself."
+    },
+    {
+      "id": "v2_done_013",
+      "cue": "done",
+      "text": "We're done here for today. You can look over the details next."
+    },
+    {
+      "id": "v2_done_014",
+      "cue": "done",
+      "text": "The workout has finished. Ease back into the rest of your day."
+    },
+    {
+      "id": "v2_done_015",
+      "cue": "done",
+      "text": "That's your time on the clock. Take a little space before you head off."
+    },
+    {
+      "id": "v2_done_016",
+      "cue": "done",
+      "text": "Session finished. Let yourself enjoy being done for a moment."
+    },
+    {
+      "id": "v2_paused_001",
+      "cue": "paused",
+      "text": "Your workout is paused. Take the time you need."
+    },
+    {
+      "id": "v2_paused_002",
+      "cue": "paused",
+      "text": "Paused now. The workout will wait for you."
+    },
+    {
+      "id": "v2_paused_003",
+      "cue": "paused",
+      "text": "I've paused the session. Resume whenever you're ready."
+    },
+    {
+      "id": "v2_paused_004",
+      "cue": "paused",
+      "text": "Workout paused. There's no hurry to start again."
+    },
+    {
+      "id": "v2_paused_005",
+      "cue": "paused",
+      "text": "You're on pause. Get comfortable before carrying on."
+    },
+    {
+      "id": "v2_paused_006",
+      "cue": "paused",
+      "text": "The timer is paused. You can take a proper moment here."
+    },
+    {
+      "id": "v2_resumed_001",
+      "cue": "resumed",
+      "text": "You're moving again. Ease back into the session."
+    },
+    {
+      "id": "v2_resumed_002",
+      "cue": "resumed",
+      "text": "Workout resumed. Pick up gently from here."
+    },
+    {
+      "id": "v2_resumed_003",
+      "cue": "resumed",
+      "text": "The timer is running again. Give yourself a few easy steps."
+    },
+    {
+      "id": "v2_resumed_004",
+      "cue": "resumed",
+      "text": "Back underway. There's nothing to make up after a pause."
+    },
+    {
+      "id": "v2_resumed_005",
+      "cue": "resumed",
+      "text": "Your session has resumed. Find a comfortable rhythm again."
+    },
+    {
+      "id": "v2_resumed_006",
+      "cue": "resumed",
+      "text": "We're back. Settle into the movement at your own pace."
+    },
+    {
+      "id": "v2_auto_paused_001",
+      "cue": "auto_paused",
+      "text": "You've stopped moving, so the workout is paused."
+    },
+    {
+      "id": "v2_auto_paused_002",
+      "cue": "auto_paused",
+      "text": "Auto-pause is on. Take your time before moving again."
+    },
+    {
+      "id": "v2_auto_paused_003",
+      "cue": "auto_paused",
+      "text": "The timer has paused while you're still."
+    },
+    {
+      "id": "v2_auto_paused_004",
+      "cue": "auto_paused",
+      "text": "I've paused the workout for this stop."
+    },
+    {
+      "id": "v2_auto_paused_005",
+      "cue": "auto_paused",
+      "text": "Your movement has stopped. The workout timer is paused."
+    },
+    {
+      "id": "v2_auto_paused_006",
+      "cue": "auto_paused",
+      "text": "Automatically paused. Start moving when you're ready."
+    },
+    {
+      "id": "v2_auto_resumed_001",
+      "cue": "auto_resumed",
+      "text": "Movement picked up. Your workout has resumed."
+    },
+    {
+      "id": "v2_auto_resumed_002",
+      "cue": "auto_resumed",
+      "text": "You're moving again, and the timer is running."
+    },
+    {
+      "id": "v2_auto_resumed_003",
+      "cue": "auto_resumed",
+      "text": "Auto-resume is on. Ease back into your rhythm."
+    },
+    {
+      "id": "v2_auto_resumed_004",
+      "cue": "auto_resumed",
+      "text": "Your session is running again. Take the first steps gently."
+    },
+    {
+      "id": "v2_auto_resumed_005",
+      "cue": "auto_resumed",
+      "text": "Movement detected. We're back in the workout."
+    },
+    {
+      "id": "v2_auto_resumed_006",
+      "cue": "auto_resumed",
+      "text": "The timer has restarted with your movement. Keep it comfortable."
+    },
+    {
+      "id": "v2_almost_001",
+      "cue": "almost",
+      "text": "A change is coming up."
+    },
+    {
+      "id": "v2_almost_002",
+      "cue": "almost",
+      "text": "Nearly time to switch."
+    },
+    {
+      "id": "v2_almost_003",
+      "cue": "almost",
+      "text": "This stretch is almost done."
+    },
+    {
+      "id": "v2_almost_004",
+      "cue": "almost",
+      "text": "A few seconds to the next change."
+    },
+    {
+      "id": "v2_almost_005",
+      "cue": "almost",
+      "text": "Your next change is close."
+    },
+    {
+      "id": "v2_almost_006",
+      "cue": "almost",
+      "text": "Just a little longer here."
+    },
+    {
+      "id": "v2_almost_007",
+      "cue": "almost",
+      "text": "Nearly at the end of this stretch."
+    },
+    {
+      "id": "v2_almost_008",
+      "cue": "almost",
+      "text": "We'll change in a moment."
+    },
+    {
+      "id": "v2_almost_009",
+      "cue": "almost",
+      "text": "Stay easy. A change is near."
+    },
+    {
+      "id": "v2_almost_010",
+      "cue": "almost",
+      "text": "This part is nearly finished."
+    },
+    {
+      "id": "v2_almost_011",
+      "cue": "almost",
+      "text": "A switch is coming shortly."
+    },
+    {
+      "id": "v2_almost_012",
+      "cue": "almost",
+      "text": "Almost time for the next part."
+    },
+    {
+      "id": "v2_almost_013",
+      "cue": "almost",
+      "text": "Keep it gentle. We're nearly switching."
+    },
+    {
+      "id": "v2_almost_014",
+      "cue": "almost",
+      "text": "A few more seconds in this stretch."
+    },
+    {
+      "id": "v2_almost_015",
+      "cue": "almost",
+      "text": "The next part is coming up."
+    },
+    {
+      "id": "v2_almost_016",
+      "cue": "almost",
+      "text": "You're close to the change now."
+    },
+    {
+      "id": "v2_almost_017",
+      "cue": "almost",
+      "text": "Nearly ready for a new rhythm."
+    },
+    {
+      "id": "v2_almost_018",
+      "cue": "almost",
+      "text": "This stretch will end shortly."
+    },
+    {
+      "id": "v2_almost_019",
+      "cue": "almost",
+      "text": "Just about time to change."
+    },
+    {
+      "id": "v2_almost_020",
+      "cue": "almost",
+      "text": "The next switch is almost here."
+    },
+    {
+      "id": "v2_almost_021",
+      "cue": "almost",
+      "text": "A change is only moments away."
+    },
+    {
+      "id": "v2_almost_022",
+      "cue": "almost",
+      "text": "Not long until we switch."
+    },
+    {
+      "id": "v2_almost_023",
+      "cue": "almost",
+      "text": "Keep your rhythm for a few more seconds."
+    },
+    {
+      "id": "v2_almost_024",
+      "cue": "almost",
+      "text": "This part is coming to a close."
+    },
+    {
+      "id": "v2_almost_025",
+      "cue": "almost",
+      "text": "We'll switch over shortly."
+    },
+    {
+      "id": "v2_almost_026",
+      "cue": "almost",
+      "text": "Nearly there for this stretch."
+    },
+    {
+      "id": "v2_almost_027",
+      "cue": "almost",
+      "text": "The change is just ahead."
+    },
+    {
+      "id": "v2_almost_028",
+      "cue": "almost",
+      "text": "A little more time, then we switch."
+    },
+    {
+      "id": "v2_almost_029",
+      "cue": "almost",
+      "text": "This stretch is winding down."
+    },
+    {
+      "id": "v2_almost_030",
+      "cue": "almost",
+      "text": "Just coming up to a change."
+    },
+    {
+      "id": "v2_almost_031",
+      "cue": "almost",
+      "text": "The next cue is close now."
+    },
+    {
+      "id": "v2_almost_032",
+      "cue": "almost",
+      "text": "Another few seconds before we change."
+    },
+    {
+      "id": "v2_almost_033",
+      "cue": "almost",
+      "text": "We're approaching the switch."
+    },
+    {
+      "id": "v2_almost_034",
+      "cue": "almost",
+      "text": "Almost at your next change."
+    },
+    {
+      "id": "v2_almost_035",
+      "cue": "almost",
+      "text": "Let this stretch finish gently."
+    },
+    {
+      "id": "v2_almost_036",
+      "cue": "almost",
+      "text": "Next part coming in a moment."
+    },
+    {
+      "id": "v2_almost_037",
+      "cue": "almost",
+      "text": "Your change is coming soon."
+    },
+    {
+      "id": "v2_almost_038",
+      "cue": "almost",
+      "text": "Stay relaxed as this part ends."
+    },
+    {
+      "id": "v2_almost_039",
+      "cue": "almost",
+      "text": "Just a short bit before we switch."
+    },
+    {
+      "id": "v2_almost_040",
+      "cue": "almost",
+      "text": "We're nearly at the next part."
+    },
+    {
+      "id": "v2_almost_041",
+      "cue": "almost",
+      "text": "This stretch has a few seconds left."
+    },
+    {
+      "id": "v2_almost_042",
+      "cue": "almost",
+      "text": "A new rhythm is coming shortly."
+    },
+    {
+      "id": "v2_almost_043",
+      "cue": "almost",
+      "text": "Almost through this part now."
+    },
+    {
+      "id": "v2_almost_044",
+      "cue": "almost",
+      "text": "Let's finish this stretch easily."
+    },
+    {
+      "id": "v2_almost_045",
+      "cue": "almost",
+      "text": "Nearly time for the next cue."
+    },
+    {
+      "id": "v2_almost_046",
+      "cue": "almost",
+      "text": "The switch will be here soon."
+    },
+    {
+      "id": "v2_almost_047",
+      "cue": "almost",
+      "text": "A moment more in this rhythm."
+    },
+    {
+      "id": "v2_almost_048",
+      "cue": "almost",
+      "text": "Coming towards the end of this part."
+    },
+    {
+      "id": "v2_almost_049",
+      "cue": "almost",
+      "text": "Your next stretch is almost here."
+    },
+    {
+      "id": "v2_almost_050",
+      "cue": "almost",
+      "text": "This part is nearly behind you."
+    },
+    {
+      "id": "v2_almost_051",
+      "cue": "almost",
+      "text": "Stay comfortable. We'll change soon."
+    },
+    {
+      "id": "v2_almost_052",
+      "cue": "almost",
+      "text": "Just about at the switch now."
+    },
+    {
+      "id": "v2_almost_053",
+      "cue": "almost",
+      "text": "Only a little time before the change."
+    },
+    {
+      "id": "v2_almost_054",
+      "cue": "almost",
+      "text": "The next part is close at hand."
+    },
+    {
+      "id": "v2_almost_055",
+      "cue": "almost",
+      "text": "Nearly the end of this rhythm."
+    },
+    {
+      "id": "v2_almost_056",
+      "cue": "almost",
+      "text": "We'll move on in a few seconds."
+    },
+    {
+      "id": "v2_almost_057",
+      "cue": "almost",
+      "text": "Keep it easy as the change approaches."
+    },
+    {
+      "id": "v2_almost_058",
+      "cue": "almost",
+      "text": "This section is almost over."
+    },
+    {
+      "id": "v2_almost_059",
+      "cue": "almost",
+      "text": "A switch is just around the corner."
+    },
+    {
+      "id": "v2_almost_060",
+      "cue": "almost",
+      "text": "Get ready for a gentle change."
+    },
+    {
+      "id": "v2_comeback_001",
+      "cue": "comeback",
+      "text": "Welcome back. Begin with an easy walk, without trying to make up lost time."
+    },
+    {
+      "id": "v2_comeback_002",
+      "cue": "comeback",
+      "text": "Good to have you back. Let's start gently with a walk."
+    },
+    {
+      "id": "v2_comeback_003",
+      "cue": "comeback",
+      "text": "It's a fresh session, not a catch-up. Ease into your warm-up walk."
+    },
+    {
+      "id": "v2_comeback_004",
+      "cue": "comeback",
+      "text": "Returning after a break can feel different. Start with a comfortable walk."
+    },
+    {
+      "id": "v2_comeback_005",
+      "cue": "comeback",
+      "text": "Let's ease back in. Walk gently and take today as it comes."
+    },
+    {
+      "id": "v2_comeback_006",
+      "cue": "comeback",
+      "text": "Welcome back to your routine. Begin walking, with no pressure on pace."
+    },
+    {
+      "id": "v2_comeback_007",
+      "cue": "comeback",
+      "text": "Start with a quiet warm-up walk. You don't owe the missed days anything."
+    },
+    {
+      "id": "v2_comeback_008",
+      "cue": "comeback",
+      "text": "You're here again. Let's keep the opening walk nice and easy."
+    },
+    {
+      "id": "v2_comeback_009",
+      "cue": "comeback",
+      "text": "Time to settle back in. A gentle walk is a good place to begin."
+    },
+    {
+      "id": "v2_comeback_010",
+      "cue": "comeback",
+      "text": "Let's start this return with an easy walk. Today can stand on its own."
+    },
+    {
+      "id": "v2_comeback_011",
+      "cue": "comeback",
+      "text": "Back for another session. Walk gently, and leave the old pace behind."
+    },
+    {
+      "id": "v2_comeback_012",
+      "cue": "comeback",
+      "text": "Welcome back out. Give yourself a relaxed walk to get started."
+    },
+    {
+      "id": "v2_indoor_start_001",
+      "cue": "indoor_start",
+      "text": "Let's begin indoors with an easy warm-up walk. Keep the space around you clear."
+    },
+    {
+      "id": "v2_indoor_start_002",
+      "cue": "indoor_start",
+      "text": "Start your indoor warm-up walk. If you're on a treadmill, choose an easy pace."
+    },
+    {
+      "id": "v2_indoor_start_003",
+      "cue": "indoor_start",
+      "text": "Indoor session starts now. Walk gently and settle into the space."
+    },
+    {
+      "id": "v2_indoor_start_004",
+      "cue": "indoor_start",
+      "text": "Let's get moving inside. Begin with a comfortable walk."
+    },
+    {
+      "id": "v2_indoor_start_005",
+      "cue": "indoor_start",
+      "text": "Warm up with a gentle indoor walk. There's no speed to chase."
+    },
+    {
+      "id": "v2_indoor_start_006",
+      "cue": "indoor_start",
+      "text": "Your indoor session begins with walking. Make yourself comfortable first."
+    },
+    {
+      "id": "v2_indoor_start_007",
+      "cue": "indoor_start",
+      "text": "Start walking easily. Let the indoor pace feel natural to you."
+    },
+    {
+      "id": "v2_indoor_start_008",
+      "cue": "indoor_start",
+      "text": "Let's start this indoor workout gently. Take your time finding a rhythm."
+    },
+    {
+      "id": "v2_indoor_start_009",
+      "cue": "indoor_start",
+      "text": "Walk to warm up now. If you're using a treadmill, keep its controls within reach."
+    },
+    {
+      "id": "v2_indoor_start_010",
+      "cue": "indoor_start",
+      "text": "Easy indoor walking to begin. Keep your shoulders relaxed."
+    },
+    {
+      "id": "v2_indoor_start_011",
+      "cue": "indoor_start",
+      "text": "You're underway indoors. Start with a gentle walk and an unhurried rhythm."
+    },
+    {
+      "id": "v2_indoor_start_012",
+      "cue": "indoor_start",
+      "text": "Begin your warm-up walk inside. Give yourself time to settle in."
+    },
+    {
+      "id": "v2_halfway_001",
+      "cue": "halfway",
+      "text": "You're halfway through the session. Keep the effort comfortable."
+    },
+    {
+      "id": "v2_halfway_002",
+      "cue": "halfway",
+      "text": "That's the halfway point on the workout timer. No need to change your pace."
+    },
+    {
+      "id": "v2_halfway_003",
+      "cue": "halfway",
+      "text": "Half the session is behind you now. Stay with your easy rhythm."
+    },
+    {
+      "id": "v2_halfway_004",
+      "cue": "halfway",
+      "text": "You've reached halfway. Let the next part be just as unhurried."
+    },
+    {
+      "id": "v2_halfway_005",
+      "cue": "halfway",
+      "text": "We're at the middle of the session. Keep a little room in reserve."
+    },
+    {
+      "id": "v2_halfway_006",
+      "cue": "halfway",
+      "text": "Halfway on the clock. You don't need a faster second half."
+    },
+    {
+      "id": "v2_halfway_007",
+      "cue": "halfway",
+      "text": "That's half your session completed. Keep the movement relaxed."
+    },
+    {
+      "id": "v2_halfway_008",
+      "cue": "halfway",
+      "text": "You're at the halfway mark. Take the rest one stretch at a time."
+    },
+    {
+      "id": "v2_halfway_009",
+      "cue": "halfway",
+      "text": "The workout timer has reached halfway. Comfortable is still the aim."
+    },
+    {
+      "id": "v2_halfway_010",
+      "cue": "halfway",
+      "text": "Half the planned time has passed. Stay at a pace that suits you."
+    },
+    {
+      "id": "v2_halfway_011",
+      "cue": "halfway",
+      "text": "Halfway through now. There's nothing you need to pick up."
+    },
+    {
+      "id": "v2_halfway_012",
+      "cue": "halfway",
+      "text": "We've reached the middle. Keep it steady and easy from here."
+    },
+    {
+      "id": "v2_halfway_013",
+      "cue": "halfway",
+      "text": "That's your halfway cue. Let your breathing keep guiding the pace."
+    },
+    {
+      "id": "v2_halfway_014",
+      "cue": "halfway",
+      "text": "You're into the second half of the session. Keep the same gentle approach."
+    },
+    {
+      "id": "v2_one_minute_001",
+      "cue": "one_minute",
+      "text": "One minute left in the session. Keep the finish gentle."
+    },
+    {
+      "id": "v2_one_minute_002",
+      "cue": "one_minute",
+      "text": "Your final minute starts now. No need for a last push."
+    },
+    {
+      "id": "v2_one_minute_003",
+      "cue": "one_minute",
+      "text": "About a minute to go. Let the pace stay easy."
+    },
+    {
+      "id": "v2_one_minute_004",
+      "cue": "one_minute",
+      "text": "You're in the last minute. Give yourself a calm finish."
+    },
+    {
+      "id": "v2_one_minute_005",
+      "cue": "one_minute",
+      "text": "One minute remains on the workout timer. Keep walking comfortably."
+    },
+    {
+      "id": "v2_one_minute_006",
+      "cue": "one_minute",
+      "text": "The last minute is here. Let yourself wind down."
+    },
+    {
+      "id": "v2_one_minute_007",
+      "cue": "one_minute",
+      "text": "Just a minute left in this session. There's no race to the end."
+    },
+    {
+      "id": "v2_one_minute_008",
+      "cue": "one_minute",
+      "text": "You're coming into the final minute. Stay relaxed as you finish."
+    },
+    {
+      "id": "v2_one_minute_009",
+      "cue": "one_minute",
+      "text": "One more minute on the clock. Keep the effort low."
+    },
+    {
+      "id": "v2_one_minute_010",
+      "cue": "one_minute",
+      "text": "This is your last minute. An easy finish is enough."
+    },
+    {
+      "id": "v2_one_minute_011",
+      "cue": "one_minute",
+      "text": "A minute to the end now. Let your steps feel unhurried."
+    },
+    {
+      "id": "v2_one_minute_012",
+      "cue": "one_minute",
+      "text": "Your closing minute begins here. Keep it soft and steady."
+    },
+    {
+      "id": "v2_one_minute_013",
+      "cue": "one_minute",
+      "text": "We're down to the last minute. Leave the pace comfortable."
+    },
+    {
+      "id": "v2_one_minute_014",
+      "cue": "one_minute",
+      "text": "One minute left. Let the session end without adding extra effort."
+    },
+    {
+      "id": "v2_general_001",
+      "cue": "general",
+      "text": "No need to judge the whole session. Just find a comfortable rhythm for now."
+    },
+    {
+      "id": "v2_general_002",
+      "cue": "general",
+      "text": "Let your shoulders drop a little, if that feels comfortable."
+    },
+    {
+      "id": "v2_general_003",
+      "cue": "general",
+      "text": "You can leave the numbers alone for a moment and notice how you're moving."
+    },
+    {
+      "id": "v2_general_004",
+      "cue": "general",
+      "text": "A relaxed jaw can help you notice tension elsewhere. Let things soften."
+    },
+    {
+      "id": "v2_general_005",
+      "cue": "general",
+      "text": "There's no perfect pace to find. Choose what feels manageable today."
+    },
+    {
+      "id": "v2_general_006",
+      "cue": "general",
+      "text": "This time belongs to you. You don't have to turn it into a competition."
+    },
+    {
+      "id": "v2_general_007",
+      "cue": "general",
+      "text": "Keep a little room in reserve. Easy doesn't need to feel like hard work."
+    },
+    {
+      "id": "v2_general_008",
+      "cue": "general",
+      "text": "Let your hands stay loose. You don't need to carry tension in them."
+    },
+    {
+      "id": "v2_general_009",
+      "cue": "general",
+      "text": "If your pace has drifted up, you're allowed to bring it back down."
+    },
+    {
+      "id": "v2_general_010",
+      "cue": "general",
+      "text": "Take the session as it is today, rather than comparing it with another one."
+    },
+    {
+      "id": "v2_general_011",
+      "cue": "general",
+      "text": "Check in with your breathing. You should have room for a few words."
+    },
+    {
+      "id": "v2_general_012",
+      "cue": "general",
+      "text": "Look ahead when it's safe, and let your neck stay comfortable."
+    },
+    {
+      "id": "v2_general_013",
+      "cue": "general",
+      "text": "You can change the pace without having to explain it to anyone."
+    },
+    {
+      "id": "v2_general_014",
+      "cue": "general",
+      "text": "Nothing to make up, nothing to prove. Just keep it comfortable."
+    },
+    {
+      "id": "v2_general_015",
+      "cue": "general",
+      "text": "Notice your arms for a moment. Let them swing without forcing the movement."
+    },
+    {
+      "id": "v2_general_016",
+      "cue": "general",
+      "text": "If you're feeling tense, try a gentler pace before anything else."
+    },
+    {
+      "id": "v2_general_017",
+      "cue": "general",
+      "text": "You don't need a big stride. Let your feet land where they feel natural."
+    },
+    {
+      "id": "v2_general_018",
+      "cue": "general",
+      "text": "A slower patch doesn't spoil a session. It's just part of this one."
+    },
+    {
+      "id": "v2_general_019",
+      "cue": "general",
+      "text": "Keep your attention on where you're going. The pace can take care of itself."
+    },
+    {
+      "id": "v2_general_020",
+      "cue": "general",
+      "text": "You can have a quiet session. Not every workout needs a big moment."
+    },
+    {
+      "id": "v2_general_021",
+      "cue": "general",
+      "text": "Let the next few steps be easy. There's no need to reach for more."
+    },
+    {
+      "id": "v2_general_022",
+      "cue": "general",
+      "text": "Comfort can change as you go. You're allowed to adjust with it."
+    },
+    {
+      "id": "v2_general_023",
+      "cue": "general",
+      "text": "If you need a break, take one. The session is here to fit you."
+    },
+    {
+      "id": "v2_general_024",
+      "cue": "general",
+      "text": "Try loosening your fingers. Sometimes the small things feel better first."
+    },
+    {
+      "id": "v2_general_025",
+      "cue": "general",
+      "text": "There's room for an ordinary day here. Keep the movement simple."
+    },
+    {
+      "id": "v2_general_026",
+      "cue": "general",
+      "text": "Let your breath come naturally. You don't need to force a breathing pattern."
+    },
+    {
+      "id": "v2_general_027",
+      "cue": "general",
+      "text": "Stay with an effort you can talk through, even if that means slowing down."
+    },
+    {
+      "id": "v2_general_028",
+      "cue": "general",
+      "text": "Notice what feels comfortable, and give yourself more of that."
+    },
+    {
+      "id": "v2_general_029",
+      "cue": "general",
+      "text": "It's okay to let someone else go past. Their pace isn't your instruction."
+    },
+    {
+      "id": "v2_general_030",
+      "cue": "general",
+      "text": "Keep your gaze where it's useful, and give yourself space around others."
+    },
+    {
+      "id": "v2_general_031",
+      "cue": "general",
+      "text": "You can take this one stretch at a time. The whole session can wait."
+    },
+    {
+      "id": "v2_general_032",
+      "cue": "general",
+      "text": "A little less tension, a little less hurry. That's enough to focus on."
+    },
+    {
+      "id": "v2_general_033",
+      "cue": "general",
+      "text": "If you're carrying your phone, keep your grip relaxed and watch your path."
+    },
+    {
+      "id": "v2_general_034",
+      "cue": "general",
+      "text": "No special finish needed. A comfortable session can stay comfortable."
+    },
+    {
+      "id": "v2_general_035",
+      "cue": "general",
+      "text": "Let your posture be relaxed rather than rigid. You don't need to hold a pose."
+    },
+    {
+      "id": "v2_general_036",
+      "cue": "general",
+      "text": "You set the effort today. The timer isn't asking you to go faster."
+    },
+    {
+      "id": "v2_general_037",
+      "cue": "general",
+      "text": "If you're thirsty, take a drink when it's safe and convenient."
+    },
+    {
+      "id": "v2_general_038",
+      "cue": "general",
+      "text": "It's fine for the pace to vary. Keep the effort manageable as it changes."
+    },
+    {
+      "id": "v2_general_039",
+      "cue": "general",
+      "text": "Leave a little space for how you feel right now, not just what you planned."
+    },
+    {
+      "id": "v2_general_040",
+      "cue": "general",
+      "text": "Take a moment to soften your shoulders again. Then let the rhythm be."
+    },
+    {
+      "id": "v2_walk_encouragement_001",
+      "cue": "walk_encouragement",
+      "text": "Walking is the session, not a gap in it. Let this part count as it is."
+    },
+    {
+      "id": "v2_walk_encouragement_002",
+      "cue": "walk_encouragement",
+      "text": "Keep your walking steps natural. You don't need to stretch them out."
+    },
+    {
+      "id": "v2_walk_encouragement_003",
+      "cue": "walk_encouragement",
+      "text": "Let your walking pace leave room for a conversation."
+    },
+    {
+      "id": "v2_walk_encouragement_004",
+      "cue": "walk_encouragement",
+      "text": "There's no need to turn this walk into a speed test."
+    },
+    {
+      "id": "v2_walk_encouragement_005",
+      "cue": "walk_encouragement",
+      "text": "Easy walking gives you room to settle. Keep the effort gentle."
+    },
+    {
+      "id": "v2_walk_encouragement_006",
+      "cue": "walk_encouragement",
+      "text": "Let your arms swing comfortably as you walk. No need to exaggerate it."
+    },
+    {
+      "id": "v2_walk_encouragement_007",
+      "cue": "walk_encouragement",
+      "text": "If you need a slower walking pace, that's available to you."
+    },
+    {
+      "id": "v2_walk_encouragement_008",
+      "cue": "walk_encouragement",
+      "text": "This walking stretch can be unhurried. You aren't falling behind."
+    },
+    {
+      "id": "v2_walk_encouragement_009",
+      "cue": "walk_encouragement",
+      "text": "Stay comfortable on your feet. A natural walking rhythm is enough."
+    },
+    {
+      "id": "v2_walk_encouragement_010",
+      "cue": "walk_encouragement",
+      "text": "Walk at the pace you have today, not the one you remember from last time."
+    },
+    {
+      "id": "v2_walk_encouragement_011",
+      "cue": "walk_encouragement",
+      "text": "Let the walk feel like a walk. Keep a little ease in it."
+    },
+    {
+      "id": "v2_walk_encouragement_012",
+      "cue": "walk_encouragement",
+      "text": "Relax into these walking steps. There's nothing extra to add."
+    },
+    {
+      "id": "v2_walk_encouragement_013",
+      "cue": "walk_encouragement",
+      "text": "You can shorten your steps if that makes the walk more comfortable."
+    },
+    {
+      "id": "v2_walk_encouragement_014",
+      "cue": "walk_encouragement",
+      "text": "Keep the walk steady without making it stiff. Let yourself move naturally."
+    },
+    {
+      "id": "v2_walk_encouragement_015",
+      "cue": "walk_encouragement",
+      "text": "If this is your recovery stretch, let your breathing settle before anything else."
+    },
+    {
+      "id": "v2_walk_encouragement_016",
+      "cue": "walk_encouragement",
+      "text": "A gentle walk is a valid choice for the whole session too."
+    },
+    {
+      "id": "v2_walk_encouragement_017",
+      "cue": "walk_encouragement",
+      "text": "Stay with an easy walking effort. You're allowed to enjoy the quieter pace."
+    },
+    {
+      "id": "v2_walk_encouragement_018",
+      "cue": "walk_encouragement",
+      "text": "The walk doesn't need to look impressive. Comfortable is useful enough."
+    },
+    {
+      "id": "v2_walk_encouragement_019",
+      "cue": "walk_encouragement",
+      "text": "Let your feet find their own rhythm as you walk."
+    },
+    {
+      "id": "v2_walk_encouragement_020",
+      "cue": "walk_encouragement",
+      "text": "Keep walking lightly, with your attention on the space ahead."
+    },
+    {
+      "id": "v2_walk_encouragement_021",
+      "cue": "walk_encouragement",
+      "text": "If your walk has become a march, you can take some pressure out of it."
+    },
+    {
+      "id": "v2_walk_encouragement_022",
+      "cue": "walk_encouragement",
+      "text": "Walking time can be breathing room. Leave the pace easy."
+    },
+    {
+      "id": "v2_walk_encouragement_023",
+      "cue": "walk_encouragement",
+      "text": "Take these steps without chasing the next part. This part belongs here."
+    },
+    {
+      "id": "v2_walk_encouragement_024",
+      "cue": "walk_encouragement",
+      "text": "A comfortable walk needs no apology. Stay at the effort that suits you."
+    },
+    {
+      "id": "v2_jog_encouragement_001",
+      "cue": "jog_encouragement",
+      "text": "Keep the jog easy enough that you could speak a short sentence."
+    },
+    {
+      "id": "v2_jog_encouragement_002",
+      "cue": "jog_encouragement",
+      "text": "Let the jog be gentle. A faster pace isn't the goal of this stretch."
+    },
+    {
+      "id": "v2_jog_encouragement_003",
+      "cue": "jog_encouragement",
+      "text": "Short, comfortable steps can be enough. You don't need to reach forwards."
+    },
+    {
+      "id": "v2_jog_encouragement_004",
+      "cue": "jog_encouragement",
+      "text": "If the jog feels harder than planned, ease down or choose a walk."
+    },
+    {
+      "id": "v2_jog_encouragement_005",
+      "cue": "jog_encouragement",
+      "text": "You can let this jogging stretch be slower than the last one."
+    },
+    {
+      "id": "v2_jog_encouragement_006",
+      "cue": "jog_encouragement",
+      "text": "Keep a little softness in your shoulders as you jog."
+    },
+    {
+      "id": "v2_jog_encouragement_007",
+      "cue": "jog_encouragement",
+      "text": "There's no need to chase a pace while you're finding your jogging rhythm."
+    },
+    {
+      "id": "v2_jog_encouragement_008",
+      "cue": "jog_encouragement",
+      "text": "Try relaxed hands for a few steps. Let your arms move without effort."
+    },
+    {
+      "id": "v2_jog_encouragement_009",
+      "cue": "jog_encouragement",
+      "text": "Easy jogging can look very different from person to person. Keep yours comfortable."
+    },
+    {
+      "id": "v2_jog_encouragement_010",
+      "cue": "jog_encouragement",
+      "text": "Let the jog stay conversational. Slowing down is always an option."
+    },
+    {
+      "id": "v2_jog_encouragement_011",
+      "cue": "jog_encouragement",
+      "text": "You don't have to lengthen your stride to call this a jog."
+    },
+    {
+      "id": "v2_jog_encouragement_012",
+      "cue": "jog_encouragement",
+      "text": "If you're waiting for the walk, you can ease the jog down now."
+    },
+    {
+      "id": "v2_jog_encouragement_013",
+      "cue": "jog_encouragement",
+      "text": "Keep the effort friendly. No one needs a sprint out of this stretch."
+    },
+    {
+      "id": "v2_jog_encouragement_014",
+      "cue": "jog_encouragement",
+      "text": "The jog can be a gentle shuffle. There's no style mark to earn."
+    },
+    {
+      "id": "v2_jog_encouragement_015",
+      "cue": "jog_encouragement",
+      "text": "Let your feet settle into a rhythm instead of trying to force one."
+    },
+    {
+      "id": "v2_jog_encouragement_016",
+      "cue": "jog_encouragement",
+      "text": "It's okay to walk before the cue if that's what you need."
+    },
+    {
+      "id": "v2_jog_encouragement_017",
+      "cue": "jog_encouragement",
+      "text": "Stay light and unhurried in the jog. Keep something in reserve."
+    },
+    {
+      "id": "v2_jog_encouragement_018",
+      "cue": "jog_encouragement",
+      "text": "A change in breathing is a good reason to check your effort and ease off."
+    },
+    {
+      "id": "v2_jog_encouragement_019",
+      "cue": "jog_encouragement",
+      "text": "You can keep this jog small and simple. There isn't a speed requirement."
+    },
+    {
+      "id": "v2_jog_encouragement_020",
+      "cue": "jog_encouragement",
+      "text": "Let the next few jogging steps feel relaxed rather than stretched."
+    },
+    {
+      "id": "v2_jog_encouragement_021",
+      "cue": "jog_encouragement",
+      "text": "If your shoulders are creeping up, soften them and ease the pace."
+    },
+    {
+      "id": "v2_jog_encouragement_022",
+      "cue": "jog_encouragement",
+      "text": "You're allowed to choose a gentler jog at any point in the session."
+    },
+    {
+      "id": "v2_jog_encouragement_023",
+      "cue": "jog_encouragement",
+      "text": "Keep your focus on a manageable effort, not on how fast the ground goes by."
+    },
+    {
+      "id": "v2_jog_encouragement_024",
+      "cue": "jog_encouragement",
+      "text": "This is an easy jogging stretch. Let it stay that way."
+    },
+    {
+      "id": "v2_warmup_encouragement_001",
+      "cue": "warmup_encouragement",
+      "text": "You're still warming up. There's no hurry to feel fully settled."
+    },
+    {
+      "id": "v2_warmup_encouragement_002",
+      "cue": "warmup_encouragement",
+      "text": "Let the warm-up be gentle. You don't need to rush into the main part."
+    },
+    {
+      "id": "v2_warmup_encouragement_003",
+      "cue": "warmup_encouragement",
+      "text": "Use this opening walk to notice how you feel today."
+    },
+    {
+      "id": "v2_warmup_encouragement_004",
+      "cue": "warmup_encouragement",
+      "text": "Keep a little patience with the warm-up. It has a place in the session."
+    },
+    {
+      "id": "v2_warmup_encouragement_005",
+      "cue": "warmup_encouragement",
+      "text": "If the first few minutes feel stiff, keep things comfortable rather than forcing it."
+    },
+    {
+      "id": "v2_warmup_encouragement_006",
+      "cue": "warmup_encouragement",
+      "text": "A warm-up isn't a pace test. Let yourself ease into moving."
+    },
+    {
+      "id": "v2_warmup_encouragement_007",
+      "cue": "warmup_encouragement",
+      "text": "Your breathing can find its rhythm gradually. Keep the opening effort easy."
+    },
+    {
+      "id": "v2_warmup_encouragement_008",
+      "cue": "warmup_encouragement",
+      "text": "Give yourself a little more time to settle into this walk."
+    },
+    {
+      "id": "v2_warmup_encouragement_009",
+      "cue": "warmup_encouragement",
+      "text": "You don't need to be ready all at once. This warm-up is here for that."
+    },
+    {
+      "id": "v2_warmup_encouragement_010",
+      "cue": "warmup_encouragement",
+      "text": "Start gently and let today take shape. No need to decide the whole session yet."
+    },
+    {
+      "id": "v2_warmup_encouragement_011",
+      "cue": "warmup_encouragement",
+      "text": "Let your arms move naturally during the warm-up. Keep the shoulders easy."
+    },
+    {
+      "id": "v2_warmup_encouragement_012",
+      "cue": "warmup_encouragement",
+      "text": "Stay with this gentle start. There's no bonus for hurrying through it."
+    },
+    {
+      "id": "v2_cooldown_encouragement_001",
+      "cue": "cooldown_encouragement",
+      "text": "Stay with the easy walk as you cool down. Let the session wind down gently."
+    },
+    {
+      "id": "v2_cooldown_encouragement_002",
+      "cue": "cooldown_encouragement",
+      "text": "There's no need to squeeze more effort into the cool-down."
+    },
+    {
+      "id": "v2_cooldown_encouragement_003",
+      "cue": "cooldown_encouragement",
+      "text": "Keep your closing walk relaxed. Let your breathing settle in its own time."
+    },
+    {
+      "id": "v2_cooldown_encouragement_004",
+      "cue": "cooldown_encouragement",
+      "text": "The cool-down is a good place to let go of the pace numbers."
+    },
+    {
+      "id": "v2_cooldown_encouragement_005",
+      "cue": "cooldown_encouragement",
+      "text": "You can slow this final walk a little if that feels comfortable."
+    },
+    {
+      "id": "v2_cooldown_encouragement_006",
+      "cue": "cooldown_encouragement",
+      "text": "Let the last part of the session stay quiet and unhurried."
+    },
+    {
+      "id": "v2_cooldown_encouragement_007",
+      "cue": "cooldown_encouragement",
+      "text": "Keep walking easily. The finish doesn't need a flourish."
+    },
+    {
+      "id": "v2_cooldown_encouragement_008",
+      "cue": "cooldown_encouragement",
+      "text": "Your cool-down is still part of the session. Give it a little space."
+    },
+    {
+      "id": "v2_cooldown_encouragement_009",
+      "cue": "cooldown_encouragement",
+      "text": "Relax your hands as you wind down. You can leave the effort behind."
+    },
+    {
+      "id": "v2_cooldown_encouragement_010",
+      "cue": "cooldown_encouragement",
+      "text": "This closing walk doesn't need to be brisk. Let it feel easy."
+    },
+    {
+      "id": "v2_cooldown_encouragement_011",
+      "cue": "cooldown_encouragement",
+      "text": "Take your time with the final steps. There's nothing left to chase."
+    },
+    {
+      "id": "v2_cooldown_encouragement_012",
+      "cue": "cooldown_encouragement",
+      "text": "Let the session come to a gentle close, without adding a final burst."
+    },
+    {
+      "id": "v2_hill_001",
+      "cue": "hill",
+      "text": "This climb can change the effort. Shorten your steps and ease the pace if you need."
+    },
+    {
+      "id": "v2_hill_002",
+      "cue": "hill",
+      "text": "On a hill, the same pace can feel harder. Walking is a good option."
+    },
+    {
+      "id": "v2_hill_003",
+      "cue": "hill",
+      "text": "Let the uphill pace be slower. You don't need to match the flat ground."
+    },
+    {
+      "id": "v2_hill_004",
+      "cue": "hill",
+      "text": "If the climb feels demanding, take it down to an easy walk."
+    },
+    {
+      "id": "v2_hill_005",
+      "cue": "hill",
+      "text": "Keep your steps comfortable on the rise. There's no speed to defend."
+    },
+    {
+      "id": "v2_hill_006",
+      "cue": "hill",
+      "text": "A hill doesn't need a hard effort. Ease off and leave room to talk."
+    },
+    {
+      "id": "v2_hill_007",
+      "cue": "hill",
+      "text": "Let the slope set a gentler pace for this stretch. Keep it manageable."
+    },
+    {
+      "id": "v2_hill_008",
+      "cue": "hill",
+      "text": "Take the climb one comfortable step at a time. You can walk the whole way."
+    },
+    {
+      "id": "v2_effort_high_001",
+      "cue": "effort_high",
+      "text": "If talking is getting difficult, ease the pace or take a walking break."
+    },
+    {
+      "id": "v2_effort_high_002",
+      "cue": "effort_high",
+      "text": "If the effort feels too high, slow down. You don't need to wait for a cue."
+    },
+    {
+      "id": "v2_effort_high_003",
+      "cue": "effort_high",
+      "text": "A racing feeling is a reason to ease off, not something to push through."
+    },
+    {
+      "id": "v2_effort_high_004",
+      "cue": "effort_high",
+      "text": "Check how this feels. If it's more than comfortable, choose a gentler pace."
+    },
+    {
+      "id": "v2_effort_high_005",
+      "cue": "effort_high",
+      "text": "If you're working harder than you intended, let the next stretch be a walk."
+    },
+    {
+      "id": "v2_effort_high_006",
+      "cue": "effort_high",
+      "text": "You can step the effort down whenever you need. The timer doesn't decide that."
+    }
+  ]
+}
