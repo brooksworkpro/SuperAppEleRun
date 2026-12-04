@@ -75,9 +75,6 @@ struct AccountBackupView: View {
     private var privacySection: some View {
         Section("What gets backed up") {
             Text("Profile, measurements, check-ins, workouts, routes, fitness results, awards, collection, and settings.")
-            Text("Backup includes saved Health readings. Supabase stores it privately, linked to your account. Used only for backup and restore, never advertising.")
-            Text("Set Health access and phone permissions again on each phone. Payments are separate.")
-            Text("Accounts are optional. Signing out or deleting your account keeps this phone’s journal.")
         }.font(.subheadline)
     }
     private var accountSection: some View {
