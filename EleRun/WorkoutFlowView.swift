@@ -170,6 +170,13 @@ struct WorkoutFlowView: View {
             if store.safetyHold {
                 Text("Warning symptoms are recorded. Hold off on resuming and seek medical advice.").font(.callout).foregroundStyle(RunStyle.orange)
             }
+            if let session = store.state.activeSession, session.elapsed(at: .now) < session.totalSeconds {
+                PrimaryButton(title: session.isPaused ? "Resume workout" : "Pause workout") {
+                    store.togglePause()
+                }
+                .disabled(store.safetyHold && session.isPaused)
+                .accessibilityIdentifier("workout.pause")
+            }
             Button("End Workout") { review = store.runtime.recordForReview() }
                 .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
             Button("Discard workout", role: .destructive) { discard = true }.font(.caption)

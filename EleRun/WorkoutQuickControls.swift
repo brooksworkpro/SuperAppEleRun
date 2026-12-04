@@ -9,19 +9,18 @@ struct WorkoutQuickControls: View {
         Binding(get: { store.state.activeSession?.options?.voice ?? false },
                 set: { store.setSessionVoice($0) })
     }
-    private var paused: Binding<Bool> {
-        Binding(get: { store.state.activeSession?.isPaused ?? true },
-                set: { store.setSessionPaused($0, automatic: false) })
+    private var autoPause: Binding<Bool> {
+        Binding(get: { store.state.activeSession?.options?.autoPause ?? false },
+                set: { store.setSessionAutoPause($0) })
     }
 
     var body: some View {
         HStack(spacing: 12) {
             switchCard("Voice", symbol: session.options?.voice == true ? "speaker.wave.2" : "speaker.slash",
                        value: voice, identifier: "workout.voice")
-            if session.elapsed(at: .now) < session.totalSeconds,
-               !store.safetyHold || !session.isPaused {
-                switchCard("Pause", symbol: "pause.circle", value: paused,
-                           identifier: "workout.pause")
+            if session.options?.mode == .outdoor {
+                switchCard("Auto-pause", symbol: "pause.circle", value: autoPause,
+                           identifier: "workout.autoPause")
             }
         }
     }
@@ -37,7 +36,7 @@ struct WorkoutQuickControls: View {
                 Toggle(title, isOn: value.selectionFeedback())
                     .toggleStyle(.switch)
                     .labelsHidden().tint(RunStyle.orange)
-                    .accessibilityLabel(title == "Pause" ? "Pause workout" : "Voice coaching")
+                    .accessibilityLabel(title == "Auto-pause" ? "Automatic pause and resume" : "Voice coaching")
                     .accessibilityAction { value.wrappedValue.toggle() }
                     .accessibilityIdentifier(identifier)
             }

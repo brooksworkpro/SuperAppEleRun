@@ -340,6 +340,21 @@ final class EleRunStore {
         runtime.voiceChanged(session)
     }
 
+    func setSessionAutoPause(_ enabled: Bool) {
+        guard var session = state.activeSession, var options = session.options,
+              options.mode == .outdoor, options.autoPause != enabled else { return }
+        options.autoPause = enabled
+        session.options = options
+        // Turning off automatic control must not resume a paused workout.
+        if !enabled { session.autoPaused = false }
+        session.capture = runtime.capture ?? session.capture
+        session.checkpoint = .now
+        var next = state
+        next.activeSession = session
+        guard commit(next) else { return }
+        runtime.autoPauseChanged(session)
+    }
+
     func togglePause() {
         guard let session = state.activeSession else { return }
         setSessionPaused(!session.isPaused, automatic: false)

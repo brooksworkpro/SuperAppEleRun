@@ -103,6 +103,20 @@ final class WorkoutRuntime {
         coach.setVoiceEnabled(session.options?.voice == true)
     }
 
+    func autoPauseChanged(_ session: ActiveSession) {
+        guard session.id == sessionID, session.options?.mode == .outdoor else { return }
+        stationarySince = nil
+        movingSince = nil
+        if session.options?.autoPause == true, !ended,
+           session.elapsed(at: .now) < session.totalSeconds,
+           !session.isPaused || session.autoPaused == true {
+            motion.start()
+        } else {
+            motion.stop()
+        }
+        Task { await updateActivity(force: true) }
+    }
+
     func pauseChanged(_ session: ActiveSession, manual: Bool) {
         guard session.id == sessionID else { attach(to: session); return }
         recorder?.gap(qualityIssue: false)
