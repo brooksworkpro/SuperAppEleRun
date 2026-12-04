@@ -44,7 +44,7 @@ struct FieldTestReviewView: View {
         }
     }
     private var pulseSection: some View {
-        Section("Finish heart rate") {
+        Section {
             HStack {
                 TextField("Heart rate", text: $pulseValue)
                     .keyboardType(.numberPad).focused($pulseFocused)
@@ -53,6 +53,8 @@ struct FieldTestReviewView: View {
                     .onSubmit(applyResult)
                 Text("bpm").foregroundStyle(.secondary)
             }
+        } header: {
+            Text("Finish heart rate")
         } footer: {
             Text("Enter your heart rate measured at the finish.")
         }
