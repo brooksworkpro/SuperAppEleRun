@@ -38,6 +38,9 @@ struct RecoverySignal {
             if history.distanceAlreadyIncreased {
                 return .init(state: .ready, sentence: "More distance recently. Same session today.")
             }
+            if history.terrainAlreadyIncreased {
+                return .init(state: .ready, sentence: "More climbing recently. Same session today.")
+            }
             if history.increasedThisWeek {
                 return .init(state: .ready, sentence: "Keeping this week’s increase.")
             }

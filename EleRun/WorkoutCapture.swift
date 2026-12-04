@@ -48,10 +48,11 @@ struct RoutePoint: Codable, Equatable, Identifiable, Sendable {
     var segment: Int
     var phase: String
     var cumulativeDistanceMeters: Double?
+    var verticalAccuracy: Double?
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
     var location: CLLocation {
         CLLocation(coordinate: coordinate, altitude: altitude ?? 0, horizontalAccuracy: accuracy,
-                   verticalAccuracy: altitude == nil ? -1 : 10, timestamp: date)
+                   verticalAccuracy: altitude == nil ? -1 : (verticalAccuracy ?? 10), timestamp: date)
     }
 }
 
@@ -68,6 +69,7 @@ struct WorkoutCapture: Codable, Equatable {
     var points: [RoutePoint] = []
     var distanceMeters: Double = 0
     var ascentMeters: Double = 0
+    var elevationTotals: RecordedElevation?
     var splits: [WorkoutSplit] = []
     var gaps: Int = 0
     var heartRate: [HeartReading] = []

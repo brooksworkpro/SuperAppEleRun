@@ -11,6 +11,7 @@ struct ScienceView: View {
                     introduction
                     activityGuidance
                     effortGuidance
+                    terrainEffort
                     usingEleRun
                     fitnessEstimate
                     cardioAge
@@ -41,6 +42,15 @@ struct ScienceView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("How to judge effort").font(.title2.bold())
             Text("Moderate: you can talk. Vigorous: talking is hard. EleRun uses reported effort, not pace.")
+        }.font(.subheadline).runCard()
+    }
+
+    private var terrainEffort: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Terrain effort").font(.title2.bold())
+            Text("Distance plus 1 km for each 100 m climbed, using the ITRA kilometre-effort convention.")
+            Text("This route comparison helps hold plan increases after hillier weeks. It doesn’t change reported intensity, activity minutes or fitness estimates.")
+            Link("ITRA · Kilometre-effort", destination: ResearchSources.terrainEffort)
         }.font(.subheadline).runCard()
     }
 

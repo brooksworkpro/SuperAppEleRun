@@ -85,12 +85,19 @@ struct RouteRecorder {
     var anchor: CLLocation?
     var segment = 0
     var isGap = false
-    var lastAltitude: Double?
+    private var elevation: RouteElevationTracker
     var lastSplitElapsed: Double = 0
     var speed: Double?
 
     init(capture: WorkoutCapture) {
         self.capture = capture
+        let existing = WorkoutElevation(capture: capture)
+        elevation = RouteElevationTracker(totals: capture.elevationTotals ?? RecordedElevation(
+            ascentMeters: existing.ascent ?? 0, descentMeters: existing.descent,
+            observedDistanceMeters: existing.coveredDistanceMeters))
+        if capture.points.isEmpty && capture.elevationTotals == nil {
+            elevation = RouteElevationTracker()
+        }
         segment = (capture.points.last?.segment ?? -1) + 1
         lastSplitElapsed = capture.splits.reduce(0) { $0 + $1.seconds }
     }
@@ -103,14 +110,15 @@ struct RouteRecorder {
         isGap = true
         anchor = nil
         speed = nil
-        lastAltitude = nil
+        elevation.gap()
     }
 
     mutating func accept(_ location: CLLocation, elapsed: Double, phase: String) {
         guard capture.points.count < 14_400 else { gap(); return }
         let freshSpeed = location.speed >= 0 && location.speedAccuracy >= 0 && location.speedAccuracy <= 1.5 ? location.speed : nil
         speed = freshSpeed
-        let altitude = location.verticalAccuracy >= 0 && location.verticalAccuracy <= 10 ? location.altitude : nil
+        let altitude = location.altitude.isFinite && location.verticalAccuracy >= 0 && location.verticalAccuracy <= 10
+            ? location.altitude : nil
         if let anchor {
             let seconds = location.timestamp.timeIntervalSince(anchor.timestamp)
             guard seconds > 0 else { return }
@@ -130,19 +138,17 @@ struct RouteRecorder {
                 capture.splits.append(.init(id: nextKM / 1000, seconds: max(0, splitElapsed - lastSplitElapsed)))
                 lastSplitElapsed = splitElapsed
             }
-            if let altitude, let previous = lastAltitude, altitude - previous >= 3 {
-                capture.ascentMeters += altitude - previous
-                lastAltitude = altitude
-            } else if let altitude, lastAltitude == nil || altitude < (lastAltitude ?? altitude) - 3 {
-                lastAltitude = altitude
-            }
-        } else {
-            lastAltitude = altitude
         }
         self.anchor = location
         isGap = false
-        capture.points.append(.init(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
+        let point = RoutePoint(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude,
             altitude: altitude, accuracy: location.horizontalAccuracy, date: location.timestamp, elapsed: elapsed,
-            speed: freshSpeed, segment: segment, phase: phase, cumulativeDistanceMeters: capture.distanceMeters))
+            speed: freshSpeed, segment: segment, phase: phase, cumulativeDistanceMeters: capture.distanceMeters,
+            verticalAccuracy: altitude == nil ? nil : location.verticalAccuracy)
+        capture.points.append(point)
+        elevation.accept(point)
+        capture.elevationTotals = elevation.totals
+        // Keep the old field in step for older readers and existing exports.
+        capture.ascentMeters = elevation.totals.ascentMeters
     }
 }

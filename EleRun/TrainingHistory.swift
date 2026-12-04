@@ -111,14 +111,23 @@ struct TrainingHistory {
         plans.contains { $0.date >= weekStart && $0.training?.plan?.adjustment == .increase }
     }
     var distanceAlreadyIncreased: Bool {
+        volumeAlreadyIncreased(terrainAdjusted: false)
+    }
+    var terrainAlreadyIncreased: Bool {
+        !distanceAlreadyIncreased && volumeAlreadyIncreased(terrainAdjusted: true)
+    }
+    private func volumeAlreadyIncreased(terrainAdjusted: Bool) -> Bool {
         let latest = recent.filter { $0.date >= day(-7) }
         let earlier = recent.filter { $0.date < day(-7) }
-        // Distance is a second volume check, never a speed/fitness score. Missing GPS is not zero.
+        // Terrain can hold progression, never create guideline minutes or change reported intensity.
+        let load: (WorkoutRecord) -> Double? = {
+            terrainAdjusted ? $0.terrainLoadKM : $0.completedDistanceKM
+        }
         guard !latest.isEmpty, !earlier.isEmpty,
-              latest.allSatisfy({ ($0.distanceKM ?? 0) > 0 }),
-              earlier.allSatisfy({ ($0.distanceKM ?? 0) > 0 }) else { return false }
-        let before = earlier.reduce(0) { $0 + ($1.distanceKM ?? 0) }
-        let after = latest.reduce(0) { $0 + ($1.distanceKM ?? 0) }
+              latest.allSatisfy({ (load($0) ?? 0) > 0 }),
+              earlier.allSatisfy({ (load($0) ?? 0) > 0 }) else { return false }
+        let before = earlier.reduce(0) { $0 + (load($1) ?? 0) }
+        let after = latest.reduce(0) { $0 + (load($1) ?? 0) }
         return after > before * TrainingEngine.weeklyCeiling
     }
 

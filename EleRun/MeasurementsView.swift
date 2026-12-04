@@ -76,9 +76,10 @@ struct MeasurementEditor: View {
                 VStack(alignment: .leading, spacing: 22) {
                     IconBubble(symbol: field.symbol)
                     if field == .pressure { pressureFields } else { stepper }
-                    Text(field == .heart ? "Baseline resting pulse. Check-in readings stay in your history." : "EleRun uses this manual entry.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    if field == .elevation { Text("Elevation doesn’t change your fitness estimate.").font(.caption).foregroundStyle(.secondary) }
+                    if field != .elevation {
+                        Text(field == .heart ? "Baseline resting pulse. Check-in readings stay in your history." : "EleRun uses this manual entry.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
                     if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
                 }.padding(24)
             }.background(RunStyle.canvas(scheme)).navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)

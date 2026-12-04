@@ -82,6 +82,9 @@ enum TrainingEngine {
         if history.distanceAlreadyIncreased {
             return (base, .hold, "More distance recently. Same time and jog intervals today.")
         }
+        if history.terrainAlreadyIncreased {
+            return (base, .hold, "More climbing recently. Same time and jog intervals today.")
+        }
         if history.increasedThisWeek {
             return (base, .hold, "Keeping this week’s increase.")
         }
