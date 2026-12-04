@@ -10,9 +10,11 @@ struct WorkoutSettingsView: View {
                 }
                 Text("Outdoor uses GPS. Indoor uses a timer; enter distance afterward.")
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle("Automatic pause & resume", isOn: option(\.autoPause))
-                Text("Auto-pause needs motion access. Carry your phone, including on treadmills.")
-                    .font(.caption).foregroundStyle(.secondary)
+                if journal.workoutOptions.mode == .outdoor {
+                    Toggle("Automatic pause & resume", isOn: option(\.autoPause))
+                    Text("Auto-pause needs motion access. Carry your phone.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             CoachVoiceSection()
             trainingSection

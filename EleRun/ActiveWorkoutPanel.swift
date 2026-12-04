@@ -70,7 +70,9 @@ struct ActiveWorkoutPanel: View {
                     }
                 }
             }
-            if session.options?.autoPause == true { Text(runtime.motion.status) }
+            if session.options?.mode == .outdoor, session.options?.autoPause == true {
+                Text(runtime.motion.status)
+            }
             if let message = runtime.activityMessage { Text(message) }
             Text("GPS distance and ascent are estimates.")
         }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)

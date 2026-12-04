@@ -86,11 +86,13 @@ final class WorkoutRuntime {
     }
 
     private func startSensors(_ session: ActiveSession) {
-        if session.options?.mode == .outdoor { gps.start() }
-        if session.options?.autoPause == true { motion.start() }
+        if session.options?.mode == .outdoor {
+            gps.start()
+            if session.options?.autoPause == true { motion.start() }
+        }
         if #available(iOS 26, *), let journal, session.options?.mode != .outdoor {
             let background = (backgroundSession as? BackgroundWorkoutSession) ?? BackgroundWorkoutSession()
-            background.onFailure = { [weak self] in self?.status = "Indoor background access unavailable. Keep EleRun open for cues and auto-pause." }
+            background.onFailure = { [weak self] in self?.status = "Indoor background access unavailable. Keep EleRun open for cues." }
             background.start(health: journal.health.store, mode: .indoor, walking: session.kind == .walk)
             backgroundSession = background
         }
@@ -140,7 +142,8 @@ final class WorkoutRuntime {
 
     private func detectStop() {
         guard let session = journal?.state.activeSession, session.id == sessionID,
-              session.options?.autoPause == true, !ended, Date.now >= manualGraceUntil,
+              session.options?.mode == .outdoor, session.options?.autoPause == true,
+              !ended, Date.now >= manualGraceUntil,
               session.elapsed(at: .now) >= 5, session.elapsed(at: .now) < session.totalSeconds else { return }
         let now = Date.now
         if !session.isPaused {
