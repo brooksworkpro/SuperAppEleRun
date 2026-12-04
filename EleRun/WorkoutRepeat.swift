@@ -17,7 +17,8 @@ extension WorkoutRecord {
         plan.reason = "Repeating your saved workout with the same intervals and timings. This is a new, separate session."
         // A repeat is not another automatic progression increase.
         plan.adjustment = .hold
-        plan.configuration?.kind = plan.workoutKind
+        let kind = plan.workoutKind
+        plan.configuration?.kind = kind
         return plan
     }
 }
