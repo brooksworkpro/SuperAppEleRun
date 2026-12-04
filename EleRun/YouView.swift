@@ -47,9 +47,9 @@ struct YouView: View {
         Section {
             Button { sheet = .profile } label: {
                 row(store.displayName.isEmpty ? "My profile" : store.displayName,
-                    detail: store.needsProfileSetup ? "Enter your name & basic info" : "Profile, run days & session time", icon: "person.crop.circle")
+                    detail: "Name, schedule, and basics", icon: "person.crop.circle")
             }
-            NavigationLink { MeasurementsView() } label: { row("My measurements", detail: "Your entries, always editable", icon: "ruler", chevron: false) }
+            NavigationLink { MeasurementsView() } label: { row("My measurements", detail: "Edit anytime", icon: "ruler", chevron: false) }
         }.listRowBackground(RunStyle.card(scheme))
     }
 
@@ -59,7 +59,7 @@ struct YouView: View {
                 ForEach(Appearance.allCases) { Text($0 == .system ? "Automatic" : $0.rawValue).tag($0) }
             } label: { Label("Light or dark", systemImage: "circle.lefthalf.filled") }
         } header: { Text("Appearance") }
-        footer: { Text("Automatic follows your iPhone. Colors and runner themes live in Awards › Your runner.") }
+        footer: { Text("Follows your iPhone. Runner colors are in Awards.") }
             .listRowBackground(RunStyle.card(scheme))
     }
 
@@ -68,12 +68,12 @@ struct YouView: View {
             Label {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Free. For every step.").font(.headline)
-                    Text("Every feature is free. Tips are optional.").font(.caption).foregroundStyle(.secondary)
+                    Text("All features are free. Tips are optional.").font(.caption).foregroundStyle(.secondary)
                 }
             } icon: { Image(systemName: "checkmark.seal.fill").foregroundStyle(RunStyle.orange) }
                 .padding(.vertical, 5)
             Button { sheet = .tips } label: {
-                row("Support EleRun", detail: "Help keep the lights on · optional one-time tip", icon: "heart")
+                row("Support EleRun", detail: "Optional tip", icon: "heart")
             }
             .accessibilityIdentifier("you.supportEleRun")
             ExternalSupportLink()
@@ -95,18 +95,18 @@ struct YouView: View {
                 Label(store.preferences.planPaused ? "Resume my plan" : "Pause my plan", systemImage: store.preferences.planPaused ? "play.circle" : "pause.circle")
             }.foregroundStyle(RunStyle.orange)
         } header: { Text("Time off") }
-        footer: { Text("Travel, illness, life. Pausing turns scheduled days into rest days. Your saved history stays right here.") }
+        footer: { Text("Pausing turns scheduled days into rest days. Your history stays.") }
             .listRowBackground(RunStyle.card(scheme))
     }
 
     private var healthSection: some View {
         Section {
-            Button { sheet = .fitness } label: { row("Fitness check", detail: "Guided walk, jog & run tests", icon: "gauge.with.dots.needle.67percent") }
-            Button { requestCheckIn = true } label: { row("Weekly check-in", detail: store.currentCheckIn == nil ? "How has your week felt?" : "Completed · view or edit", icon: "checklist") }
+            Button { sheet = .fitness } label: { row("Fitness check", detail: "Walk, jog, or run tests", icon: "gauge.with.dots.needle.67percent") }
+            Button { requestCheckIn = true } label: { row("Weekly check-in", detail: store.currentCheckIn == nil ? "How was your week?" : "Completed · view or edit", icon: "checklist") }
             NavigationLink { AppleHealthView() } label: { row("Apple Health", detail: store.preferences.healthRequested == true ? "Manage shared data & manual priority" : "Optional · choose what to share", icon: "heart", chevron: false) }
-            NavigationLink { WorkoutSettingsView() } label: { row("Workout & coaching", detail: "GPS, voice, auto-pause & adaptive plan", icon: "slider.horizontal.3", chevron: false) }
+            NavigationLink { WorkoutSettingsView() } label: { row("Workout & coaching", detail: "GPS, voice, and auto-pause", icon: "slider.horizontal.3", chevron: false) }
         } header: { Text("Health") }
-        footer: { Text("Shared Health readings are used automatically after setup. Editing a measurement makes that field manual again. Workout exports are always your choice.") }
+        footer: { Text("Health readings are optional. You can edit anything manually.") }
             .listRowBackground(RunStyle.card(scheme))
     }
 
@@ -118,7 +118,7 @@ struct YouView: View {
 
     private var supportSection: some View {
         Section("Support & sharing") {
-            Button { sheet = .faq } label: { row("Help & support", detail: "Search the frequently asked questions", icon: "questionmark.bubble") }
+            Button { sheet = .faq } label: { row("Help & support", detail: "FAQ", icon: "questionmark.bubble") }
             Button(action: shareEmail) { row("Share EleRun by email", icon: "envelope") }
             ShareLink(item: shareText) { row("Share another way", icon: "square.and.arrow.up") }
         }.listRowBackground(RunStyle.card(scheme))
@@ -126,9 +126,8 @@ struct YouView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Your journal is saved on this iPhone. An optional email account backs it up for a new phone. Apple Health sharing is separate.")
+            Text("Your journal is saved on this iPhone. An optional email account backs it up for a new phone.")
             Text("Consult your doctor prior to exercise. This app is not health advice.")
-            Text("EleRun · Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown")").font(.caption2)
         }.font(.caption).foregroundStyle(.secondary).listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
     }
 
