@@ -84,7 +84,7 @@ struct WeekActivityCard: View {
                     Rectangle().fill(.secondary).frame(width: 2).offset(x: geometry.size.width / 2)
                 }
             }.frame(height: 16)
-            Text(store.weekMinutes >= 150 ? "150-minute guideline marker reached. This is reported activity, not a health assessment." : "The adult guideline starts at 150 minutes a week. Reported vigorous minutes count twice.")
+            Text(store.weekMinutes >= 150 ? "150-minute guideline reached. Based on reported activity." : "Adult guideline: 150 min a week. Vigorous minutes count twice.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }.runCard().accessibilityElement(children: .combine)
     }

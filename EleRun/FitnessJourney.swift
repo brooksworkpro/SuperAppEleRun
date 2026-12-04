@@ -102,14 +102,14 @@ struct FitnessProgress {
     }
     var detail: String {
         if let profileEstimate {
-            return String(format: "Estimated aerobic fitness: %.0f mL/kg/min from age, waist, resting pulse and usual exercise. This is a rough calculation, not a test result or a measured change in fitness.", profileEstimate)
+            return String(format: "Rough profile estimate: %.0f mL/kg/min. Not a test result.", profileEstimate)
         }
         guard let firstAge, let currentAge else { return missingEstimateReason }
-        if count < 2 { return "A later result from the same method can be compared here. A completed workout does not create a fitness result." }
+        if count < 2 { return "Add another result from the same test to compare." }
         let bounded = firstAge <= 25 || firstAge >= 75 || currentAge <= 25 || currentAge >= 75
         let change = firstAge - currentAge
         let trend = bounded ? "First \(FitnessScience.ageLabel(firstAge)) → latest \(FitnessScience.ageLabel(currentAge))." : String(format: "Estimated cardio age is %.0f years %@ than your first result.", abs(change), change >= 0 ? "lower" : "higher")
-        return trend + (canCompareAge && firstAge > Double(actualAge) ? " Ring: progress from your first result toward your age." : " Compare results taken with the same method; estimates can vary.")
+        return trend + (canCompareAge && firstAge > Double(actualAge) ? " Ring: progress toward your age." : " Use the same test to compare.")
     }
 }
 

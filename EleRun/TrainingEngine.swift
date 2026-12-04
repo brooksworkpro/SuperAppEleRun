@@ -60,30 +60,30 @@ enum TrainingEngine {
             let main = min(base.main, max(60, lastTime - bookends))
             let jog = history.configuration.kind == .walk ? 0 : max(1, floor(base.jog * main / base.main))
             return (Dose(main: main, jog: jog), .easier,
-                    "Keeping your chosen workout gentle based on recent effort or recovery. You can walk or rest whenever you need to.")
+                    "Easier session based on recent effort or recovery. Walk or rest if needed.")
         }
         if history.returning {
             return (Dose(main: min(base.main, starter.main), jog: min(base.jog, starter.jog)), .returning,
-                    "An easier session to rebuild after your break. There is nothing to make up.")
+                    "Easier session after your break.")
         }
         if history.introducing {
             return (base, .starting,
-                    "A gentle start for your chosen days and time. Keep the first two weeks comfortable.")
+                    "Start easy for the first two weeks.")
         }
         if !history.recoveryReported {
-            return (base, .hold, "Keeping this session steady until a recent check-in confirms how you are recovering.")
+            return (base, .hold, "No increase until your next check-in.")
         }
         if history.vigorousRecently {
-            return (base, .hold, "Keeping it steady because recent activity felt vigorous. Comfortable movement comes first.")
+            return (base, .hold, "No increase after recent hard efforts.")
         }
         if history.missedRecently || !history.consistentPriorWeek {
-            return (base, .hold, "Repeating a manageable session while you rebuild a regular routine.")
+            return (base, .hold, "Repeat this session to get back into a routine.")
         }
         if history.distanceAlreadyIncreased {
-            return (base, .hold, "You have already covered more ground recently. Keeping today's time and jogs steady.")
+            return (base, .hold, "More distance recently. Same time and jog intervals today.")
         }
         if history.increasedThisWeek {
-            return (base, .hold, "Keeping this week's small increase steady so you have time to settle into it.")
+            return (base, .hold, "Keeping this week’s increase.")
         }
         let days = Double(max(1, history.configuration.days.count))
         let weeklyTime = history.priorWeek.reduce(0) { $0 + $1.seconds }
@@ -93,17 +93,17 @@ enum TrainingEngine {
             let main = min(targetMain, mainCeiling, floor((base.main + bookends) * weeklyCeiling) - bookends)
             if main > base.main {
                 return (Dose(main: main, jog: min(base.jog, main)), .increase,
-                        "A little more time based on your recent consistency and recovery.")
+                        "More time based on recent workouts and recovery.")
             }
         } else if history.configuration.kind == .walkRun {
             let weeklyJog = history.priorWeek.reduce(0) { $0 + history.jogSeconds($1) }
             let jog = min(base.main, floor(base.jog * weeklyCeiling), floor(weeklyJog * weeklyCeiling / days))
             if jog > base.jog && mainCeiling >= base.main {
                 return (Dose(main: base.main, jog: jog), .increase,
-                        "Slightly more jogging based on your recent consistency and recovery.")
+                        "More jogging based on recent workouts and recovery.")
             }
         }
-        return (base, .hold, "A comfortable repeat within your chosen session time. Consistency is progress too.")
+        return (base, .hold, "Repeat your current session.")
     }
 
     private static func phases(main: Double, jog: Double) -> [WorkoutPhase] {

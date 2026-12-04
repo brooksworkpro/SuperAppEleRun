@@ -16,7 +16,7 @@ struct HomeView: View {
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         let time = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
-        return "\(time), \(store.displayName.isEmpty ? "runner" : store.displayName)"
+        return store.displayName.isEmpty ? time : "\(time), \(store.displayName)"
     }
 
     var body: some View {
@@ -27,7 +27,7 @@ struct HomeView: View {
                     HomeBackupCard()
                     if store.state.isDemo { DemoBanner { sheet = .profile } }
                     else if store.needsProfileSetup {
-                        Button("Complete your profile · enter your name & basic info") { sheet = .profile }
+                        Button("Add your name and basic info") { sheet = .profile }
                             .font(.subheadline.weight(.semibold)).runCard()
                     }
                     CardioAgeCard { sheet = .fitness }
@@ -55,11 +55,11 @@ struct HomeView: View {
         store.preferences.planPaused || !store.runDays.contains(Calendar.current.component(.weekday, from: .now))
     }
     private var todaySubtitle: String {
-        if store.safetyHold { return "A moment to put your health first." }
-        if store.state.activeSession != nil { return "Your workout is ready when you are." }
-        if todaysWorkout != nil { return "You showed up. Take a moment to recover." }
-        if restDay { return store.preferences.planPaused ? "Your plan is paused. Return when you’re ready." : "Today: rest & recharge. Recovery is part of the plan." }
-        return "Today: \(store.todaysKind == .walkRun ? "walk–run" : "easy walk") · \(store.todayPlan.minutes) min. Easy does it."
+        if store.safetyHold { return "Good to see you." }
+        if store.state.activeSession != nil { return "Your workout is ready." }
+        if todaysWorkout != nil { return "Nice work today." }
+        if restDay { return store.preferences.planPaused ? "Plan is paused." : "Rest day." }
+        return "Today: \(store.todayPlan.minutes) min \(store.todaysKind == .walkRun ? "walk–run" : "easy walk")."
     }
     @ViewBuilder private var todayCard: some View {
         if store.safetyHold || store.state.activeSession != nil {
@@ -67,8 +67,8 @@ struct HomeView: View {
         } else if let workout = todaysWorkout {
             VStack(alignment: .leading, spacing: 16) {
                 Eyebrow(text: store.state.isDemo ? "Sample journey" : "Done today", color: RunStyle.positive(scheme))
-                Label("You showed up.", systemImage: "checkmark.circle.fill").font(.title2.bold())
-                Text("\(Int(workout.seconds / 60)) minutes moving. A little recovery goes a long way.")
+                Label("Done.", systemImage: "checkmark.circle.fill").font(.title2.bold())
+                Text("\(Int(workout.seconds / 60)) minutes.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units)
                 PrimaryButton(title: "Go again", symbol: "arrow.clockwise") { repeatedWorkout = workout }
@@ -80,8 +80,8 @@ struct HomeView: View {
         } else if restDay {
             VStack(alignment: .leading, spacing: 16) {
                 Eyebrow(text: store.preferences.planPaused ? "Time off" : "Rest day")
-                Label("Rest & recharge", systemImage: "leaf").font(.title2.bold())
-                Text("Room for recovery. No streak to protect, no workout to make up. You can still choose a walk or Walk & Jog whenever you want.")
+                Label("Rest day", systemImage: "leaf").font(.title2.bold())
+                Text("Rest day. Next workout is waiting when you want it.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Start an extra workout") { sheet = .workout }
                 Button("Adjust my schedule") { sheet = .profile }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
@@ -96,14 +96,14 @@ struct HomeView: View {
                 Spacer()
                 Text("\(store.todayPlan.minutes) min").font(.caption).foregroundStyle(.secondary)
             }
-            Text(store.safetyHold ? "Let's put recovery first" : store.todaysKind == .walkRun ? "Walk–run" : "Easy walk")
+            Text(store.safetyHold ? "Check-in warning" : store.todaysKind == .walkRun ? "Walk–run" : "Easy walk")
                 .font(.title.weight(.medium)).tracking(-0.6)
             if store.safetyHold {
                 Text("Your check-in includes warning symptoms. Hold off on exercise and seek medical advice.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Review check-in") { checkIn = true }
             } else {
-                Text(store.todaysKind == .walkRun ? "Gentle jogs, with room to recover." : "Comfortable movement, at your pace.")
+                Text(store.todaysKind == .walkRun ? "Walk and jog." : "Easy walk.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PlanTimeline(phases: store.todayPlan.phases)
                 HStack(spacing: 16) { legend("Jog", color: RunStyle.orange); legend("Walk", color: .primary.opacity(0.28)) }
@@ -114,7 +114,7 @@ struct HomeView: View {
                     Label("About this workout", systemImage: "info.circle").font(.subheadline.weight(.medium))
                 }
                 PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout") { sheet = .workout }
-                Text("Outdoor GPS or indoor timer · voice & lock-screen options").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
+                Text("GPS or timer · voice options").font(.caption2).foregroundStyle(.secondary).frame(maxWidth: .infinity)
             }
         }.runCard()
     }
@@ -130,7 +130,7 @@ struct HomeView: View {
                 IconBubble(symbol: store.currentCheckIn == nil ? "checklist" : "checkmark.seal.fill", color: RunStyle.blue)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Your weekly check-in").font(.headline)
-                    Text(store.currentCheckIn == nil ? "A minute to listen to your body." : "Completed · view or edit your answers.")
+                    Text(store.currentCheckIn == nil ? "Quick check-in." : "Done · tap to edit.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)

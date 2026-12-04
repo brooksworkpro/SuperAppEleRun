@@ -28,11 +28,11 @@ struct FitnessView: View {
                 Section("Other options") {
                     Button("Add an existing lab or wearable result") { sheet = .external }
                     Button("Read the methods & research") { sheet = .science }
-                    Text("You do not have to test to use EleRun. Your profile estimate is the fallback when no fitness result or selected Health reading is available.")
+                    Text("You don’t need a test. Your profile estimate works if you don’t have one.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
             }
-            .navigationTitle("Fitness check").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Fitness").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .sheet(item: $sheet) { sheetContent($0) }
         }
@@ -44,10 +44,10 @@ struct FitnessView: View {
                     Image(systemName: "figure.run.circle.fill").font(.system(size: 54)).foregroundStyle(RunStyle.orange)
                     VStack(alignment: .leading, spacing: 4) {
                         Eyebrow(text: "Guided field tests")
-                        Text("Put your fitness\nto the test.").font(.title.bold())
+                        Text("Test your fitness.").font(.title.bold())
                     }
                 }
-                Text("Complete a walk, jog or run test with EleRun’s timer. Review your performance, then calculate an estimated VO₂max—no need to know the number in advance.")
+                Text("Do a walk, jog, or run test. EleRun times it and estimates your VO₂max.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 HStack(spacing: 8) {
                     Label("Prepare", systemImage: "checklist")
@@ -67,7 +67,7 @@ struct FitnessView: View {
                 }.buttonStyle(.feedbackPlain).accessibilityIdentifier("fitnessTest.choose.\(kind.rawValue)")
             }
         } header: { Text("Choose a test") }
-        footer: { Text("Use a measured outdoor course. GPS can show progress, but it cannot verify a test distance. Each test has its own suitability checks and studied age range.") }
+        footer: { Text("Use a measured outdoor course. GPS is optional.") }
     }
     private func testRow(_ kind: FieldTestKind) -> some View {
         HStack(alignment: .top, spacing: 14) {
@@ -91,7 +91,7 @@ struct FitnessView: View {
             }
             LabeledContent("Cardio-age comparison", value: store.cardioAge.map { FitnessScience.ageLabel($0) + " years" } ?? "Complete your profile")
             LabeledContent("Based on", value: store.fitnessSourceLabel)
-            Text("A completed test can replace the profile estimate after you review and save it. It remains an estimate, not a measurement of oxygen use or your heart’s actual age.")
+            Text("A finished test can replace your profile estimate. It’s still an estimate.")
                 .font(.footnote).foregroundStyle(.secondary)
             Button("Edit profile & exercise habits") { sheet = .profile }
         }
@@ -99,7 +99,7 @@ struct FitnessView: View {
     private var results: some View {
         Section {
             if store.fitnessResults.isEmpty {
-                Text("No test results yet. Choose a suitable test above, or keep using the estimate from your profile.")
+                Text("No tests yet. Pick one above or keep using your profile estimate.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             ForEach(store.fitnessResults.reversed()) { result in
@@ -111,8 +111,8 @@ struct FitnessView: View {
                         }
                     }
             }
-        } header: { Text("Saved & available fitness results") }
-        footer: { Text("Tap a result for its method and inputs. Different tests are not interchangeable; a change of method is not proof of improved fitness.") }
+        } header: { Text("Saved results") }
+        footer: { Text("Tap a result for details.") }
     }
     private func resultRow(_ result: FitnessResult) -> some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -154,9 +154,9 @@ private struct FitnessResultDetailView: View {
                 if let performance = result.fieldTest {
                     Section("Recorded test inputs") { FieldTestEvidenceView(performance: performance) }
                 } else {
-                    Section { Text("This value was entered from an existing result or shared by Apple Health. EleRun did not conduct this test and does not have its raw performance inputs.").font(.subheadline).foregroundStyle(.secondary) }
+                    Section { Text("From an existing result or Apple Health. EleRun has no test details.").font(.subheadline).foregroundStyle(.secondary) }
                 }
-                Section { Text("A field test or wearable estimates fitness; a lab test measures oxygen use. Test conditions and the method affect comparisons.").font(.footnote).foregroundStyle(.secondary) }
+                Section { Text("Tests and wearables estimate fitness. Labs measure oxygen use. Compare results from the same method.").font(.footnote).foregroundStyle(.secondary) }
             }
             .navigationTitle("Fitness result").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -188,8 +188,8 @@ struct FitnessEntryView: View {
                     DatePicker("Test date", selection: $date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
                 }
                 Section {
-                    Text("This is only for a VO₂max value already reported by a lab, test provider or wearable. To perform a test with EleRun, return to Fitness check and choose a walk, jog or run test. Do not enter a run time or distance here.")
-                    Text("Cardio age is a comparison with study averages, not a medical age measurement. It stops at ≤25 and 75+ rather than extending beyond the reference values.")
+                    Text("Only enter a VO₂max number you already have from a lab, test, or wearable.")
+                    Text("Cardio age compares your number to study averages. It’s not your real age.")
                 }.font(.footnote).foregroundStyle(.secondary)
                 if store.state.isDemo {
                     Section { Text("You're editing the sample journal. To start your own, use Make it yours on Today.").font(.footnote) }
@@ -210,7 +210,7 @@ struct FitnessEntryView: View {
         }
         let name = methodName.trimmingCharacters(in: .whitespacesAndNewlines)
         if source == "Field-test estimate", name.isEmpty {
-            validation = "Enter the test’s name so results from different protocols are not treated as the same method."; return
+            validation = "Enter the test name."; return
         }
         let result = FitnessResult(date: date, vo2max: number, source: source == "Field-test estimate" ? "External field test · \(name)" : source)
         if store.saveFitness(result) {

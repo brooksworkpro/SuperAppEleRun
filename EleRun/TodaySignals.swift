@@ -18,30 +18,30 @@ struct RecoverySignal {
         switch plan.adjustment {
         case .symptoms: return nil // Keep the explicit symptom warning, never a reassuring status.
         case .returning:
-            return .init(state: .rebuilding, sentence: "After a break, your next session eases you back into a routine.")
+            return .init(state: .rebuilding, sentence: "Easier session after your break.")
         case .easier:
-            return .init(state: .easy, sentence: "Your recent effort or recovery calls for an easier session.")
+            return .init(state: .easy, sentence: "Easier session based on recent effort or recovery.")
         case .recoveryWalk:
-            return .init(state: .easy, sentence: "A walking session leaves recovery time between jogs.")
+            return .init(state: .easy, sentence: "Walk between jogging days.")
         case .starting:
-            return .init(state: .easy, sentence: "A gentle start gives you room to find a comfortable routine.")
+            return .init(state: .easy, sentence: "Start easy for the first two weeks.")
         case .increase, .hold, nil:
             if history.vigorousRecently {
-                return .init(state: .easy, sentence: "Recent efforts were high, so your next session stays steady.")
+                return .init(state: .easy, sentence: "No increase after recent hard efforts.")
             }
             if !history.recoveryReported {
-                return .init(state: .easy, sentence: "Your next session stays steady until a recent check-in confirms your recovery.")
+                return .init(state: .easy, sentence: "No increase until your next check-in.")
             }
             if history.missedRecently || !history.consistentPriorWeek {
-                return .init(state: .easy, sentence: "A steady session helps you settle back into a regular routine.")
+                return .init(state: .easy, sentence: "Repeat this session to get back into a routine.")
             }
             if history.distanceAlreadyIncreased {
-                return .init(state: .ready, sentence: "You’ve covered more ground, so your next session stays steady.")
+                return .init(state: .ready, sentence: "More distance recently. Same session today.")
             }
             if history.increasedThisWeek {
-                return .init(state: .ready, sentence: "Your recent increase stays steady while you settle into it.")
+                return .init(state: .ready, sentence: "Keeping this week’s increase.")
             }
-            return .init(state: .ready, sentence: "You’re consistent and recovering well.")
+            return .init(state: .ready, sentence: "Consistent workouts and good reported recovery.")
         }
     }
 }
