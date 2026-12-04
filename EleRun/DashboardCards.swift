@@ -97,13 +97,16 @@ struct HomeMetrics: View {
 struct WeekActivityCard: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
-    private var days: [Date] {
-        (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: store.weekInterval.start) }
-    }
-    private func minutes(on day: Date) -> Double {
-        store.workouts.filter { Calendar.current.isDate($0.date, inSameDayAs: day) }.reduce(0) { $0 + $1.heartMinutes }
-    }
+    private var days: [Date] { store.weekActivityDays }
+    private func minutes(on day: Date) -> Double { store.dayMinutes(day) }
+
     var body: some View {
+        // State changes refresh immediately after a save; the timeline also keeps
+        // the local day/week current when this screen stays open past midnight.
+        TimelineView(.everyMinute) { _ in activityCard }
+    }
+
+    private var activityCard: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 Text("This week").font(.title2.bold())
@@ -113,7 +116,7 @@ struct WeekActivityCard: View {
             HStack(alignment: .bottom, spacing: 12) {
                 ForEach(days, id: \.self) { day in dayBar(day) }
             }.padding(.top, 8)
-            Text(store.weekMinutes >= 150 ? "150-minute guideline reached. Based on reported activity." : "Adult guideline: 150 min a week. Vigorous minutes count twice.")
+            Text(store.weekMinutes >= 150 ? "150-minute guideline reached. Based on reported activity." : "Adult guideline: 150 min a week. Moderate counts once; vigorous twice; light adds none.")
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }.runCard()
     }

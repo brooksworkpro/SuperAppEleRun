@@ -7,6 +7,8 @@ enum AppHaptics {
     private static let tap = UIImpactFeedbackGenerator(style: .medium)
     private static let selection = UISelectionFeedbackGenerator()
     private static let segmentImpact = UIImpactFeedbackGenerator(style: .heavy)
+    private static let holdImpact = UIImpactFeedbackGenerator(style: .light)
+    private static let holdSuccess = UINotificationFeedbackGenerator()
     private static var lastFeedback = Date.distantPast
 
     static func control() {
@@ -23,6 +25,20 @@ enum AppHaptics {
         lastFeedback = .now
         selection.prepare()
         selection.selectionChanged()
+    }
+
+    static func holdStarted() {
+        guard UIApplication.shared.applicationState == .active else { return }
+        lastFeedback = .now
+        holdImpact.prepare()
+        holdImpact.impactOccurred(intensity: 1)
+        holdSuccess.prepare()
+    }
+
+    static func holdSucceeded() {
+        guard UIApplication.shared.applicationState == .active else { return }
+        lastFeedback = .now
+        holdSuccess.notificationOccurred(.success)
     }
 
     static func segment() {

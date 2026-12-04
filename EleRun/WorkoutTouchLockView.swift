@@ -4,7 +4,8 @@ import SwiftUI
 struct WorkoutTouchLockView: View {
     let session: ActiveSession
     let unlock: () -> Void
-    @State private var pressingUnlock = false
+    @State private var unlockStartedAt: Date?
+    private static let unlockHoldDuration: TimeInterval = 1.2
 
     var body: some View {
         VStack(spacing: 24) {
@@ -57,16 +58,45 @@ struct WorkoutTouchLockView: View {
                 .font(.caption).foregroundStyle(.secondary)
             Label("Hold to unlock", systemImage: "lock.open")
                 .font(.headline).frame(maxWidth: .infinity, minHeight: 60)
-                .foregroundStyle(.white).background(RunStyle.orange, in: Capsule())
-                .opacity(pressingUnlock ? 0.7 : 1)
+                .foregroundStyle(.white).background { unlockBackground }
                 .contentShape(Capsule())
-                .onLongPressGesture(minimumDuration: 1.2, maximumDistance: 30,
-                                    perform: unlock, onPressingChanged: { pressingUnlock = $0 })
+                .onLongPressGesture(minimumDuration: Self.unlockHoldDuration, maximumDistance: 30,
+                                    perform: {
+                                        AppHaptics.holdSucceeded()
+                                        unlock()
+                                    }, onPressingChanged: updateUnlockPress)
+
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Unlock workout screen")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { unlock() }
                 .accessibilityIdentifier("workout.unlock")
+        }
+        .onDisappear { unlockStartedAt = nil }
+    }
+
+    private var unlockBackground: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: unlockStartedAt == nil)) { context in
+            let elapsed = unlockStartedAt.map { max(0, context.date.timeIntervalSince($0)) } ?? 0
+            let progress = CGFloat(min(1, elapsed / Self.unlockHoldDuration))
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    RunStyle.orange
+                    Rectangle().fill(.black.opacity(0.22))
+                        .frame(width: geometry.size.width * progress)
+                }
+            }
+        }
+        .clipShape(Capsule()).allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private func updateUnlockPress(_ isPressing: Bool) {
+        if isPressing {
+            guard unlockStartedAt == nil else { return }
+            unlockStartedAt = .now
+            AppHaptics.holdStarted()
+        } else {
+            unlockStartedAt = nil
         }
     }
 }

@@ -66,8 +66,15 @@ final class EleRunStore {
     var weekInterval: DateInterval {
         Calendar.current.dateInterval(of: .weekOfYear, for: Date())!
     }
+    var weekActivityDays: [Date] {
+        let calendar = Calendar.current
+        let start = weekInterval.start
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+    }
     var weekMinutes: Double {
-        workouts.filter { weekInterval.contains($0.date) }.reduce(0) { $0 + $1.heartMinutes }
+        // Sum the same local calendar days used by the bars, including today.
+        // The next week's start is not part of this week's total.
+        weekActivityDays.reduce(0) { $0 + dayMinutes($1) }
     }
     var currentCheckIn: WeeklyCheckIn? {
         state.checkIns.first { weekInterval.contains($0.date) }

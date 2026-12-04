@@ -93,10 +93,10 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         case "Cool down": cue = .cooldown
         default: cue = hasJogged ? ([CoachCue.walk, .walkEarned].randomElement() ?? .walk) : .startEasy
         }
-        play(cue, vibrate: true, priority: true)
+        play(cue, vibrate: true, priority: true, toneWhenVoiceOff: true)
     }
 
-    func finish() { play(.done, vibrate: true, priority: true) }
+    func finish() { play(.done, vibrate: true, priority: true, toneWhenVoiceOff: true) }
 
     func upcomingChange(secondsUntilChange: Double) {
         // Short warning only if it can finish before the next segment. Never queue
@@ -131,10 +131,14 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     }
 
     private func play(_ cue: CoachCue, vibrate: Bool = false, priority: Bool = false,
-                      recording selectedURL: URL? = nil, deadline: Date? = nil) {
+                      toneWhenVoiceOff: Bool = false, recording selectedURL: URL? = nil, deadline: Date? = nil) {
         // Segment feedback belongs to the timer event, not delayed audio playback.
         if vibrate { alerts.vibrate() }
-        guard !interrupted, !routeBlocked, options.voice else { return }
+        guard !interrupted, !routeBlocked else { return }
+        guard options.voice else {
+            if toneWhenVoiceOff { playTransitionTone() }
+            return
+        }
         if cueTask != nil || player != nil {
             guard priority else { return }
             // Replace an obsolete pending cue, but let already-spoken words finish.
@@ -196,6 +200,37 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                     onFailure?()
                 }
             }
+        }
+    }
+
+    private func playTransitionTone() {
+        // Only current phase/finish events call this path. Never select, consume
+        // or queue a spoken recording while voice is off.
+        cancelPlayback()
+        let id = UUID()
+        playbackID = id
+        do {
+            let audio = AVAudioSession.sharedInstance()
+            try audio.setCategory(.playback, mode: .voicePrompt, options: [.mixWithOthers, .duckOthers])
+            try audio.setActive(true)
+            audioActive = true
+            beginCueBackgroundTask()
+            let duration = try alerts.play(volume: 0.8)
+            cueTask = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(duration)) }
+                catch { return }
+                guard let self, playbackID == id else { return }
+                alerts.stop()
+                playbackID = nil
+                cueTask = nil
+                releaseAudio()
+            }
+        } catch {
+            guard playbackID == id else { return }
+            cancelPlayback()
+            releaseAudio()
+            NSLog("EleRun could not play a workout transition tone.")
+            onFailure?()
         }
     }
 

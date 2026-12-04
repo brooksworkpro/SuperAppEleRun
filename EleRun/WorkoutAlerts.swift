@@ -2,15 +2,15 @@ import AVFoundation
 import AudioToolbox
 import UIKit
 
-/// One soft, single-pitch lead-in, played only before a coach recording.
+/// One soft tone: a spoken-cue lead-in, or transition/finish feedback with voice off.
 @MainActor
 final class WorkoutAlerts {
     private var player: AVAudioPlayer?
 
-    func play() throws -> TimeInterval {
+    func play(volume: Float = 1) throws -> TimeInterval {
         player?.stop()
         let next = try AVAudioPlayer(data: Self.wave())
-        next.volume = 1
+        next.volume = min(1, max(0, volume))
         player = next
         guard next.prepareToPlay(), next.play() else {
             throw NSError(domain: "EleRunAudio", code: 1)
