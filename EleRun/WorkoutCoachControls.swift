@@ -24,14 +24,42 @@ struct WorkoutCoachControls: View {
     }
 
     private var coachPicker: some View {
-        Picker("Coach", selection: coach.selectionFeedback()) {
-            ForEach(CoachRecordingLibrary.availableVoices) { voice in
-                Text(title(for: voice)).tag(voice)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Coach").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text(title(for: coach.wrappedValue)).font(.caption).foregroundStyle(.secondary)
+            }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(CoachRecordingLibrary.availableVoices) { voice in
+                            coachButton(voice).id(voice)
+                        }
+                    }.padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+                .onAppear { proxy.scrollTo(coach.wrappedValue, anchor: .center) }
+                .onChange(of: coach.wrappedValue) { _, voice in proxy.scrollTo(voice, anchor: .center) }
             }
         }
-        .pickerStyle(.menu).tint(RunStyle.orange)
-        .accessibilityHint("Changes the voice for upcoming cues in this workout.")
-        .accessibilityIdentifier("workout.coach")
+    }
+
+    private func coachButton(_ voice: CoachVoice) -> some View {
+        let selected = coach.wrappedValue == voice
+        return Button { coach.wrappedValue = voice } label: {
+            Text(title(for: voice))
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .fixedSize().padding(.horizontal, 14).frame(minHeight: 44)
+                .foregroundStyle(Color.primary)
+                .background(selected ? RunStyle.orange.opacity(0.16) : Color.clear, in: Capsule())
+                .overlay(Capsule().strokeBorder(selected ? RunStyle.orange : Color.secondary.opacity(0.3), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title(for: voice)) coach")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint("Uses this voice for upcoming cues in this workout.")
+        .accessibilityIdentifier("workout.coach.\(voice.rawValue)")
     }
 
     private var chattyToggle: some View {
