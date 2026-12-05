@@ -25,6 +25,7 @@ struct ActiveWorkoutPanel: View {
                 Text(session.options?.mode == .outdoor ? "OUTDOOR" : "INDOOR").font(.caption).foregroundStyle(.secondary)
             }
             clock(elapsed: elapsed, phase: phase, completed: completed)
+            WorkoutCoachControls()
             metrics(at: date)
             Text(completed ? "Workout complete. Finish and save." : phase.0.cue)
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)

@@ -18,6 +18,8 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private let notifications = AudioObserverTokens()
     private var cueTask: Task<Void, Never>?
     private var playbackID: UUID?
+    private var pendingSpeechIsChatty: Bool?
+    private var playingSpeechIsChatty = false
     private var audioActive = false
     private var returning = false
     private var plannedJog = false
@@ -73,12 +75,12 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
 
     func pause(automatic: Bool) {
         guard options.chatty else { return }
-        play(automatic ? .autoPaused : .paused, priority: true)
+        play(automatic ? .autoPaused : .paused, priority: true, requiresChatty: true)
     }
 
     func resume(automatic: Bool) {
         guard options.chatty else { return }
-        play(automatic ? .autoResumed : .resumed, priority: true)
+        play(automatic ? .autoResumed : .resumed, priority: true, requiresChatty: true)
     }
 
     func transition(_ phase: WorkoutPhase) {
@@ -106,7 +108,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         // it behind another cue, where it would become stale.
         guard cueTask == nil, player == nil, Date.now >= quietUntil,
               let url = recording(for: [.almost], required: true) else { return }
-        play(.almost, recording: url, deadline: .now.addingTimeInterval(secondsUntilChange))
+        play(.almost, recording: url, deadline: .now.addingTimeInterval(secondsUntilChange), requiresChatty: true)
     }
 
     func preview() { play(.sample, priority: true) }
@@ -115,7 +117,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     func progress(_ cue: CoachCue) -> Bool {
         guard options.chatty, canEncourage,
               let url = recording(for: [cue], required: false) else { return false }
-        play(cue, recording: url)
+        play(cue, recording: url, requiresChatty: true)
         return true
     }
 
@@ -124,7 +126,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         guard options.chatty, canEncourage else { return false }
         let choices = CoachPhrases.encouragement(phase: phase, mode: options.mode, uphill: uphill)
         guard let url = recording(for: choices, required: false) else { return false }
-        play(choices.first ?? .easyReminder, recording: url)
+        play(choices.first ?? .easyReminder, recording: url, requiresChatty: true)
         return true
     }
 
@@ -134,10 +136,11 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     }
 
     private func play(_ cue: CoachCue, vibrate: Bool = false, priority: Bool = false,
-                      toneWhenVoiceOff: Bool = false, recording selectedURL: URL? = nil, deadline: Date? = nil) {
+                      toneWhenVoiceOff: Bool = false, recording selectedURL: URL? = nil,
+                      deadline: Date? = nil, requiresChatty: Bool = false) {
         // Segment feedback belongs to the timer event, not delayed audio playback.
         if vibrate { alerts.vibrate() }
-        guard !interrupted, !routeBlocked else { return }
+        guard !interrupted, !routeBlocked, !requiresChatty || options.chatty else { return }
         guard options.voice else {
             if toneWhenVoiceOff { playTransitionTone() }
             return
@@ -151,6 +154,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         let id = UUID()
         let voice = options.selectedCoach
         playbackID = id
+        pendingSpeechIsChatty = requiresChatty
         cueTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -172,6 +176,8 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 next.delegate = self
                 if let deadline, Date.now.addingTimeInterval(next.duration + cueGap + 0.22) > deadline {
                     cueTask = nil
+                    pendingSpeechIsChatty = nil
+                    playbackID = nil
                     return
                 }
                 let audio = AVAudioSession.sharedInstance()
@@ -182,6 +188,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 beginCueBackgroundTask()
                 guard next.prepareToPlay() else { throw PlaybackError.unableToPlay }
                 player = next
+                playingSpeechIsChatty = requiresChatty
                 let toneDuration = try alerts.play()
                 // Both players use the audio device clock: one tone, then the recording.
                 guard next.play(atTime: next.deviceCurrentTime + toneDuration) else {
@@ -192,6 +199,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 guard playbackID == id else { return }
                 history.played(url, coach: voice)
                 cueTask = nil
+                pendingSpeechIsChatty = nil
                 NSLog("EleRun playing original coach recording: %@", url.lastPathComponent)
             } catch {
                 // A canceled decode must never stop or unduck a newer, higher-priority cue.
@@ -246,12 +254,34 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         return history.choose(from: urls, coach: options.selectedCoach, required: required)
     }
 
-    func setVoiceEnabled(_ enabled: Bool) {
-        guard options.voice != enabled else { return }
-        options.voice = enabled
-        // Muting stops the current cue and restores other audio immediately.
-        // Enabling only permits future cues; never replay an obsolete interval.
-        if !enabled { stop() }
+    func updateCoaching(_ updated: WorkoutOptions) {
+        let coachChanged = options.selectedCoach != updated.selectedCoach
+        let muting = options.voice && !updated.voice
+        let quieting = options.chatty && !updated.chatty
+        options.voice = updated.voice
+        options.coachVoice = updated.coachVoice
+        options.chatty = updated.chatty
+        // Keep volume, routing, phase history and quiet gaps. Never begin or replay a cue.
+        if muting || (coachChanged && (pendingSpeechIsChatty != nil || player != nil)) {
+            stop()
+            return
+        }
+        guard quieting else { return }
+        // Cancel optional speech only; an essential cue or standalone tone continues.
+        if pendingSpeechIsChatty == true {
+            playbackID = nil
+            cueTask?.cancel()
+            cueTask = nil
+            pendingSpeechIsChatty = nil
+        }
+        if playingSpeechIsChatty {
+            player?.stop()
+            player = nil
+            playingSpeechIsChatty = false
+            alerts.stop()
+            quietUntil = max(quietUntil, Date.now.addingTimeInterval(cueGap))
+        }
+        if player == nil && cueTask == nil { releaseAudio() }
     }
 
     func resumePermission() { interrupted = false; routeBlocked = false }
@@ -261,6 +291,8 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         playbackID = nil
         cueTask?.cancel()
         cueTask = nil
+        pendingSpeechIsChatty = nil
+        playingSpeechIsChatty = false
         let previous = player
         player = nil
         previous?.stop()
@@ -303,6 +335,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private func finished(_ id: ObjectIdentifier, successfully: Bool) {
         guard player.map(ObjectIdentifier.init) == id else { return }
         player = nil
+        playingSpeechIsChatty = false
         quietUntil = .now.addingTimeInterval(cueGap)
         releaseAudio()
         if !successfully { onFailure?() }

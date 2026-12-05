@@ -334,17 +334,31 @@ final class EleRunStore {
     }
 
     func setSessionVoice(_ enabled: Bool) {
-        guard var session = state.activeSession,
-              (session.options?.voice ?? false) != enabled else { return }
-        var options = session.options ?? WorkoutOptions(mode: .indoor, voice: false, autoPause: false)
-        options.voice = enabled
+        updateSessionCoaching { $0.voice = enabled }
+    }
+
+    func setSessionCoach(_ coach: CoachVoice) {
+        guard CoachRecordingLibrary.availableVoices.contains(coach) else { return }
+        updateSessionCoaching { $0.coachVoice = coach }
+    }
+
+    func setSessionChatty(_ enabled: Bool) {
+        updateSessionCoaching { $0.chatty = enabled }
+    }
+
+    private func updateSessionCoaching(_ change: (inout WorkoutOptions) -> Void) {
+        guard var session = state.activeSession else { return }
+        let previous = session.options ?? WorkoutOptions(mode: .indoor, voice: false, autoPause: false)
+        var options = previous
+        change(&options)
+        guard options != previous else { return }
         session.options = options
         session.capture = runtime.capture ?? session.capture
         session.checkpoint = .now
         var next = state
         next.activeSession = session
         guard commit(next) else { return }
-        runtime.voiceChanged(session)
+        runtime.coachingChanged(session)
     }
 
     func setSessionAutoPause(_ enabled: Bool) {
