@@ -58,7 +58,7 @@ struct WorkoutTouchLockView: View {
                 .font(.caption).foregroundStyle(.secondary)
             Label("Hold to unlock", systemImage: "lock.open")
                 .font(.headline).frame(maxWidth: .infinity, minHeight: 60)
-                .foregroundStyle(.white).background { unlockBackground }
+                .foregroundStyle(.black).background { unlockBackground }
                 .contentShape(Capsule())
                 .onLongPressGesture(minimumDuration: Self.unlockHoldDuration, maximumDistance: 30,
                                     perform: {
@@ -82,7 +82,7 @@ struct WorkoutTouchLockView: View {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
                     RunStyle.orange
-                    Rectangle().fill(.black.opacity(0.22))
+                    Rectangle().fill(.white.opacity(0.65))
                         .frame(width: geometry.size.width * progress)
                 }
             }
