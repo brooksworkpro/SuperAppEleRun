@@ -1,10 +1,11 @@
 import SwiftUI
 
 enum MeasurementField: String, Identifiable {
-    case height = "Height", weight = "Weight", waist = "Waist", heart = "Resting heart rate", pressure = "Blood pressure", elevation = "Home elevation"
+    case age = "Age", height = "Height", weight = "Weight", waist = "Waist", heart = "Resting heart rate", pressure = "Blood pressure", elevation = "Home elevation"
     var id: String { rawValue }
     var symbol: String {
         switch self {
+        case .age: "calendar"
         case .height: "ruler"
         case .weight: "scalemass"
         case .waist: "slider.vertical.3"
@@ -13,7 +14,7 @@ enum MeasurementField: String, Identifiable {
         case .elevation: "mountain.2"
         }
     }
-    static let fields: [MeasurementField] = [.height, .weight, .waist, .heart, .pressure, .elevation]
+    static let fields: [MeasurementField] = [.age, .height, .weight, .waist, .heart, .pressure, .elevation]
 }
 
 struct MeasurementsView: View {
@@ -55,6 +56,7 @@ struct MeasurementsView: View {
     }
     private func value(_ field: MeasurementField) -> String {
         switch field {
+        case .age: "\(store.profile.age) years"
         case .height: store.preferences.units.height(store.profile.heightCM)
         case .weight: store.preferences.units.weight(store.profile.weightKG)
         case .waist: store.preferences.units.waist(store.profile.waistInches)
@@ -127,6 +129,7 @@ struct MeasurementEditor: View {
     }
     private var range: ClosedRange<Double> {
         switch field {
+        case .age: 1...120
         case .height: 100...230
         case .weight: 30...350
         case .waist: 18...80
@@ -147,18 +150,19 @@ struct MeasurementEditor: View {
     private var input: MeasurementInput {
         let units = store.preferences.units
         switch field {
+        case .age, .pressure: return .number
         case .height: return .height(units)
         case .weight: return .weight(units)
         case .waist: return .waist(units)
         case .heart: return .pulse
         case .elevation: return .elevation(units)
-        case .pressure: return .number
         }
     }
     private func load() {
         guard !loaded else { return }
         loaded = true
         switch field {
+        case .age: number = Double(store.profile.age)
         case .height: number = store.profile.heightCM
         case .weight: number = store.profile.weightKG
         case .waist: number = store.profile.waistInches
@@ -173,6 +177,7 @@ struct MeasurementEditor: View {
         guard invalidMeasurements.isEmpty else { return }
         var profile = store.profile
         switch field {
+        case .age: profile.age = Int(number)
         case .height: profile.heightCM = number
         case .weight: profile.weightKG = number
         case .waist: profile.waistInches = number

@@ -57,8 +57,7 @@ struct ExerciseHabits: Codable, Equatable {
 
 enum ProfileFitnessEstimate {
     static func vo2peak(_ profile: RunnerProfile) -> Double? {
-        guard (20...90).contains(profile.age),
-              profile.waistInches.isFinite, (18...80).contains(profile.waistInches),
+        guard profile.waistInches.isFinite, (18...80).contains(profile.waistInches),
               (35...130).contains(profile.restingHR),
               let activity = profile.exerciseHabits?.index else { return nil }
         let age = Double(profile.age)
@@ -70,16 +69,13 @@ enum ProfileFitnessEstimate {
         } else {
             value = 74.736 - 0.247 * age - 0.259 * waist - 0.114 * pulse + 0.198 * activity
         }
-        // This is a display guard, not the study's validation range. Never clamp
-        // an implausible prediction into a plausible-looking personal result.
-        guard value.isFinite, (10...90).contains(value) else { return nil }
+        // Show the unmodified calculation as a profile estimate, including values
+        // outside the usual display range. Age is an input, never an eligibility gate.
+        guard value.isFinite else { return nil }
         return value
     }
 
     static func unavailableReason(_ profile: RunnerProfile) -> String {
-        if !(20...90).contains(profile.age) {
-            return "Profile estimates cover ages 20–90. You can add an existing result."
-        }
         if profile.exerciseHabits?.index == nil {
             return "Answer the exercise questions in Profile to see your estimate."
         }

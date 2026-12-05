@@ -26,7 +26,7 @@ struct RunnerProfile: Codable, Equatable {
     var exerciseHabits: ExerciseHabits?
 
     var hasBasicInfo: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && (18...90).contains(age)
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             && heightCM.isFinite && (100...230).contains(heightCM)
             && weightKG.isFinite && (30...350).contains(weightKG)
             && waistInches.isFinite && (18...80).contains(waistInches)

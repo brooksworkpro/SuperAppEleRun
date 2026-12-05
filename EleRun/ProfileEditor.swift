@@ -63,7 +63,7 @@ struct ProfileEditor: View {
     }
     private var measurementCards: some View {
         VStack(spacing: 14) {
-            MeasurementStepper(title: "Age", value: intBinding($draft.age), range: 18...90, step: 1)
+            MeasurementStepper(title: "Age", value: intBinding($draft.age), range: 1...120, step: 1)
             MeasurementStepper(title: "Height", value: $draft.heightCM, range: 100...230,
                                step: units == .imperial ? 2.54 : 1, input: .height(units))
             MeasurementStepper(title: "Weight", value: $draft.weightKG, range: 30...350,
@@ -116,9 +116,9 @@ struct ProfileEditor: View {
         guard invalidMeasurements.isEmpty else { return }
         draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !draft.name.isEmpty else { validation = "Please enter your first name."; return }
-        guard draft.hasBasicInfo else { validation = "Please check your age and measurements."; return }
+        guard draft.hasBasicInfo else { validation = "Please check your measurements."; return }
         draft.exerciseHabits = habits
-        if startFresh, (20...90).contains(draft.age), ProfileFitnessEstimate.vo2peak(draft) == nil {
+        if startFresh, ProfileFitnessEstimate.vo2peak(draft) == nil {
             validation = ProfileFitnessEstimate.unavailableReason(draft)
             return
         }

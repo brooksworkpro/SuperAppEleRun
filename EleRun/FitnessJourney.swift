@@ -35,7 +35,7 @@ struct FitnessJourney: Codable, Equatable {
         if referenceSex != profile.referenceSex || celebratedAge == nil {
             referenceSex = profile.referenceSex
             celebratedAge = oldResults.map(estimate).min() ?? current
-            if (26...74).contains(profile.age), (celebratedAge ?? 75) <= Double(profile.age) {
+            if (celebratedAge ?? 75) <= Double(profile.age) {
                 reachedOwnAge = true
             }
         }
@@ -47,8 +47,7 @@ struct FitnessJourney: Codable, Equatable {
             celebratedAge = min(celebratedAge ?? current, current)
             return
         }
-        let canCompareAge = (26...74).contains(profile.age)
-        let crossed = canCompareAge && old > Double(profile.age) && current <= Double(profile.age) && !reachedOwnAge
+        let crossed = old > Double(profile.age) && current <= Double(profile.age) && !reachedOwnAge
         let improvedBest = current < (celebratedAge ?? old) - 0.5
         guard current < old, improvedBest || crossed else { return }
         celebratedAge = min(celebratedAge ?? current, current)
@@ -80,7 +79,7 @@ struct FitnessProgress {
         profileEstimate = fallback
         missingEstimateReason = ProfileFitnessEstimate.unavailableReason(profile)
     }
-    var canCompareAge: Bool { !isProfileEstimate && (26...74).contains(actualAge) }
+    var canCompareAge: Bool { !isProfileEstimate }
     var atOwnAge: Bool { canCompareAge && currentAge.map { $0 <= Double(actualAge) } == true }
     var improved: Bool {
         guard count > 1, let firstAge, let currentAge else { return false }
