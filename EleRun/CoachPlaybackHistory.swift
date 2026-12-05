@@ -1,6 +1,6 @@
 import Foundation
 
-/// Every recording has its own last-played date, separately for Sarah and James.
+/// Every recording has its own last-played date, separately for each coach/language.
 /// Context pools rotate by least-recent use; general encouragement can stay quiet
 /// rather than repeat something heard in the last seven days.
 @MainActor

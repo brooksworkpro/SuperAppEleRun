@@ -1,7 +1,12 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const sources = { sarah: 'scripts/Sarah_Voice_Lines.txt', james: 'scripts/James_Voice_Lines.txt' };
+const sources = {
+  sarah: 'scripts/Sarah_Voice_Lines.txt', james: 'scripts/James_Voice_Lines.txt',
+  pedro: 'scripts/James_Voice_Lines.txt', pedro_es: 'scripts/Spanish_Voice_Lines.txt',
+  olivia: 'scripts/Sarah_Voice_Lines.txt', olivia_es: 'scripts/Spanish_Voice_Lines.txt',
+  roger: 'scripts/James_Voice_Lines.txt', alice: 'scripts/Sarah_Voice_Lines.txt'
+};
 const cueNames = [
   'warmup', 'start_easy', 'jog', 'jog_again', 'walk', 'walk_earned', 'cooldown', 'done',
   'paused', 'resumed', 'easy_reminder', 'almost', 'auto_paused', 'auto_resumed', 'sample',
@@ -18,7 +23,7 @@ for (const [voice, path] of Object.entries(sources)) {
   let cue;
   for (const raw of readFileSync(path, 'utf8').split(/\r?\n/)) {
     const text = raw.trim();
-    if (!text || text.startsWith(voice.toUpperCase() + ' (')) continue;
+    if (!text || /^(SARAH|JAMES) \(/.test(text)) continue;
     const heading = text.match(/^=== ([a-z_0-9]+) ===$/);
     if (heading) {
       cue = heading[1];

@@ -10,11 +10,9 @@ struct CoachVoiceSection: View {
     var body: some View {
         Section {
             ForEach(CoachVoice.allCases) { voice in voiceRow(voice) }
+            chattyControl
             Toggle(isOn: option(\.voice)) {
                 SettingsRow(title: "Spoken phase cues", icon: "speaker.wave.2")
-            }
-            Toggle(isOn: option(\.encouragement)) {
-                SettingsRow(title: "Occasional encouragement", icon: "quote.bubble")
             }
             LabeledContent("Voice level") {
                 Slider(value: option(\.voiceVolume), in: 0.2...1, onEditingChanged: { editing in
@@ -26,7 +24,7 @@ struct CoachVoiceSection: View {
             Text("Voice coach")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Both voices work offline. Your choice applies to new workouts.")
+                Text("All voices work offline. Changes apply to new workouts.")
                 Text("Music lowers during cues, then returns. Use your phone’s volume controls.")
             }
         }
@@ -41,6 +39,20 @@ struct CoachVoiceSection: View {
         }
     }
 
+    private var chattyControl: some View {
+        Toggle(isOn: option(\.chatty)) {
+            VStack(alignment: .leading, spacing: 4) {
+                SettingsRow(title: "Chatty", icon: "quote.bubble")
+                Text(journal.workoutOptions.chatty
+                     ? "Phase cues + occasional encouragement"
+                     : "Not chatty · Essential cues only")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityHint("On adds occasional coaching. Off keeps phase transitions and finish only.")
+        .accessibilityIdentifier("coach.chatty")
+    }
+
     private func voiceRow(_ voice: CoachVoice) -> some View {
         HStack(spacing: 14) {
             Button { select(voice) } label: {
@@ -50,14 +62,15 @@ struct CoachVoiceSection: View {
                         .foregroundStyle(journal.workoutOptions.selectedCoach == voice ? RunStyle.orange : Color.secondary)
                         .frame(width: 32, height: 36)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(voice.name) · \(voice.gender)").font(.body.weight(.medium))
+                        Text("\(voice.name) · \(voice.language)").font(.body.weight(.medium))
+                        Text(voice.gender).font(.subheadline).foregroundStyle(.secondary)
                         Text(voice.blurb).font(.caption).foregroundStyle(.secondary)
                     }.foregroundStyle(.primary)
                     Spacer(minLength: 0)
                 }.contentShape(Rectangle())
             }
             .buttonStyle(.feedbackPlain)
-            .accessibilityLabel("Select \(voice.name), \(voice.gender.lowercased()) coach")
+            .accessibilityLabel("Select \(voice.name), \(voice.gender.lowercased()) coach, \(voice.language)")
             .accessibilityValue(journal.workoutOptions.selectedCoach == voice ? "Selected" : "Not selected")
             .accessibilityIdentifier("coach.select.\(voice.rawValue)")
             Button { preview(voice) } label: {
@@ -65,7 +78,7 @@ struct CoachVoiceSection: View {
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.feedbackBorderless).tint(RunStyle.orange)
-            .accessibilityLabel("Preview \(voice.name)")
+            .accessibilityLabel("Preview \(voice.name), \(voice.language)")
             .accessibilityIdentifier("coach.preview.\(voice.rawValue)")
         }.padding(.vertical, 8)
     }

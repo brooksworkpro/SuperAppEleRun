@@ -236,7 +236,7 @@ final class WorkoutRuntime {
         let left = session.totalSeconds - elapsed
         // Reserve the final 35 seconds and first 15 seconds of every segment.
         // A progress cue or encouragement must not crowd its warning/transition.
-        if session.options?.encouragement == true && remaining > 35 && phase.1 >= 15 {
+        if session.options?.chatty == true && remaining > 35 && phase.1 >= 15 {
             if !announcedHalfway && elapsed >= halfway {
                 if elapsed - halfway > 5 { announcedHalfway = true }
                 else if coach.progress(.halfway) { announcedHalfway = true; lastEncouragement = elapsed }

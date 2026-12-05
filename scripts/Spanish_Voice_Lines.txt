@@ -1,0 +1,586 @@
+=== almost ===
+Se acerca un cambio.
+Ya casi es hora de cambiar.
+Este tramo está por terminar.
+Quedan unos segundos.
+Estamos por cambiar.
+Solo un poco más.
+Casi termina esta parte.
+Cambiaremos en un momento.
+Mantén la calma. El cambio está cerca.
+Esta parte ya casi termina.
+Se viene el cambio.
+Ya casi empieza la siguiente parte.
+Sigue suave. Estamos por cambiar.
+Unos segundos más.
+Se acerca la siguiente parte.
+Ya estás cerca del cambio.
+Casi es hora de cambiar.
+Este tramo termina pronto.
+Ya casi toca cambiar.
+El próximo cambio está muy cerca.
+Faltan pocos segundos para cambiar.
+Ya falta poco para cambiar.
+Mantén tu ritmo unos segundos más.
+Esta parte está por acabar.
+Pronto cambiaremos.
+Ya casi terminas este tramo.
+El cambio está justo adelante.
+Un poco más y cambiamos.
+Este tramo llega a su fin.
+Nos acercamos a un cambio.
+La siguiente indicación está cerca.
+Unos segundos más antes de cambiar.
+Estamos por cambiar.
+Tu próximo cambio está muy cerca.
+Deja que termine este tramo.
+La siguiente parte empieza pronto.
+Tu cambio se acerca.
+Sigue con calma mientras termina esta parte.
+Solo queda un poquito.
+Ya casi llegamos a la siguiente parte.
+Quedan unos segundos de este tramo.
+Se acerca un nuevo ritmo.
+Ya casi pasas esta parte.
+Termina este tramo con suavidad.
+Ya casi toca la siguiente indicación.
+El cambio llegará pronto.
+Un momento más con este ritmo.
+Llegamos al final de esta parte.
+El siguiente tramo está muy cerca.
+Esta parte ya casi queda atrás.
+Sigue a gusto. Pronto cambiaremos.
+Ya casi llegamos al cambio.
+Solo queda un poco de tiempo.
+La siguiente parte está cerca.
+Casi termina este ritmo.
+Pasaremos a lo siguiente en unos segundos.
+Mantén la suavidad mientras llega el cambio.
+Esta sección está por terminar.
+El cambio está a la vuelta de la esquina.
+Prepárate para el cambio.
+
+=== auto_paused ===
+Te detuviste. Entrenamiento en pausa.
+Pausa automática. Tómate tu tiempo.
+El cronómetro está en pausa mientras no te mueves.
+He pausado el entrenamiento.
+Se detuvo el movimiento. El cronómetro está en pausa.
+En pausa. Empieza a moverte cuando quieras.
+
+=== auto_resumed ===
+Vuelves a moverte. El entrenamiento continúa.
+Reanudación automática. Sigue adelante.
+El cronómetro vuelve a correr.
+Te estás moviendo. El entrenamiento sigue.
+Continuamos. Mantén tu ritmo.
+Movimiento detectado. Entrenamiento reanudado.
+
+=== comeback ===
+Qué bueno que vuelvas. Empieza con una caminata suave.
+Qué gusto tenerte de vuelta. Vamos con calma.
+Nueva sesión. Empieza con suavidad.
+Vuelves después de una pausa. Empieza despacio.
+Retomemos con una caminata suave.
+Qué bueno verte de nuevo. Sin presión por el ritmo.
+Empieza con una caminata suave de calentamiento.
+Aquí estás de nuevo. Sigue suave.
+Es hora de retomar. Primero, una caminata suave.
+Empecemos este regreso con una caminata.
+
+=== cooldown ===
+Comienza la vuelta a la calma. Pasa a caminar suave.
+Es hora de bajar el ritmo. Ve más despacio.
+La parte principal terminó. Sigue caminando.
+Terminemos con una caminata suave.
+Vuelta a la calma. Sigue moviéndote con suavidad.
+Pasa suavemente a la caminata final.
+Empieza ahora tu caminata de vuelta a la calma.
+Bajemos el ritmo. A un paso suave.
+Último tramo de caminata. Reduce el esfuerzo.
+Es hora de terminar con una caminata suave.
+
+=== done ===
+Llegamos al final. Tómate un momento.
+Sesión terminada. Buen trabajo.
+Ya terminaste. Tómate tu tiempo.
+Esa fue tu sesión. Revísala luego si quieres.
+Llegamos al final. Muy bien.
+El cronómetro del entrenamiento ha terminado.
+Todo listo. Buen trabajo hoy.
+Sesión completa. Toma aire.
+Eso es todo por hoy. Buen esfuerzo.
+Ya terminaste. Ahora ve con calma.
+
+=== easy_reminder ===
+Sigue suave.
+Mantén un ritmo cómodo.
+No hace falta esforzarte más.
+A un paso suave.
+Mantén la ligereza.
+Sigue con calma.
+Poco a poco.
+Mantén el esfuerzo bajo.
+Mantén el control.
+Con suavidad y constancia.
+
+=== effort_high ===
+Si se siente difícil, baja el ritmo.
+Puedes reducir el esfuerzo cuando quieras.
+Si deja de ser cómodo, baja la intensidad.
+No tienes que forzarte a seguir.
+Si te esfuerzas más de lo que querías, baja el ritmo.
+Afloja si lo necesitas.
+Puedes bajar el esfuerzo en cualquier momento.
+Si es demasiado, camina.
+Baja el ritmo si el esfuerzo se siente alto.
+Tú decides el ritmo.
+
+=== encourage_1 ===
+Sigue así.
+Lo estás haciendo bien.
+Sigue con ello.
+Buen trabajo.
+Sigue adelante.
+Tú puedes.
+Mantén la constancia.
+Muy bien.
+Sigue moviéndote.
+Vas bien.
+
+=== encourage_10 ===
+Sigue así.
+Mantén la constancia.
+Lo estás haciendo bien.
+Sigue adelante.
+Sigue con calma.
+Buen trabajo.
+Mantén un esfuerzo suave.
+Sigue con ello.
+Muy bien.
+Sigue moviéndote.
+
+=== encourage_11 ===
+Sigue con ello.
+Sigue adelante.
+Tú tienes el control.
+Con calma y constancia.
+Sigue suave.
+Sigue con calma.
+Buen esfuerzo.
+Sigue así.
+Mantén ese paso.
+Vas bien.
+
+=== encourage_12 ===
+Sigue suave.
+Mantén un ritmo cómodo.
+No hace falta esforzarte más todavía.
+Poco a poco.
+Sigue adelante.
+Sigue con calma.
+Lo estás haciendo bien.
+Sigue así.
+Sigue con ello.
+Bien.
+
+=== encourage_13 ===
+Mantén ese paso.
+Mantén un ritmo constante.
+Con calma y suavidad.
+Sigue con calma.
+Sigue adelante.
+Vas bien.
+Mantén un ritmo cómodo.
+Sigue así.
+Buen esfuerzo.
+Sigue con ello.
+
+=== encourage_15 ===
+Sigue adelante.
+Sigue con ello.
+Lo estás haciendo bien.
+Con calma y constancia.
+Mantén un esfuerzo suave.
+Sigue con calma.
+Muy bien.
+Sigue así.
+Mantén ese paso.
+Vas bien.
+
+=== encourage_16 ===
+Sigue con calma.
+Sigue suave.
+Sin prisa.
+A un paso suave.
+Sigue adelante.
+Sigue con ello.
+Lo estás haciendo bien.
+Sigue así.
+Buen esfuerzo.
+Mantén un ritmo cómodo.
+
+=== encourage_4 ===
+Mantén ese paso.
+Mantén un ritmo constante.
+Con calma y constancia.
+Sigue con calma.
+Mantén un esfuerzo suave.
+Llevas un buen ritmo.
+Sigue con ello.
+Continúa así.
+Buen ritmo.
+Mantén un ritmo cómodo.
+
+=== encourage_5 ===
+Sigue adelante.
+Lo estás haciendo muy bien.
+Mantén ese esfuerzo.
+Con calma y suavidad.
+Sigue así.
+Sigue con calma.
+Tú tienes el control.
+Sigue moviéndote.
+Buen esfuerzo.
+Sigue con ello.
+
+=== encourage_6 ===
+Mantén un paso suave.
+Mantén un ritmo cómodo.
+No hace falta esforzarte más.
+Poco a poco.
+Mantén la ligereza.
+Sigue con calma.
+Lo estás haciendo bien.
+Sigue adelante.
+Sigue a ese paso suave.
+Bien.
+
+=== encourage_7 ===
+Sigue con ello.
+Sigue adelante.
+Vas bien.
+Con calma y constancia.
+Mantén el esfuerzo controlado.
+Sigue con calma.
+Buen esfuerzo.
+Sigue así.
+Vas por buen camino.
+Mantén ese paso.
+
+=== encourage_8 ===
+Sigue suave.
+Mantén un ritmo cómodo.
+Sin prisa.
+A un paso suave.
+Sigue adelante.
+Sigue con calma.
+Lo estás haciendo bien.
+Sigue así.
+Sigue con ello.
+Muy bien.
+
+=== encourage_9 ===
+Sigue con ese ritmo.
+Continúa así.
+Con calma y suavidad.
+Sigue con calma.
+Mantén el ritmo.
+Vas bien.
+Mantén un ritmo cómodo.
+Sigue moviéndote.
+Bien.
+Sigue con ello.
+
+=== form_arms ===
+Relaja los brazos.
+Mantén los brazos sueltos.
+Deja que los brazos se balanceen con suavidad.
+No aprietes las manos.
+Los brazos deben sentirse ligeros.
+Mueve los brazos con naturalidad.
+Mantén los brazos relajados.
+Manos sueltas.
+Brazos en movimiento suave.
+No fuerces el balanceo de los brazos.
+
+=== form_breath ===
+Respira con calma.
+Deja que tu respiración se acomode.
+No contengas la respiración.
+Inhala y exhala con naturalidad.
+Mantén una respiración relajada.
+Busca una respiración constante.
+Respira como te resulte cómodo.
+Deja que el aire fluya sin esfuerzo.
+Mantén la calma al respirar.
+No fuerces la respiración.
+
+=== form_look ===
+Mira hacia adelante.
+Levanta la mirada.
+No mires tus pies.
+Mira por dónde vas.
+Mantén la cabeza levantada.
+Ojos al frente.
+Mira directamente al frente.
+Cabeza levantada, ojos al frente.
+No te quedes mirando al suelo.
+Mira delante de ti.
+
+=== form_posture ===
+Mantén una postura erguida.
+Endereza tu postura.
+No encorves la espalda.
+Pecho arriba.
+Lleva los hombros un poco hacia atrás.
+Mantén el cuerpo erguido.
+Buena postura.
+No te inclines demasiado hacia adelante.
+Mantén la espalda erguida.
+Mejora tu postura.
+
+=== form_strides ===
+Pasos cortos.
+Mantén los pasos cortos.
+No alargues demasiado la zancada.
+Los pasos pequeños están bien.
+Mantén una zancada suave.
+No lleves el pie demasiado lejos.
+Cortos y ligeros.
+Mantén los pasos debajo del cuerpo.
+Pasos cortos y suaves.
+No alargues la zancada.
+
+=== general ===
+Sigue adelante.
+Lo estás haciendo bien.
+Sigue con ello.
+Con calma y constancia.
+Sigue así.
+Tú puedes.
+Mantén la regularidad.
+Sigue moviéndote.
+Buen esfuerzo.
+Mantén ese paso.
+
+=== halfway ===
+Ya vas a la mitad.
+Llegaste al punto medio.
+La mitad está hecha.
+Marca de la mitad.
+Ya llevas media sesión.
+Mitad completada.
+Estamos a la mitad de la sesión.
+Vas por la mitad.
+La mitad del camino.
+Punto medio alcanzado.
+
+=== hill ===
+Se acerca una subida. Acorta los pasos.
+Hay una subida. Mantén los pasos cortos.
+Subida adelante. Ve con suavidad.
+Pasos cortos en la subida.
+No te fuerces en la subida.
+Tómate la subida con calma.
+Subida. Acorta el paso.
+Mantén el control en la subida.
+Se acerca una subida. Mantén la calma.
+Pasos cortos cuesta arriba.
+
+=== hydrate ===
+Toma un sorbo si lo necesitas.
+Bebe un poco de agua si quieres.
+Hidrátate si lo necesitas.
+Toma un sorbo de agua.
+Toma algo de agua si te hace falta.
+Agua si la necesitas.
+Bebe un poco.
+Toma un sorbo si te hace falta.
+Hidrátate.
+Bebe un poco de agua.
+
+=== indoor_start ===
+Empezamos bajo techo. A un paso suave.
+La sesión en interior empieza ahora.
+Vamos. Un comienzo suave.
+Comienza el entrenamiento en interior.
+Empieza con suavidad bajo techo.
+Aquí vamos. Sesión en interior.
+Un comienzo suave bajo techo.
+El trote en interior empieza ahora.
+Empecemos. A un paso suave.
+Sesión en interior. Empieza con calma.
+
+=== jog ===
+El primer trote suave empieza ahora. Ve despacio.
+Probemos el primer trote. Pasos cortos.
+Es hora del primer trote. Sigue suave.
+Pasa poco a poco a un trote suave.
+Primer trote. Empieza con suavidad.
+Pasa a tu primer trote suave.
+Aquí viene el primer trote. Mantén la ligereza.
+Empieza a trotar suavemente.
+El primer trote empieza aquí. Pasos pequeños.
+Cambiemos a un trote suave.
+
+=== jog_again ===
+Volvemos a un trote suave. Empieza con calma.
+Es hora de trotar de nuevo. Mantén la ligereza.
+Otro trote suave. No hace falta ir más rápido.
+Retoma el trote con suavidad.
+Trotamos de nuevo. Sigue suave.
+Volvamos a un trote suave.
+El siguiente trote empieza aquí. A un ritmo cómodo.
+De vuelta al trote. A tu propio ritmo.
+Es hora de otro tramo de trote.
+Empieza a trotar suavemente otra vez.
+
+=== jog_encouragement ===
+Mantén el trote lo bastante suave para poder hablar.
+Deja que el trote siga siendo suave.
+Los pasos cortos están bien.
+Si trotar se siente difícil, baja el ritmo o camina.
+Puedes hacer este trote más lento que el anterior.
+Mantén los hombros sueltos mientras trotas.
+No hace falta perseguir un ritmo.
+Relaja las manos.
+El trote suave es distinto para cada persona. Mantén el tuyo cómodo.
+Deja que el trote siga suave. Siempre puedes bajar el ritmo.
+
+=== one_minute ===
+Queda un minuto.
+Falta un minuto.
+Un minuto restante.
+Solo un minuto.
+Queda un minuto de esta parte.
+Un minuto restante.
+Falta un minuto.
+Queda casi un minuto.
+Un minuto.
+Queda un minuto de este tramo.
+
+=== paused ===
+Entrenamiento en pausa.
+En pausa.
+El cronómetro está en pausa.
+Lo he pausado.
+El entrenamiento está en pausa.
+En pausa. Tómate tu tiempo.
+
+=== resumed ===
+Entrenamiento reanudado.
+Continuamos.
+El cronómetro vuelve a correr.
+Reanudado.
+Ya continúas.
+El entrenamiento sigue.
+
+=== sample ===
+Esta es una voz de muestra.
+Una frase de muestra del entrenador.
+Así suena la voz del entrenador.
+Voz de muestra.
+Aquí tienes una muestra.
+Una indicación de muestra.
+
+=== start_easy ===
+Pasa a tu sesión de caminata. Sigue suave.
+Es hora de una caminata suave y constante.
+Sigue caminando. Deja un poco de margen en tu respiración.
+Tu caminata principal empieza ahora. A un paso cómodo.
+Sigue de pie y encuentra un ritmo suave al caminar.
+Acomódate a la caminata. Un paso cómodo está bien.
+Mantengamos esta caminata tranquila y constante.
+Ya estás en la parte de caminata. Mantén un ritmo amable.
+Sigue caminando a un esfuerzo que puedas mantener.
+Encuentra tu paso habitual al caminar. Sigue suave.
+Continúa con una caminata constante. Tú marcas el ritmo.
+El calentamiento terminó. Sigue con una caminata cómoda.
+Es hora de acomodarte. Camina a un paso que te permita hablar.
+Sigue caminando con suavidad.
+La caminata principal empieza ahora. Sigue suave.
+
+=== talk_test ===
+Deberías poder hablar.
+Si no puedes hablar, baja el ritmo.
+Mantén un esfuerzo que te permita decir una frase.
+Prueba del habla. Deberías poder hablar.
+Si te cuesta hablar, reduce el esfuerzo.
+Deberías poder hablar mientras te mueves.
+Mantén el esfuerzo a un nivel que te permita hablar.
+Si no puedes decir una frase, baja el ritmo.
+Hablar debería ser posible.
+Mantén un ritmo que te permita hablar.
+
+=== walk ===
+Volvemos a caminar.
+Es hora de caminar.
+Camina ahora.
+Vamos a caminar.
+De vuelta a la caminata.
+Camina un rato.
+Hora de una caminata.
+Sigue caminando.
+Volvemos a una caminata suave.
+Camina ahora. A un paso suave.
+
+=== walk_earned ===
+Te ganaste una caminata.
+Pausa para caminar.
+Es hora de tu caminata.
+Te ganaste esta caminata.
+La pausa para caminar empieza ahora.
+Toma tu caminata.
+Te has ganado la caminata.
+Camina ahora. Te lo ganaste.
+Pausa para caminar. Aprovéchala.
+Te ganaste este tramo de caminata.
+
+=== walk_encouragement ===
+Caminar es la sesión. También cuenta.
+Mantén tus pasos naturales al caminar.
+Deja que tu paso al caminar te permita hablar.
+No hace falta convertir esta caminata en una prueba de velocidad.
+Caminar suave está bien. Mantén la suavidad.
+Deja que los brazos se balanceen al caminar.
+Si necesitas caminar más despacio, está bien.
+Este tramo puede ser suave. No te estás quedando atrás.
+Mantén un ritmo cómodo. Tu paso natural es suficiente.
+Camina al ritmo que tienes hoy.
+
+=== warmup ===
+Empecemos con una caminata suave. Tómate un momento para acomodarte.
+Empieza caminando suavemente. No hace falta encontrar tu ritmo enseguida.
+El calentamiento empieza ahora. Mantén cómodos los primeros pasos.
+Empieza a caminar con suavidad.
+Es hora de moverse. Empieza con una caminata tranquila.
+Empezaremos caminando, con calma y suavidad.
+Comienza tu caminata de calentamiento. Un inicio suave.
+Da esos primeros pasos suaves.
+Empieza con una caminata cómoda.
+Hora de calentar. Camina suave.
+Empecemos despacio. Primero, una caminata suave.
+Ya estás en marcha. Mantén suave esta caminata inicial.
+Empieza a caminar a un paso que se sienta natural.
+Primero, un poco de tiempo para calentar.
+Te damos la bienvenida a tu sesión. Empieza caminando suave.
+Aquí vamos. Usa este calentamiento para acomodarte.
+Ve con suavidad al comenzar.
+Empieza ahora tu caminata suave.
+Acomodémonos con una caminata. Los pasos pequeños están bien.
+Tu sesión empieza aquí. Camina suave.
+
+=== warmup_encouragement ===
+Todavía estás calentando. Sin prisa.
+Deja que el calentamiento siga suave.
+Usa esta caminata inicial para ver cómo te sientes.
+Ten paciencia con el calentamiento.
+Si notas rigidez en los primeros minutos, mantén un paso cómodo.
+El calentamiento no es una prueba de ritmo.
+Deja que tu respiración se acomode. Mantén suave el inicio.
+Date un poco más de tiempo para acomodarte.
+No necesitas estar a punto de inmediato.
+Empieza con suavidad. No hace falta decidir toda la sesión todavía.
+Deja que los brazos se muevan con naturalidad. Mantén los hombros sueltos.
+Sigue con este inicio suave. No hay premio por apresurarte.

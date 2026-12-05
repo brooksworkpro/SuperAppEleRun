@@ -1,13 +1,43 @@
 import Foundation
 
-/// The two original prerecorded EleRun coaches, not installed system speech voices.
+/// Prerecorded EleRun coaches, not installed system speech voices.
+/// Keep existing raw values stable for saved choices and playback history.
 enum CoachVoice: String, Codable, CaseIterable, Identifiable {
-    case sarah, james
+    case sarah, james, pedro, pedroSpanish = "pedro_es"
+    case olivia, oliviaSpanish = "olivia_es", roger, alice
+
     var id: String { rawValue }
-    var name: String { self == .sarah ? "Sarah" : "James" }
-    var gender: String { self == .sarah ? "Female" : "Male" }
+    var name: String {
+        switch self {
+        case .sarah: "Sarah"
+        case .james: "James"
+        case .pedro, .pedroSpanish: "Pedro"
+        case .olivia, .oliviaSpanish: "Olivia"
+        case .roger: "Roger"
+        case .alice: "Alice"
+        }
+    }
+    var gender: String {
+        switch self {
+        case .james, .pedro, .pedroSpanish, .roger: "Male"
+        default: "Female"
+        }
+    }
+    var language: String {
+        switch self {
+        case .pedroSpanish, .oliviaSpanish: "Spanish"
+        default: "English"
+        }
+    }
     var blurb: String {
-        self == .sarah ? "Warm and reassuring. Keeps it calm." : "Easygoing and upbeat. Keeps it light."
+        switch self {
+        case .sarah: "Warm and reassuring. Keeps it calm."
+        case .james: "Easygoing and upbeat. Keeps it light."
+        case .pedro, .pedroSpanish: "Warm and relaxed. Latin American accent."
+        case .olivia, .oliviaSpanish: "Clear and friendly. Latin American accent."
+        case .roger: "Laid-back and steady. American accent."
+        case .alice: "Clear and engaging. British accent."
+        }
     }
 }
 

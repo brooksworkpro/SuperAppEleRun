@@ -14,7 +14,7 @@ const reportPath = join(root, 'audio-validation.json');
 const verifyOnly = process.argv.includes('--verify');
 const availableOnly = process.argv.includes('--available');
 const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
-if (manifest.version !== 3 || Object.keys(manifest.voices).sort().join(',') !== 'james,sarah') {
+if (manifest.version !== 3 || Object.keys(manifest.voices).sort().join(',') !== 'alice,james,olivia,olivia_es,pedro,pedro_es,roger,sarah') {
   throw new Error('Invalid per-coach production manifest');
 }
 const tasks = Object.entries(manifest.voices).flatMap(([voice, library]) => library.recordings.map(line => ({ voice, line })));
@@ -104,7 +104,7 @@ console.log(JSON.stringify(summary));
 if (missing.length && !availableOnly) throw new Error(`Missing ${missing.length} recordings; first: ${missing[0]}`);
 if (process.argv.includes('--prune-previous')) {
   if (!verifyOnly || missing.length) throw new Error('Verify the complete replacement before pruning');
-  const retired = readdirSync(bundled).filter(name => /^(sarah|james)_.*\.mp3$/.test(name) && !expectedNames.has(name));
+  const retired = readdirSync(bundled).filter(name => /^(sarah|james|pedro|pedro_es|olivia|olivia_es|roger|alice)_.*\.mp3$/.test(name) && !expectedNames.has(name));
   for (const name of retired) unlinkSync(join(bundled, name));
   console.log(JSON.stringify({ removedRetiredRecordings: retired.length }));
 }

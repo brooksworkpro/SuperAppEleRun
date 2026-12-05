@@ -3,7 +3,14 @@ import catalog from './catalog.json' with { type: 'json' };
 // Deliberately closed in source. Open briefly only for an authorized production batch.
 const expires = 0;
 const publicKey = 'pyWCtogyWF4NHi2LbPFy41dT1d0y2/H2BDNY+OxnJeU=';
-const voices: Record<string, string> = { sarah: 'EXAVITQu4vr4xnSDxMaL', james: 'iP95p4xoKVk53GoZ742B' };
+// Pedro and Olivia are Latin American Voice Library speakers; each
+// supplies both language variants through the multilingual model.
+const voices: Record<string, string> = {
+  sarah: 'EXAVITQu4vr4xnSDxMaL', james: 'iP95p4xoKVk53GoZ742B',
+  pedro: 'Dn7kHvEWEQXbRGLGqWJV', pedro_es: 'Dn7kHvEWEQXbRGLGqWJV',
+  olivia: 'DFsSziEcElk6CchtHxRP', olivia_es: 'DFsSziEcElk6CchtHxRP',
+  roger: 'CwhRBWXzGAHq8TQ4Fs17', alice: 'Xb7hH8MSUJpSbSDYk0k2'
+};
 type Recording = { id: string; text: string };
 const scripts: Record<string, Map<string, string>> = Object.fromEntries(
   Object.entries(catalog.voices).map(([voice, library]) => [voice,
@@ -38,16 +45,49 @@ Deno.serve(async (req: Request): Promise<Response> => {
         remaining: response.ok ? subscription.character_limit - subscription.character_count : null,
         version: catalog.version, voices: Object.fromEntries(Object.entries(scripts).map(([voice, lines]) => [voice, lines.size])) });
     }
+    if (data.action === 'voices') {
+      const search = typeof data.search === 'string' ? data.search.trim().slice(0, 60) : '';
+      const url = search
+        ? 'https://api.elevenlabs.io/v1/shared-voices?page_size=30&search=' + encodeURIComponent(search)
+        : 'https://api.elevenlabs.io/v2/voices?page_size=100';
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
+      if (!response.ok) return Response.json({ error: 'Voice discovery failed', status: response.status }, { status: response.status });
+      const result = await response.json();
+      return Response.json({ hasMore: result.has_more, voices: (result.voices ?? []).map((voice: any) => ({
+        id: voice.voice_id, name: voice.name, category: voice.category, labels: voice.labels,
+        language: voice.language, accent: voice.accent, gender: voice.gender, description: voice.description,
+        noticePeriod: voice.notice_period, freeUsersAllowed: voice.free_users_allowed,
+        publicOwner: voice.public_owner_id
+      })) });
+    }
     const text = scripts[data.voice]?.get(data.id);
     const voiceID = voices[data.voice];
     if (!text || !voiceID) return new Response('Unknown recording', { status: 400 });
+    if (data.action === 'recover') {
+      // Read-only recovery after an interrupted downloader; never bill twice
+      // for a render whose response may have been lost.
+      const historyResponse = await fetch('https://api.elevenlabs.io/v1/history?page_size=1000&voice_id=' + voiceID, {
+        headers, signal: AbortSignal.timeout(30_000)
+      });
+      if (!historyResponse.ok) return Response.json({ error: 'History recovery unavailable', status: historyResponse.status }, { status: historyResponse.status });
+      const history = await historyResponse.json();
+      const item = history.history?.find((item: any) => item.text === text && item.voice_id === voiceID
+        && item.model_id === 'eleven_multilingual_v2' && item.date_unix * 1000 > Date.now() - 7_200_000);
+      if (!item) return new Response(null, { status: 204 });
+      const response = await fetch('https://api.elevenlabs.io/v1/history/' + encodeURIComponent(item.history_item_id) + '/audio', {
+        headers, signal: AbortSignal.timeout(30_000)
+      });
+      if (!response.ok) return Response.json({ error: 'History audio unavailable', status: response.status }, { status: response.status });
+      return new Response(response.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store',
+        'X-Coach-Voice': data.voice, 'X-Coach-Text-SHA256': await digest(text) } });
+    }
     if (data.action === 'transcribe') {
       if (typeof data.audio !== 'string' || data.audio.length > 900_000) return new Response('Invalid audio', { status: 400 });
       const audio = Uint8Array.from(atob(data.audio), c => c.charCodeAt(0));
       const form = new FormData();
       form.append('file', new Blob([audio], { type: 'audio/mpeg' }), 'coach.mp3');
       form.append('model_id', 'scribe_v1');
-      form.append('language_code', 'eng');
+      form.append('language_code', data.voice.endsWith('_es') ? 'spa' : 'eng');
       form.append('tag_audio_events', 'false');
       const response = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
         method: 'POST', headers: { 'xi-api-key': apiKey }, body: form, signal: AbortSignal.timeout(85_000)

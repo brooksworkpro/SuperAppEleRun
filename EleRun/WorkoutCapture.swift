@@ -10,7 +10,12 @@ struct WorkoutOptions: Codable, Equatable {
     var mode: RecordingMode = .outdoor
     var voice = true
     var autoPause = true
+    // Keep the saved encouragement key and its default; Chatty is its UI name.
     var encouragement = true
+    var chatty: Bool {
+        get { encouragement }
+        set { encouragement = newValue }
+    }
     // Retain the old system-voice key for saved journal compatibility only.
     var voiceIdentifier: String?
     var voiceVolume: Double = 1

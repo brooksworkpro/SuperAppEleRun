@@ -30,10 +30,19 @@ if (command === 'public-key') {
   console.log(createPublicKey(privateKey).export({ type: 'spki', format: 'der' }).subarray(-32).toString('base64'));
 } else if (command === 'status') {
   console.log(JSON.stringify(await (await request({ action: 'status' })).json(), null, 2));
-} else if (command === 'generate') {
+} else if (command === 'voices') {
+  console.log(JSON.stringify(await (await request({ action: 'voices', search: process.argv[3] })).json(), null, 2));
+} else if (command === 'generate' || command === 'recover') {
   const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
   if (manifest.version !== 3) throw new Error('Expected per-coach v3 catalog');
-  const tasks = Object.entries(manifest.voices).flatMap(([voice, catalog]) => catalog.recordings.map(line => ({ line, voice })));
+  const chosenVoice = process.argv[4];
+  const chosenCue = process.argv[5];
+  if (chosenVoice && !manifest.voices[chosenVoice]) throw new Error('Unknown production voice');
+  const tasks = Object.entries(manifest.voices)
+    .filter(([voice]) => !chosenVoice || voice === chosenVoice)
+    .flatMap(([voice, catalog]) => catalog.recordings
+      .filter(line => !chosenCue || catalog.cues[chosenCue]?.[0] === line.id)
+      .map(line => ({ line, voice })));
   const pending = tasks.filter(({ line, voice }) => !existsSync(join(privateDir, 'raw', `${voice}_${line.id}.mp3`)));
   const limit = process.argv[3] ? Number(process.argv[3]) : pending.length;
   if (!Number.isInteger(limit) || limit < 0 || limit > pending.length) throw new Error('Invalid file limit');
@@ -46,7 +55,11 @@ if (command === 'public-key') {
       const { line, voice } = pending[index++];
       const path = join(output, `${voice}_${line.id}.mp3`);
       try {
-        const response = await request({ action: 'render', voice, id: line.id });
+        const response = await request({ action: command === 'recover' ? 'recover' : 'render', voice, id: line.id });
+        if (response.status === 204) {
+          console.log(JSON.stringify({ notPreviouslyRendered: line.id, voice }));
+          continue;
+        }
         const expectedHash = createHash('sha256').update(line.text).digest('hex');
         if (response.headers.get('x-coach-voice') !== voice || response.headers.get('x-coach-text-sha256') !== expectedHash) {
           throw new Error('Recording does not match this coach and script');
@@ -69,7 +82,7 @@ if (command === 'public-key') {
 } else if (command === 'verify-words') {
   const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
   const results = [];
-  const normalize = text => text.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
   for (const [voice, library] of Object.entries(manifest.voices)) {
     for (const cue of ['start_easy', 'sample']) {
       const id = library.cues[cue][0];

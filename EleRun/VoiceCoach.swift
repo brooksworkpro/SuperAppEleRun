@@ -72,10 +72,12 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     }
 
     func pause(automatic: Bool) {
+        guard options.chatty else { return }
         play(automatic ? .autoPaused : .paused, priority: true)
     }
 
     func resume(automatic: Bool) {
+        guard options.chatty else { return }
         play(automatic ? .autoResumed : .resumed, priority: true)
     }
 
@@ -99,6 +101,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     func finish() { play(.done, vibrate: true, priority: true, toneWhenVoiceOff: true) }
 
     func upcomingChange(secondsUntilChange: Double) {
+        guard options.chatty else { return }
         // Short warning only if it can finish before the next segment. Never queue
         // it behind another cue, where it would become stale.
         guard cueTask == nil, player == nil, Date.now >= quietUntil,
@@ -110,7 +113,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
 
     @discardableResult
     func progress(_ cue: CoachCue) -> Bool {
-        guard options.encouragement, canEncourage,
+        guard options.chatty, canEncourage,
               let url = recording(for: [cue], required: false) else { return false }
         play(cue, recording: url)
         return true
@@ -118,7 +121,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
 
     @discardableResult
     func encourage(phase: String, uphill: Bool = false) -> Bool {
-        guard options.encouragement, canEncourage else { return false }
+        guard options.chatty, canEncourage else { return false }
         let choices = CoachPhrases.encouragement(phase: phase, mode: options.mode, uphill: uphill)
         guard let url = recording(for: choices, required: false) else { return false }
         play(choices.first ?? .easyReminder, recording: url)
