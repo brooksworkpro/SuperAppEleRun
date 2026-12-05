@@ -52,6 +52,21 @@ enum CoachRecordingLibrary {
         }
     }
 
+    // Offer only complete offline coaches, not a sample-only voice that would
+    // go silent during a workout. Bundle contents are immutable for this run.
+    static let availableVoices: [CoachVoice] = CoachVoice.allCases.filter { coach in
+        guard let library = libraries[coach.rawValue],
+              let samples = library.cues[CoachCue.sample.rawValue], !samples.isEmpty else { return false }
+        return library.recordings.allSatisfy { recordingURL(named: $0.id, coach: coach) != nil }
+    }
+
+    static func recordingURL(named name: String, coach: CoachVoice) -> URL? {
+        let resource = "\(coach.rawValue)_\(name)"
+        return Bundle.main.url(forResource: resource, withExtension: "mp3", subdirectory: "Voice")
+            ?? Bundle.main.url(forResource: resource, withExtension: "mp3")
+            ?? Bundle.main.url(forResource: resource, withExtension: "mp3", subdirectory: "Resources/Voice")
+    }
+
     static func recordingNames(for cue: CoachCue, coach: CoachVoice) -> [String] {
         libraries[coach.rawValue]?.cues[cue.rawValue] ?? []
     }

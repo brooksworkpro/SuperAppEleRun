@@ -17,9 +17,16 @@ const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', '
 if (manifest.version !== 3 || Object.keys(manifest.voices).sort().join(',') !== 'alice,james,olivia,olivia_es,pedro,pedro_es,roger,sarah') {
   throw new Error('Invalid per-coach production manifest');
 }
-const tasks = Object.entries(manifest.voices).flatMap(([voice, library]) => library.recordings.map(line => ({ voice, line })));
-const expectedNames = new Set(tasks.map(({ voice, line }) => `${voice}_${line.id}.mp3`));
-if (tasks.length !== expectedNames.size) throw new Error('Duplicate production recording');
+const voiceArgument = process.argv.find(argument => argument.startsWith('--voices='));
+const selectedVoices = voiceArgument?.slice('--voices='.length).split(',');
+if (selectedVoices?.some(voice => !manifest.voices[voice])) throw new Error('Unknown delivery voice');
+if (selectedVoices && process.argv.includes('--prune-previous')) {
+  throw new Error('Pruning requires verification of the entire manifest, not selected voices');
+}
+const allTasks = Object.entries(manifest.voices).flatMap(([voice, library]) => library.recordings.map(line => ({ voice, line })));
+const expectedNames = new Set(allTasks.map(({ voice, line }) => `${voice}_${line.id}.mp3`));
+if (allTasks.length !== expectedNames.size) throw new Error('Duplicate production recording');
+const tasks = allTasks.filter(({ voice }) => !selectedVoices || selectedVoices.includes(voice));
 for (const dir of [raw, normalized]) mkdirSync(dir, { recursive: true });
 const receipts = existsSync(receiptPath) ? JSON.parse(readFileSync(receiptPath, 'utf8')) : {};
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');

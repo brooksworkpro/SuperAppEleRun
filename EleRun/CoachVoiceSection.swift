@@ -9,7 +9,7 @@ struct CoachVoiceSection: View {
 
     var body: some View {
         Section {
-            ForEach(CoachVoice.allCases) { voice in voiceRow(voice) }
+            ForEach(CoachRecordingLibrary.availableVoices) { voice in voiceRow(voice) }
             chattyControl
             Toggle(isOn: option(\.voice)) {
                 SettingsRow(title: "Spoken phase cues", icon: "speaker.wave.2")
@@ -24,6 +24,9 @@ struct CoachVoiceSection: View {
             Text("Voice coach")
         } footer: {
             VStack(alignment: .leading, spacing: 8) {
+                if !CoachRecordingLibrary.availableVoices.contains(journal.workoutOptions.selectedCoach) {
+                    Text("Your saved coach isn’t available yet. Choose another voice.")
+                }
                 Text("All voices work offline. Changes apply to new workouts.")
                 Text("Music lowers during cues, then returns. Use your phone’s volume controls.")
             }

@@ -240,11 +240,8 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private func recording(for cues: [CoachCue], required: Bool) -> URL? {
         let voice = options.selectedCoach
         let names = cues.flatMap { CoachRecordingLibrary.recordingNames(for: $0, coach: voice) }
-        let urls = Set(names).compactMap { name -> URL? in
-            let resource = "\(options.selectedCoach.rawValue)_\(name)"
-            return Bundle.main.url(forResource: resource, withExtension: "mp3", subdirectory: "Voice")
-                ?? Bundle.main.url(forResource: resource, withExtension: "mp3")
-                ?? Bundle.main.url(forResource: resource, withExtension: "mp3", subdirectory: "Resources/Voice")
+        let urls = Set(names).compactMap { name in
+            CoachRecordingLibrary.recordingURL(named: name, coach: voice)
         }
         return history.choose(from: urls, coach: options.selectedCoach, required: required)
     }
