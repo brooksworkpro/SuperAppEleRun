@@ -92,9 +92,12 @@ struct PlanView: View {
 struct WorkoutJournalRow: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var scheme
     let workout: WorkoutRecord
     var subdued = false
+    var greenBackground = false
     var body: some View {
+        let ink: Color = scheme == .dark ? .black : .white
         let units = store.preferences.units
         let reading = WorkoutDistanceReading(kilometers: workout.completedDistanceKM, units: units)
         let layout = typeSize.isAccessibilitySize
@@ -122,7 +125,10 @@ struct WorkoutJournalRow: View {
                 Image(systemName: "chevron.right").font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary).padding(.top, 8)
             }
-        }.runCard(subdued: subdued)
+        }
+        .foregroundStyle(greenBackground ? ink : Color.primary,
+                         greenBackground ? ink.opacity(0.9) : Color.secondary)
+        .runCard(subdued: subdued, fill: greenBackground ? RunStyle.positive(scheme) : nil)
     }
 }
 

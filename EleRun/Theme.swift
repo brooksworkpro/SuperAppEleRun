@@ -34,8 +34,9 @@ struct RunCard: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     var padding = RunStyle.cardPadding
     var subdued = false
+    var fill: Color? = nil
     func body(content: Content) -> some View {
-        let surface = subdued ? RunStyle.raised(scheme).opacity(0.35) : RunStyle.card(scheme)
+        let surface = fill ?? (subdued ? RunStyle.raised(scheme).opacity(0.35) : RunStyle.card(scheme))
         content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
             .background(surface, in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius, style: .continuous)
@@ -45,8 +46,8 @@ struct RunCard: ViewModifier {
 }
 
 extension View {
-    func runCard(padding: CGFloat = RunStyle.cardPadding, subdued: Bool = false) -> some View {
-        modifier(RunCard(padding: padding, subdued: subdued))
+    func runCard(padding: CGFloat = RunStyle.cardPadding, subdued: Bool = false, fill: Color? = nil) -> some View {
+        modifier(RunCard(padding: padding, subdued: subdued, fill: fill))
     }
 }
 
