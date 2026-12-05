@@ -75,7 +75,7 @@ struct WeekActivityCard: View {
     private var days: [Date] { store.weekActivityDays }
     private func minutes(on day: Date) -> Double { store.dayMinutes(day) }
     private var weeklyDistance: String? {
-        let distances = store.workouts.filter { store.weekInterval.contains($0.date) }.compactMap(\.completedDistanceKM)
+        let distances = store.weekWorkouts.compactMap(\.completedDistanceKM)
         return distances.isEmpty ? nil : store.preferences.units.distance(distances.reduce(0, +))
     }
     private var weeklySummary: String {
@@ -85,9 +85,8 @@ struct WeekActivityCard: View {
     }
 
     var body: some View {
-        // State changes refresh immediately after a save; the timeline also keeps
-        // the local day/week current when this screen stays open past midnight.
-        TimelineView(.everyMinute) { _ in activityCard }
+        // Read saved workout state directly so every successful save updates the card.
+        activityCard
     }
 
     private var activityCard: some View {

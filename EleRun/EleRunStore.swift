@@ -68,13 +68,18 @@ final class EleRunStore {
     }
     var weekActivityDays: [Date] {
         let calendar = Calendar.current
-        let start = weekInterval.start
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+        let today = calendar.startOfDay(for: .now)
+        let daysSinceMonday = (calendar.component(.weekday, from: today) + 5) % 7
+        guard let monday = calendar.date(byAdding: .day, value: -daysSinceMonday, to: today) else { return [] }
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+    }
+    var weekWorkouts: [WorkoutRecord] {
+        let calendar = Calendar.current
+        let days = Set(weekActivityDays.map { calendar.startOfDay(for: $0) })
+        return workouts.filter { days.contains(calendar.startOfDay(for: $0.date)) }
     }
     var weekMinutes: Double {
-        // Sum the same local calendar days used by the bars, including today.
-        // The next week's start is not part of this week's total.
-        weekActivityDays.reduce(0) { $0 + dayMinutes($1) }
+        weekWorkouts.reduce(0) { $0 + $1.heartMinutes }
     }
     var currentCheckIn: WeeklyCheckIn? {
         state.checkIns.first { weekInterval.contains($0.date) }
@@ -105,7 +110,9 @@ final class EleRunStore {
     var activeDays: Int { Set(workouts.map { Calendar.current.startOfDay(for: $0.date) }).count }
 
     func dayMinutes(_ date: Date) -> Double {
-        workouts.filter { Calendar.current.isDate($0.date, inSameDayAs: date) }
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: date)
+        return workouts.filter { calendar.startOfDay(for: $0.date) == day }
             .reduce(0) { $0 + $1.heartMinutes }
     }
 
