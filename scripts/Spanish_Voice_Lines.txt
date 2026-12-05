@@ -365,16 +365,16 @@ Buen esfuerzo.
 Mantén ese paso.
 
 === halfway ===
-Ya vas a la mitad.
-Llegaste al punto medio.
-La mitad está hecha.
-Marca de la mitad.
-Ya llevas media sesión.
-Mitad completada.
-Estamos a la mitad de la sesión.
-Vas por la mitad.
-La mitad del camino.
-Punto medio alcanzado.
+Ya vas a la mitad. Vas muy bien.
+Llegaste al punto medio. Mantén un esfuerzo suave.
+Mitad de la sesión. Buen trabajo hasta ahora.
+Ya llevas media sesión. Relaja los hombros.
+La mitad está hecha. Sigue a un ritmo cómodo.
+Llegaste a la mitad. No hace falta acelerar.
+Has completado la mitad del tiempo. Da pasos suaves.
+Ya vas por la mitad. Respira con naturalidad.
+Estás en el punto medio. Mantén un ritmo suave y constante.
+Mitad completada. Sigue a tu propio ritmo.
 
 === hill ===
 Se acerca una subida. Acorta los pasos.

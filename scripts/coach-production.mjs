@@ -37,11 +37,14 @@ if (command === 'public-key') {
   if (manifest.version !== 3) throw new Error('Expected per-coach v3 catalog');
   const chosenVoice = process.argv[4];
   const chosenCue = process.argv[5];
-  if (chosenVoice && !manifest.voices[chosenVoice]) throw new Error('Unknown production voice');
+  if (chosenVoice && chosenVoice !== 'all' && !manifest.voices[chosenVoice]) throw new Error('Unknown production voice');
+  if (chosenCue && Object.values(manifest.voices).some(catalog => !catalog.cues[chosenCue]?.length)) {
+    throw new Error('Unknown production cue');
+  }
   const tasks = Object.entries(manifest.voices)
-    .filter(([voice]) => !chosenVoice || voice === chosenVoice)
+    .filter(([voice]) => !chosenVoice || chosenVoice === 'all' || voice === chosenVoice)
     .flatMap(([voice, catalog]) => catalog.recordings
-      .filter(line => !chosenCue || catalog.cues[chosenCue]?.[0] === line.id)
+      .filter(line => !chosenCue || catalog.cues[chosenCue].includes(line.id))
       .map(line => ({ line, voice })));
   const pending = tasks.filter(({ line, voice }) => !existsSync(join(privateDir, 'raw', `${voice}_${line.id}.mp3`)));
   const limit = process.argv[3] ? Number(process.argv[3]) : pending.length;
@@ -82,9 +85,14 @@ if (command === 'public-key') {
 } else if (command === 'verify-words') {
   const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
   const results = [];
+  const chosenCue = process.argv[3];
+  const cues = chosenCue ? [chosenCue] : ['start_easy', 'sample'];
+  if (chosenCue && Object.values(manifest.voices).some(catalog => !catalog.cues[chosenCue]?.length)) {
+    throw new Error('Unknown transcription cue');
+  }
   const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
   for (const [voice, library] of Object.entries(manifest.voices)) {
-    for (const cue of ['start_easy', 'sample']) {
+    for (const cue of cues) {
       const id = library.cues[cue][0];
       const expected = library.recordings.find(line => line.id === id).text;
       const audio = readFileSync(`EleRun/Resources/Voice/${voice}_${id}.mp3`).toString('base64');
@@ -95,7 +103,8 @@ if (command === 'public-key') {
       console.log(JSON.stringify({ voice, cue, expected, transcription: result.transcription, matches }));
     }
   }
-  writeFileSync(join(privateDir, 'transcripts-v3.json'), JSON.stringify(results, null, 2) + '\n');
+  const transcriptName = chosenCue ? `transcripts-v3-${chosenCue}.json` : 'transcripts-v3.json';
+  writeFileSync(join(privateDir, transcriptName), JSON.stringify(results, null, 2) + '\n');
   if (results.some(result => !result.matches)) throw new Error('Spoken words need review');
 } else {
   throw new Error('Choose public-key, status, generate [fileLimit], or verify-words.');

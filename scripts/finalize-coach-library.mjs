@@ -20,13 +20,21 @@ if (manifest.version !== 3 || Object.keys(manifest.voices).sort().join(',') !== 
 const voiceArgument = process.argv.find(argument => argument.startsWith('--voices='));
 const selectedVoices = voiceArgument?.slice('--voices='.length).split(',');
 if (selectedVoices?.some(voice => !manifest.voices[voice])) throw new Error('Unknown delivery voice');
-if (selectedVoices && process.argv.includes('--prune-previous')) {
-  throw new Error('Pruning requires verification of the entire manifest, not selected voices');
+const cueArgument = process.argv.find(argument => argument.startsWith('--cue='));
+const selectedCue = cueArgument?.slice('--cue='.length);
+if (cueArgument && (!selectedCue || Object.values(manifest.voices).some(library => !library.cues[selectedCue]?.length))) {
+  throw new Error('Unknown delivery cue');
+}
+if ((selectedVoices || selectedCue) && process.argv.includes('--prune-previous')) {
+  throw new Error('Pruning requires verification of the entire manifest, not selected voices or cues');
 }
 const allTasks = Object.entries(manifest.voices).flatMap(([voice, library]) => library.recordings.map(line => ({ voice, line })));
 const expectedNames = new Set(allTasks.map(({ voice, line }) => `${voice}_${line.id}.mp3`));
 if (allTasks.length !== expectedNames.size) throw new Error('Duplicate production recording');
-const tasks = allTasks.filter(({ voice }) => !selectedVoices || selectedVoices.includes(voice));
+const tasks = allTasks.filter(({ voice, line }) =>
+  (!selectedVoices || selectedVoices.includes(voice))
+  && (!selectedCue || manifest.voices[voice].cues[selectedCue].includes(line.id))
+);
 for (const dir of [raw, normalized]) mkdirSync(dir, { recursive: true });
 const receipts = existsSync(receiptPath) ? JSON.parse(readFileSync(receiptPath, 'utf8')) : {};
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
