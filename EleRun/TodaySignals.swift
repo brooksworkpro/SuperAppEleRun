@@ -114,7 +114,7 @@ struct TodayRecoveryCard: View {
                 IconBubble(
                     symbol: signal.symbol,
                     color: signal.state == .ready ? RunStyle.positive(scheme) : RunStyle.orange,
-                    fillOpacity: 0.09
+                    fill: AnyShapeStyle(Color.white)
                 )
                 VStack(alignment: .leading, spacing: 5) {
                     Text(signal.state.rawValue).font(.subheadline.weight(.semibold))
