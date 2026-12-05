@@ -113,7 +113,8 @@ struct TodayRecoveryCard: View {
             HStack(alignment: .top, spacing: 12) {
                 IconBubble(
                     symbol: signal.symbol,
-                    color: signal.state == .ready ? RunStyle.positive(scheme) : RunStyle.orange
+                    color: signal.state == .ready ? RunStyle.positive(scheme) : RunStyle.orange,
+                    fillOpacity: 0.09
                 )
                 VStack(alignment: .leading, spacing: 5) {
                     Text(signal.state.rawValue).font(.subheadline.weight(.semibold))

@@ -183,9 +183,10 @@ struct PageHeader: View {
 struct IconBubble: View {
     let symbol: String
     var color: Color = RunStyle.orange
+    var fillOpacity: Double = 0.035
     var body: some View {
         Image(systemName: symbol).font(.system(size: 20, weight: .regular)).foregroundStyle(color)
-            .frame(width: 42, height: 42).background(.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 13))
+            .frame(width: 42, height: 42).background(.primary.opacity(fillOpacity), in: RoundedRectangle(cornerRadius: 13))
             .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.primary.opacity(0.04), lineWidth: 0.5))
     }
 }
