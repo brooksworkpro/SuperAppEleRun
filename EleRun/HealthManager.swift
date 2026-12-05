@@ -9,6 +9,7 @@ final class HealthManager {
     var message: String?
     var accessFailure: HealthAccessFailure?
     var exportMessage: String?
+    private var profileRefreshInProgress = false
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     private var readTypes: Set<HKObjectType> {
@@ -62,8 +63,15 @@ final class HealthManager {
         }
     }
 
-    func refresh(journal: EleRunStore) async {
-        guard isAvailable, journal.preferences.healthRequested == true else { return }
+    func refresh(journal: EleRunStore, force: Bool = false) async {
+        guard isAvailable, !profileRefreshInProgress, journal.preferences.healthRequested == true else { return }
+        let refreshKey = "healthLastSuccessfulProfileRefresh-v1"
+        if !force, let lastRefresh = UserDefaults.standard.object(forKey: refreshKey) as? Date,
+           Date.now.timeIntervalSince(lastRefresh) < 8 * 60 * 60 {
+            return
+        }
+        profileRefreshInProgress = true
+        defer { profileRefreshInProgress = false }
         do {
             var readings: [String: HealthReading] = [:]
             for field in HealthField.allCases {
@@ -73,7 +81,10 @@ final class HealthManager {
                 }
             }
             guard journal.preferences.healthRequested == true else { return }
-            journal.saveHealthSnapshot(HealthSnapshot(refreshedAt: .now, readings: readings))
+            let refreshedAt = Date.now
+            journal.saveHealthSnapshot(HealthSnapshot(refreshedAt: refreshedAt, readings: readings))
+            // Persist only successful reads, including an empty result; failures remain retryable.
+            UserDefaults.standard.set(refreshedAt, forKey: refreshKey)
             message = readings.isEmpty
                 ? "No recent samples. Apple keeps read permissions private. Check Health → profile → Apps → EleRun."
                 : "Readings refreshed. Selected fields use them; manual entries stay saved."

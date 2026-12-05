@@ -19,7 +19,6 @@ struct EleRunApp: App {
                 .task {
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
                     await backup.start(journal: store)
-                    await store.health.refresh(journal: store)
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await backup.foreground() } }

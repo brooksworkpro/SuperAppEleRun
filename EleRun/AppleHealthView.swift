@@ -15,7 +15,7 @@ struct AppleHealthView: View {
                 if journal.preferences.healthRequested == true {
                     ForEach(HealthField.allCases) { field in fieldSection(field) }
                     Section {
-                        Button("Refresh shared data") { Task { await health.refresh(journal: journal) } }
+                        Button("Refresh shared data") { Task { await health.refresh(journal: journal, force: true) } }
                         Button("Stop using Health data", role: .destructive, action: disconnect)
                     }
                 }
@@ -29,11 +29,6 @@ struct AppleHealthView: View {
             }.font(.subheadline)
         }.navigationTitle("Apple Health").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
-            .task { await health.prepare(journal: journal) }
-            .onChange(of: scenePhase) { _, phase in
-                guard phase == .active, !health.busy else { return }
-                Task { await health.refresh(journal: journal) }
-            }
     }
     private var introduction: some View {
         Section {
