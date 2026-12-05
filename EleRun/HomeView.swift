@@ -150,7 +150,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 SectionHeading(title: "Recent workouts")
                 ForEach(store.workouts.prefix(2)) { workout in
-                    Button { selectedWorkout = workout } label: { WorkoutJournalRow(workout: workout, subdued: true) }
+                    Button { selectedWorkout = workout } label: { WorkoutJournalRow(workout: workout, subdued: scheme == .dark) }
                         .buttonStyle(.feedbackPlain)
                 }
             }

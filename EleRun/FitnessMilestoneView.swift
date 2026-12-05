@@ -28,7 +28,7 @@ struct FitnessProgressCard: View {
                         .font(.subheadline.weight(.semibold)).foregroundStyle(.primary).frame(minHeight: 44)
                 }
             }
-        }.runCard(subdued: true)
+        }.runCard(subdued: scheme == .dark)
             .navigationPage(item: $milestone) { FitnessMilestoneView(milestone: $0) }
             .sheet(isPresented: $showProfile) { ProfileEditor(startFresh: false) }
     }
