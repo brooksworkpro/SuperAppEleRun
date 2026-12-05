@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import Darwin
 
 private enum YouSheet: String, Identifiable {
     case profile, fresh
@@ -16,6 +18,7 @@ struct YouView: View {
     @State private var checkIn = false
     @State private var requestCheckIn = false
     @State private var mailUnavailable = false
+    @State private var feedbackMailUnavailable = false
     private let shareText = "EleRun is a free walking and running app with workout plans, recorded coaching and workout history. Thought you might enjoy it!"
 
     var body: some View {
@@ -137,6 +140,13 @@ struct YouView: View {
     private var supportSection: some View {
         Section("Support & sharing") {
             Button { page = .faq } label: { row("Help & support", detail: "FAQ", icon: "questionmark.bubble") }
+            Button(action: sendFeedback) { row("Send feedback", icon: "bubble.left.and.text.bubble.right") }
+                .accessibilityIdentifier("you.send-feedback")
+                .alert("Mail isn't available", isPresented: $feedbackMailUnavailable) {
+                    Button("OK", role: .cancel) { }
+                } message: {
+                    Text("Set up an email app, then try again.")
+                }
             Button(action: shareEmail) { row("Share EleRun by email", icon: "envelope") }
             ShareLink(item: shareText) { row("Share another way", icon: "square.and.arrow.up") }
         }.listRowBackground(RunStyle.card(scheme))
@@ -165,6 +175,44 @@ struct YouView: View {
         guard let url = components.url else { return }
         openURL(url) { accepted in if !accepted { mailUnavailable = true } }
     }
+    private func sendFeedback() {
+        let bundle = Bundle.main
+        let appName = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            ?? bundle.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "EleRun"
+        let version = bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown"
+        let build = bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        let versionLabel = build.map { "\(version) (\($0))" } ?? version
+        let device = UIDevice.current
+        var systemInfo = utsname()
+        let hardwareModel: String
+        if uname(&systemInfo) == 0 {
+            hardwareModel = withUnsafeBytes(of: &systemInfo.machine) { bytes in
+                String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
+            }
+        } else {
+            hardwareModel = device.model
+        }
+        let model = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? hardwareModel
+        let body = """
+
+
+        App: \(appName)
+        Version: \(versionLabel)
+        Device model: \(device.model) (\(model))
+        OS version: \(device.systemName) \(device.systemVersion)
+        Feedback ID: \(UUID().uuidString)
+        """
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = "brooks.travis@icloud.com"
+        components.queryItems = [
+            URLQueryItem(name: "subject", value: "EleRun feedback"),
+            URLQueryItem(name: "body", value: body)
+        ]
+        guard let url = components.url else { feedbackMailUnavailable = true; return }
+        openURL(url) { accepted in if !accepted { feedbackMailUnavailable = true } }
+    }
+
     @ViewBuilder private func sheetContent(_ destination: YouSheet) -> some View {
         switch destination {
         case .profile: ProfileEditor(startFresh: store.state.isDemo)
