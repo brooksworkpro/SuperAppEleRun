@@ -85,13 +85,17 @@ if (command === 'public-key') {
 } else if (command === 'verify-words') {
   const manifest = JSON.parse(readFileSync('EleRun/Resources/CoachLibrary.json', 'utf8'));
   const results = [];
-  const chosenCue = process.argv[3];
+  const chosenCue = process.argv.slice(3).find(argument => !argument.startsWith('--'));
   const cues = chosenCue ? [chosenCue] : ['start_easy', 'sample'];
   if (chosenCue && Object.values(manifest.voices).some(catalog => !catalog.cues[chosenCue]?.length)) {
     throw new Error('Unknown transcription cue');
   }
+  const voiceArgument = process.argv.find(argument => argument.startsWith('--voices='));
+  const selectedVoices = voiceArgument?.slice('--voices='.length).split(',');
+  if (selectedVoices?.some(voice => !manifest.voices[voice])) throw new Error('Unknown transcription voice');
   const normalize = text => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]/g, '');
   for (const [voice, library] of Object.entries(manifest.voices)) {
+    if (selectedVoices && !selectedVoices.includes(voice)) continue;
     for (const cue of cues) {
       const id = library.cues[cue][0];
       const expected = library.recordings.find(line => line.id === id).text;
