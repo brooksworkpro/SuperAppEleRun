@@ -28,10 +28,7 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     PageHeader(title: greeting, subtitle: todaySubtitle, compact: true) { requestCheckIn = true }
-                    VStack(spacing: 8) {
-                        CardioAgeCard { page = .fitness }
-                        HomeMetrics()
-                    }
+                    CardioAgeCard { page = .fitness }
                     WeekActivityCard()
                     todayCard
                     CardioTrendLabel()

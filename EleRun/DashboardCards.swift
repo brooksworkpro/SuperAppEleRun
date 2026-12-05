@@ -69,36 +69,20 @@ struct CardioAgeCard: View {
     }
 }
 
-struct HomeMetrics: View {
-    @Environment(EleRunStore.self) private var store
-    @Environment(\.dynamicTypeSize) private var typeSize
-    private var weeklyDistance: String {
-        let distances = store.workouts.filter { store.weekInterval.contains($0.date) }.compactMap(\.completedDistanceKM)
-        return distances.isEmpty ? "—" : store.preferences.units.distance(distances.reduce(0, +))
-    }
-    var body: some View {
-        let recovery = store.safetyHold ? nil : store.currentCheckIn?.recovery
-        let count = typeSize.isAccessibilitySize ? 1 : recovery == nil ? 2 : 3
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 16), count: count)
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
-            MetricTile(title: "Distance this week", reading: weeklyDistance, compact: recovery != nil)
-            MetricTile(title: "Last workout", value: store.workouts.first.map { WorkoutRecord.clock($0.seconds) } ?? "—",
-                       unit: "min:sec", compact: recovery != nil)
-            if let recovery {
-                MetricTile(title: "Reported recovery", value: recovery, unit: "", compact: true)
-            }
-        }
-        .padding(.vertical, 16)
-        .overlay(alignment: .top) { Divider() }
-        .overlay(alignment: .bottom) { Divider() }
-    }
-}
-
 struct WeekActivityCard: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.colorScheme) private var scheme
     private var days: [Date] { store.weekActivityDays }
     private func minutes(on day: Date) -> Double { store.dayMinutes(day) }
+    private var weeklyDistance: String? {
+        let distances = store.workouts.filter { store.weekInterval.contains($0.date) }.compactMap(\.completedDistanceKM)
+        return distances.isEmpty ? nil : store.preferences.units.distance(distances.reduce(0, +))
+    }
+    private var weeklySummary: String {
+        let minutes = "\(Int(store.weekMinutes)) / 150 min"
+        guard let weeklyDistance else { return minutes }
+        return "\(minutes) · \(weeklyDistance)"
+    }
 
     var body: some View {
         // State changes refresh immediately after a save; the timeline also keeps
@@ -111,7 +95,8 @@ struct WeekActivityCard: View {
             HStack(alignment: .firstTextBaseline) {
                 Text("This week").font(.title2.bold())
                 Spacer(minLength: 8)
-                Text("\(Int(store.weekMinutes)) / 150 min").font(.title3.weight(.semibold)).monospacedDigit()
+                Text(weeklySummary).font(.subheadline.weight(.semibold)).monospacedDigit()
+                    .multilineTextAlignment(.trailing)
             }
             HStack(alignment: .bottom, spacing: 12) {
                 ForEach(days, id: \.self) { day in dayBar(day) }
