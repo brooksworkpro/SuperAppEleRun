@@ -111,8 +111,10 @@ struct TodayRecoveryCard: View {
     var body: some View {
         if let signal = store.recoverySignal {
             HStack(alignment: .top, spacing: 12) {
-                IconBubble(symbol: signal.symbol,
-                           color: signal.state == .ready || signal.state == .easy ? RunStyle.positive(scheme) : RunStyle.orange)
+                IconBubble(
+                    symbol: signal.symbol,
+                    color: signal.state == .ready ? RunStyle.positive(scheme) : RunStyle.orange
+                )
                 VStack(alignment: .leading, spacing: 5) {
                     Text(signal.state.rawValue).font(.subheadline.weight(.semibold))
                     Text(signal.sentence).font(.caption).foregroundStyle(.secondary)
