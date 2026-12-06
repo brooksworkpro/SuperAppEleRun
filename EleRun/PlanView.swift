@@ -59,24 +59,7 @@ struct PlanView: View {
         PlanScheduleRow(date: date, scheduled: isScheduled(date), plan: store.trainingPlan(at: date))
     }
     private var journal: some View {
-        let headerLayout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(spacing: 12))
-        return VStack(alignment: .leading, spacing: 16) {
-            headerLayout {
-                SectionHeading(title: "Recent workouts")
-                Button { sheet = .log } label: {
-                    Label("Log a workout", systemImage: "plus").font(.subheadline.weight(.semibold)).frame(minHeight: 44)
-                }.accessibilityLabel("Log a workout")
-            }
-            if store.workouts.isEmpty {
-                Text("No saved workouts. Start on Today or add a completed workout.")
-                    .font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).runCard()
-            }
-            ForEach(store.workouts) { workout in
-                Button { selectedWorkout = workout } label: { WorkoutJournalRow(workout: workout) }.buttonStyle(.feedbackPlain)
-            }
-        }
+        SavedWorkoutsList(logWorkout: { sheet = .log }, selectWorkout: { selectedWorkout = $0 })
     }
     @ViewBuilder private func sheetContent(_ target: PlanSheet) -> some View {
         switch target {

@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// Scoped to step-one screens; later redesign steps can opt in independently.
+    /// Scoped to redesigned screens; deferred screens opt out independently.
     @Entry var emberNight = false
 }
 

@@ -1,0 +1,219 @@
+import SwiftUI
+
+/// Presentation only: supplied ages are never recalculated or persisted here.
+struct CardioAgeGauge: View {
+    let cardioAge: Double?
+    let realAge: Int
+    var previousAge: Double? = nil
+    var restingHeartRate: Double? = nil
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 108.0
+    @State private var gapFraction = 0.0
+    @State private var markerAge = 25.0
+    @State private var historyOpacity = 0.0
+    @State private var visible = false
+
+    private var age: Double? { cardioAge.flatMap { $0.isFinite ? $0 : nil } }
+    private var prior: Double? { previousAge.flatMap { $0.isFinite ? $0 : nil } }
+    private var ageLabel: String { age.map(FitnessScience.ageLabel) ?? "—" }
+    private var difference: Int { Int((age ?? Double(realAge)).rounded()) - realAge }
+    private var years: String { "\(abs(difference)) \(abs(difference) == 1 ? "year" : "years")" }
+    private var comparison: String {
+        guard age != nil else { return "Complete your profile for an estimate" }
+        if difference > 0 { return "\(years) above your age" }
+        if difference < 0 { return "\(years) younger than your age" }
+        return "Right at your age"
+    }
+    private var heartbeat: Double {
+        guard let restingHeartRate, restingHeartRate.isFinite, restingHeartRate > 0 else { return 1 }
+        return 60 / restingHeartRate
+    }
+    private var motionKey: String { "\(age ?? -1)|\(prior ?? -1)|\(realAge)|\(reduceMotion)" }
+
+    var body: some View {
+        GeometryReader { geometry in
+            dial(width: geometry.size.width)
+        }
+        .aspectRatio(1.25, contentMode: .fit).frame(maxWidth: 350)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(age == nil
+            ? "Cardio age unavailable. You're \(realAge). Complete your profile for an estimate."
+            : "Cardio age \(ageLabel). You're \(realAge). \(comparison).")
+        .task(id: motionKey) { await animateReading() }
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
+    }
+
+    private func dial(width: CGFloat) -> some View {
+        ZStack {
+            dialTracks
+            ticks(width: width)
+            dialLabels(width: width)
+            centerReading(width: width)
+            markers(width: width)
+        }.frame(width: width, height: width * 0.8)
+            .accessibilityHidden(true)
+    }
+
+    private var dialTracks: some View {
+        ZStack {
+            GaugeArc(start: 25, end: 75).stroke(RunStyle.elevated, style: arcStroke(12))
+            GaugeArc(start: 25, end: Double(realAge))
+                .stroke(RunStyle.green.opacity(0.45), style: arcStroke(12))
+            if let age {
+                gapArc(to: age)
+                if let prior {
+                    GaugeArc(start: prior, end: age)
+                        .stroke(RunStyle.green, style: arcStroke(4))
+                        .opacity(reduceMotion ? 1 : historyOpacity)
+                }
+            }
+        }
+    }
+
+    private func gapArc(to age: Double) -> some View {
+        let end = Double(realAge) + (age - Double(realAge)) * (reduceMotion ? 1 : gapFraction)
+        let colors = age >= Double(realAge)
+            ? [RunStyle.primaryText.opacity(0.55), RunStyle.orange]
+            : [RunStyle.orange, RunStyle.primaryText.opacity(0.55)]
+        let gradient = AngularGradient(colors: colors, center: UnitPoint(x: 0.5, y: 0.625),
+            startAngle: .degrees(GaugeGeometry.angle(min(Double(realAge), age))),
+            endAngle: .degrees(GaugeGeometry.angle(max(Double(realAge), age))))
+        return ZStack {
+            GaugeArc(start: Double(realAge), end: end)
+                .stroke(RunStyle.orange.opacity(0.45), style: arcStroke(16)).blur(radius: 9)
+            GaugeArc(start: Double(realAge), end: end).stroke(gradient, style: arcStroke(12))
+        }
+    }
+
+    private func ticks(width: CGFloat) -> some View {
+        Path { path in
+            for year in 25...75 {
+                let length: CGFloat = year.isMultiple(of: 10) ? 12 : year.isMultiple(of: 5) ? 8 : 4
+                path.move(to: GaugeGeometry.point(age: Double(year), width: width, radius: width * 0.4 + 10))
+                path.addLine(to: GaugeGeometry.point(age: Double(year), width: width, radius: width * 0.4 + 10 + length))
+            }
+        }.stroke(RunStyle.tertiaryText, style: StrokeStyle(lineWidth: 1, lineCap: .round))
+    }
+
+    private func dialLabels(width: CGFloat) -> some View {
+        ZStack {
+            Text("You \(realAge)").font(.caption.weight(.semibold)).foregroundStyle(RunStyle.primaryText)
+                .position(GaugeGeometry.point(age: Double(realAge), width: width, radius: width * 0.4 - 28))
+            Text("Goal zone").font(.caption2.weight(.semibold)).foregroundStyle(RunStyle.positiveText)
+                .position(GaugeGeometry.point(age: 30, width: width, radius: width * 0.4 - 30)
+                    .applying(CGAffineTransform(translationX: 0, y: 14)))
+            Text("25").position(x: width * 0.15, y: width * 0.765)
+            Text("75+").position(x: width * 0.85, y: width * 0.765)
+        }.font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+    }
+
+    private func centerReading(width: CGFloat) -> some View {
+        ZStack {
+            Text("Cardio age").font(.footnote.weight(.semibold)).foregroundStyle(RunStyle.secondaryText)
+                .position(x: width / 2, y: width * 0.31)
+            Text(ageLabel).font(.system(size: heroSize * width / 350, weight: .thin)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.5).frame(width: width * 0.52)
+                .position(x: width / 2, y: width * 0.485)
+            comparisonText.font(RunType.footnote).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.65).frame(width: width * 0.94)
+                .position(x: width / 2, y: width * 0.68)
+        }.foregroundStyle(RunStyle.primaryText)
+    }
+
+    private var comparisonText: Text {
+        guard age != nil, difference != 0 else { return Text(comparison).foregroundColor(RunStyle.secondaryText) }
+        let color = difference > 0 ? RunStyle.accentText : RunStyle.positiveText
+        let suffix = difference > 0 ? " above your age" : " younger than your age"
+        var value = AttributedString(years + suffix)
+        if let range = value.range(of: years) { value[range].foregroundColor = color }
+        return Text(value)
+    }
+
+    private func markers(width: CGFloat) -> some View {
+        ZStack {
+            Circle().fill(RunStyle.primaryText).frame(width: 14, height: 14)
+                .overlay(Circle().stroke(RunStyle.canvas(scheme), lineWidth: 3))
+                .position(GaugeGeometry.point(age: Double(realAge), width: width))
+            if let age {
+                ZStack {
+                    cardioMarker.offset(x: width * 0.4)
+                }.frame(width: width, height: width)
+                    .rotationEffect(.degrees(GaugeGeometry.angle(reduceMotion ? age : markerAge)))
+                    .position(x: width / 2, y: width / 2)
+            }
+        }
+    }
+
+    private var cardioMarker: some View {
+        ZStack {
+            if !reduceMotion, visible, scenePhase == .active {
+                GaugeHeartbeat(period: heartbeat)
+            }
+            Circle().fill(RunStyle.orange).frame(width: 20, height: 20)
+                .overlay(Circle().stroke(RunStyle.canvas(scheme), lineWidth: 3))
+        }.frame(width: 20, height: 20)
+    }
+
+    private func arcStroke(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round) }
+
+    @MainActor private func animateReading() async {
+        guard let age else { return }
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            gapFraction = reduceMotion ? 1 : 0
+            markerAge = reduceMotion ? age : prior ?? age
+            historyOpacity = reduceMotion ? 1 : 0
+        }
+        guard !reduceMotion else { return }
+        // Give the initial, nonanimated positions a frame before beginning the reveal.
+        do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
+        withAnimation(.easeOut(duration: 1.4)) { gapFraction = 1 }
+        if prior != nil {
+            withAnimation(.easeOut(duration: 1.6)) { markerAge = age }
+            do { try await Task.sleep(for: .seconds(1.6)) } catch { return }
+            withAnimation(.easeOut(duration: 0.5)) { historyOpacity = 1 }
+        }
+    }
+}
+
+private enum GaugeGeometry {
+    static func angle(_ age: Double) -> Double { -210 + (min(75, max(25, age)) - 25) * 4.8 }
+    static func point(age: Double, width: CGFloat, radius: CGFloat? = nil) -> CGPoint {
+        let radians = angle(age) * .pi / 180
+        let distance = radius ?? width * 0.4
+        return CGPoint(x: width / 2 + cos(radians) * distance, y: width / 2 + sin(radians) * distance)
+    }
+}
+
+private struct GaugeArc: Shape {
+    var start: Double
+    var end: Double
+    var animatableData: AnimatablePair<Double, Double> {
+        get { AnimatablePair(start, end) }
+        set { start = newValue.first; end = newValue.second }
+    }
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let first = GaugeGeometry.angle(start), last = GaugeGeometry.angle(end)
+        guard abs(last - first) > 0.001 else { return path }
+        path.addArc(center: CGPoint(x: rect.width / 2, y: rect.width / 2), radius: rect.width * 0.4,
+                    startAngle: .degrees(first), endAngle: .degrees(last), clockwise: last < first)
+        return path
+    }
+}
+
+private struct GaugeHeartbeat: View {
+    let period: Double
+    var body: some View {
+        Circle().fill(RunStyle.orange)
+            .phaseAnimator([false, true]) { circle, expanded in
+                circle.scaleEffect(expanded ? 2.1 : 1).opacity(expanded ? 0 : 0.35)
+            } animation: { expanded in
+                expanded ? .easeOut(duration: period * 0.7) : .easeIn(duration: period * 0.3)
+            }
+    }
+}

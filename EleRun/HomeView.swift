@@ -4,56 +4,49 @@ private enum HomeSheet: String, Identifiable {
     case profile, workout
     var id: String { rawValue }
 }
-
-private enum HomePage { case fitness, science }
+private enum HomePage { case fitness, science, options, history }
 
 struct HomeView: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: HomeSheet?
     @State private var page: HomePage?
     @State private var selectedWorkout: WorkoutRecord?
     @State private var repeatedWorkout: WorkoutRecord?
+    @State private var milestone: FitnessMilestone?
     @State private var checkIn = false
     @State private var requestCheckIn = false
     @State private var reviewRecordedSymptoms = false
+
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         let time = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
         return store.displayName.isEmpty ? time : "\(time), \(store.displayName)"
     }
+    private var todaysWorkout: WorkoutRecord? {
+        store.workouts.first { Calendar.current.isDateInToday($0.date) }
+    }
+    private var restDay: Bool {
+        store.preferences.planPaused || !store.runDays.contains(Calendar.current.component(.weekday, from: .now))
+    }
+    private var plannedMinutes: Double? {
+        guard !store.safetyHold else { return nil }
+        if store.state.activeSession != nil { return Double(store.todayPlan.minutes) }
+        return todaysWorkout == nil && !restDay ? Double(store.todayPlan.minutes) : nil
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
-                    PageHeader(title: greeting, subtitle: todaySubtitle, compact: true) { requestCheckIn = true }
-                    CardioAgeCard { page = .fitness }
-                    WeekActivityCard()
-                    todayCard
-                    CardioTrendLabel()
-                    FitnessProgressCard()
-                    TodayRecoveryCard()
-                    recentWorkouts
-                    weeklyButton
-                    HomeBackupCard()
-                    if store.state.isDemo { DemoBanner { sheet = .profile } }
-                    else if store.needsProfileSetup {
-                        Button("Add your name and basic info") { sheet = .profile }
-                            .font(.subheadline.weight(.semibold)).runCard()
-                    }
-                }.padding(.horizontal, 20).padding(.bottom, 28)
-            }.background(RunStyle.canvas(scheme))
-                .toolbar(.hidden, for: .navigationBar)
+                dashboard.padding(.horizontal, Space.x20).padding(.bottom, Space.x32)
+            }.emberScreen().toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
-                .navigationPage(item: $page) { destination in
-                    switch destination {
-                    case .fitness: FitnessView()
-                    case .science: ScienceView()
-                    }
+                .navigationPage(item: $page) { pageContent($0) }
+                .navigationPage(item: $milestone) { FitnessMilestoneView(milestone: $0) }
+                .sheet(item: $selectedWorkout) {
+                    WorkoutEditor(record: $0, units: store.preferences.units).environment(\.emberNight, false)
                 }
-                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units) }
-                .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0) }
+                .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0).environment(\.emberNight, false) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
                 .alert("Review recorded symptoms", isPresented: $reviewRecordedSymptoms) {
@@ -65,117 +58,167 @@ struct HomeView: View {
         }
     }
 
-    private var todaysWorkout: WorkoutRecord? {
-        store.workouts.first { Calendar.current.isDateInToday($0.date) }
-    }
-    private var restDay: Bool {
-        store.preferences.planPaused || !store.runDays.contains(Calendar.current.component(.weekday, from: .now))
-    }
-    private var todaySubtitle: String {
-        if store.safetyHold { return "Good to see you." }
-        if store.state.activeSession != nil { return "Your workout is ready." }
-        if todaysWorkout != nil { return "Nice work today." }
-        if restDay { return store.preferences.planPaused ? "Plan is paused." : "No workout planned today." }
-        return "Today: \(store.todayPlan.minutes) min \(store.todaysKind.rawValue)."
-    }
-    @ViewBuilder private var todayCard: some View {
-        if store.safetyHold || store.state.activeSession != nil {
-            workoutCard
-        } else if let workout = todaysWorkout {
-            VStack(alignment: .leading, spacing: 16) {
-                Eyebrow(text: store.state.isDemo ? "Sample journey" : "Done today", color: RunStyle.positive(scheme))
-                Label(WorkoutKind.displayName(workout.title), systemImage: "checkmark.circle.fill").font(.title2.bold())
-                CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units)
-                PrimaryButton(title: "Go again", symbol: "arrow.clockwise", minimumHeight: 64) { repeatedWorkout = workout }
-                    .accessibilityIdentifier("today.goAgain")
-                Button("Start a different workout") { sheet = .workout }
-                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(minHeight: 44)
-                Button("View today’s workout") { selectedWorkout = workout }
-                    .font(.subheadline.weight(.medium)).foregroundStyle(.secondary).frame(minHeight: 44)
-            }.runCard()
-        } else if restDay {
-            VStack(alignment: .leading, spacing: 16) {
-                Eyebrow(text: store.preferences.planPaused ? "Time off" : "Today's workout")
-                Label("Rest day", systemImage: "leaf").font(.title2.bold())
-                Text("Extra workouts are optional.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                PrimaryButton(title: "Start an extra workout", minimumHeight: 64) { sheet = .workout }
-                Button("Adjust my schedule") { sheet = .profile }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
-            }.runCard()
-        } else { workoutCard }
+    private var dashboard: some View {
+        VStack(alignment: .leading, spacing: Space.x16) {
+            header
+            CardioAgeCard(action: { page = .fitness }, profileAction: { sheet = .profile },
+                          milestoneAction: { milestone = $0 })
+            todayCard
+            WeekActivityCard(plannedMinutes: plannedMinutes)
+            lastWorkout
+            HomeBackupCard()
+            profilePrompt
+        }
     }
 
-    private var workoutCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Eyebrow(text: "Today's workout")
-                    Text(store.safetyHold ? "Check-in warning" : store.todaysKind.rawValue)
-                        .font(.title.bold()).tracking(-0.6)
-                }
-                Spacer(minLength: 0)
-                if !store.safetyHold {
-                    MetricTile(title: "Duration", value: "\(store.todayPlan.minutes)", unit: "min")
-                        .frame(maxWidth: 94)
-                }
-            }
-            if store.safetyHold {
-                Text("Your check-in includes warning symptoms. Hold off on exercise and seek medical advice.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                PrimaryButton(title: "Review recorded symptoms") { reviewRecordedSymptoms = true }
-            } else {
-                Text(store.todaysKind.rawValue + ".")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                PlanTimeline(phases: store.todayPlan.phases)
-                HStack(spacing: 16) { legend("Jog", color: RunStyle.orange); legend("Walk", color: RunStyle.blue.opacity(0.65)) }
-                Text(store.todayPlan.reason)
-                    .font(.caption).foregroundStyle(.secondary)
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Space.x8) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x8))
+                : AnyLayout(HStackLayout(alignment: .center, spacing: Space.x8))
+            layout {
+                Text(Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                    .font(.footnote.weight(.semibold)).foregroundStyle(RunStyle.secondaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                PrimaryButton(title: store.state.activeSession == nil ? "Start workout" : "Return to workout", minimumHeight: 64) { sheet = .workout }
-                Button { page = .science } label: {
-                    Label("About this workout", systemImage: "info.circle")
-                        .font(.subheadline.weight(.medium)).frame(minHeight: 44)
-                }.foregroundStyle(.secondary)
-            }
-        }.runCard()
-    }
-    private func legend(_ title: String, color: Color) -> some View {
-        HStack(spacing: 5) {
-            Capsule().fill(color).frame(width: 16, height: 5)
-            Text(title).font(.caption).foregroundStyle(.secondary)
-        }
-    }
-    @ViewBuilder private var recentWorkouts: some View {
-        if !store.workouts.isEmpty {
-            VStack(alignment: .leading, spacing: 14) {
-                SectionHeading(title: "Recent workouts")
-                ForEach(store.workouts.prefix(2)) { workout in
-                    Button { selectedWorkout = workout } label: {
-                        WorkoutJournalRow(workout: workout, subdued: scheme == .dark, greenBackground: true)
-                    }
-                        .buttonStyle(.feedbackPlain)
+                if store.currentCheckIn == nil {
+                    Button { requestCheckIn = true } label: {
+                        Chip(title: "Weekly check-in", symbol: "checklist")
+                    }.buttonStyle(.plain).accessibilityIdentifier("today.weeklyCheckIn")
                 }
             }
+            Text(greeting).font(RunType.title).foregroundStyle(RunStyle.primaryText)
+        }.padding(.top, Space.x12)
+    }
+
+    @ViewBuilder private var todayCard: some View {
+        if store.safetyHold { safetyCard }
+        else if store.state.activeSession != nil { sessionCard }
+        else if let workout = todaysWorkout { completedCard(workout) }
+        else if restDay { restCard }
+        else { sessionCard }
+    }
+
+    private var sessionCard: some View {
+        let plan = store.todayPlan
+        let reason = plan.reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        return VStack(alignment: .leading, spacing: Space.x16) {
+            sessionLabel
+            sessionHeading
+            IntervalBar(phases: plan.phases, height: 28)
+            Text(TodayPhaseSummary.text(plan.phases)).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Label(reason.isEmpty ? "Keep every jog easy enough to talk." : reason, systemImage: "bubble.left")
+                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(store.state.activeSession == nil ? "Start" : "Resume workout") { sheet = .workout }
+                .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("today.start")
+            sessionOptions
+        }.emberCard().accessibilityIdentifier("today.session")
+    }
+
+    private var sessionLabel: some View {
+        Text("Today's session").font(.footnote.weight(.semibold)).foregroundStyle(RunStyle.accentText)
+    }
+    private var sessionHeading: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x8))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.x12))
+        return layout {
+            Text(store.todaysKind.rawValue).font(RunType.title).frame(maxWidth: .infinity, alignment: .leading)
+            NumberWithUnit(value: "\(store.todayPlan.minutes)", unit: "min")
         }
     }
-    private var weeklyButton: some View {
-        Button { requestCheckIn = true } label: {
-            HStack(spacing: 12) {
-                IconBubble(symbol: store.currentCheckIn == nil ? "checklist" : "checkmark.seal.fill", color: RunStyle.blue)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Your weekly check-in").font(.headline)
-                    Text(store.currentCheckIn == nil ? "Quick check-in." : "Done · tap to edit.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+    private var sessionOptions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.x8) { optionControls }
+            VStack(alignment: .leading, spacing: Space.x8) { optionControls }
+        }
+    }
+    @ViewBuilder private var optionControls: some View {
+        Button { page = .options } label: {
+            Chip(title: store.workoutOptions.mode == .outdoor ? "Outdoor" : "Indoor",
+                 symbol: store.workoutOptions.mode == .outdoor ? "location" : "house")
+        }.buttonStyle(.plain).accessibilityLabel("Recording options")
+        Button { page = .options } label: {
+            Chip(title: "Voice · \(store.workoutOptions.selectedCoach.name)", symbol: "speaker.wave.2")
+        }.buttonStyle(.plain).accessibilityLabel("Voice and coach options")
+        GlassCircleButton(symbol: "info", accessibilityLabel: "About this workout") { page = .science }
+    }
+
+    private var safetyCard: some View {
+        VStack(alignment: .leading, spacing: Space.x16) {
+            sessionLabel
+            Label("Check-in warning", systemImage: "exclamationmark.shield").font(RunType.title)
+            Text("Your check-in includes warning symptoms. Hold off on exercise and seek medical advice.")
+                .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+            Button("Review recorded symptoms") { reviewRecordedSymptoms = true }.buttonStyle(PrimaryButtonStyle())
+        }.emberCard().accessibilityIdentifier("today.safetyHold")
+    }
+
+    private func completedCard(_ workout: WorkoutRecord) -> some View {
+        VStack(alignment: .leading, spacing: Space.x16) {
+            sessionLabel
+            Label(store.state.isDemo ? "Sample journey" : "Done today", systemImage: "checkmark.circle.fill")
+                .font(RunType.footnote).foregroundStyle(RunStyle.positiveText)
+            Text(WorkoutKind.displayName(workout.title)).font(RunType.title)
+            Text("\(TodayWorkoutReading.distance(workout.completedDistanceKM, units: store.preferences.units)) · \(WorkoutRecord.clock(workout.seconds))")
+                .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+            Button("Go again") { repeatedWorkout = workout }.buttonStyle(SecondaryButtonStyle())
+                .accessibilityIdentifier("today.goAgain")
+            HStack(spacing: Space.x16) {
+                Button("Start a different workout") { sheet = .workout }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-            }.runCard()
-        }.buttonStyle(.feedbackPlain)
+                Button("View workout") { selectedWorkout = workout }
+            }.font(RunType.footnote).foregroundStyle(RunStyle.primaryText).frame(minHeight: 44)
+        }.emberCard().accessibilityIdentifier("today.completed")
+    }
+
+    private var restCard: some View {
+        VStack(alignment: .leading, spacing: Space.x16) {
+            sessionLabel
+            Label("Rest day", systemImage: "leaf").font(RunType.title)
+            if store.preferences.planPaused {
+                Text("Plan is paused.").font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            }
+            Text("No workout planned today. Extra workouts are optional.")
+                .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+            Button("Start an extra workout") { sheet = .workout }.buttonStyle(SecondaryButtonStyle())
+            Button("Adjust my schedule") { sheet = .profile }
+                .font(RunType.subheadline).foregroundStyle(RunStyle.primaryText).frame(minHeight: 44)
+        }.emberCard().accessibilityIdentifier("today.restDay")
+    }
+
+    private var lastWorkout: some View {
+        VStack(spacing: Space.x8) {
+            if let workout = store.workouts.first {
+                Button { selectedWorkout = workout } label: {
+                    TodayWorkoutRow(workout: workout, units: store.preferences.units)
+                }.buttonStyle(.plain).accessibilityIdentifier("today.lastWorkout")
+            }
+            Button("See all workouts") { page = .history }
+                .font(RunType.subheadline).foregroundStyle(RunStyle.primaryText)
+                .frame(maxWidth: .infinity, minHeight: 44).accessibilityIdentifier("today.allWorkouts")
+        }
+    }
+
+    @ViewBuilder private var profilePrompt: some View {
+        if store.state.isDemo { DemoBanner { sheet = .profile } }
+        else if store.needsProfileSetup {
+            Button("Set up profile") { sheet = .profile }.buttonStyle(SecondaryButtonStyle())
+        }
     }
     @ViewBuilder private func sheetContent(_ destination: HomeSheet) -> some View {
         switch destination {
         case .profile: ProfileEditor(startFresh: store.state.isDemo)
-        case .workout: WorkoutFlowView()
+        case .workout: WorkoutFlowView().environment(\.emberNight, false)
+        }
+    }
+    @ViewBuilder private func pageContent(_ destination: HomePage) -> some View {
+        switch destination {
+        case .fitness: FitnessView().environment(\.emberNight, false)
+        case .science: ScienceView()
+        case .options: WorkoutSettingsView()
+        case .history: SavedWorkoutsView()
         }
     }
 }

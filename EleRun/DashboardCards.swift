@@ -2,130 +2,154 @@ import SwiftUI
 
 struct CardioAgeCard: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var breathing = false
-    @ScaledMetric(relativeTo: .largeTitle) private var ageSize = 120.0
     let action: () -> Void
-    private var progress: FitnessProgress { store.fitnessProgress }
-    private var progressColor: Color {
-        if progress.atOwnAge { return RunStyle.green }
-        return progress.improved ? RunStyle.blue : RunStyle.orange
-    }
-    private var ringColors: [Color] {
-        [RunStyle.blue, RunStyle.blue.opacity(0.6), .white.opacity(0.7), progressColor.opacity(0.7),
-         progressColor, progressColor.opacity(0.6), .white.opacity(0.5), RunStyle.blue]
-    }
+    let profileAction: () -> Void
+    let milestoneAction: (FitnessMilestone) -> Void
+
     var body: some View {
-        Button(action: action) {
-            ZStack {
-                glow
-                glassBody
-                Circle().stroke(AngularGradient(colors: ringColors, center: .center, angle: .degrees(-30)), lineWidth: 3)
-                    .padding(14)
-                specular
-                Circle().trim(from: 0, to: progress.fraction)
-                    .stroke(progressColor.gradient, style: StrokeStyle(lineWidth: 9, lineCap: .round))
-                    .rotationEffect(.degrees(-90)).padding(26)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.9), value: progress.fraction)
-                    .accessibilityHidden(true)
-                reading
-            }.frame(maxWidth: 410).aspectRatio(1, contentMode: .fit)
-                .frame(maxWidth: .infinity).contentShape(Circle())
-        }.buttonStyle(.feedbackPlain)
-            .accessibilityLabel(store.cardioAge.map { "Estimated cardio age \(FitnessScience.ageLabel($0)). Age \(store.profile.age). \(store.fitnessSourceLabel). View fitness details." } ?? "Complete your profile for a cardio-age estimate.")
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) { breathing = true }
+        VStack(spacing: Space.x12) {
+            Button(action: action) {
+                CardioAgeGauge(cardioAge: store.cardioAge, realAge: store.profile.age,
+                               restingHeartRate: Double(store.profile.restingHR))
+                    .frame(maxWidth: .infinity)
+            }.buttonStyle(.plain).accessibilityHint("View fitness details")
+            source
+            if !store.state.isDemo, let milestone = store.state.fitnessJourney?.pending {
+                Button { milestoneAction(milestone) } label: {
+                    Chip(title: "A milestone to celebrate", symbol: "party.popper")
+                }.buttonStyle(.plain)
             }
+        }
     }
-    private var reading: some View {
-        VStack(spacing: 6) {
-            Text("CARDIO AGE").font(.caption.weight(.semibold)).tracking(2).foregroundStyle(.secondary)
-            Text(store.cardioAge.map(FitnessScience.ageLabel) ?? "—")
-                .font(.system(size: ageSize, weight: .light)).tracking(-6).lineLimit(1).minimumScaleFactor(0.5)
-            Text("Real age \(store.profile.age)").font(.subheadline.weight(.medium))
-                .foregroundStyle(progress.atOwnAge ? RunStyle.positive(scheme) : .secondary)
-            Text(store.fitnessEstimateCaption).font(.caption2).foregroundStyle(.secondary)
-        }.padding(38)
-    }
-    private var glassBody: some View {
-        Circle().fill(RadialGradient(colors: scheme == .dark ? [Color(hex: 0x14161B), Color(hex: 0x07080A)] : [.white, Color(hex: 0xEEEEEA)],
-                                    center: UnitPoint(x: 0.45, y: 0.4), startRadius: 0, endRadius: 210)).padding(14)
-    }
-    private var specular: some View {
-        GeometryReader { geo in
-            Ellipse().fill(LinearGradient(colors: [.white.opacity(scheme == .dark ? 0.1 : 0.5), .clear], startPoint: .top, endPoint: .bottom))
-                .frame(width: geo.size.width * 0.52, height: geo.size.height * 0.23)
-                .position(x: geo.size.width / 2, y: geo.size.height * 0.25)
-        }.allowsHitTesting(false).accessibilityHidden(true)
-    }
-    private var glow: some View {
-        ZStack {
-            Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: breathing ? 16 : 12)
-                .blur(radius: 19).opacity(scheme == .dark ? 0.22 : 0.10)
-            Circle().stroke(AngularGradient(colors: ringColors, center: .center), lineWidth: 5).blur(radius: 5).opacity(0.2)
-        }.padding(14).accessibilityHidden(true)
+
+    @ViewBuilder private var source: some View {
+        if store.isProfileEstimate {
+            Button(action: action) {
+                HStack(spacing: Space.x12) {
+                    IconBubble(symbol: "stopwatch")
+                    VStack(alignment: .leading, spacing: Space.x4) {
+                        Text("Get your measured number").font(RunType.headline).foregroundStyle(RunStyle.primaryText)
+                        Text("\(store.cardioAge.map(FitnessScience.ageLabel) ?? "—") is a profile estimate · 1-mile walk test")
+                            .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right").font(RunType.caption).foregroundStyle(RunStyle.tertiaryText)
+                }.emberCard()
+            }.buttonStyle(.plain).accessibilityIdentifier("today.measuredNumber")
+        } else if let date = store.fitnessReadingDate {
+            Text("\(store.fitnessSourceLabel) · \(date.formatted(date: .abbreviated, time: .omitted))")
+                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                .multilineTextAlignment(.center)
+        } else {
+            Button("Set up profile", action: profileAction).buttonStyle(SecondaryButtonStyle())
+        }
     }
 }
 
 struct WeekActivityCard: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    var plannedMinutes: Double? = nil
     private var days: [Date] { store.weekActivityDays }
-    private func minutes(on day: Date) -> Double { store.dayMinutes(day) }
-    private var weeklyDistance: String? {
+    private var activeMinutes: Double { days.reduce(0) { $0 + store.dayActiveMinutes($1) } }
+    private var maximum: Double { max(45, days.map { store.dayActiveMinutes($0) }.max() ?? 0) }
+    private var summary: String {
         let distances = store.weekWorkouts.compactMap(\.completedDistanceKM)
-        return distances.isEmpty ? nil : store.preferences.units.distance(distances.reduce(0, +))
-    }
-    private var weeklySummary: String {
-        let minutes = "\(Int(store.weekMinutes)) / 150 min"
-        guard let weeklyDistance else { return minutes }
-        return "\(minutes) · \(weeklyDistance)"
+        let distance = TodayWorkoutReading.distance(distances.isEmpty ? nil : distances.reduce(0, +),
+                                                    units: store.preferences.units, precision: 1)
+        return "\(Int(activeMinutes)) min · \(distance)"
     }
 
     var body: some View {
-        // Read saved workout state directly so every successful save updates the card.
-        activityCard
+        VStack(alignment: .leading, spacing: Space.x16) {
+            header
+            HStack(alignment: .bottom, spacing: Space.x12) {
+                ForEach(days, id: \.self) { day in
+                    WeekActivityDay(date: day, active: store.dayActiveMinutes(day), light: store.dayLightMinutes(day),
+                                    maximum: maximum, planned: Calendar.current.isDateInToday(day) ? plannedMinutes : nil)
+                }
+            }
+            guideline
+        }.emberCard().accessibilityIdentifier("today.weekActivity")
     }
 
-    private var activityCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("This week").font(.title2.bold())
-                Spacer(minLength: 8)
-                Text(weeklySummary).font(.subheadline.weight(.semibold)).monospacedDigit()
-                    .multilineTextAlignment(.trailing)
-            }
-            HStack(alignment: .bottom, spacing: 12) {
-                ForEach(days, id: \.self) { day in dayBar(day) }
-            }.padding(.top, 8)
-            Text(store.weekMinutes >= 150 ? "150-minute guideline reached. Based on reported activity." : "Adult guideline: 150 min a week. Moderate counts once; vigorous twice; light adds none.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }.runCard()
+    private var header: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.x8))
+        return layout {
+            Text("This week").font(RunType.headline).frame(maxWidth: .infinity, alignment: .leading)
+            Text(summary).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
-    private func dayBar(_ day: Date) -> some View {
-        let today = Calendar.current.isDateInToday(day)
-        let minutes = minutes(on: day)
-        let maximum = max(30, days.map { self.minutes(on: $0) }.max() ?? 0)
-        return VStack(spacing: 10) {
-            Text("\(Int(minutes))").font(.caption2.weight(.medium)).monospacedDigit()
-                .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
-            ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 6).fill(RunStyle.raised(scheme))
-                if minutes > 0 {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(today ? RunStyle.orange.gradient : RunStyle.positive(scheme).gradient)
-                        .frame(height: max(4, 120 * min(minutes / maximum, 1)))
+
+    private var guideline: some View {
+        VStack(alignment: .leading, spacing: Space.x12) {
+            Text("Guideline minutes · \(Int(store.weekMinutes)) of 150")
+                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(RunStyle.elevated)
+                    Capsule().fill(RunStyle.orange).frame(width: geometry.size.width * min(1, max(0, store.weekMinutes / 150)))
                 }
-            }.frame(height: 120)
-            Text(day.formatted(.dateTime.weekday(.abbreviated)))
-                .font(.caption2.weight(today ? .bold : .medium)).lineLimit(1).minimumScaleFactor(0.65)
-                .foregroundStyle(today ? Color.primary : .secondary)
-                .frame(maxWidth: .infinity, minHeight: 26)
-                .background(today ? RunStyle.raised(scheme) : .clear, in: Capsule())
+            }.frame(height: 4).accessibilityHidden(true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.x16) { legend }
+                VStack(alignment: .leading, spacing: Space.x8) { legend }
+            }
+        }
+    }
+
+    @ViewBuilder private var legend: some View {
+        legendItem("Moderate or harder", opacity: 1)
+        legendItem("Light, not counted", opacity: 0.38)
+    }
+    private func legendItem(_ title: String, opacity: Double) -> some View {
+        HStack(spacing: Space.x4) {
+            Circle().fill(RunStyle.orange.opacity(opacity)).frame(width: 6, height: 6).accessibilityHidden(true)
+            Text(title).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+        }
+    }
+}
+
+private struct WeekActivityDay: View {
+    let date: Date
+    let active: Double
+    let light: Double
+    let maximum: Double
+    let planned: Double?
+    private var today: Bool { Calendar.current.isDateInToday(date) }
+    private var height: CGFloat { 72 * min(1, active / maximum) }
+    private var lightFraction: Double { active > 0 ? min(1, light / active) : 0 }
+    private var weekday: String { date.formatted(.dateTime.weekday(.narrow)) }
+    private var topLabel: String { planned != nil ? "Plan" : active > 0 ? "\(Int(active))" : "" }
+
+    var body: some View {
+        VStack(spacing: Space.x8) {
+            Text(topLabel).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                .lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 18)
+            track
+            Text(weekday).font(.caption.weight(today ? .semibold : .medium))
+                .foregroundStyle(today ? RunStyle.primaryText : RunStyle.secondaryText)
         }.frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(day.formatted(.dateTime.weekday(.wide))), \(Int(minutes)) activity minutes\(today ? ", today" : "")")
+            .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide)))\(today ? ", today" : ""), \(Int(active)) active minutes, \(Int(light)) light minutes\(planned.map { ", \(Int($0)) minutes planned" } ?? "")")
+    }
+
+    private var track: some View {
+        ZStack(alignment: .bottom) {
+            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(RunStyle.elevated)
+            if active > 0 {
+                VStack(spacing: 0) {
+                    Rectangle().fill(RunStyle.orange).frame(height: height * (1 - lightFraction))
+                    Rectangle().fill(RunStyle.orange.opacity(0.38)).frame(height: height * lightFraction)
+                }.frame(height: height).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+            if let planned {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(RunStyle.secondaryText, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .frame(height: max(3, 72 * min(1, planned / maximum)))
+            }
+        }.frame(height: 72)
     }
 }
