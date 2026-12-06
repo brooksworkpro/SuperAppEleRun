@@ -26,17 +26,18 @@ final class FieldTestRuntime {
     private let motion = FieldTestPedometer()
     private let finishAlert = WorkoutAlerts()
     private let mileMeters = 1609.344
-    private var acquisitionUptime: TimeInterval?
-    private var countdownDeadline: TimeInterval?
+    private let testClock = ContinuousClock()
+    private var acquisitionInstant: ContinuousClock.Instant?
+    private var countdownDeadline: ContinuousClock.Instant?
     private var countdownEndDate: Date?
-    private var startUptime: TimeInterval?
+    private var startInstant: ContinuousClock.Instant?
     private var lastPreciseDate: Date?
     private var lastLocation: CLLocation?
+    private var checkedGapThrough: Date?
     private var requestedAt: Date?
     private var timer: Task<Void, Never>?
     private var processing: Task<Void, Never>?
-    private var pending: [(location: CLLocation, gap: Bool)] = []
-    private var gapBeforeNextFix = false
+    private var pending: [CLLocation] = []
     private var unmeasuredSeconds: Double = 0
     private var generation = UUID()
     private var finishSignaled = false
@@ -64,19 +65,19 @@ final class FieldTestRuntime {
         finishSignaled = false
         startedAt = nil
         finishedAt = nil
-        startUptime = nil
+        startInstant = nil
         countdownDeadline = nil
         countdownEndDate = nil
         countdown = 3
         lastLocation = nil
         lastPreciseDate = nil
-        gapBeforeNextFix = false
+        checkedGapThrough = nil
         interruption = nil
         measurementIssue = nil
         finalizingDistance = false
         hasAccurateFix = false
         requestedAt = .now
-        acquisitionUptime = ProcessInfo.processInfo.systemUptime
+        acquisitionInstant = testClock.now
         phase = .locating
         gps.start(recordInBackground: true)
         motion.start()
@@ -86,7 +87,7 @@ final class FieldTestRuntime {
         }
         timer = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(200))
+                try? await Task.sleep(for: .milliseconds(200), clock: .continuous)
                 guard !Task.isCancelled, let self else { return }
                 guard self.phase == .locating || self.phase == .countdown || self.phase == .running || self.finalizingDistance else { return }
                 self.tick()
@@ -96,47 +97,39 @@ final class FieldTestRuntime {
     func refreshClock() { tick() }
 
     private func tick() {
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = testClock.now
         if phase == .locating || phase == .countdown {
             if needsLocationSettings { abort("Allow precise location in Settings, then try again.") }
-            else if now - (acquisitionUptime ?? now) > 60 { abort("GPS isn’t ready. Move outdoors and try again.") }
-            if let countdownDeadline { countdown = max(0, Int(ceil(countdownDeadline - now))) }
+            else if (acquisitionInstant ?? now).duration(to: now) > .seconds(60) {
+                abort("GPS isn’t ready. Move outdoors and try again.")
+            }
+            if let countdownDeadline { countdown = max(0, Int(ceil(Self.seconds(now.duration(to: countdownDeadline))))) }
             return
         }
-        guard let startUptime else { return }
+        guard let startInstant else { return }
+        let clockSeconds = Self.seconds(startInstant.duration(to: now))
         if finalizingDistance {
-            if now - startUptime > 740, processing == nil { finalizeWithoutFix() }
+            if clockSeconds > 740, processing == nil { finalizeWithoutFix() }
             return
         }
         guard phase == .running else { return }
-        elapsed = max(0, now - startUptime)
-        if let lastPreciseDate, Date.now.timeIntervalSince(lastPreciseDate) > 5 {
-            hasAccurateFix = false
-            lowerConfidence = true
+        elapsed = max(0, clockSeconds)
+        let gapEnd = kind == .cooper ? startedAt.map { min(Date.now, $0.addingTimeInterval(720)) } ?? Date.now : Date.now
+        let outage = lastPreciseDate.map { max(0, gapEnd.timeIntervalSince($0)) } ?? 0
+        if outage > 5 { hasAccurateFix = false }
+        let pendingGap = outage > 5 ? outage : 0
+        let recordingGapLimit = kind == .cooper ? 72 : max(elapsed * 0.1, 48)
+        if gpsGapSeconds + pendingGap > recordingGapLimit {
+            abort("GPS gaps lasted too long. No result saved; try again.")
+            return
         }
-        if kind != .cooper {
-            let outage = lastPreciseDate.map { max(0, Date.now.timeIntervalSince($0)) } ?? 0
-            // Let a short outage recover, but enforce the cumulative limit throughout.
-            let pendingGap = outage > 20 ? outage : 0
-            if gpsGapSeconds + pendingGap > elapsed * 0.1 + 0.001 {
-                abort("GPS gaps exceeded 10% of the test. No result saved; try again.")
-                return
-            }
-        }
-        if kind == .cooper {
-            let gapEnd = startedAt.map { min(Date.now, $0.addingTimeInterval(720)) } ?? Date.now
-            let pendingGap = lastPreciseDate.map { max(0, gapEnd.timeIntervalSince($0)) } ?? 0
-            if gpsGapSeconds + (pendingGap > 5 ? pendingGap : 0) > 72 {
-                abort("GPS gaps exceeded 10% of the test. No result saved; try again.")
-                return
-            }
-            if elapsed >= 720 {
-                elapsed = 720
-                finishedAt = startedAt?.addingTimeInterval(720)
-                finalizingDistance = true
-                phase = .finished
-                signalFinish()
-            }
+        if outage > 20 { checkLongGap(until: gapEnd) }
+        if kind == .cooper, elapsed >= 720 {
+            elapsed = 720
+            finishedAt = startedAt?.addingTimeInterval(720)
+            finalizingDistance = true
+            phase = .finished
+            signalFinish()
         }
     }
     private func received(_ location: CLLocation) {
@@ -149,7 +142,7 @@ final class FieldTestRuntime {
         }
         if phase == .locating {
             guard let requestedAt, location.timestamp >= requestedAt else { return }
-            countdownDeadline = ProcessInfo.processInfo.systemUptime + 3
+            countdownDeadline = testClock.now.advanced(by: .seconds(3))
             countdownEndDate = Date.now.addingTimeInterval(3)
             phase = .countdown
             return
@@ -171,45 +164,44 @@ final class FieldTestRuntime {
         }
         lastPreciseDate = location.timestamp
         hasAccurateFix = true
-        pending.append((location, gapBeforeNextFix))
-        gapBeforeNextFix = false
+        pending.append(location)
         processLocations()
     }
     private func begin(at location: CLLocation) {
         startedAt = location.timestamp
-        startUptime = ProcessInfo.processInfo.systemUptime - max(0, Date.now.timeIntervalSince(location.timestamp))
+        let fixAge = max(0, Date.now.timeIntervalSince(location.timestamp))
+        startInstant = testClock.now.advanced(by: .seconds(-fixAge))
         lastPreciseDate = location.timestamp
         lastLocation = location
         hasAccurateFix = true
         phase = .running
     }
     private func processLocations() {
-        guard processing == nil else { return }
+        guard processing == nil, !pending.isEmpty else { return }
         let token = generation
         processing = Task { [weak self] in
             guard let self else { return }
             while !self.pending.isEmpty, !Task.isCancelled, self.generation == token {
                 let fix = self.pending.removeFirst()
-                await self.measure(fix.location, signaledGap: fix.gap, token: token)
+                await self.measure(fix, token: token)
             }
             if self.generation == token { self.processing = nil }
         }
     }
-    private func measure(_ location: CLLocation, signaledGap: Bool, token: UUID) async {
+    private func measure(_ location: CLLocation, token: UUID) async {
         guard let previous = lastLocation, let startedAt else { return }
         let fullSeconds = location.timestamp.timeIntervalSince(previous.timestamp)
         guard fullSeconds > 0 else { return }
         let straightMeters = location.distance(from: previous)
         guard straightMeters.isFinite, straightMeters / fullSeconds < 8,
               !(location.speedAccuracy >= 0 && location.speed >= 8) else {
-            gapBeforeNextFix = true
             hasAccurateFix = false
             return
         }
         let end = kind == .cooper ? min(location.timestamp, startedAt.addingTimeInterval(720)) : location.timestamp
         let seconds = end.timeIntervalSince(previous.timestamp)
         guard seconds > 0 else { return }
-        let isGap = signaledGap || fullSeconds > 5
+        let isGap = fullSeconds > 5
         var meters = straightMeters * seconds / fullSeconds
         var motionMeters = 0.0
         if isGap {
@@ -218,18 +210,19 @@ final class FieldTestRuntime {
             lowerConfidence = true
             gpsGapSeconds += seconds
             if let steps {
-                meters = steps
+                meters = max(meters, steps)
                 pedometerMeters += steps
                 motionMeters = steps
             } else if fullSeconds > 20 {
-                // Never invent distance through a long gap without motion evidence.
-                meters = 0
                 unmeasuredSeconds += seconds
+                abortLongGap()
+                return
             }
         }
         let priorMeters = gpsMeters
         gpsMeters += meters
         lastLocation = location
+        checkedGapThrough = nil
         if kind == .cooper, location.timestamp >= startedAt.addingTimeInterval(720) {
             complete(seconds: 720, meters: gpsMeters)
         } else if kind != .cooper, gpsMeters >= mileMeters, meters > 0 {
@@ -242,9 +235,27 @@ final class FieldTestRuntime {
             complete(seconds: finishSeconds, meters: mileMeters)
         }
     }
+    private func checkLongGap(until end: Date) {
+        guard processing == nil, pending.isEmpty, let previous = lastLocation,
+              end.timeIntervalSince(previous.timestamp) > 20 else { return }
+        if let checkedGapThrough, end.timeIntervalSince(checkedGapThrough) < 5 { return }
+        let token = generation
+        // Share the serial motion-query slot with recovered fixes; do not add distance twice.
+        processing = Task { [weak self] in
+            guard let self else { return }
+            let meters = await self.motion.distance(from: previous.timestamp, to: end)
+            guard self.generation == token, !Task.isCancelled else { return }
+            guard meters != nil else { self.abortLongGap(); return }
+            self.checkedGapThrough = end
+            self.processing = nil
+            self.processLocations()
+        }
+    }
+    private func abortLongGap() {
+        abort("GPS was missing for over 20 seconds and motion distance is unavailable. No result saved; try again.")
+    }
     private func signalChanged() {
         hasAccurateFix = false
-        gapBeforeNextFix = true
         if needsLocationSettings || gps.denied {
             abort("Allow precise location in Settings, then try again.")
         } else if gps.failed {
@@ -260,13 +271,21 @@ final class FieldTestRuntime {
             guard let self else { return }
             let end = startedAt.addingTimeInterval(720)
             let seconds = end.timeIntervalSince(previous.timestamp)
-            let meters = seconds > 0 && seconds <= 20 ? await self.motion.distance(from: previous.timestamp, to: end) : nil
+            let meters = seconds > 0 ? await self.motion.distance(from: previous.timestamp, to: end) : nil
             guard self.generation == token, !Task.isCancelled else { return }
+            if !self.pending.isEmpty {
+                self.processing = nil
+                self.processLocations()
+                return
+            }
             self.gpsGapSeconds += max(0, seconds)
             self.lowerConfidence = true
             if let meters {
                 self.pedometerMeters += meters
                 self.complete(seconds: 720, meters: self.gpsMeters + meters)
+            } else if seconds > 20 {
+                self.unmeasuredSeconds += seconds
+                self.abortLongGap()
             } else {
                 self.failMeasurement("The finish distance is incomplete. No result saved; try again.")
             }
@@ -325,6 +344,10 @@ final class FieldTestRuntime {
         pending.removeAll()
         gps.stop()
         motion.stop()
+    }
+    private static func seconds(_ duration: Duration) -> Double {
+        let components = duration.components
+        return Double(components.seconds) + Double(components.attoseconds) / 1e18
     }
     private static func clock(_ seconds: Double) -> String {
         let whole = Int(max(0, seconds).rounded(.down))

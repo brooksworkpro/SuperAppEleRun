@@ -15,15 +15,16 @@ final class FieldTestPedometer {
         pedometer.startUpdates(from: .now) { @Sendable _, _ in }
     }
 
+    /// Zero is a valid covered reading; the runtime keeps at least the GPS straight line.
     func distance(from start: Date, to end: Date) async -> Double? {
-        guard CMPedometer.isDistanceAvailable(), end > start else { return nil }
+        guard !Task.isCancelled, CMPedometer.isDistanceAvailable(), end > start else { return nil }
         resolve(nil)
         let token = UUID()
         return await withCheckedContinuation { continuation in
             pending = continuation
             requestID = token
             timeout = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(3))
+                try? await Task.sleep(for: .seconds(3), clock: .continuous)
                 guard !Task.isCancelled, self?.requestID == token else { return }
                 self?.resolve(nil)
             }
