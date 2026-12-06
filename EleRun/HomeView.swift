@@ -190,7 +190,8 @@ struct HomeView: View {
 
     private var lastWorkout: some View {
         VStack(spacing: Space.x8) {
-            if let workout = store.workouts.first, workout.id != todaysWorkout?.id {
+            if let workout = store.workouts.first,
+                store.safetyHold || store.state.activeSession != nil || workout.id != todaysWorkout?.id {
                 Button { selectedWorkout = workout } label: {
                     TodayWorkoutRow(workout: workout, units: store.preferences.units)
                 }.buttonStyle(.plain).accessibilityIdentifier("today.lastWorkout")

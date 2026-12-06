@@ -44,8 +44,7 @@ struct CheckInEditor: View {
             PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", minimumHeight: 64, action: save)
                 .disabled(!invalidMeasurements.isEmpty)
         }.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 12)
-            .background(.ultraThinMaterial)
-            .overlay(alignment: .top) { Divider() }
+            .background { CanvasBarBackground() }
     }
 
     private var introduction: some View {

@@ -44,10 +44,12 @@ struct FitnessView: View {
     }
     private var otherOptions: some View {
         Section("Other options") {
-            Button("Add an existing lab or wearable result") { sheet = .external }
-                .buttonStyle(SecondaryButtonStyle())
-            Button("Read the methods & research") { page = .science }
-                .buttonStyle(SecondaryButtonStyle())
+            Button { sheet = .external } label: {
+                SettingsRow(title: "Add an existing lab or wearable result", icon: "plus", chevron: true)
+            }.buttonStyle(.feedbackPlain)
+            Button { page = .science } label: {
+                SettingsRow(title: "Read the methods & research", icon: "book", chevron: true)
+            }.buttonStyle(.feedbackPlain)
             Text("You can use your profile estimate without taking a test.")
                 .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
         }
@@ -56,7 +58,7 @@ struct FitnessView: View {
         Section {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 14) {
-                    IconBubble(symbol: "figure.run.circle.fill")
+                    IconBubble(symbol: "figure.run")
                     VStack(alignment: .leading, spacing: 4) {
                         Eyebrow(text: "Guided field tests")
                         Text("Test your fitness.").font(.title.bold())
@@ -102,8 +104,9 @@ struct FitnessView: View {
             if let date = store.fitnessReadingDate {
                 LabeledContent("Reading date", value: date.formatted(date: .abbreviated, time: .shortened))
             }
-            Button("Edit profile & exercise habits") { sheet = .profile }
-                .buttonStyle(SecondaryButtonStyle())
+            Button { sheet = .profile } label: {
+                SettingsRow(title: "Edit profile & exercise habits", icon: "person", chevron: true)
+            }.buttonStyle(.feedbackPlain)
         }
     }
     private var results: some View {

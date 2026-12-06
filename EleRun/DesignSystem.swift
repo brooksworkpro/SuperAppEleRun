@@ -19,8 +19,23 @@ struct EmberScreen: ViewModifier {
 }
 struct EmberList: ViewModifier {
     func body(content: Content) -> some View {
-        content.listStyle(.insetGrouped).scrollContentBackground(.hidden)
+        content.listStyle(.insetGrouped).scrollContentBackground(.hidden).textCase(nil)
             .environment(\.defaultMinListRowHeight, 52).emberScreen()
+    }
+}
+
+struct CanvasBarBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let canvas = RunStyle.canvas(scheme)
+        VStack(spacing: 0) {
+            LinearGradient(colors: [canvas.opacity(0), canvas], startPoint: .top, endPoint: .bottom)
+                .frame(height: 24)
+            canvas
+        }
+        .padding(.top, -24)
+        .ignoresSafeArea(edges: .bottom)
+        .allowsHitTesting(false)
     }
 }
 extension View {
@@ -221,6 +236,7 @@ struct HeroNumber: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.x8) {
             Text(value).font(.system(size: size, weight: .thin)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.5)
             if !unit.isEmpty { Text(unit).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText) }
         }.accessibilityElement(children: .combine)
     }

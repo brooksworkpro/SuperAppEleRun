@@ -26,11 +26,6 @@ struct PlanScheduleRow: View {
         .padding(.horizontal, 16).padding(.vertical, scheduled ? 20 : 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(today ? RunStyle.elevated : .clear)
-        .overlay(alignment: .leading) {
-            if today {
-                Capsule().fill(RunStyle.primaryText).frame(width: 3).padding(.vertical, Space.x16)
-            }
-        }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

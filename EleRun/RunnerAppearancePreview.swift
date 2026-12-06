@@ -43,8 +43,10 @@ struct RunnerAppearancePreviewView: View {
                     Label("Today’s workout", systemImage: "figure.run").font(.headline)
                     Spacer()
                     Image(systemName: "play.circle.fill").font(.largeTitle)
-                }.foregroundStyle(theme.color).padding(Space.x16)
-                    .background(theme.color.opacity(RunOpacity.artworkTint), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                }.foregroundStyle(Contrast.ratio(theme.hex, 0x0B0B0C) >= Contrast.ratio(theme.hex, 0xFFFFFF)
+                    ? Color(hex: 0x0B0B0C) : .white)
+                    .padding(Space.x16)
+                    .background(theme.color, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                 SwiftUI.ProgressView(value: 0.65).tint(theme.color)
             }.emberCard()
         }

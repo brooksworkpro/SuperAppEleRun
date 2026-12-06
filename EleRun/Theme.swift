@@ -231,17 +231,30 @@ struct PageHeader: View {
     var action: (() -> Void)? = nil
     var body: some View {
         VStack(alignment: .leading, spacing: ember ? Space.x12 : 10) {
-            HStack {
-                Text("EleRun").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-                Spacer()
-                if let action { headerAction(action) }
+            if !ember {
+                HStack {
+                    Text("EleRun").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                    Spacer()
+                    if let action { headerAction(action) }
+                }
             }
             VStack(alignment: .leading, spacing: Space.x4) {
-                Eyebrow(text: Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                dateRow
                 Text(title).font(compact ? .title2.bold() : RunType.largeTitle).tracking(ember ? 0 : compact ? -0.3 : -0.8)
                 if let subtitle { Text(subtitle).font(compact ? .subheadline : .body.weight(.medium)).foregroundStyle(.secondary) }
             }
         }.padding(.top, Space.x12)
+    }
+    @ViewBuilder private var dateRow: some View {
+        if ember {
+            HStack {
+                Eyebrow(text: Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                Spacer()
+                if let action { headerAction(action) }
+            }
+        } else {
+            Eyebrow(text: Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+        }
     }
     @ViewBuilder private func headerAction(_ action: @escaping () -> Void) -> some View {
         if ember {

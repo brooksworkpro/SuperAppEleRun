@@ -14,6 +14,7 @@ struct CardioAgeGauge: View {
     @State private var markerAge: Double
     @State private var historyOpacity = 0.0
     @State private var visible = false
+    @State private var completedMotionKey: String?
 
     init(cardioAge: Double?, realAge: Int, previousAge: Double? = nil, restingHeartRate: Double? = nil) {
         self.cardioAge = cardioAge
@@ -74,7 +75,7 @@ struct CardioAgeGauge: View {
             GaugeArc(start: 25, end: Double(realAge))
                 .stroke(RunStyle.green.opacity(0.45), style: arcStroke(12))
             if let age {
-                if age > Double(realAge) { gapArc(to: age) }
+                if difference > 0 { gapArc(to: age) }
                 if let prior {
                     GaugeArc(start: prior, end: age)
                         .stroke(RunStyle.green, style: arcStroke(4))
@@ -172,7 +173,9 @@ struct CardioAgeGauge: View {
     private func arcStroke(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round) }
 
     @MainActor private func animateReading() async {
-        guard let age else { return }
+        let key = motionKey
+        guard !Task.isCancelled, completedMotionKey != key, let age else { return }
+        completedMotionKey = nil
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
@@ -180,14 +183,27 @@ struct CardioAgeGauge: View {
             markerAge = reduceMotion ? age : prior ?? age
             historyOpacity = reduceMotion ? 1 : 0
         }
-        guard !reduceMotion else { return }
-        // Give the initial, nonanimated positions a frame before beginning the reveal.
-        do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
-        withAnimation(.easeOut(duration: 1.4)) { gapFraction = 1 }
-        if prior != nil {
-            withAnimation(.easeOut(duration: 1.6)) { markerAge = age }
-            do { try await Task.sleep(for: .seconds(1.6)) } catch { return }
-            withAnimation(.easeOut(duration: 0.5)) { historyOpacity = 1 }
+        if reduceMotion {
+            completedMotionKey = key
+            return
+        }
+        do {
+            // Give the initial, nonanimated positions a frame before beginning the reveal.
+            try await Task.sleep(for: .milliseconds(40))
+            withAnimation(.easeOut(duration: 1.4)) { gapFraction = 1 }
+            if prior != nil {
+                withAnimation(.easeOut(duration: 1.6)) { markerAge = age }
+                try await Task.sleep(for: .seconds(1.6))
+                withAnimation(.easeOut(duration: 0.5)) { historyOpacity = 1 }
+                try await Task.sleep(for: .seconds(0.5))
+            } else {
+                try await Task.sleep(for: .seconds(1.4))
+            }
+            try Task.checkCancellation()
+            guard motionKey == key else { return }
+            completedMotionKey = key
+        } catch {
+            // Interrupted reveals remain unfinished and can replay on the next appearance.
         }
     }
 }

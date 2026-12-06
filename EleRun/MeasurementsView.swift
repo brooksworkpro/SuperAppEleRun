@@ -96,7 +96,7 @@ struct MeasurementEditor: View {
                     PrimaryButton(title: "Save measurement", symbol: "checkmark", action: save)
                         .disabled(!invalidMeasurements.isEmpty)
                         .padding(.horizontal, 20).padding(.vertical, 12)
-                        .background(.ultraThinMaterial)
+                        .background { CanvasBarBackground() }
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }

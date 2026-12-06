@@ -18,6 +18,16 @@
 - Fitness owns its Ember scope, shared list cards/recommendation/button styling and unchanged test/result/navigation actions. Live test countdown/timer use 120-point thin, monospaced HeroNumber scaled with Dynamic Type; result reveals keep their prior size.
 - Measurement values stack below titles at accessibility text sizes; formatting and editing rules stay unchanged.
 - Gauge marker starts at a finite previous/current age before the first frame; the gap starts at realAge. Gap/glow appear only above realAge; equal/younger comparisons use Positive. Today hides the last-workout row when it duplicates done-today, retaining See all workouts.
+- Gauge reveal completes once per motionKey: record the key only after the entire reveal, keep final state on repeat appearances, retry interrupted reveals/new readings, and finish immediately with Reduce Motion; draw gap/glow only when rounded difference > 0, matching comparison text.
+- HeroNumber numerals stay on one line with minimumScaleFactor(0.5), retaining scaled 120-point thin monospaced live-test timers.
+- Theme preview workout bars use solid theme fill and #0B0B0C/white labels/icons selected by the same Contrast.ratio rule as BrandPalette.actionLabel; both progress bars retain the previewed theme color and poses remain neutral.
+- Fitness uses SettingsRow chevron actions with plus/book/person for existing result/methods/profile, and figure.run in the introduction IconBubble; all actions stay unchanged.
+- EmberList applies textCase(nil) so section headers retain sentence case on every supported iOS version.
+- Check-in and measurement bottom Save bars use Canvas with a clear-to-Canvas fade over the top 24pt, no material or check-in Divider; button dimensions, padding and bottom anchoring are unchanged.
+- PlanScheduleRow has no leading 3pt capsule; today remains identified by its Raised background and Today label.
+- Ember PageHeader omits the EleRun line and places any action at the trailing end of the date row; legacy headers remain unchanged.
+- HomeBackupCard uses RunType.headline title, RunType.footnote description, a SecondaryButtonStyle sign-up/login action and secondary footnote Not now with minimum 44pt height; navigation and skip behavior are unchanged.
+- Today suppresses the duplicate Last workout row only while the Done-today card is actually visible, never during a safety hold or active session; See all workouts remains available.
 
 ## Today and shared gauge (step two)
 - Today: Canvas, 20-point side margins, 16-point card gaps. Date above greeting, no EleRun/subtitle. Weekly check-in chip appears only when due and uses the existing prompt/sheet.
