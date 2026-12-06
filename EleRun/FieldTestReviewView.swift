@@ -3,7 +3,14 @@ import SwiftUI
 struct FieldTestReviewView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @State private var pulseValue = ""
+    @State private var pulseSample: HealthReading?
+    @State private var pulseEdited = false
+    @State private var queryingPulse = false
+    @State private var pulseNote: String?
+    @State private var previousAge: Double?
+    @State private var previousWasProfile = false
     @State private var validation: String?
     @State private var appliedResult: FitnessResult?
     @State private var resultID = UUID()
@@ -14,16 +21,22 @@ struct FieldTestReviewView: View {
     @Binding var resultApplied: Bool
 
     var body: some View {
-        Form {
+        Group {
             if let appliedResult {
-                resultSection(appliedResult)
+                FieldTestResultReveal(result: appliedResult, previousAge: previousAge,
+                    previousWasProfile: previousWasProfile, referenceSex: profile.referenceSex)
             } else {
-                finishHeader
-                pulseSection
-                submitSection
+                Form {
+                    finishHeader
+                    if kind.usesPulseInEquation { pulseSection }
+                    submitSection
+                }
             }
         }
         .tint(RunStyle.orange)
+        .task(id: scenePhase) {
+            if scenePhase == .active { await loadPulse() }
+        }
         .onChange(of: pulseValue) { _, _ in validation = nil }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -36,7 +49,11 @@ struct FieldTestReviewView: View {
         Section {
             Label("Test complete", systemImage: "checkmark.circle").font(.headline)
             LabeledContent("Time", value: runtime.elapsedLabel)
-            LabeledContent("GPS distance", value: store.preferences.units.completedDistance(runtime.gpsMeters / 1000))
+            LabeledContent("Recorded distance", value: store.preferences.units.completedDistance(runtime.gpsMeters / 1000))
+            if runtime.lowerConfidence {
+                Label("Lower confidence · GPS gaps", systemImage: "location.slash").font(.subheadline)
+                    .foregroundStyle(RunStyle.orange)
+            }
             if runtime.finalizingDistance {
                 ProgressView("Finishing GPS measurement…").font(.subheadline)
             }
@@ -46,17 +63,31 @@ struct FieldTestReviewView: View {
     private var pulseSection: some View {
         Section {
             HStack {
-                TextField("Heart rate", text: $pulseValue)
+                TextField("Heart rate", text: Binding(get: { pulseValue }, set: {
+                    pulseEdited = true
+                    pulseValue = $0
+                }))
                     .keyboardType(.numberPad).focused($pulseFocused)
                     .accessibilityLabel("Heart rate at the finish, in beats per minute")
                     .accessibilityIdentifier("fitnessTest.pulse")
                     .onSubmit(applyResult)
                 Text("bpm").foregroundStyle(.secondary)
             }
+            if let pulseSample {
+                Text("Health\(pulseEdited ? " suggestion" : "") · \(pulseSample.source) · \(pulseSample.date.formatted(date: .omitted, time: .standard))")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if queryingPulse { ProgressView("Looking for a finish sample…").font(.caption) }
+            if let pulseNote { Text(pulseNote).font(.caption).foregroundStyle(.secondary) }
+            if store.preferences.healthRequested != false {
+                Button("Refresh finish heart rate") { Task { await loadPulse() } }
+            } else {
+                Text("Health sharing is off; enter your finish heart rate.").font(.caption).foregroundStyle(.secondary)
+            }
         } header: {
             Text("Finish heart rate")
         } footer: {
-            Text("Enter your heart rate measured at the finish.")
+            Text("Review the sample within 60 seconds of the finish, or enter your measured heart rate.")
         }
     }
     private var submitSection: some View {
@@ -66,24 +97,20 @@ struct FieldTestReviewView: View {
             if let validation { Text(validation).font(.footnote).foregroundStyle(.red) }
         }
     }
-    private func resultSection(_ result: FitnessResult) -> some View {
-        Section {
-            Label("Result applied", systemImage: "checkmark.circle.fill")
-                .font(.headline).foregroundStyle(RunStyle.orange)
-                .accessibilityIdentifier("fitnessTest.applied")
-            Text(String(format: "%.0f", result.vo2max))
-                .font(.system(size: 56, weight: .semibold, design: .rounded))
-            Text("Estimated VO₂max · mL/kg/min").font(.subheadline).foregroundStyle(.secondary)
-            Text("Your fitness baseline is updated.").font(.subheadline)
-            if let performance = result.fieldTest {
-                LabeledContent("Time", value: performance.timeLabel)
-                LabeledContent("GPS distance", value: store.preferences.units.completedDistance(performance.measuredMeters / 1000))
-                if let pulse = performance.finishPulse {
-                    LabeledContent("Finish heart rate", value: "\(pulse) bpm")
-                }
-            }
-            Button("Done") { dismiss() }.font(.headline).foregroundStyle(RunStyle.orange)
+    private func loadPulse() async {
+        guard kind.usesPulseInEquation, !resultApplied, !queryingPulse,
+              store.preferences.healthRequested != false, let finish = runtime.finishedAt else { return }
+        queryingPulse = true
+        pulseNote = nil
+        defer { queryingPulse = false }
+        let sample = await store.health.finishHeartRate(near: finish)
+        guard !Task.isCancelled, !resultApplied else { return }
+        guard let sample else {
+            pulseNote = "No shared sample within 60 seconds; enter your finish heart rate."
+            return
         }
+        pulseSample = sample
+        if !pulseEdited { pulseValue = String(Int(sample.value.rounded())) }
     }
     private func applyResult() {
         guard !resultApplied, appliedResult == nil else { return }
@@ -92,27 +119,37 @@ struct FieldTestReviewView: View {
             return
         }
         if let issue = runtime.measurementIssue { validation = issue; return }
-        guard let pulse = Int(pulseValue.trimmingCharacters(in: .whitespacesAndNewlines)),
-              (40...220).contains(pulse) else {
+        let pulse = Int(pulseValue.trimmingCharacters(in: .whitespacesAndNewlines))
+        if kind.usesPulseInEquation, pulse.map({ (40...220).contains($0) }) != true {
             validation = "Enter your heart rate at the finish (40–220 bpm)."
             return
         }
-        let performance = FieldTestPerformance(kind: kind, version: 2, age: profile.age,
+        let usesHealthPulse = !pulseEdited && pulseSample != nil
+        let pulseMethod = usesHealthPulse ? "Apple Health · \(pulseSample?.source ?? "")" : "Self-measured · bpm"
+        let performance = FieldTestPerformance(kind: kind, version: 3, age: profile.age,
             maleStudyGroup: profile.referenceSex == .male, weightKG: profile.weightKG,
             elapsedSeconds: runtime.elapsed, measuredMeters: runtime.gpsMeters,
-            finishPulse: pulse, pulseMethod: "Self-measured · bpm", gpsMeters: runtime.gpsMeters)
+            finishPulse: kind.usesPulseInEquation ? pulse : nil,
+            pulseMethod: kind.usesPulseInEquation ? pulseMethod : nil, gpsMeters: runtime.gpsMeters,
+            lowerConfidence: runtime.lowerConfidence, gpsGapSeconds: runtime.gpsGapSeconds,
+            pedometerMeters: runtime.pedometerMeters, finishPulseDate: usesHealthPulse ? pulseSample?.date : nil)
         if let issue = performance.validationIssue(units: store.preferences.units) { validation = issue; return }
         guard let estimate = performance.estimate else { return }
         let result = FitnessResult(id: resultID, date: runtime.finishedAt ?? .now, vo2max: estimate,
             source: performance.sourceKey, fieldTest: performance)
+        let oldAge = store.cardioAge
+        let oldWasProfile = store.isProfileEstimate
         guard store.saveFitness(result) else {
             validation = store.errorMessage ?? "Your result could not be saved. Try again."
             return
         }
+        previousAge = oldAge
+        previousWasProfile = oldWasProfile
         pulseFocused = false
         validation = nil
         appliedResult = result
         resultApplied = true
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 }
 
@@ -123,18 +160,33 @@ struct FieldTestEvidenceView: View {
         VStack(alignment: .leading, spacing: 10) {
             LabeledContent("Method", value: performance.kind.method)
             LabeledContent("Time", value: performance.timeLabel)
-            LabeledContent(performance.usesGPS ? "GPS distance" : "Measured course distance",
+            LabeledContent(performance.usesGPS ? "Recorded distance" : "Measured course distance",
                 value: store.preferences.units.completedDistance(performance.measuredMeters / 1000))
             if let pulse = performance.finishPulse {
                 LabeledContent("Finish heart rate", value: "\(pulse) bpm")
                 Text(performance.pulseMethod ?? "Finish pulse").font(.caption)
+            }
+            if performance.lowerConfidence == true {
+                Label("Lower confidence · GPS gaps", systemImage: "location.slash")
+                if let seconds = performance.gpsGapSeconds {
+                    LabeledContent("GPS gap time", value: "\(Int(seconds.rounded())) sec")
+                }
+                if let meters = performance.pedometerMeters, meters > 0 {
+                    LabeledContent("Motion-assisted distance", value: store.preferences.units.completedDistance(meters / 1000))
+                }
             }
             LabeledContent("Study group", value: performance.maleStudyGroup ? "Male" : "Female")
             if performance.kind.usesPulseInEquation {
                 LabeledContent("Weight at test", value: store.preferences.units.weight(performance.weightKG))
             }
             Text("Published equation; measurements are converted automatically.")
-            Text(performance.usesGPS ? "GPS distance and continuous time recorded in EleRun." : "Timed in EleRun. Course and protocol confirmed by you.")
+            if performance.usesGPS {
+                Text((performance.pedometerMeters ?? 0) > 0
+                     ? "GPS and motion-assisted distance with continuous timing in EleRun."
+                     : "GPS distance and continuous time recorded in EleRun.")
+            } else {
+                Text("Timed in EleRun. Course and protocol confirmed by you.")
+            }
             if performance.kind == .cooper, performance.finishPulse != nil {
                 Text("The Cooper equation uses distance, not heart rate.")
             }

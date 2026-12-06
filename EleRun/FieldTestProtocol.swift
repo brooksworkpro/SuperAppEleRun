@@ -22,6 +22,7 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
     // Retain the original source for existing measured-course results.
     var sourceKey: String { "\(method) · guided test v1" }
     var gpsSourceKey: String { "\(method) · GPS test v2" }
+    var resilientGPSSourceKey: String { "\(method) · GPS test v3" }
     var symbol: String {
         switch self {
         case .rockport: "figure.walk"
@@ -30,6 +31,18 @@ enum FieldTestKind: String, Codable, CaseIterable, Identifiable, Sendable {
         }
     }
     var usesPulseInEquation: Bool { self != .cooper }
+    var instructions: String {
+        switch self {
+        case .rockport: "Walk one mile as fast as you can. No jogging."
+        case .byuJog: "Jog one mile at a steady, comfortable pace. Take at least 8 minutes (men) or 9 (women)."
+        case .cooper: "Warm up first, then cover as much distance as you can in 12 minutes."
+        }
+    }
+    static func recommended(profileEstimate: Double?) -> FieldTestKind {
+        // A simple suggestion, not an eligibility or medical-safety threshold.
+        guard let profileEstimate, profileEstimate >= 35 else { return .rockport }
+        return .byuJog
+    }
     var researchURL: URL {
         switch self {
         case .rockport: ResearchSources.rockport
@@ -54,9 +67,15 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
     var finishPulse: Int?
     var pulseMethod: String?
     var gpsMeters: Double?
+    var lowerConfidence: Bool?
+    var gpsGapSeconds: Double?
+    var pedometerMeters: Double?
+    var finishPulseDate: Date?
 
-    var usesGPS: Bool { version == 2 }
-    var sourceKey: String { usesGPS ? kind.gpsSourceKey : kind.sourceKey }
+    var usesGPS: Bool { version == 2 || version == 3 }
+    var sourceKey: String {
+        version == 3 ? kind.resilientGPSSourceKey : (usesGPS ? kind.gpsSourceKey : kind.sourceKey)
+    }
 
     func validationIssue(units: RunUnits) -> String? {
         validationIssue?.replacingOccurrences(of: "about 1,754 m",
@@ -64,7 +83,7 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
     }
 
     var validationIssue: String? {
-        guard version == 1 || version == 2 else { return "This test version is not supported. No result saved." }
+        guard (1...3).contains(version) else { return "This test version is not supported. No result saved." }
         let sex: ReferenceSex = maleStudyGroup ? .male : .female
         if let issue = kind.eligibilityIssue(sex: sex) { return issue }
         guard elapsedSeconds.isFinite, elapsedSeconds > 0,
@@ -78,7 +97,16 @@ struct FieldTestPerformance: Codable, Equatable, Sendable {
                 return "The GPS measurement is incomplete. No result saved."
             }
         }
-        if kind.usesPulseInEquation || usesGPS {
+        if version == 3 {
+            guard let gpsGapSeconds, gpsGapSeconds.isFinite, gpsGapSeconds >= 0,
+                  gpsGapSeconds <= elapsedSeconds * 0.1 + 0.001,
+                  let pedometerMeters, pedometerMeters.isFinite, pedometerMeters >= 0,
+                  pedometerMeters <= measuredMeters + 0.01,
+                  lowerConfidence == true || gpsGapSeconds == 0 else {
+                return "The distance confidence checks failed. No result saved."
+            }
+        }
+        if kind.usesPulseInEquation {
             guard let finishPulse, (40...220).contains(finishPulse) else {
                 return "Enter your heart rate at the finish (40–220 bpm)."
             }

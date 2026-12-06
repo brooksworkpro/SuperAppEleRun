@@ -44,7 +44,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>EleRun records outdoor routes and distance, even while locked. Fitness tests use GPS distance and live timing while open.</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Motion enables optional workout auto-pause and resume. Carry your iPhone to detect movement.</string>
+	<string>Motion enables optional workout auto-pause and resume and helps estimate distance during fitness-test GPS gaps. Carry your iPhone to detect movement.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>

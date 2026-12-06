@@ -1,10 +1,9 @@
 import SwiftUI
 
 private enum FitnessSheet: Identifiable {
-    case test(FieldTestKind), external, profile
+    case external, profile
     var id: String {
         switch self {
-        case .test(let kind): "test-\(kind.id)"
         case .external: "external"
         case .profile: "profile"
         }
@@ -19,6 +18,7 @@ struct FitnessView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var sheet: FitnessSheet?
+    @State private var test: FieldTestKind?
     @State private var page: FitnessPage?
 
     var body: some View {
@@ -38,6 +38,7 @@ struct FitnessView: View {
             .navigationTitle("Fitness").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .sheet(item: $sheet) { sheetContent($0) }
+            .fullScreenCover(item: $test) { FieldTestFlowView(kind: $0) }
             .navigationPage(item: $page) { destination in
                 switch destination {
                 case .science: ScienceView()
@@ -63,10 +64,14 @@ struct FitnessView: View {
     }
     private var tests: some View {
         Section {
-            ForEach(FieldTestKind.allCases) { kind in
-                Button { sheet = .test(kind) } label: {
+            ForEach(FieldTestKind.allCases.filter { $0.eligibilityIssue(sex: store.profile.referenceSex) == nil }) { kind in
+                Button { test = kind } label: {
                     testRow(kind)
                 }.buttonStyle(.feedbackPlain).accessibilityIdentifier("fitnessTest.choose.\(kind.rawValue)")
+            }
+            if store.profile.referenceSex == .female {
+                Text("12-minute run: no female-reference equation here; choose the one-mile walk or jog.")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
         } header: { Text("Choose a test") }
     }
@@ -74,7 +79,13 @@ struct FitnessView: View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: kind.symbol).font(.title2).foregroundStyle(RunStyle.orange)
                 .frame(width: 42, height: 48).background(RunStyle.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
-            Text(kind.title(units: store.preferences.units)).font(.headline)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(kind.title(units: store.preferences.units)).font(.headline)
+                if kind == FieldTestKind.recommended(profileEstimate: store.profileVO2Estimate) {
+                    Text(store.profileVO2Estimate == nil ? "Suggested starting test" : "Suggested from your profile estimate")
+                        .font(.caption).foregroundStyle(RunStyle.orange)
+                }
+            }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary).padding(.top, 6)
         }.padding(.vertical, 10)
@@ -122,7 +133,6 @@ struct FitnessView: View {
     }
     @ViewBuilder private func sheetContent(_ destination: FitnessSheet) -> some View {
         switch destination {
-        case .test(let kind): FieldTestFlowView(kind: kind)
         case .external: FitnessEntryView()
         case .profile: ProfileEditor(startFresh: store.state.isDemo)
         }

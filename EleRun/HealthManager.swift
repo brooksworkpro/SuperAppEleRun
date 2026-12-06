@@ -105,6 +105,28 @@ final class HealthManager {
                              source: sample.sourceRevision.source.name)
     }
 
+    /// Closest actual sample, not the latest sample. Read denial/locked data stay unknown.
+    func finishHeartRate(near finish: Date) async -> HealthReading? {
+        guard isAvailable else { return nil }
+        let end = min(Date.now, finish.addingTimeInterval(60))
+        let predicate = HKQuery.predicateForSamples(withStart: finish.addingTimeInterval(-60),
+            end: end, options: [.strictStartDate, .strictEndDate])
+        let query = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)])
+        do {
+            let samples = try await query.result(for: store)
+            let unit = HKUnit.count().unitDivided(by: .minute())
+            let closest = samples.filter {
+                abs($0.endDate.timeIntervalSince(finish)) <= 60
+                    && (40...220).contains($0.quantity.doubleValue(for: unit))
+            }.min { abs($0.endDate.timeIntervalSince(finish)) < abs($1.endDate.timeIntervalSince(finish)) }
+            guard let closest else { return nil }
+            return HealthReading(id: closest.uuid, value: closest.quantity.doubleValue(for: unit),
+                date: closest.endDate, source: closest.sourceRevision.source.name)
+        } catch { return nil }
+    }
+
     func currentHeartRate() async -> HeartReading? {
         guard isAvailable else { return nil }
         do {
