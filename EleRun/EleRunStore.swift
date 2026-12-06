@@ -17,7 +17,7 @@ final class EleRunStore {
     @ObservationIgnored private var preservesUnreadableSessionFile = false
     @ObservationIgnored private var journalHasLegacySession = false
     @ObservationIgnored var journalDidSave: (() -> Void)?
-    var canBackUpJournal: Bool { !preservesUnreadableFile && !preservesUnreadableSessionFile }
+    var canBackUpJournal: Bool { !preservesUnreadableFile }
 
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
@@ -50,8 +50,13 @@ final class EleRunStore {
                 candidates.append(try JSONDecoder().decode(ActiveSession.self, from: Data(contentsOf: activeSessionURL)))
             } catch {
                 preservesUnreadableSessionFile = true
-                errorMessage = "Your workout recovery data could not be opened. The original is preserved; saving and backup are paused."
-                NSLog("EleRun workout checkpoint could not be decoded; preserving original file.")
+                do {
+                    try quarantineUnreadableSessionFile()
+                    errorMessage = "Your unfinished workout couldn’t be recovered. Its recovery file has been preserved. You can keep using EleRun."
+                } catch {
+                    errorMessage = "Your unfinished workout couldn’t be recovered. Its file is preserved but couldn’t be renamed. Your other data can still save and back up."
+                    NSLog("EleRun unreadable workout checkpoint could not be renamed; preserving original file.")
+                }
             }
         }
         candidates.removeAll { session in state.workouts.contains { $0.id == session.id } }
@@ -208,13 +213,31 @@ final class EleRunStore {
         }
     }
 
+    private func quarantineUnreadableSessionFile() throws {
+        guard preservesUnreadableSessionFile else { return }
+        let directory = activeSessionURL.deletingLastPathComponent()
+        let date = Date.now.ISO8601Format().replacingOccurrences(of: ":", with: "-")
+        let name = "active-session-unreadable-\(date)"
+        var destination = directory.appendingPathComponent("\(name).json")
+        var suffix = 0
+        while FileManager.default.fileExists(atPath: destination.path) {
+            suffix += 1
+            destination = directory.appendingPathComponent("\(name)-\(suffix).json")
+        }
+        // A same-directory move retains the original bytes and file protection.
+        try FileManager.default.moveItem(at: activeSessionURL, to: destination)
+        preservesUnreadableSessionFile = false
+    }
+
     private func writeSessionFile(_ session: ActiveSession) throws {
+        try quarantineUnreadableSessionFile()
         try FileManager.default.createDirectory(at: activeSessionURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(session)
         try data.write(to: activeSessionURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
 
     private func removeSessionFile() throws {
+        guard !preservesUnreadableSessionFile else { return }
         if FileManager.default.fileExists(atPath: activeSessionURL.path) {
             try FileManager.default.removeItem(at: activeSessionURL)
         }
