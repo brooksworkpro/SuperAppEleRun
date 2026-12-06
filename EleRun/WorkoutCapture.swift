@@ -131,5 +131,5 @@ struct TrainingPlan: Codable, Equatable {
     var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
     var minutes: Int { Int((totalSeconds / 60).rounded()) }
     var mainSeconds: Double { phases.dropFirst().dropLast().reduce(0) { $0 + $1.seconds } }
-    var jogSeconds: Double { phases.filter { $0.title == "Easy jog" }.reduce(0) { $0 + $1.seconds } }
+    var jogSeconds: Double { phases.filter { $0.resolvedKind == .jog }.reduce(0) { $0 + $1.seconds } }
 }

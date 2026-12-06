@@ -229,7 +229,7 @@ struct WorkoutEditor: View {
                 Text("Skip rating").tag(Optional<WorkoutFeeling>.none)
                 ForEach(WorkoutFeeling.allCases) { Text($0.title).tag(Optional($0)) }
             }
-            Text("Your rating guides the next plan. Hard sessions ease it back. Skipping a rating holds progress.")
+            Text("Your rating fine-tunes the next plan. Skipping it is fine.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }

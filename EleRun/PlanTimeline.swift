@@ -26,10 +26,13 @@ struct PlanTimeline: View {
     }
 
     private func color(for phase: WorkoutPhase) -> Color {
-        if phase.title == "Easy jog" { return RunStyle.orange }
-        if phase.title == "Warm up" || phase.title == "Cool down" {
+        switch phase.resolvedKind {
+        case .jog:
+            return RunStyle.orange
+        case .warmUp, .coolDown:
             return RunStyle.blue.opacity(scheme == .dark ? 0.35 : 0.28)
+        case .walk:
+            return RunStyle.blue.opacity(scheme == .dark ? 0.75 : 0.65)
         }
-        return RunStyle.blue.opacity(scheme == .dark ? 0.75 : 0.65)
     }
 }
