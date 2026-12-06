@@ -8,7 +8,7 @@ struct AppColorway: Identifiable {
     var id: String { name }
     var color: Color { Color(hex: hex) }
     static let all: [AppColorway] = [
-        .init(name: "Ember", hex: 0xFF5A1F, deep: 0xE2430C, level: 1),
+        .init(name: "Ember", hex: 0xFF6B2C, deep: 0xB63F12, level: 1),
         .init(name: "Sunrise", hex: 0xF5A623, deep: 0xD9820A, level: 3),
         .init(name: "Ocean", hex: 0x1FA2FF, deep: 0x0A78D1, level: 6),
         .init(name: "Forest", hex: 0x22B573, deep: 0x13874F, level: 10),
@@ -60,11 +60,11 @@ struct AppearanceOptionTile: View {
         Button(action: action) {
             VStack(spacing: 10) {
                 ZStack {
-                    Circle().fill(symbol == nil ? color : color.opacity(0.16)).frame(width: 46, height: 46)
-                        .opacity(owned ? 1 : 0.55)
+                    Circle().fill(symbol == nil ? color : color.opacity(RunOpacity.artworkTint)).frame(width: 46, height: 46)
+                        .opacity(owned ? 1 : RunOpacity.lockedArtwork)
                     if let symbol {
-                        Image(systemName: symbol).font(.system(size: 19, weight: .semibold)).foregroundStyle(color)
-                            .opacity(owned ? 1 : 0.55)
+                        Image(systemName: symbol).font(RunType.headline).foregroundStyle(color)
+                            .opacity(owned ? 1 : RunOpacity.lockedArtwork)
                     }
                     if !owned {
                         Image(systemName: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.primary)
@@ -76,14 +76,14 @@ struct AppearanceOptionTile: View {
                 Text(title).font(.caption.weight(.semibold)).foregroundStyle(.primary)
                     .multilineTextAlignment(.center).frame(minHeight: 28)
                 Text(selected ? selectedText : owned ? "Ready" : caption)
-                    .font(.caption2).foregroundStyle(selected ? RunStyle.orange : .secondary)
+                    .font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                     .multilineTextAlignment(.center).frame(minHeight: 24)
             }
             .padding(.horizontal, 12).padding(.vertical, 16).frame(maxWidth: .infinity)
-            .background(owned ? RunStyle.card(scheme) : RunStyle.canvas(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
-            .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(selected ? RunStyle.orange : RunStyle.hairline(scheme).opacity(owned ? 1 : 0.45), lineWidth: selected ? 2 : 1))
+            .background(owned ? RunStyle.surface : RunStyle.elevated, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(selected ? RunStyle.primaryText : RunStyle.hairline(scheme), lineWidth: selected ? 2 : 1))
             .overlay(alignment: .topTrailing) {
-                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.orange).padding(7) }
+                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(RunStyle.primaryText).padding(Space.x8) }
             }
         }.buttonStyle(.feedbackPlain)
             .accessibilityLabel("\(title), \(selected ? "wearing" : owned ? "ready" : caption)")

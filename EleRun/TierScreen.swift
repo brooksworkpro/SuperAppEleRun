@@ -11,13 +11,13 @@ struct TierScreen: View {
                 Text("Moving time or distance.").font(.title2.bold())
                 Text("Walks and runs count. Tiers use saved moving time or entered distance.")
                     .font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
-                VStack(spacing: 0) {
+                SettingsGroup {
                     ForEach(RewardJourney.tiers) { tier in tierRow(tier) }
-                }.padding(.horizontal, 16).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
+                }
                 Text("No deadline or speed requirement. Distance is entered, not GPS-verified.")
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(20).padding(.bottom, 20)
-        }.background(RunStyle.canvas(scheme)).navigationTitle("Your tier").navigationBarTitleDisplayMode(.inline)
+        }.emberScreen().navigationTitle("Your tier").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
     }
 
@@ -32,9 +32,9 @@ struct TierScreen: View {
                 Spacer()
                 Text(store.preferences.units.distance(journey.miles * 1.609344))
             }.font(.caption).monospacedDigit().foregroundStyle(.secondary)
-            SwiftUI.ProgressView(value: journey.fraction).tint(journey.tier.color)
+            SwiftUI.ProgressView(value: journey.fraction).tint(RunStyle.primaryText)
             Text(journey.next.map { "Next: \($0.name)" } ?? "You’ve reached Solar")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(journey.tier.color)
+                .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
         }.frame(maxWidth: .infinity).runCard()
     }
 
@@ -49,7 +49,7 @@ struct TierScreen: View {
             }
             Spacer(minLength: 0)
             Image(systemName: reached ? "checkmark.circle.fill" : "lock.fill")
-                .font(.subheadline).foregroundStyle(reached ? tier.color : .secondary)
+                .font(RunType.subheadline).foregroundStyle(reached ? RunStyle.positiveText : RunStyle.secondaryText)
         }.padding(.vertical, 14).accessibilityElement(children: .combine)
     }
 }

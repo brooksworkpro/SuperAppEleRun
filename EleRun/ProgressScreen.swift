@@ -26,17 +26,17 @@ struct AwardsView: View {
                     }
                 }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 30)
             }
-            .background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
+            .emberScreen().toolbar(.hidden, for: .navigationBar)
         }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Image(systemName: "figure.run").foregroundStyle(RunStyle.orange)
+                Image(systemName: "figure.run").foregroundStyle(RunStyle.primaryText)
                 Text("EleRun").foregroundStyle(.secondary)
             }.font(.caption.weight(.bold))
-            Text("Awards").font(.system(size: 38, weight: .bold)).tracking(-0.8)
+            Text("Awards").font(RunType.largeTitle)
             Text("\(badges.filter(\.earned).count) of \(badges.count) earned\(store.state.isDemo ? " · sample journey" : "")")
                 .font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
         }
@@ -90,10 +90,7 @@ struct AwardsView: View {
             HStack(spacing: 8) {
                 ForEach(["All", "Distance", "Holidays", "Heart", "Comebacks", "Consistency"], id: \.self) { category in
                     Button { filter = category } label: {
-                        Text(category).font(.subheadline.weight(.semibold)).padding(.horizontal, 14).frame(minHeight: 44)
-                            .foregroundStyle(filter == category ? Color.white : Color.primary)
-                            .background(filter == category ? RunStyle.orange : RunStyle.card(scheme), in: Capsule())
-                            .overlay(Capsule().strokeBorder(filter == category ? .clear : RunStyle.hairline(scheme), lineWidth: 1))
+                        Chip(title: category, selected: filter == category)
                     }.buttonStyle(.feedbackPlain).accessibilityAddTraits(filter == category ? .isSelected : [])
                 }
             }
@@ -124,10 +121,10 @@ struct BadgeDetail: View {
                     Text(badge.title).font(.title.bold()).multilineTextAlignment(.center)
                     Text(badge.requirement).font(.body).foregroundStyle(.secondary).multilineTextAlignment(.center).lineSpacing(4)
                     Label(badge.earned ? "Achievement earned" : "Not yet. You’ll get there.", systemImage: badge.earned ? "checkmark.seal.fill" : "lock.fill")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(badge.earned ? RunStyle.orange : .secondary).padding(.top, 6)
+                        .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText).padding(.top, Space.x8)
                 }
             }.padding(24)
-        }.background(RunStyle.canvas(scheme))
+        }.emberScreen()
             .navigationTitle("Award").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
     }

@@ -22,7 +22,7 @@ struct RunnerCustomColorView: View {
             if vault.gearColors == nil { vault.gearColors = [:] }
             vault.gearColors?[target.rawValue] = hex
             if store.saveRunnerVault(vault) { dismiss() }
-        }.font(.headline)
+        }.buttonStyle(PrimaryButtonStyle())
     }
     private var hex: UInt32 {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
@@ -42,7 +42,8 @@ struct RunnerCustomColorView: View {
                         Text("Earned, not purchased.").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-            }
+            }.emberSection()
+            .emberList()
             .navigationTitle("Custom color").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
             .onAppear {
@@ -78,8 +79,8 @@ struct ColorWheelTile: View {
                 Text("Custom").font(.caption.weight(.semibold)).frame(minHeight: 28)
                 Text(owned ? "Color wheel" : "Final unlock").font(.caption2).foregroundStyle(.secondary).frame(minHeight: 24)
             }.padding(.vertical, 16).frame(maxWidth: .infinity)
-                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
-                .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
+                .background(RunStyle.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
         }.buttonStyle(.feedbackPlain).accessibilityLabel(owned ? "Custom color, open color wheel" : "Custom color locked, final unlock. View requirements")
     }
 }

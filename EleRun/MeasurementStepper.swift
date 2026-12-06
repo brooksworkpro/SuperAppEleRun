@@ -37,6 +37,7 @@ struct InvalidMeasurementsKey: PreferenceKey {
 struct MeasurementStepper: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.emberNight) private var ember
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -103,8 +104,8 @@ struct MeasurementStepper: View {
             .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : input.isWaist ? .decimalPad : .numberPad)
             .focused($focus, equals: index)
             .padding(.vertical, 6).padding(.horizontal, 12)
-            .background(RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
+            .background(RunStyle.elevated, in: RoundedRectangle(cornerRadius: ember ? Radius.control : 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: ember ? Radius.control : 12, style: .continuous).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
             .accessibilityLabel(label).accessibilityIdentifier("measurement.\(title).\(index)")
     }
     private var enteredValue: Double? {

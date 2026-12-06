@@ -7,34 +7,34 @@ struct AppleHealthView: View {
 
     var body: some View {
         List {
-            introduction
+            introduction.emberSection()
             if health.isAvailable {
-                connection
-                if let failure = health.accessFailure { accessFailureSection(failure) }
-                permissionHelp
+                connection.emberSection()
+                if let failure = health.accessFailure { accessFailureSection(failure).emberSection() }
+                permissionHelp.emberSection()
                 if journal.preferences.healthRequested == true {
-                    dateOfBirthSection
-                    ForEach(HealthField.allCases) { field in fieldSection(field) }
+                    dateOfBirthSection.emberSection()
+                    ForEach(HealthField.allCases) { field in fieldSection(field).emberSection() }
                     Section {
                         Button("Refresh shared data") { Task { await health.refresh(journal: journal, force: true) } }
                         Button("Stop using Health data", role: .destructive, action: disconnect)
-                    }
+                    }.emberSection()
                 }
-                if let message = health.message { Section { Text(message).font(.callout).foregroundStyle(.secondary) } }
+                if let message = health.message { Section { Text(message).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText) }.emberSection() }
             } else {
-                Section { Text("Apple Health isn’t available here. Manual entries still work.") }
+                Section { Text("Apple Health isn’t available here. Manual entries still work.") }.emberSection()
             }
             Section("Workouts") {
                 Text("Open a saved workout in Plan to export it. Sample workouts can’t be exported.")
                 Text("Local edits and deletions don’t change Health. Re-export to update, or manage it in Health.")
-            }.font(.subheadline)
-        }.navigationTitle("Apple Health").navigationBarTitleDisplayMode(.inline)
+            }.font(RunType.subheadline).emberSection()
+        }.emberList().navigationTitle("Apple Health").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
     }
     private var introduction: some View {
         Section {
             VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: "heart.fill").font(.largeTitle).foregroundStyle(.pink)
+                Image(systemName: "heart.fill").font(RunType.largeTitle).foregroundStyle(RunStyle.primaryText)
                 Text("Your data. Your choice.").font(.title2.bold())
                 Text("Health is optional. Choose shared fields here or keep manual entries.")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -52,6 +52,7 @@ struct AppleHealthView: View {
                     if health.busy { ProgressView() }
                 }
             }
+            .buttonStyle(PrimaryButtonStyle())
             .disabled(health.busy || scenePhase != .active)
             .accessibilityIdentifier("health.requestAccess")
             Text("Choose what to share in Apple’s prompt. Workout export access is requested separately.")

@@ -27,13 +27,13 @@ struct FieldTestReviewView: View {
                     previousWasProfile: previousWasProfile, referenceSex: profile.referenceSex)
             } else {
                 Form {
-                    finishHeader
-                    if kind.usesPulseInEquation { pulseSection }
-                    submitSection
-                }
+                    finishHeader.emberSection()
+                    if kind.usesPulseInEquation { pulseSection.emberSection() }
+                    submitSection.emberSection()
+                }.emberList()
             }
         }
-        .tint(RunStyle.orange)
+        .tint(RunStyle.accentText)
         .task(id: scenePhase) {
             if scenePhase == .active { await loadPulse() }
         }
@@ -52,7 +52,7 @@ struct FieldTestReviewView: View {
             LabeledContent("Recorded distance", value: store.preferences.units.completedDistance(runtime.gpsMeters / 1000))
             if runtime.lowerConfidence {
                 Label("Lower confidence · GPS gaps", systemImage: "location.slash").font(.subheadline)
-                    .foregroundStyle(RunStyle.orange)
+                    .foregroundStyle(RunStyle.secondaryText)
             }
             if runtime.finalizingDistance {
                 ProgressView("Finishing GPS measurement…").font(.subheadline)
@@ -92,7 +92,7 @@ struct FieldTestReviewView: View {
     }
     private var submitSection: some View {
         Section {
-            Button("Show result", action: applyResult).font(.headline).foregroundStyle(RunStyle.orange)
+            Button("Show result", action: applyResult).buttonStyle(PrimaryButtonStyle())
                 .accessibilityIdentifier("fitnessTest.calculate")
             if let validation { Text(validation).font(.footnote).foregroundStyle(.red) }
         }

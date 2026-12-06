@@ -37,7 +37,7 @@ struct RunnerCustomizer: View {
                 }
             }.padding(.horizontal, 20).padding(.bottom, 30)
         }
-        .background(RunStyle.canvas(scheme)).navigationTitle("Your runner").navigationBarTitleDisplayMode(.inline)
+        .emberScreen().navigationTitle("Your runner").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .toolbar { ToolbarItem(placement: .topBarTrailing) {
             NavigationLink { RunnerProgressInfo() } label: { Image(systemName: "info.circle") }
@@ -134,7 +134,7 @@ struct RunnerCustomizer: View {
             Text("Poses").font(.title2.bold())
             LazyVGrid(columns: columns, spacing: 12) {
                 ForEach(RunnerPose.all) { pose in
-                    AppearanceOptionTile(title: pose.name, symbol: pose.symbol, color: RunStyle.orange,
+                    AppearanceOptionTile(title: pose.name, symbol: pose.symbol, color: RunStyle.primaryText,
                                          owned: vault.owns(pose), selected: vault.currentPose == pose.id, caption: pose.label(units: store.preferences.units)) {
                         if vault.owns(pose) {
                             var next = vault; next.poseID = pose.id
@@ -177,9 +177,8 @@ struct RunnerCustomizer: View {
                 Spacer()
                 Text("View").font(.caption)
                 Image(systemName: "chevron.right").font(.caption2)
-            }.font(.subheadline).padding(16)
-                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 18))
-        }.buttonStyle(.feedbackPlain).foregroundStyle(RunStyle.orange)
+            }.font(RunType.subheadline)
+        }.buttonStyle(SecondaryButtonStyle())
     }
 }
 
@@ -199,7 +198,7 @@ private struct EarlierRunnerCollection: View {
                     }
                 }
             }.padding(20)
-        }.background(RunStyle.canvas(scheme)).navigationTitle("Earlier collection").navigationBarTitleDisplayMode(.inline)
+        }.emberScreen().navigationTitle("Earlier collection").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .navigationPage(item: $selected) { RunnerRewardDetail(item: $0) }
     }

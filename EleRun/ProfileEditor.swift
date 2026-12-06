@@ -39,7 +39,7 @@ struct ProfileEditor: View {
                         .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
                     if let validation { Text(validation).font(.callout).foregroundStyle(.red) }
                 }.padding(20).padding(.bottom, 20)
-            }.background(RunStyle.canvas(scheme))
+            }.emberScreen()
                 .navigationTitle(startFresh ? "Make it yours" : "Profile")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -63,7 +63,7 @@ struct ProfileEditor: View {
         VStack(alignment: .leading, spacing: 14) {
             TextField("Your first name", text: $draft.name).textContentType(.givenName)
                 .accessibilityIdentifier("profile.firstName")
-                .font(.headline).padding(20).background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 22))
+                .font(RunType.body).emberCard()
             Picker("Fitness comparison group", selection: $draft.referenceSex.selectionFeedback()) {
                 ForEach(ReferenceSex.allCases.reversed()) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
@@ -103,10 +103,11 @@ struct ProfileEditor: View {
             if selected { days.removeAll { $0 == day } } else { days.append(day) }
             draft.runDays = days
         } label: {
-            Text(Calendar.current.veryShortWeekdaySymbols[day - 1]).font(.subheadline.weight(.semibold))
+            Text(Calendar.current.veryShortWeekdaySymbols[day - 1]).font(RunType.footnote)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(selected ? .white : .primary)
-                .background(selected ? RunStyle.orange : Color.primary.opacity(0.07), in: Circle())
+                .foregroundStyle(RunStyle.primaryText)
+                .background(RunStyle.elevated, in: Circle())
+                .overlay(Circle().strokeBorder(selected ? RunStyle.primaryText : RunStyle.hairline(scheme), lineWidth: 1))
         }.buttonStyle(.feedbackPlain).accessibilityLabel(Calendar.current.weekdaySymbols[day - 1])
             .accessibilityAddTraits(selected ? .isSelected : [])
     }

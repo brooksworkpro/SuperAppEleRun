@@ -27,12 +27,12 @@ struct PlanView: View {
                     schedule
                     Label("Plans update after saved workouts and check-ins.", systemImage: "sparkles")
                         .font(.caption).foregroundStyle(.secondary).padding(.vertical, 12)
-                    Button("Edit run days & session time") { sheet = .schedule }.font(.subheadline.weight(.semibold))
+                    Button("Edit run days & session time") { sheet = .schedule }.buttonStyle(SecondaryButtonStyle())
                     journal
                 }.padding(20).padding(.bottom, 20)
-            }.background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
+            }.emberScreen().toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
-                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units) }
+                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units).environment(\.emberNight, false) }
         }
     }
     private var schedule: some View {
@@ -47,7 +47,7 @@ struct PlanView: View {
                         .buttonStyle(.feedbackPlain)
                     if date != dates.last { Divider().padding(.horizontal, 16) }
                 }
-            }.clipShape(RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
+            }.clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                 .runCard(padding: 0)
         }
     }
@@ -81,10 +81,10 @@ struct PlanView: View {
     @ViewBuilder private func sheetContent(_ target: PlanSheet) -> some View {
         switch target {
         case .schedule: ProfileEditor(startFresh: false)
-        case .workout: WorkoutFlowView()
+        case .workout: WorkoutFlowView().environment(\.emberNight, false)
         case .log:
             WorkoutEditor(record: WorkoutRecord(date: Date(), title: WorkoutKind.walkRun.rawValue, seconds: 1200, effort: .moderate),
-                          units: store.preferences.units)
+                          units: store.preferences.units).environment(\.emberNight, false)
         }
     }
 }
@@ -165,7 +165,7 @@ struct PlanDayView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Open workout timer") { workout = true }
             }.padding(24)
-        }.background(RunStyle.canvas(scheme))
+        }.emberScreen()
             .navigationTitle(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
             .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
             .sheet(isPresented: $workout) { WorkoutFlowView() }

@@ -17,8 +17,8 @@ struct FieldTestReadinessView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(.top, 12)
         }
-        .font(.subheadline).tint(RunStyle.orange)
-        .padding(18).background(.background, in: RoundedRectangle(cornerRadius: 20))
+        .font(RunType.subheadline).tint(RunStyle.primaryText)
+        .emberCard()
     }
     private var hasConcern: Bool { chestConcern || faintingConcern || medicalConcern }
 }

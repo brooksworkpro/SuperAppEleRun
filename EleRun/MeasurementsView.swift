@@ -27,32 +27,24 @@ struct MeasurementsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Edit here. Choose shared readings in You → Apple Health.")
                     .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 14)
-                ForEach(MeasurementField.fields) { field in
-                    Button { selected = field } label: { row(field) }.buttonStyle(.feedbackPlain)
+                SettingsGroup {
+                    ForEach(MeasurementField.fields) { field in
+                        Button { selected = field } label: {
+                            VStack(alignment: .leading, spacing: Space.x4) {
+                                SettingsRow(title: field.rawValue, detail: value(field), icon: field.symbol, chevron: true)
+                                Text(sourceLabel(field)).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                                    .padding(.leading, 42).padding(.bottom, Space.x8)
+                            }
+                        }.buttonStyle(.feedbackPlain)
+                        if field != MeasurementField.fields.last { Divider().overlay(RunStyle.hairline(scheme)) }
+                    }
                 }
                 Text("Estimates use age, waist, resting pulse, and exercise habits. Edit habits in My profile.")
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 10)
             }.padding(20)
-        }.background(RunStyle.canvas(scheme)).navigationTitle("My measurements").navigationBarTitleDisplayMode(.inline)
+        }.emberScreen().navigationTitle("My measurements").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .sheet(item: $selected) { MeasurementEditor(field: $0) }
-    }
-    private func row(_ field: MeasurementField) -> some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-            : AnyLayout(HStackLayout(spacing: 16))
-        return layout {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(field.rawValue).font(.headline)
-                Text(sourceLabel(field))
-                    .font(.caption).foregroundStyle(.secondary)
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 12) {
-                Text(value(field)).font(.title2.weight(.semibold)).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-            }
-        }.runCard()
     }
     private func sourceLabel(_ field: MeasurementField) -> String {
         if field == .age, store.healthBirthDate != nil { return "Apple Health · date of birth" }
@@ -94,7 +86,7 @@ struct MeasurementEditor: View {
                     }
                     if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
                 }.padding(24)
-            }.background(RunStyle.canvas(scheme)).navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
+            }.emberScreen().navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     PrimaryButton(title: "Save measurement", symbol: "checkmark", action: save)
                         .disabled(!invalidMeasurements.isEmpty)
@@ -112,7 +104,7 @@ struct MeasurementEditor: View {
     }
     private var pressureFields: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Blood pressure · mmHg").font(.headline)
+            Text("Blood pressure").font(RunType.headline)
             HStack(alignment: .bottom, spacing: 12) {
                 pressureInput("Systolic", text: $systolic)
                 pressureInput("Diastolic", text: $diastolic)
@@ -121,15 +113,7 @@ struct MeasurementEditor: View {
         }
     }
     private func pressureInput(_ title: String, text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            TextField(title, text: text)
-                .keyboardType(.numberPad).font(.title2.weight(.semibold)).monospacedDigit()
-                .accessibilityLabel(title)
-                .padding(.horizontal, 12).frame(minHeight: 56)
-                .background(RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
-        }
+        MeasurementNumberInput(title: title, text: text, unit: "mmHg")
     }
     private var range: ClosedRange<Double> {
         switch field {

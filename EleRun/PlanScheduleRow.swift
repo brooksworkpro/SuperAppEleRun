@@ -12,7 +12,7 @@ struct PlanScheduleRow: View {
         HStack(alignment: scheduled ? .top : .center, spacing: 16) {
             dateBadge
             VStack(alignment: .leading, spacing: scheduled ? 12 : 4) {
-                if today { Eyebrow(text: "Today", color: RunStyle.orange) }
+                if today { Eyebrow(text: "Today", color: RunStyle.secondaryText) }
                 sessionHeading
                 if scheduled {
                     PlanTimeline(phases: plan.phases, height: today ? 22 : 18)
@@ -21,14 +21,14 @@ struct PlanScheduleRow: View {
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                .foregroundStyle(.secondary).padding(.top, 8).accessibilityHidden(true)
+                .foregroundStyle(RunStyle.tertiaryText).padding(.top, Space.x8).accessibilityHidden(true)
         }
         .padding(.horizontal, 16).padding(.vertical, scheduled ? 20 : 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(today ? RunStyle.orange.opacity(scheme == .dark ? 0.08 : 0.04) : .clear)
+        .background(today ? RunStyle.elevated : .clear)
         .overlay(alignment: .leading) {
             if today {
-                Capsule().fill(RunStyle.orange).frame(width: 3).padding(.vertical, 16)
+                Capsule().fill(RunStyle.primaryText).frame(width: 3).padding(.vertical, Space.x16)
             }
         }
         .contentShape(Rectangle())
@@ -42,9 +42,9 @@ struct PlanScheduleRow: View {
             Text(date.formatted(.dateTime.day())).font(scheduled ? .title2.weight(.semibold) : .body.weight(.medium)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.7)
         }
-        .foregroundStyle(today ? RunStyle.orange : scheduled ? Color.primary : Color.secondary)
+        .foregroundStyle(scheduled ? RunStyle.primaryText : RunStyle.secondaryText)
         .frame(width: 48).frame(minHeight: scheduled ? 64 : 40)
-        .background(scheduled || today ? RunStyle.raised(scheme) : .clear, in: RoundedRectangle(cornerRadius: 14))
+        .background(scheduled || today ? RunStyle.elevated : .clear, in: RoundedRectangle(cornerRadius: Radius.icon, style: .continuous))
     }
 
     private var sessionHeading: some View {
@@ -57,7 +57,7 @@ struct PlanScheduleRow: View {
                 .foregroundStyle(scheduled ? Color.primary : Color.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if scheduled {
-                Text("\(plan.minutes) min").font(today ? .title.bold() : .title2.weight(.semibold)).monospacedDigit()
+                NumberWithUnit(value: "\(plan.minutes)", unit: "min")
                     .fixedSize(horizontal: true, vertical: false)
             }
         }

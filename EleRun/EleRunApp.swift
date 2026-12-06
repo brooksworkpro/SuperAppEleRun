@@ -11,6 +11,8 @@ struct EleRunApp: App {
         WindowGroup {
             RootView().environment(store).environment(tips).environment(backup)
                 .preferredColorScheme(colorScheme).tint(RunStyle.orange)
+                .monospacedDigit()
+                .background(Color.adaptive(dark: 0x000000, light: 0xF2F2F7).ignoresSafeArea())
                 .onChange(of: store.preferences.appTheme, initial: true) { _, name in
                     BrandPalette.shared.name = name
                 }

@@ -19,20 +19,21 @@ struct AccountBackupView: View {
     @State private var confirmTransfer = false
     var body: some View {
         List {
-            statusSection
-            if backup.accountMismatch { transferSection }
-            if backup.conflict { conflictSection }
-            privacySection
-            if backup.signedIn { accountSection }
+            statusSection.emberSection()
+            if backup.accountMismatch { transferSection.emberSection() }
+            if backup.conflict { conflictSection.emberSection() }
+            privacySection.emberSection()
+            if backup.signedIn { accountSection.emberSection() }
             if backup.deleted {
                 Section {
                     Text("Your cloud account and backup were deleted. Your progress remains on this phone.")
                     if backup.deletedAppleAccount {
                         Link("Stop using Sign in with Apple", destination: URL(string: "https://support.apple.com/en-us/102571")!)
                     }
-                }
+                }.emberSection()
             }
         }
+        .emberList()
         .navigationTitle("Account & backup").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {
@@ -53,7 +54,7 @@ struct AccountBackupView: View {
                 LabeledContent("Last completed sync") { Text(last, format: .dateTime.month().day().hour().minute()) }.font(.subheadline)
             }
             if backup.signedIn && !backup.needsSignIn && !backup.needsPasswordReset {
-                Button("Sync now") { Task { await backup.sync() } }.disabled(backup.busy)
+                Button("Sync now") { Task { await backup.sync() } }.buttonStyle(PrimaryButtonStyle()).disabled(backup.busy)
                 if let message = backup.message { Text(message).font(.caption).foregroundStyle(.secondary) }
             } else if !backup.accountMismatch {
                 if !backup.needsPasswordReset { NativeAppleSignIn() }
@@ -65,8 +66,8 @@ struct AccountBackupView: View {
     private var transferSection: some View {
         Section("Different backup account") {
             Text("This phone was linked to another account. Nothing changed or uploaded.")
-            Button("Use this account for my progress") { confirmTransfer = true }.disabled(backup.busy)
-            Button("Cancel and log out") { Task { await backup.signOut() } }.disabled(backup.busy)
+            Button("Use this account for my progress") { confirmTransfer = true }.buttonStyle(PrimaryButtonStyle()).disabled(backup.busy)
+            Button("Cancel and log out") { Task { await backup.signOut() } }.buttonStyle(SecondaryButtonStyle()).disabled(backup.busy)
         }
     }
     private var conflictSection: some View {

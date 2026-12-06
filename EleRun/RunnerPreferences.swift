@@ -109,16 +109,7 @@ struct IntervalStrip: View {
     let kind: WorkoutKind
     var minutes = 20
     var body: some View {
-        GeometryReader { geometry in
-            let phases = kind.phases(minutes: minutes)
-            let total = Double(minutes * 60)
-            let gaps = Double(max(0, phases.count - 1)) * 3
-            HStack(spacing: 3) {
-                ForEach(phases) { phase in
-                    Capsule().fill(phase.resolvedKind == .jog ? RunStyle.orange : Color.primary.opacity(0.28))
-                        .frame(width: max(1, (geometry.size.width - gaps) * phase.seconds / total))
-                }
-            }
-        }.frame(height: 10).accessibilityLabel(kind == .walkRun ? "Warm-up, alternating jog and walk intervals, cool-down" : "Warm-up, easy walk, cool-down")
+        IntervalBar(phases: kind.phases(minutes: minutes), height: 12)
+            .accessibilityLabel(kind == .walkRun ? "Warm-up, alternating jog and walk intervals, cool-down" : "Warm-up, easy walk, cool-down")
     }
 }

@@ -30,7 +30,7 @@ struct RunnerUnlockReveal: View {
                     }.padding(.horizontal, 26).padding(.top, 20).padding(.bottom, 30)
                 }
             }
-            .background(RunStyle.canvas(scheme)).navigationBarTitleDisplayMode(.inline)
+            .emberScreen().navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { AppBackButton() }
                 ToolbarItem(placement: .principal) {
@@ -49,8 +49,8 @@ struct RunnerUnlockReveal: View {
 
     private func heading(_ item: RunnerReward) -> some View {
         VStack(spacing: 12) {
-            Text("COLLECTION EXPANDED").font(.caption2.weight(.medium)).tracking(3).foregroundStyle(item.tier.color)
-            Text("Your collection, expanded.").font(.largeTitle.weight(.medium)).tracking(-1.1)
+            Text("COLLECTION EXPANDED").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+            Text("Your collection, expanded.").font(RunType.largeTitle)
             Text(store.state.isDemo ? "A preview from the sample journey." : "\(item.name) is yours to keep.")
                 .font(.subheadline).foregroundStyle(.secondary)
         }.multilineTextAlignment(.center)
@@ -63,7 +63,7 @@ struct RunnerUnlockReveal: View {
     private func itemInfo(_ item: RunnerReward) -> some View {
         VStack(spacing: 12) {
             Eyebrow(text: "\(item.tier.numeral) · \(item.tier.title) / \(item.slot.title)")
-            Text(item.name).font(.title.weight(.medium)).tracking(-0.8)
+            Text(item.name).font(RunType.title)
             Text(item.unlockRequirements.map { $0.label(units: store.preferences.units) }.joined(separator: " + "))
                 .font(.subheadline).foregroundStyle(.secondary)
             Text("Unlocked permanently. No expiry. No purchase.").font(.caption).foregroundStyle(.secondary)
@@ -78,7 +78,7 @@ struct RunnerUnlockReveal: View {
             Button("Keep my look") {
                 guard store.acknowledgeRunnerRewards([item.id]) else { failure = store.errorMessage; return }
                 advance()
-            }.font(.subheadline).foregroundStyle(.secondary).frame(minHeight: 44)
+            }.buttonStyle(SecondaryButtonStyle())
         }
     }
     private func advance() {
@@ -114,7 +114,7 @@ struct RunnerProgressInfo: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Eyebrow(text: "Your next unlock · step \(next.number)")
                         Text(next.name).font(.headline)
-                        SwiftUI.ProgressView(value: Double(min(store.runnerActivity[.workouts], next.activityDays)), total: Double(next.activityDays)).tint(RunStyle.orange)
+                        SwiftUI.ProgressView(value: Double(min(store.runnerActivity[.workouts], next.activityDays)), total: Double(next.activityDays)).tint(RunStyle.primaryText)
                         Text("\(store.runnerActivity[.workouts]) / \(next.activityDays) activity days").font(.caption)
                         Text("Earlier steps first. One piece every 3 activity days.").font(.footnote).foregroundStyle(.secondary)
                     }.runCard()
@@ -126,7 +126,7 @@ struct RunnerProgressInfo: View {
                 Text("Don’t exercise just to unlock gear. Reduce Motion stops animations.")
                     .font(.footnote).foregroundStyle(.secondary).lineSpacing(4)
             }.padding(24)
-        }.background(RunStyle.canvas(scheme)).navigationTitle("How rewards work").navigationBarTitleDisplayMode(.inline)
+        }.emberScreen().navigationTitle("How rewards work").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .navigationPage(item: $selected) { RunnerRewardDetail(item: $0) }
     }

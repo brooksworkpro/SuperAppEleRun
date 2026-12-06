@@ -29,8 +29,7 @@ struct EmailAccountForm: View {
             if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
             if let message = backup.message { Text(message).font(.subheadline).foregroundStyle(.secondary) }
             Button { submit() } label: {
-                HStack { if backup.busy { ProgressView().tint(.white) }; Text(backup.busy ? "Please wait…" : title) }
-                    .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
+                HStack { if backup.busy { ProgressView().tint(RunStyle.actionLabel) }; Text(backup.busy ? "Please wait…" : title) }
             }.buttonStyle(.feedbackProminent).disabled(backup.busy)
                 .accessibilityIdentifier("account.submit")
             secondaryActions

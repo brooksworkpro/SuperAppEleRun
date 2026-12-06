@@ -4,6 +4,7 @@ import SwiftUI
 struct CoachVoiceSection: View {
     @Environment(EleRunStore.self) private var journal
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.emberNight) private var ember
     @State private var speaker = VoiceCoach()
     @State private var previewFailed = false
 
@@ -30,6 +31,7 @@ struct CoachVoiceSection: View {
             }
         }
         .listRowBackground(RunStyle.card(scheme))
+        .listRowSeparatorTint(ember ? RunStyle.border : nil)
         .onAppear { speaker.onFailure = { previewFailed = true } }
         .onDisappear { speaker.stop() }
         .onChange(of: journal.workoutOptions) { _, _ in speaker.stop() }
@@ -60,8 +62,9 @@ struct CoachVoiceSection: View {
                 HStack(spacing: 12) {
                     Image(systemName: journal.workoutOptions.selectedCoach == voice ? "checkmark.circle.fill" : "circle")
                         .font(.body.weight(.medium))
-                        .foregroundStyle(journal.workoutOptions.selectedCoach == voice ? RunStyle.orange : Color.secondary)
-                        .frame(width: 32, height: 36)
+                        .foregroundStyle(ember ? RunStyle.primaryText : journal.workoutOptions.selectedCoach == voice ? RunStyle.orange : Color.secondary)
+                        .frame(width: ember ? 30 : 32, height: ember ? 30 : 36)
+                        .background(ember ? RunStyle.elevated : .clear, in: RoundedRectangle(cornerRadius: Radius.icon, style: .continuous))
                     VStack(alignment: .leading, spacing: 4) {
                         Text("\(voice.name) · \(voice.language)").font(.body.weight(.medium))
                         Text(voice.gender).font(.subheadline).foregroundStyle(.secondary)
@@ -74,14 +77,20 @@ struct CoachVoiceSection: View {
             .accessibilityLabel("Select \(voice.name), \(voice.gender.lowercased()) coach, \(voice.language)")
             .accessibilityValue(journal.workoutOptions.selectedCoach == voice ? "Selected" : "Not selected")
             .accessibilityIdentifier("coach.select.\(voice.rawValue)")
-            Button { preview(voice) } label: {
-                Image(systemName: "play.circle.fill").font(.title2)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .buttonStyle(.feedbackBorderless).tint(RunStyle.orange)
-            .accessibilityLabel("Preview \(voice.name), \(voice.language)")
-            .accessibilityIdentifier("coach.preview.\(voice.rawValue)")
+            previewButton(voice)
+                .accessibilityIdentifier("coach.preview.\(voice.rawValue)")
         }.padding(.vertical, 8)
+    }
+
+    @ViewBuilder private func previewButton(_ voice: CoachVoice) -> some View {
+        if ember {
+            GlassCircleButton(symbol: "play.fill", accessibilityLabel: "Preview \(voice.name), \(voice.language)") { preview(voice) }
+        } else {
+            Button { preview(voice) } label: {
+                Image(systemName: "play.circle.fill").font(.title2).frame(minWidth: 44, minHeight: 44)
+            }.buttonStyle(.feedbackBorderless).tint(RunStyle.orange)
+                .accessibilityLabel("Preview \(voice.name), \(voice.language)")
+        }
     }
 
     private func select(_ voice: CoachVoice) {

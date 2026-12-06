@@ -19,11 +19,10 @@ struct ProfileSetupPrompt: View {
                          : "Check your age and measurements. Your workouts and progress stay saved.")
                         .font(.subheadline).foregroundStyle(.secondary)
                     PrimaryButton(title: "Enter my details") { showProfile = true }
-                    Button("Not now") { dismiss() }.frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(.secondary)
+                    Button("Not now") { dismiss() }.buttonStyle(SecondaryButtonStyle())
                 }.padding(24)
             }
-            .background(RunStyle.canvas(scheme))
+            .emberScreen()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
             .sheet(isPresented: $showProfile, onDismiss: profileClosed) {

@@ -29,7 +29,7 @@ struct CheckInEditor: View {
                     ratings
                     optionalMeasurements
                 }.padding(20).padding(.bottom, 20)
-            }.background(RunStyle.canvas(scheme))
+            }.emberScreen()
                 .safeAreaInset(edge: .bottom, spacing: 0) { saveAction }
                 .scrollDismissesKeyboard(.interactively)
                 .navigationBarTitleDisplayMode(.inline)
@@ -50,8 +50,8 @@ struct CheckInEditor: View {
 
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Weekly check-in").font(.caption.weight(.semibold)).tracking(1.4).foregroundStyle(RunStyle.orange)
-            Text("How was your week?").font(.largeTitle.bold()).tracking(-0.6)
+            Text("Weekly check-in").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+            Text("How was your week?").font(RunType.largeTitle)
         }
     }
     private var ratings: some View {
@@ -87,7 +87,6 @@ struct CheckInEditor: View {
                         pressureInput("Systolic", text: $systolic)
                         pressureInput("Diastolic", text: $diastolic)
                     }
-                    Text("mmHg").font(.caption).foregroundStyle(.secondary)
                 }
             }.runCard()
             MeasurementStepper(title: "Resting heart rate", value: Binding(get: { Double(restingHR) }, set: { restingHR = Int($0.rounded()) }), range: 35...150, step: 1, input: .pulse)
@@ -100,15 +99,7 @@ struct CheckInEditor: View {
         }
     }
     private func pressureInput(_ title: String, text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
-            TextField(title, text: text)
-                .keyboardType(.numberPad).font(.title2.weight(.semibold)).monospacedDigit()
-                .accessibilityLabel(title)
-                .padding(.horizontal, 12).frame(minHeight: 56)
-                .background(RunStyle.raised(scheme), in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
-        }
+        MeasurementNumberInput(title: title, text: text, unit: "mmHg")
     }
 
     private func load() {
@@ -161,7 +152,7 @@ struct DotRating: View {
             HStack(spacing: 8) {
                 ForEach(1...5, id: \.self) { number in
                     Button { value = number } label: {
-                        Circle().fill(number <= value ? RunStyle.orange : Color.primary.opacity(0.1)).frame(width: 24, height: 24)
+                        Circle().fill(number <= value ? RunStyle.primaryText : RunStyle.elevated).frame(width: 24, height: 24)
                             .frame(maxWidth: .infinity, minHeight: 56)
                     }.buttonStyle(.feedbackPlain).accessibilityLabel("\(title): \(number) of 5").accessibilityAddTraits(number == value ? .isSelected : [])
                 }

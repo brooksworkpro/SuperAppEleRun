@@ -25,6 +25,7 @@ struct FieldTestFlowView: View {
     var body: some View {
         NavigationStack {
             content
+                .emberScreen()
                 .navigationTitle(runtime.phase == .ready ? "" : kind.title(units: store.preferences.units))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton(action: close) } }
@@ -59,7 +60,7 @@ struct FieldTestFlowView: View {
     private var preparation: some View {
         ScrollView {
             VStack(spacing: 26) {
-                Image(systemName: kind.symbol).font(.system(size: 54)).foregroundStyle(RunStyle.orange)
+                Image(systemName: kind.symbol).font(RunType.largeTitle).foregroundStyle(RunStyle.primaryText)
                 Text(kind.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
                 Text(kind.instructions).font(.body).multilineTextAlignment(.center)
                 if kind == .cooper {
@@ -69,7 +70,7 @@ struct FieldTestFlowView: View {
                 PrimaryButton(title: "Start", action: start).accessibilityIdentifier("fitnessTest.start")
             }.padding(24).padding(.top, 36)
         }
-        .background(Color(.systemGroupedBackground))
+        .emberScreen()
         .accessibilityIdentifier("fitnessTest.launch")
     }
     @ViewBuilder private var startIssueActions: some View {
@@ -104,17 +105,16 @@ struct FieldTestFlowView: View {
                     runtime.abort("Test stopped. No estimate saved.")
                 }.frame(minHeight: 48)
             }.multilineTextAlignment(.center).padding(24)
-        }.background(Color(.systemGroupedBackground))
+        }.emberScreen()
     }
     private var trackingStatus: some View {
         VStack(spacing: 12) {
-            Image(systemName: kind.symbol).font(.system(size: 48)).foregroundStyle(RunStyle.orange)
+            Image(systemName: kind.symbol).font(RunType.largeTitle).foregroundStyle(RunStyle.orange)
             if runtime.phase == .locating {
                 ProgressView().tint(RunStyle.orange)
                 Text("Finding GPS…").font(.headline)
             } else if runtime.phase == .countdown {
-                Text(runtime.countdown > 0 ? "\(runtime.countdown)" : "Go")
-                    .font(.system(size: 88, weight: .bold, design: .rounded)).monospacedDigit()
+                HeroNumber(value: runtime.countdown > 0 ? "\(runtime.countdown)" : "Go")
                     .contentTransition(.numericText()).accessibilityIdentifier("fitnessTest.countdown")
                 Text(runtime.countdown > 0 ? "Get ready" : "Waiting for the starting GPS fix…")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -122,15 +122,14 @@ struct FieldTestFlowView: View {
                 Label(runtime.hasAccurateFix ? "GPS tracking" : "Waiting for GPS · timer continues", systemImage: "location.fill")
                     .font(.subheadline).foregroundStyle(.secondary)
                 if runtime.lowerConfidence {
-                    Text("Lower confidence · brief GPS gaps").font(.caption).foregroundStyle(RunStyle.orange)
+                    Text("Lower confidence · brief GPS gaps").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                 }
             }
         }.padding(.top, 16)
     }
     private var timeProgress: some View {
         VStack(spacing: 10) {
-            Text(runtime.phase == .locating ? "—:—" : runtime.timeLabel)
-                .font(.system(size: 64, weight: .semibold, design: .rounded)).monospacedDigit()
+            HeroNumber(value: runtime.phase == .locating ? "—:—" : runtime.timeLabel)
                 .contentTransition(.numericText()).accessibilityIdentifier("fitnessTest.timer")
             Text(kind == .cooper ? "Time remaining" : "Elapsed time").font(.subheadline).foregroundStyle(.secondary)
             if kind == .cooper {
@@ -142,12 +141,12 @@ struct FieldTestFlowView: View {
     }
     private var distanceProgress: some View {
         VStack(spacing: 8) {
-            Text(runtime.phase == .locating ? "—" : liveDistanceLabel)
-                .font(.system(size: 38, weight: .semibold, design: .rounded)).monospacedDigit()
+            NumberWithUnit(value: runtime.phase == .locating ? "—" : String(liveDistanceLabel.split(separator: " ").first ?? "—"),
+                           unit: store.preferences.units.distanceSymbol)
                 .accessibilityIdentifier("fitnessTest.liveDistance")
             Text(kind == .cooper ? "Recorded distance" : "Recorded distance · goal 1 mile")
-                .font(.subheadline).foregroundStyle(.secondary)
-        }.frame(maxWidth: .infinity).padding(24).background(.background, in: RoundedRectangle(cornerRadius: 24))
+                .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+        }.emberCard()
     }
     private var liveDistanceLabel: String {
         let units = store.preferences.units

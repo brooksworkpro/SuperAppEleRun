@@ -14,18 +14,21 @@ struct FAQView: View {
     var body: some View {
         Group {
             List {
-                if search.isEmpty { hero }
+                if search.isEmpty { hero.emberSection() }
                 ForEach(categories, id: \.self) { category in
                     Section(category) {
                         ForEach(filtered.filter { $0.category == category }) { question in
-                            DisclosureGroup(question.title) {
-                                Text(question.answer).font(.subheadline).foregroundStyle(.secondary)
-                                    .padding(.vertical, 8).textSelection(.enabled)
+                            DisclosureGroup {
+                                Text(question.answer).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                                    .padding(.vertical, Space.x8).textSelection(.enabled)
+                            } label: {
+                                Text(question.title).font(RunType.body).foregroundStyle(RunStyle.primaryText)
                             }
                         }
-                    }
+                    }.emberSection()
                 }
             }
+            .emberList().tint(RunStyle.primaryText)
             .overlay { if filtered.isEmpty { ContentUnavailableView.search(text: search) } }
             .searchable(text: $search, prompt: "Search questions")
             .navigationTitle("Help & support").navigationBarTitleDisplayMode(.inline)
@@ -35,7 +38,7 @@ struct FAQView: View {
     private var hero: some View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: "questionmark.bubble.fill").font(.largeTitle).foregroundStyle(RunStyle.orange)
+                Image(systemName: "questionmark.bubble.fill").font(RunType.largeTitle).foregroundStyle(RunStyle.primaryText)
                 Text("Common questions").font(.title2.bold())
                 Text("Tap a question or search for an answer.").font(.subheadline).foregroundStyle(.secondary)
             }.padding(.vertical, 12)

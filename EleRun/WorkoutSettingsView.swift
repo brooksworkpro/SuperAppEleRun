@@ -15,17 +15,17 @@ struct WorkoutSettingsView: View {
                     Text("Auto-pause needs motion access. Carry your phone.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-            }
+            }.emberSection()
             CoachVoiceSection()
-            trainingSection
+            trainingSection.emberSection()
             Section {
                 NavigationLink { AppleHealthView() } label: { Label("Apple Health", systemImage: "heart") }
                 Text("Outdoor cues can continue while locked. Indoor cues need iOS 26+ workout access; otherwise keep EleRun open. iOS may interrupt recording.")
                     .font(.caption).foregroundStyle(.secondary)
                 Text("Interrupted workouts reopen paused at their last saved checkpoint.")
                     .font(.caption).foregroundStyle(.secondary)
-            }
-        }.navigationTitle("Workout & coaching").navigationBarTitleDisplayMode(.inline)
+            }.emberSection()
+        }.emberList().navigationTitle("Workout & coaching").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
     }
     private var trainingSection: some View {
@@ -43,7 +43,9 @@ struct WorkoutSettingsView: View {
                 .font(.caption).foregroundStyle(.secondary)
             Text("Works offline. No account needed.")
                 .font(.caption).foregroundStyle(.secondary)
-            NavigationLink("Guidance behind your plan") { TrainingGuidanceView() }
+            NavigationLink { TrainingGuidanceView() } label: {
+                SettingsRow(title: "Guidance behind your plan", icon: "book", chevron: false)
+            }
         }
     }
     private func option<Value>(_ keyPath: WritableKeyPath<WorkoutOptions, Value>) -> Binding<Value> {

@@ -24,7 +24,7 @@ struct TipJarView: View {
                     .padding(.vertical, 20)
                     .background(RunStyle.canvas(scheme))
             }
-            .background(RunStyle.canvas(scheme))
+            .emberScreen()
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
@@ -35,10 +35,10 @@ struct TipJarView: View {
     private var introduction: some View {
         VStack(spacing: 16) {
             Image(systemName: "lightbulb.max.fill")
-                .font(.system(size: 36, weight: .medium))
-                .foregroundStyle(RunStyle.orange)
+                .font(RunType.largeTitle)
+                .foregroundStyle(RunStyle.primaryText)
                 .frame(width: 88, height: 88)
-                .background(RunStyle.orange.opacity(0.12), in: Circle())
+                .background(RunStyle.elevated, in: Circle())
                 .accessibilityHidden(true)
             Text("Help keep the lights on.")
                 .font(.title2.bold()).multilineTextAlignment(.center)
@@ -70,8 +70,7 @@ struct TipJarView: View {
             if case .problem(let message) = tips.notice {
                 Label(message, systemImage: "exclamationmark.circle")
                     .font(.subheadline).foregroundStyle(.secondary)
-                    .padding(16)
-                    .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 20))
+                    .emberCard()
             }
             if tips.isLoading {
                 ProgressView("Checking the App Store…").padding(24)
@@ -94,19 +93,13 @@ struct TipJarView: View {
             Task { await tips.purchase(product) }
         } label: {
             Text(product.localizedPriceString)
-                .font(.title2.bold())
-                .foregroundStyle(RunStyle.orange)
-                .frame(maxWidth: .infinity, minHeight: 36)
                 .overlay(alignment: .trailing) {
                     if tips.purchasingID == product.productIdentifier {
-                        ProgressView().accessibilityLabel("Confirming tip")
+                        ProgressView().tint(RunStyle.actionLabel).accessibilityLabel("Confirming tip")
                     }
                 }
-                .padding(RunStyle.cardPadding)
-                .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
-                .overlay(RoundedRectangle(cornerRadius: RunStyle.cornerRadius).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
         }
-        .buttonStyle(.feedbackPlain)
+        .buttonStyle(PrimaryButtonStyle())
         .disabled(tips.isPurchasing || scenePhase != .active)
         .accessibilityLabel("\(product.localizedTitle), \(product.localizedPriceString), one-time tip")
         .accessibilityHint("Opens Apple’s purchase confirmation. Does not unlock features.")
@@ -125,21 +118,19 @@ struct TipJarView: View {
                 .disabled(scenePhase != .active)
                 .accessibilityIdentifier("tips.retry")
         }
-        .padding(22).frame(maxWidth: .infinity)
-        .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))
+        .emberCard()
     }
 
     private func resultCard(title: String, message: String, symbol: String) -> some View {
         VStack(spacing: 14) {
-            Image(systemName: symbol).font(.title).foregroundStyle(RunStyle.orange)
+            Image(systemName: symbol).font(RunType.title).foregroundStyle(RunStyle.primaryText)
                 .accessibilityHidden(true)
             Text(title).font(.headline).multilineTextAlignment(.center)
             Text(message).font(.subheadline).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button("Done") { dismiss() }.buttonStyle(.feedbackProminent)
         }
-        .padding(24).frame(maxWidth: .infinity)
-        .background(RunStyle.card(scheme), in: RoundedRectangle(cornerRadius: 24))
+        .emberCard()
         .accessibilityElement(children: .contain)
     }
 

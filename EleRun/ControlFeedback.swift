@@ -50,11 +50,18 @@ enum AppHaptics {
 /// adding feedback to ordinary button activations.
 struct FeedbackButtonStyle<Base: PrimitiveButtonStyle>: PrimitiveButtonStyle {
     let base: Base
-    func makeBody(configuration: Configuration) -> some View {
-        Button(role: configuration.role) {
-            configuration.trigger()
-        } label: { configuration.label }
-        .buttonStyle(base)
+    @Environment(\.emberNight) private var ember
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        if ember, base is BorderedProminentButtonStyle {
+            Button(role: configuration.role, action: configuration.trigger) { configuration.label }
+                .buttonStyle(PrimaryButtonStyle())
+        } else if ember, base is BorderedButtonStyle {
+            Button(role: configuration.role, action: configuration.trigger) { configuration.label }
+                .buttonStyle(SecondaryButtonStyle())
+        } else {
+            Button(role: configuration.role, action: configuration.trigger) { configuration.label }
+                .buttonStyle(base)
+        }
     }
 }
 

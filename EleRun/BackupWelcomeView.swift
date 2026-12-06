@@ -7,7 +7,7 @@ struct BackupWelcomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    Image(systemName: "figure.run.circle.fill").font(.system(size: 64)).foregroundStyle(RunStyle.orange)
+                    Image(systemName: "figure.run.circle.fill").font(RunType.largeTitle).foregroundStyle(RunStyle.primaryText)
                     Text("Back up your progress.").font(.largeTitle.bold())
                     if backup.signedIn && !backup.needsPasswordReset {
                         Label(backup.status, systemImage: "cloud")
@@ -18,10 +18,10 @@ struct BackupWelcomeView: View {
                     }
                     if backup.accountMismatch { NavigationLink("Review account choice") { AccountBackupView() } }
                     Button("Skip — use EleRun without an account") { dismiss() }
-                        .font(.headline).frame(maxWidth: .infinity, minHeight: 48).disabled(backup.busy)
+                        .buttonStyle(SecondaryButtonStyle()).disabled(backup.busy)
                         .accessibilityIdentifier("account.skip")
                 }.padding(28)
-            }.navigationTitle("Welcome to EleRun").navigationBarTitleDisplayMode(.inline)
+            }.emberScreen().navigationTitle("Welcome to EleRun").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
                 .interactiveDismissDisabled(backup.busy)
         }

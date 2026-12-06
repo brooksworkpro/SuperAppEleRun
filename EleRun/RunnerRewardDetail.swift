@@ -15,7 +15,7 @@ struct RunnerRewardDetail: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(item.name).font(.largeTitle.bold())
                         Text(owned ? (equipped ? "Wearing" : "Ready to wear") : "Preview · not yet unlocked")
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.orange)
+                            .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
                         Text(item.description).font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
                     }
                     if !item.starter {
@@ -27,7 +27,7 @@ struct RunnerRewardDetail: View {
                         .font(.caption).foregroundStyle(.secondary)
                     action
                 }.padding(24).padding(.bottom, 20)
-            }.background(RunStyle.canvas(scheme)).navigationTitle("Your runner").navigationBarTitleDisplayMode(.inline)
+            }.emberScreen().navigationTitle("Your runner").navigationBarTitleDisplayMode(.inline)
                 .toolbar(.visible, for: .navigationBar)
         }
     }

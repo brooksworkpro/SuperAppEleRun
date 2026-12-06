@@ -53,7 +53,9 @@ struct ProfileEstimatePreview: View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Automatic fitness estimate", systemImage: "gauge.with.dots.needle.67percent").font(.headline)
             if let vo2 {
-                LabeledContent("Aerobic fitness", value: String(format: "%.0f mL/kg/min", vo2))
+                LabeledContent("Aerobic fitness") {
+                    NumberWithUnit(value: String(format: "%.0f", vo2), unit: "mL/kg/min")
+                }
                 LabeledContent("Estimated cardio age", value: FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: vo2, sex: profile.referenceSex)))
             } else {
                 Text(ProfileFitnessEstimate.unavailableReason(profile)).font(.subheadline).foregroundStyle(.secondary)

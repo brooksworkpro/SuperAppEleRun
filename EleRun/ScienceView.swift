@@ -6,10 +6,10 @@ struct ScienceView: View {
     var body: some View {
         ScrollView {
             sources
-                .padding(22)
-                .padding(.bottom, 24)
+                .padding(Space.x20)
+                .padding(.bottom, Space.x24)
         }
-        .background(RunStyle.canvas(scheme))
+        .emberScreen()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
@@ -37,7 +37,7 @@ struct ScienceView: View {
                 Text(title).font(.caption.weight(.semibold))
                 Spacer(minLength: 4)
                 Image(systemName: "arrow.up.right").font(.caption)
-            }.padding(.vertical, 7)
-        }.foregroundStyle(RunStyle.orange)
+            }.padding(.vertical, Space.x8).frame(minHeight: 52)
+        }.foregroundStyle(RunStyle.accentText)
     }
 }
