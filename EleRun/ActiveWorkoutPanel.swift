@@ -13,14 +13,14 @@ struct ActiveWorkoutPanel: View {
     var body: some View {
         GeometryReader { geometry in
             ScrollView {
-                VStack(spacing: Space.x20) {
+                VStack(spacing: 0) {
                     WorkoutSessionBar(session: session, date: date)
-                    status
-                    Spacer(minLength: Space.x12)
+                    status.padding(.top, Space.x12)
+                    Spacer(minLength: Space.x8)
                     WorkoutPhaseHero(session: session, date: date)
-                    Spacer(minLength: Space.x12)
+                    Spacer(minLength: Space.x8)
                     metrics
-                    coachLine
+                    coachLine.padding(.top, Space.x16)
                 }
                 .frame(minHeight: max(0, geometry.size.height - 40))
                 .padding(20)
@@ -145,7 +145,7 @@ struct WorkoutPhaseHero: View {
         let phase = session.phase(at: date)
         let completed = session.elapsed(at: date) >= session.totalSeconds
         let remaining = WorkoutRecord.clock(ceil(max(0, phase.0.seconds - phase.1)))
-        return VStack(spacing: Space.x16) {
+        return VStack(spacing: Space.x8) {
             HStack(spacing: 10) {
                 Circle().fill(dotColor(phase.0)).frame(width: 10, height: 10).accessibilityHidden(true)
                 Text(completed ? "Done" : phase.0.title).font(.title2.bold())
