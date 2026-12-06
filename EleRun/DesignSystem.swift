@@ -154,6 +154,7 @@ struct IntervalBar: View {
     let phases: [WorkoutPhase]
     var height: CGFloat = 16
     var progress: Double? = nil
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.layoutDirection) private var direction
     var body: some View {
         GeometryReader { geometry in
@@ -170,7 +171,11 @@ struct IntervalBar: View {
                 if let progress {
                     let fraction = min(1, max(0, progress.isFinite ? progress : 0))
                     let position = playhead(fraction, width: width, total: total)
-                    RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(.white)
+                    RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(RunStyle.primaryText)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                                .stroke(RunStyle.canvas(scheme), lineWidth: 2)
+                        }
                         .frame(width: 3, height: height + 4)
                         .offset(x: direction == .rightToLeft ? -position : position)
                 }

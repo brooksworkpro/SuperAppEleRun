@@ -46,7 +46,7 @@ struct HomeView: View {
                 .sheet(item: $selectedWorkout) {
                     WorkoutEditor(record: $0, units: store.preferences.units).environment(\.emberNight, false)
                 }
-                .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0).environment(\.emberNight, false) }
+                .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
                 .alert("Review recorded symptoms", isPresented: $reviewRecordedSymptoms) {
@@ -211,7 +211,7 @@ struct HomeView: View {
     @ViewBuilder private func sheetContent(_ destination: HomeSheet) -> some View {
         switch destination {
         case .profile: ProfileEditor(startFresh: store.state.isDemo)
-        case .workout: WorkoutFlowView().environment(\.emberNight, false)
+        case .workout: WorkoutFlowView()
         }
     }
     @ViewBuilder private func pageContent(_ destination: HomePage) -> some View {

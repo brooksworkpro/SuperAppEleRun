@@ -64,7 +64,7 @@ struct PlanView: View {
     @ViewBuilder private func sheetContent(_ target: PlanSheet) -> some View {
         switch target {
         case .schedule: ProfileEditor(startFresh: false)
-        case .workout: WorkoutFlowView().environment(\.emberNight, false)
+        case .workout: WorkoutFlowView()
         case .log:
             WorkoutEditor(record: WorkoutRecord(date: Date(), title: WorkoutKind.walkRun.rawValue, seconds: 1200, effort: .moderate),
                           units: store.preferences.units).environment(\.emberNight, false)

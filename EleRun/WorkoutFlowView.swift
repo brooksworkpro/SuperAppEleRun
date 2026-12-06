@@ -11,6 +11,8 @@ struct WorkoutFlowView: View {
     @State private var repeatSource: WorkoutRecord?
     @State private var initializedChoice = false
     @State private var touchLocked = false
+    @State private var optionsPresented = false
+    @State private var discardAfterOptions = false
     private var matchingRepeatPlan: TrainingPlan? {
         guard let plan = repeatSource?.repeatPlan, plan.workoutKind == kind else { return nil }
         return plan
@@ -25,13 +27,6 @@ struct WorkoutFlowView: View {
         NavigationStack {
             workoutContent
                 .background(RunStyle.canvas(scheme))
-                .safeAreaInset(edge: .bottom) {
-                    if !touchLocked, store.state.activeSession != nil {
-                        sessionActions.padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 12)
-                            .background(.ultraThinMaterial)
-                            .overlay(alignment: .top) { Divider() }
-                    }
-                }
                 .navigationTitle(touchLocked ? "Screen locked" : "Workout")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { workoutToolbar }
@@ -39,6 +34,12 @@ struct WorkoutFlowView: View {
                 .sheet(item: $review, onDismiss: finishReview) {
                     WorkoutEditor(record: $0, units: store.preferences.units, endingSession: true,
                                   goAgain: prepareRepeat)
+                        .environment(\.emberNight, false)
+                }
+                .sheet(isPresented: $optionsPresented, onDismiss: optionsDismissed) {
+                    if let session = store.state.activeSession {
+                        WorkoutOptionsSheet(session: session) { discardAfterOptions = true }
+                    }
                 }
                 .confirmationDialog("Discard this workout?", isPresented: $discard, titleVisibility: .visible) {
                     Button("Discard workout", role: .destructive) {
@@ -58,22 +59,30 @@ struct WorkoutFlowView: View {
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
                 }
                 .onChange(of: store.state.activeSession?.id) { _, _ in touchLocked = false }
-        }
+        }.emberScreen()
     }
 
     @ViewBuilder private var workoutContent: some View {
         if touchLocked, let session = store.state.activeSession {
             WorkoutTouchLockView(session: session) { touchLocked = false }
-        } else {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    if let session = store.state.activeSession {
-                        WorkoutQuickControls(session: session)
-                        ActiveWorkoutPanel(session: session)
-                        sessionSecondaryActions
-                    } else { preparation }
-                }.padding(20)
+        } else if let session = store.state.activeSession {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                ActiveWorkoutPanel(session: session, date: context.date)
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        WorkoutSessionControls(session: session, date: context.date,
+                                               finish: { review = store.runtime.recordForReview() },
+                                               options: { optionsPresented = true })
+                            .padding(.horizontal, 20).padding(.top, 20).padding(.bottom, 12)
+                            .background { CanvasBarBackground() }
+                    }
+                    .toolbar {
+                        ToolbarItem(placement: .principal) {
+                            WorkoutLiveTitle(session: session, date: context.date)
+                        }
+                    }
             }
+        } else {
+            ScrollView { preparation.padding(20) }.scrollBounceBehavior(.basedOnSize)
         }
     }
 
@@ -92,8 +101,7 @@ struct WorkoutFlowView: View {
 
     private var preparation: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Image(systemName: "figure.run.circle").font(.system(size: 70)).foregroundStyle(RunStyle.orange)
-            Text(repeatSource == nil ? "Ready?" : "Go again.").font(.largeTitle.bold())
+            Text(repeatSource == nil ? "Ready?" : "Go again.").font(RunType.largeTitle)
             Text(repeatSource == nil ? "Walk or jog at your own pace." : "New workout. Saved separately.")
                 .foregroundStyle(.secondary)
             Picker("Workout", selection: $kind.selectionFeedback()) {
@@ -152,8 +160,9 @@ struct WorkoutFlowView: View {
     private var planOverview: some View {
         VStack(alignment: .leading, spacing: 16) {
             Eyebrow(text: "\(plan.minutes) minutes · \(matchingRepeatPlan == nil ? "today's plan" : "same saved structure")")
-            Text(WorkoutKind.displayName(plan.title)).font(.headline)
-            PlanTimeline(phases: plan.phases)
+            Text(WorkoutKind.displayName(plan.title)).font(RunType.headline)
+            IntervalBar(phases: plan.phases, height: 28)
+            Text(TodayPhaseSummary.text(plan.phases)).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
             Text(plan.reason).font(.subheadline).foregroundStyle(.secondary)
             Text("Includes warm-up and cool-down. You can stop anytime.")
                 .font(.caption).foregroundStyle(.secondary)
@@ -179,32 +188,117 @@ struct WorkoutFlowView: View {
         if started { repeatSource = nil }
     }
 
-    private var sessionActions: some View {
-        VStack(spacing: 12) {
-            if store.safetyHold {
-                Text("Warning symptoms are recorded. Hold off on resuming and seek medical advice.").font(.callout).foregroundStyle(RunStyle.orange)
-            }
-            HStack(spacing: 12) {
-                if let session = store.state.activeSession, session.elapsed(at: .now) < session.totalSeconds {
-                    PrimaryButton(title: session.isPaused ? "Resume" : "Pause", minimumHeight: 68) { store.togglePause() }
-                        .disabled(store.safetyHold && session.isPaused)
-                        .accessibilityIdentifier("workout.pause")
-                }
-                Button { review = store.runtime.recordForReview() } label: {
-                    Text("Finish").font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 68)
-                        .foregroundStyle(RunStyle.canvas(scheme))
-                        .background(Color.primary, in: Capsule())
-                        .overlay(Capsule().strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
-                }.buttonStyle(.feedbackPlain).accessibilityIdentifier("workout.finish")
-            }
+    private func optionsDismissed() {
+        if discardAfterOptions {
+            discardAfterOptions = false
+            discard = true
         }
     }
-    private var sessionSecondaryActions: some View {
-        VStack(spacing: 12) {
-            Button("Discard workout", role: .destructive) { discard = true }
-                .font(.subheadline).frame(minHeight: 44)
-            Text("Closing keeps the workout running or paused.")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
-        }.frame(maxWidth: .infinity)
+}
+
+struct WorkoutSessionControls: View {
+    @Environment(EleRunStore.self) private var store
+    @Environment(\.colorScheme) private var scheme
+    let session: ActiveSession
+    let date: Date
+    let finish: () -> Void
+    let options: () -> Void
+
+    var body: some View {
+        let completed = session.elapsed(at: date) >= session.totalSeconds
+        return VStack(spacing: 12) {
+            if store.safetyHold {
+                Text("Warning symptoms are recorded. Hold off on resuming and seek medical advice.")
+                    .font(.callout).foregroundStyle(RunStyle.accentText)
+            }
+            HStack(alignment: .top, spacing: 12) {
+                if completed {
+                    Color.clear.frame(maxWidth: .infinity).accessibilityHidden(true)
+                } else {
+                    WorkoutEndControl(finish: finish).frame(maxWidth: .infinity)
+                }
+                primaryControl(completed: completed)
+                circleButton(title: "Options", symbol: "slider.horizontal.3", accent: false,
+                             identifier: "workout.options", action: options)
+            }.fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder private func primaryControl(completed: Bool) -> some View {
+        if completed {
+            circleButton(title: "Finish", symbol: "checkmark", accent: true,
+                         identifier: "workout.finish", action: finish)
+        } else {
+            circleButton(title: session.isPaused ? "Resume" : "Pause",
+                         symbol: session.isPaused ? "play.fill" : "pause.fill", accent: true,
+                         identifier: "workout.pause", action: { store.togglePause() })
+                .disabled(store.safetyHold && session.isPaused)
+        }
+    }
+
+    private func circleButton(title: String, symbol: String, accent: Bool,
+                              identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: Space.x8) {
+                Image(systemName: symbol).font(.title2.weight(.semibold))
+                    .foregroundStyle(accent ? RunStyle.actionLabel : RunStyle.primaryText)
+                    .frame(width: accent ? 84 : 64, height: accent ? 84 : 64)
+                    .background(accent ? RunStyle.orange : RunStyle.elevated, in: Circle())
+                    .overlay { Circle().strokeBorder(accent ? .clear : RunStyle.hairline(scheme), lineWidth: 1) }
+                    .shadow(color: accent ? RunStyle.orange.opacity(0.22) : .clear, radius: 16, y: 4)
+                    .frame(height: 84)
+                Text(title).font(RunType.caption).foregroundStyle(RunStyle.primaryText)
+            }.frame(maxWidth: .infinity).contentShape(Rectangle())
+        }.buttonStyle(.feedbackPlain).accessibilityIdentifier(identifier)
+    }
+}
+
+struct WorkoutEndControl: View {
+    @Environment(\.colorScheme) private var scheme
+    let finish: () -> Void
+    @State private var endStartedAt: Date?
+    private static let holdDuration: TimeInterval = 1.2
+
+    var body: some View {
+        VStack(spacing: Space.x8) {
+            ZStack {
+                Circle().fill(RunStyle.elevated)
+                Circle().strokeBorder(RunStyle.hairline(scheme), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(RunStyle.primaryText).frame(width: 18, height: 18)
+                holdRing
+            }.frame(width: 64, height: 64).frame(height: 84)
+            Text("End").font(RunType.caption).foregroundStyle(RunStyle.primaryText)
+        }
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: Self.holdDuration, maximumDistance: 30,
+                            perform: {
+                                AppHaptics.holdSucceeded()
+                                finish()
+                            }, onPressingChanged: updateEndPress)
+        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
+        .accessibilityLabel("End workout").accessibilityHint("Hold to end")
+        .accessibilityAction { finish() }.accessibilityIdentifier("workout.finish")
+        .onDisappear { endStartedAt = nil }
+    }
+
+    private var holdRing: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: endStartedAt == nil)) { context in
+            let elapsed = endStartedAt.map { max(0, context.date.timeIntervalSince($0)) } ?? 0
+            let progress = CGFloat(min(1, elapsed / Self.holdDuration))
+            Circle().trim(from: 0, to: progress)
+                .stroke(RunStyle.primaryText, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90)).padding(2)
+        }.allowsHitTesting(false).accessibilityHidden(true)
+    }
+
+    private func updateEndPress(_ isPressing: Bool) {
+        if isPressing {
+            guard endStartedAt == nil else { return }
+            endStartedAt = .now
+            AppHaptics.holdStarted()
+        } else {
+            endStartedAt = nil
+        }
     }
 }

@@ -20,7 +20,6 @@ struct WorkoutCoachControls: View {
             Divider()
             chattyToggle
         }
-        .runCard(padding: 16)
     }
 
     private var coachPicker: some View {
@@ -48,12 +47,8 @@ struct WorkoutCoachControls: View {
     private func coachButton(_ voice: CoachVoice) -> some View {
         let selected = coach.wrappedValue == voice
         return Button { coach.wrappedValue = voice } label: {
-            Text(title(for: voice))
-                .font(.subheadline.weight(selected ? .semibold : .regular))
-                .fixedSize().padding(.horizontal, 14).frame(minHeight: 44)
-                .foregroundStyle(Color.primary)
-                .background(selected ? RunStyle.orange.opacity(0.16) : Color.clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(selected ? RunStyle.orange : Color.secondary.opacity(0.3), lineWidth: 1))
+            Chip(title: title(for: voice), selected: selected)
+                .frame(minHeight: 44).contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(title(for: voice)) coach")
