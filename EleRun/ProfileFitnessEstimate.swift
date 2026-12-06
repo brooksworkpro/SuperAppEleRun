@@ -60,7 +60,7 @@ enum ProfileFitnessEstimate {
         guard profile.waistInches.isFinite, (18...80).contains(profile.waistInches),
               (35...130).contains(profile.restingHR),
               let activity = profile.exerciseHabits?.index else { return nil }
-        let age = Double(profile.age)
+        let age = Double(profile.currentAge())
         let waist = profile.waistInches * 2.54
         let pulse = Double(profile.restingHR)
         let value: Double
@@ -90,8 +90,10 @@ extension EleRunStore {
     var fitnessSourceLabel: String {
         fitnessResults.last?.source ?? (isProfileEstimate ? "Profile estimate · HUNT" : "Complete your profile")
     }
+    var fitnessReadingDate: Date? { fitnessResults.last?.date }
     var fitnessEstimateCaption: String {
         if isProfileEstimate { return "Estimated from your profile" }
-        return fitnessResults.isEmpty ? "Finish your profile for an estimate" : "Estimated from a fitness result"
+        guard let result = fitnessResults.last else { return "Finish your profile for an estimate" }
+        return "\(result.source) · \(result.date.formatted(date: .abbreviated, time: .omitted))"
     }
 }

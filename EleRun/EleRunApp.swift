@@ -21,7 +21,16 @@ struct EleRunApp: App {
                     await backup.start(journal: store)
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await backup.foreground() } }
+                    if phase == .active {
+                        store.refreshCurrentDate()
+                        Task { await backup.foreground() }
+                    }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                    store.refreshCurrentDate()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    store.refreshCurrentDate()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
                     backup.appleAccessChanged()

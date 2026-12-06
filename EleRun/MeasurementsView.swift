@@ -44,7 +44,7 @@ struct MeasurementsView: View {
         return layout {
             VStack(alignment: .leading, spacing: 6) {
                 Text(field.rawValue).font(.headline)
-                Text(field == .pressure && store.bloodPressure == "—" ? "Add it here or at your check-in" : "Entered by you")
+                Text(sourceLabel(field))
                     .font(.caption).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 12) {
@@ -53,6 +53,10 @@ struct MeasurementsView: View {
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
             }
         }.runCard()
+    }
+    private func sourceLabel(_ field: MeasurementField) -> String {
+        if field == .age, store.healthBirthDate != nil { return "Apple Health · date of birth" }
+        return field == .pressure && store.bloodPressure == "—" ? "Add it here or at your check-in" : "Entered by you"
     }
     private func value(_ field: MeasurementField) -> String {
         switch field {
@@ -189,6 +193,6 @@ struct MeasurementEditor: View {
             }
             profile.systolic = s; profile.diastolic = d
         }
-        if store.saveProfile(profile, startFresh: false) { dismiss() }
+        if store.saveProfile(profile, startFresh: false, ageWasEdited: field == .age) { dismiss() }
     }
 }

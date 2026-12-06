@@ -13,6 +13,7 @@ struct AppleHealthView: View {
                 if let failure = health.accessFailure { accessFailureSection(failure) }
                 permissionHelp
                 if journal.preferences.healthRequested == true {
+                    dateOfBirthSection
                     ForEach(HealthField.allCases) { field in fieldSection(field) }
                     Section {
                         Button("Refresh shared data") { Task { await health.refresh(journal: journal, force: true) } }
@@ -35,7 +36,7 @@ struct AppleHealthView: View {
             VStack(alignment: .leading, spacing: 12) {
                 Image(systemName: "heart.fill").font(.largeTitle).foregroundStyle(.pink)
                 Text("Your data. Your choice.").font(.title2.bold())
-                Text("Health is optional. Shared readings are used automatically. Edit a measurement to use your manual entry.")
+                Text("Health is optional. Choose shared fields here or keep manual entries.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }.padding(.vertical, 8)
         }
@@ -82,6 +83,29 @@ struct AppleHealthView: View {
             Link("Apple's Health access instructions", destination: URL(string: "https://support.apple.com/en-us/108779")!)
         }.font(.subheadline)
     }
+    private var dateOfBirthSection: some View {
+        Section("Date of birth") {
+            if let birthDate = journal.state.healthSnapshot?.dateOfBirth,
+               birthDate.age() != nil, let date = birthDate.date {
+                LabeledContent("Available date", value: date.formatted(date: .abbreviated, time: .omitted))
+                if let readAt = journal.state.healthSnapshot?.refreshedAt {
+                    Text("Apple Health · read \(readAt.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Toggle("Use Apple Health for age", isOn: Binding(
+                    get: { journal.usesHealthDateOfBirth },
+                    set: { journal.setHealthDateOfBirthPreference(enabled: $0) }))
+                Text("Edit Age in My measurements to use a manual age.")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else {
+                Text("No shared date of birth. Using your manual age.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                if journal.usesHealthDateOfBirth {
+                    Button("Keep age manual") { journal.setHealthDateOfBirthPreference(enabled: false) }
+                }
+            }
+        }
+    }
     private func fieldSection(_ field: HealthField) -> some View {
         Section(field.title) {
             if let reading = journal.state.healthSnapshot?.reading(field) {
@@ -89,8 +113,8 @@ struct AppleHealthView: View {
                 Text("\(reading.source) · \(reading.date.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption).foregroundStyle(.secondary)
                 Toggle("Use Apple Health for this field", isOn: Binding(get: { journal.usesHealth(field) }, set: { journal.setHealthPreference(field, enabled: $0) }))
-                if field == .vo2 && !journal.state.fitnessResults.isEmpty {
-                    Text("Your entered fitness results take priority, even with this option on.").font(.caption).foregroundStyle(.secondary)
+                if field == .vo2 {
+                    Text("The newest reliable result is used, regardless of source.").font(.caption).foregroundStyle(.secondary)
                 }
             } else {
                 Text(field == .vo2 ? "No recent VO₂max. Using your entered result or available profile estimate." : "No recent reading. Using your manual entry.")

@@ -96,6 +96,9 @@ struct FitnessView: View {
                 LabeledContent(store.isProfileEstimate ? "Profile VO₂peak estimate" : "Current VO₂max value", value: String(format: "%.0f mL/kg/min", vo2))
             }
             LabeledContent("Based on", value: store.fitnessSourceLabel)
+            if let date = store.fitnessReadingDate {
+                LabeledContent("Reading date", value: date.formatted(date: .abbreviated, time: .shortened))
+            }
             Button("Edit profile & exercise habits") { sheet = .profile }
         }
     }
@@ -114,7 +117,7 @@ struct FitnessView: View {
                         }
                     }
             }
-        } header: { Text("Saved results") }
+        } header: { Text("Results") }
         footer: { Text("Tap a result for details.") }
     }
     private func resultRow(_ result: FitnessResult) -> some View {

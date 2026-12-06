@@ -10,6 +10,14 @@ struct ProfileEditor: View {
     @State private var validation: String?
     @State private var habits = ExerciseHabits()
     @State private var invalidMeasurements: Set<String> = []
+    @State private var ageWasEdited = false
+    private var ageBinding: Binding<Double> {
+        Binding(get: { Double(draft.age) }, set: {
+            ageWasEdited = true
+            draft.age = Int($0.rounded())
+            draft.ageSetAt = .now
+        })
+    }
     private var units: RunUnits { store.preferences.units }
     private var estimateProfile: RunnerProfile {
         var profile = draft
@@ -63,7 +71,7 @@ struct ProfileEditor: View {
     }
     private var measurementCards: some View {
         VStack(spacing: 14) {
-            MeasurementStepper(title: "Age", value: intBinding($draft.age), range: 1...120, step: 1)
+            MeasurementStepper(title: "Age", value: ageBinding, range: 1...120, step: 1)
             MeasurementStepper(title: "Height", value: $draft.heightCM, range: 100...230,
                                step: units == .imperial ? 2.54 : 1, input: .height(units))
             MeasurementStepper(title: "Weight", value: $draft.weightKG, range: 30...350,
@@ -122,7 +130,7 @@ struct ProfileEditor: View {
             validation = ProfileFitnessEstimate.unavailableReason(draft)
             return
         }
-        if store.saveProfile(draft, startFresh: startFresh) { dismiss() }
+        if store.saveProfile(draft, startFresh: startFresh, ageWasEdited: ageWasEdited) { dismiss() }
         else { validation = store.errorMessage ?? "Your profile could not be saved. Please try again." }
     }
 }

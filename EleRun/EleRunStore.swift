@@ -7,6 +7,8 @@ final class EleRunStore {
     @ObservationIgnored lazy var runtime = WorkoutRuntime(journal: self)
     @ObservationIgnored let health = HealthManager()
     private(set) var state: SavedState
+    private(set) var currentDate = Date.now
+    func refreshCurrentDate() { currentDate = .now }
     var errorMessage: String?
     var celebration: String?
     @ObservationIgnored private let fileURL: URL
@@ -21,7 +23,7 @@ final class EleRunStore {
         if FileManager.default.fileExists(atPath: fileURL.path) {
             do {
                 state = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: fileURL))
-                if state.runnerVault == nil { _ = commit(state) }
+                if state.runnerVault == nil || state.profile.ageSetAt == nil { _ = commit(state) }
             } catch {
                 preservesUnreadableFile = true
                 errorMessage = "Your saved data could not be opened. The original is preserved; EleRun will not save over it."
@@ -50,14 +52,13 @@ final class EleRunStore {
     var displayName: String { state.isDemo ? "" : profile.name.trimmingCharacters(in: .whitespacesAndNewlines) }
     var workouts: [WorkoutRecord] { state.workouts.sorted { $0.date > $1.date } }
     var fitnessResults: [FitnessResult] {
-        if !state.fitnessResults.isEmpty { return state.fitnessResults.sorted { $0.date < $1.date } }
-        if let reading = healthReading(.vo2) {
-            var results = state.fitnessJourney?.healthResults ?? []
-            results.removeAll { $0.id == reading.id || $0.date > reading.date }
-            results.append(FitnessResult(id: reading.id, date: reading.date, vo2max: reading.value, source: "Apple Health · \(reading.source)"))
-            return results.sorted { $0.date < $1.date }
+        var results: [UUID: FitnessResult] = [:]
+        for result in healthFitnessResults + state.fitnessResults where result.isReliable {
+            results[result.id] = result
         }
-        return []
+        return results.values.sorted {
+            $0.date == $1.date ? $0.id.uuidString < $1.id.uuidString : $0.date < $1.date
+        }
     }
     var cardioAge: Double? {
         guard let vo2 = currentVO2 else { return nil }
@@ -125,6 +126,8 @@ final class EleRunStore {
         do {
             try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             var saved = next
+            // Also covers older backups restored after launch. Never replace old data.
+            if saved.profile.ageSetAt == nil { saved.profile.ageSetAt = .now }
             saved.runnerVault = RunnerVault.synchronized(next)
             if let name = saved.preferences?.appTheme,
                let theme = AppColorway.all.first(where: { $0.id == name }),
@@ -143,12 +146,24 @@ final class EleRunStore {
     }
 
     @discardableResult
-    func saveProfile(_ profile: RunnerProfile, startFresh: Bool) -> Bool {
+    func saveProfile(_ profile: RunnerProfile, startFresh: Bool, ageWasEdited: Bool = false) -> Bool {
+        refreshCurrentDate()
         var next = startFresh ? SavedState(profile: profile) : state
         var savedProfile = profile
+        let draftDate = profile.ageSetAt ?? currentDate
+        let priorAge = healthBirthDate?.age(at: draftDate) ?? state.profile.currentAge(at: draftDate)
+        let changedAge = ageWasEdited || (!startFresh && profile.age != priorAge)
+        if startFresh || changedAge {
+            savedProfile.ageSetAt = currentDate
+        } else {
+            // Other edits must not re-anchor age or copy a Health age over manual age.
+            savedProfile.age = state.profile.age
+            savedProfile.ageSetAt = state.profile.ageSetAt
+        }
         if !startFresh {
             var preferences = preferences
             var selected = Set(preferences.healthPreferredFields ?? [])
+            if changedAge { selected.remove(HealthBirthDate.preferenceKey) }
             let previous = resolvedProfile
             let changes: [(HealthField, Bool)] = [(.height, profile.heightCM != previous.heightCM),
                 (.weight, profile.weightKG != previous.weightKG), (.waist, profile.waistInches != previous.waistInches),
@@ -165,6 +180,7 @@ final class EleRunStore {
         if startFresh {
             next.appearance = state.appearance
             next.preferences = state.preferences
+            next.preferences?.healthPreferredFields?.removeAll { $0 == HealthBirthDate.preferenceKey }
             next.runnerVault = RunnerVault()
         }
         guard commit(next) else { return false }
@@ -205,8 +221,10 @@ final class EleRunStore {
         }
         var next = state
         var journey = next.fitnessJourney ?? FitnessJourney()
-        // Entered results remain authoritative; do not award a switch from Health.
-        journey.consider(result, previous: state.fitnessResults, profile: profile, isDemo: state.isDemo)
+        if !state.fitnessResults.contains(where: { $0.id == result.id }) {
+            // The journey retains its same-source rule across the merged timeline.
+            journey.consider(result, previous: fitnessResults, profile: profile, isDemo: state.isDemo)
+        }
         next.fitnessJourney = journey
         if let index = next.fitnessResults.firstIndex(where: { $0.id == result.id }) {
             next.fitnessResults[index] = result

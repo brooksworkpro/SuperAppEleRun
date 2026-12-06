@@ -13,7 +13,8 @@ final class HealthManager {
     var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
     private var readTypes: Set<HKObjectType> {
-        Set(HealthField.allCases.map { $0.type as HKObjectType } + [HKQuantityType(.heartRate)])
+        Set(HealthField.allCases.map { $0.type as HKObjectType }
+            + [HKQuantityType(.heartRate), HKCharacteristicType(.dateOfBirth)])
     }
 
     /// Called when the user enters a Health feature, never at cold app launch.
@@ -74,18 +75,23 @@ final class HealthManager {
         defer { profileRefreshInProgress = false }
         do {
             var readings: [String: HealthReading] = [:]
-            for field in HealthField.allCases {
+            for field in HealthField.allCases where field != .vo2 {
                 if let sample = try await latest(field.type, unit: field.unit, since: .now.addingTimeInterval(-field.maximumAge)),
-                   field.validRange.contains(sample.value), sample.value.isFinite {
+                   field.accepts(sample) {
                     readings[field.rawValue] = sample
                 }
             }
+            let vo2Readings = try await recentVO2Readings()
+            readings[HealthField.vo2.rawValue] = vo2Readings.last
+            // A denied characteristic read returns no value; manual age stays available.
+            let dateOfBirth = sharedDateOfBirth()
             guard journal.preferences.healthRequested == true else { return }
             let refreshedAt = Date.now
-            journal.saveHealthSnapshot(HealthSnapshot(refreshedAt: refreshedAt, readings: readings))
+            journal.saveHealthSnapshot(HealthSnapshot(refreshedAt: refreshedAt, readings: readings,
+                vo2Readings: vo2Readings, dateOfBirth: dateOfBirth))
             // Persist only successful reads, including an empty result; failures remain retryable.
             UserDefaults.standard.set(refreshedAt, forKey: refreshKey)
-            message = readings.isEmpty
+            message = readings.isEmpty && dateOfBirth == nil
                 ? "No recent samples. Apple keeps read permissions private. Check Health → profile → Apps → EleRun."
                 : "Readings refreshed. Selected fields use them; manual entries stay saved."
         } catch {
@@ -103,6 +109,27 @@ final class HealthManager {
         guard let sample = try await query.result(for: store).first, sample.endDate <= now else { return nil }
         return HealthReading(id: sample.uuid, value: sample.quantity.doubleValue(for: unit), date: sample.endDate,
                              source: sample.sourceRevision.source.name)
+    }
+
+    private func recentVO2Readings() async throws -> [HealthReading] {
+        let field = HealthField.vo2
+        let now = Date.now
+        let predicate = HKQuery.predicateForSamples(withStart: now.addingTimeInterval(-field.maximumAge),
+            end: now, options: [.strictStartDate, .strictEndDate])
+        let query = HKSampleQueryDescriptor(predicates: [.quantitySample(type: field.type, predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.endDate, order: .forward)])
+        return try await query.result(for: store).compactMap { sample in
+            let reading = HealthReading(id: sample.uuid, value: sample.quantity.doubleValue(for: field.unit),
+                date: sample.endDate, source: sample.sourceRevision.source.name)
+            return field.accepts(reading, at: now) ? reading : nil
+        }
+    }
+
+    private func sharedDateOfBirth() -> HealthBirthDate? {
+        guard let components = try? store.dateOfBirthComponents(),
+              let year = components.year, let month = components.month, let day = components.day else { return nil }
+        let birthDate = HealthBirthDate(year: year, month: month, day: day)
+        return birthDate.age() != nil ? birthDate : nil
     }
 
     /// Closest actual sample, not the latest sample. Read denial/locked data stay unknown.

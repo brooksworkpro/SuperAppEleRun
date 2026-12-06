@@ -24,6 +24,24 @@ struct RunnerProfile: Codable, Equatable {
     var systolic: Int?
     var diastolic: Int?
     var exerciseHabits: ExerciseHabits?
+    /// Age entered on this date; optional for journals saved before age tracking.
+    var ageSetAt: Date?
+
+    func currentAge(at date: Date = .now) -> Int {
+        guard let ageSetAt else { return age }
+        return age + Self.completedYears(since: ageSetAt, at: date)
+    }
+
+    static func completedYears(since start: Date, at date: Date) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let firstDay = calendar.startOfDay(for: start)
+        let today = calendar.startOfDay(for: date)
+        guard today >= firstDay else { return 0 }
+        let years = calendar.component(.year, from: today) - calendar.component(.year, from: firstDay)
+        let anniversary = calendar.date(byAdding: .year, value: years, to: firstDay) ?? today
+        return max(0, years - (today < anniversary ? 1 : 0))
+    }
 
     var hasBasicInfo: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -101,6 +119,13 @@ struct FitnessResult: Codable, Identifiable, Equatable {
     var vo2max: Double
     var source: String
     var fieldTest: FieldTestPerformance?
+
+    var isReliable: Bool {
+        guard date <= .now, vo2max.isFinite, vo2max > 0 else { return false }
+        guard let fieldTest else { return true }
+        guard let estimate = fieldTest.estimate else { return false }
+        return abs(estimate - vo2max) < 0.0001 && source == fieldTest.sourceKey
+    }
 }
 
 struct WeeklyCheckIn: Codable, Identifiable, Equatable {
