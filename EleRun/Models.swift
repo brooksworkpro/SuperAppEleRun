@@ -154,6 +154,26 @@ struct WorkoutPhase: Codable, Equatable, Identifiable, Sendable {
     let title: String
     let seconds: Double
     let cue: String
+    /// Optional so plans saved before phase kinds existed still decode.
+    var kind: PhaseKind? = nil
+}
+
+enum PhaseKind: String, Codable, Sendable {
+    case warmUp, walk, jog, coolDown
+}
+
+extension WorkoutPhase {
+    /// Plan logic reads the kind, never the display title. Plans saved before
+    /// kinds existed fall back to their original English titles.
+    var resolvedKind: PhaseKind {
+        if let kind { return kind }
+        switch title {
+        case "Warm up": return .warmUp
+        case "Cool down": return .coolDown
+        case "Easy jog": return .jog
+        default: return .walk
+        }
+    }
 }
 
 struct ActiveSession: Codable, Identifiable, Equatable {

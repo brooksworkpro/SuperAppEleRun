@@ -15,12 +15,14 @@ struct TrainingGuidanceView: View {
                 Link("NHS · Beginner running and recovery days", destination: ResearchSources.nhsStarting)
             }
             Section("What changes next") {
-                Text("Comfortable completed weeks and recent check-ins allow small increases. Time increases first, then jogging. Easy Walk stays walking.")
+                Text("A finished week of sessions allows a small increase. Time increases first, then jogging. Easy Walk stays walking.")
+                Text("Walk breaks always last at least a minute. As jogging grows, jogs get fewer and longer.")
                 Text("One increase per week, capped at 10% for sessions and totals. This app limit isn’t a proven safety rule.")
                 Link("Systematic review · Limits of the 10% rule", destination: ResearchSources.progressionReview)
             }
             Section("Comfort and recovery come first") {
-                Text("Hard or unfinished workouts and poor recovery can shorten sessions. Missing check-ins or missed days hold increases. Go again repeats saved intervals as a separate workout.")
+                Text("Too much, an unfinished session or a tired check-in makes the next session a little shorter. A Hard rating repeats the session.")
+                Text("Moving or missing a session never resets your progress. A week or more off steps back a little. Go again repeats saved intervals as a separate workout.")
                 Text("Distance doesn’t set pace. No fitness or recovery score is calculated.")
             }
             Section("Free and offline") {

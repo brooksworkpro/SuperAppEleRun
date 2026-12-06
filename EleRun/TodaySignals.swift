@@ -13,38 +13,18 @@ struct RecoverySignal {
     }
 
     static func from(plan: TrainingPlan, history: TrainingHistory) -> RecoverySignal? {
-        // This is an explanation of the existing plan, not a separate readiness algorithm.
+        // Explains the plan in its own words, so the card can never disagree with it.
+        // This is not a separate readiness algorithm.
         guard !history.hasWarnings else { return nil }
         switch plan.adjustment {
         case .symptoms: return nil // Keep the explicit symptom warning, never a reassuring status.
         case .returning:
-            return .init(state: .rebuilding, sentence: "Easier session after your break.")
-        case .easier:
-            return .init(state: .easy, sentence: "Easier session based on recent effort or recovery.")
-        case .recoveryWalk:
-            return .init(state: .easy, sentence: "Walk between jogging days.")
-        case .starting:
-            return .init(state: .easy, sentence: "Start easy for the first two weeks.")
+            return .init(state: .rebuilding, sentence: plan.reason)
+        case .easier, .recoveryWalk, .starting:
+            return .init(state: .easy, sentence: plan.reason)
         case .increase, .hold, nil:
-            if history.vigorousRecently {
-                return .init(state: .easy, sentence: "No increase after recent hard efforts.")
-            }
-            if !history.recoveryReported {
-                return .init(state: .easy, sentence: "No increase until your next check-in.")
-            }
-            if history.missedRecently || !history.consistentPriorWeek {
-                return .init(state: .easy, sentence: "Repeat this session to get back into a routine.")
-            }
-            if history.distanceAlreadyIncreased {
-                return .init(state: .ready, sentence: "More distance recently. Same session today.")
-            }
-            if history.terrainAlreadyIncreased {
-                return .init(state: .ready, sentence: "More climbing recently. Same session today.")
-            }
-            if history.increasedThisWeek {
-                return .init(state: .ready, sentence: "Keeping this week’s increase.")
-            }
-            return .init(state: .ready, sentence: "Consistent workouts and good reported recovery.")
+            let feltHard = history.lastHard || history.repeatedHard
+            return .init(state: feltHard ? .easy : .ready, sentence: plan.reason)
         }
     }
 }

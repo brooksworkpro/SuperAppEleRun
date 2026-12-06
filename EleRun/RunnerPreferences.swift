@@ -103,7 +103,7 @@ struct IntervalStrip: View {
             let gaps = Double(max(0, phases.count - 1)) * 3
             HStack(spacing: 3) {
                 ForEach(phases) { phase in
-                    Capsule().fill(phase.title == "Easy jog" ? RunStyle.orange : Color.primary.opacity(0.28))
+                    Capsule().fill(phase.resolvedKind == .jog ? RunStyle.orange : Color.primary.opacity(0.28))
                         .frame(width: max(1, (geometry.size.width - gaps) * phase.seconds / total))
                 }
             }
