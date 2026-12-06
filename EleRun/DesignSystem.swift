@@ -212,7 +212,7 @@ struct NumberWithUnit: View {
 struct HeroNumber: View {
     let value: String
     var unit = ""
-    @ScaledMetric(relativeTo: .largeTitle) private var size: Double
+    @ScaledMetric(relativeTo: .largeTitle) private var size = 72.0
     init(value: String, unit: String = "", size: Double = 72) {
         self.value = value
         self.unit = unit
