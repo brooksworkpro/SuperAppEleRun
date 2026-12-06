@@ -12,39 +12,65 @@ final class EleRunStore {
     var errorMessage: String?
     var celebration: String?
     @ObservationIgnored private let fileURL: URL
+    @ObservationIgnored private let activeSessionURL: URL
     @ObservationIgnored private var preservesUnreadableFile = false
+    @ObservationIgnored private var preservesUnreadableSessionFile = false
+    @ObservationIgnored private var journalHasLegacySession = false
     @ObservationIgnored var journalDidSave: (() -> Void)?
-    var canBackUpJournal: Bool { !preservesUnreadableFile }
+    var canBackUpJournal: Bool { !preservesUnreadableFile && !preservesUnreadableSessionFile }
 
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
         fileURL = directory.appendingPathComponent("health-journal-v1.json")
+        activeSessionURL = directory.appendingPathComponent("active-session.json")
         state = SavedState(profile: .fresh)
-        if FileManager.default.fileExists(atPath: fileURL.path) {
+        let hasJournal = FileManager.default.fileExists(atPath: fileURL.path)
+        let hasCheckpoint = FileManager.default.fileExists(atPath: activeSessionURL.path)
+        if hasJournal {
             do {
                 state = try JSONDecoder().decode(SavedState.self, from: Data(contentsOf: fileURL))
-                if state.runnerVault == nil || state.profile.ageSetAt == nil { _ = commit(state) }
+                journalHasLegacySession = state.activeSession != nil
             } catch {
                 preservesUnreadableFile = true
                 errorMessage = "Your saved data could not be opened. The original is preserved; EleRun will not save over it."
                 NSLog("EleRun journal could not be decoded; preserving original file.")
             }
-        } else {
-            state = Self.sampleState()
-            if commit(state) { JournalRestoreGuard.markNewSample(state) }
+        } else if !hasCheckpoint { state = Self.sampleState() }
+        guard !preservesUnreadableFile else { return }
+        restoreActiveSession()
+        if !hasJournal || journalHasLegacySession || state.runnerVault == nil || state.profile.ageSetAt == nil {
+            if commit(state), !hasJournal, !hasCheckpoint { JournalRestoreGuard.markNewSample(state) }
         }
-        if var session = state.activeSession {
-            // A relaunched process cannot know movement since its last checkpoint.
-            let last = session.checkpoint ?? session.startedAt
-            session.accumulated = session.elapsed(at: last)
-            session.resumedAt = nil
-            session.autoPaused = false
-            session.recovered = true
-            session.capture?.pauses.append(.init(start: last))
-            var next = state
-            next.activeSession = session
-            _ = commit(next)
+    }
+
+    private func restoreActiveSession() {
+        var candidates = state.activeSession.map { [$0] } ?? []
+        if FileManager.default.fileExists(atPath: activeSessionURL.path) {
+            do {
+                candidates.append(try JSONDecoder().decode(ActiveSession.self, from: Data(contentsOf: activeSessionURL)))
+            } catch {
+                preservesUnreadableSessionFile = true
+                errorMessage = "Your workout recovery data could not be opened. The original is preserved; saving and backup are paused."
+                NSLog("EleRun workout checkpoint could not be decoded; preserving original file.")
+            }
         }
+        candidates.removeAll { session in state.workouts.contains { $0.id == session.id } }
+        // A migrated sidecar may be newer than the legacy session left by an interrupted write.
+        guard var session = candidates.max(by: {
+            ($0.checkpoint ?? $0.startedAt) < ($1.checkpoint ?? $1.startedAt)
+        }) else {
+            state.activeSession = nil
+            return
+        }
+        // A relaunched process cannot know movement since its last checkpoint.
+        let last = session.checkpoint ?? session.startedAt
+        session.accumulated = session.elapsed(at: last)
+        session.resumedAt = nil
+        session.autoPaused = false
+        session.recovered = true
+        session.capture?.pauses.append(.init(start: last))
+        state.activeSession = session
+        _ = checkpointSession(session)
     }
 
     var profile: RunnerProfile { resolvedProfile }
@@ -119,7 +145,7 @@ final class EleRunStore {
 
     @discardableResult
     func commit(_ next: SavedState) -> Bool {
-        guard !preservesUnreadableFile else {
+        guard canBackUpJournal else {
             errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
             return false
         }
@@ -134,14 +160,63 @@ final class EleRunStore {
                saved.runnerVault?.owns(theme) != true {
                 saved.preferences?.appTheme = "Ember"
             }
-            let data = try JSONEncoder().encode(saved)
-            try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            // Migrate legacy recovery data before removing its only journal copy.
+            if journalHasLegacySession, let session = saved.activeSession { try writeSessionFile(session) }
+            var diskState = saved
+            diskState.activeSession = nil
+            var previous = state
+            previous.activeSession = nil
+            let changed = journalHasLegacySession || diskState != previous
+                || !FileManager.default.fileExists(atPath: fileURL.path)
+            if changed {
+                let data = try JSONEncoder().encode(diskState)
+                try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            }
             state = saved
-            journalDidSave?()
+            journalHasLegacySession = false
+            // A finished workout is durable before its recovery copy is removed.
+            if saved.activeSession == nil {
+                do { try removeSessionFile() }
+                catch {
+                    errorMessage = "Your data is saved, but the old workout recovery file couldn’t be removed."
+                    NSLog("EleRun saved journal; workout checkpoint cleanup failed.")
+                }
+            }
+            if changed { journalDidSave?() }
             return true
         } catch {
             errorMessage = "Your changes could not be saved. Please try again; your previous data is unchanged."
             return false
+        }
+    }
+
+    @discardableResult
+    func checkpointSession(_ session: ActiveSession) -> Bool {
+        guard canBackUpJournal else {
+            errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
+            return false
+        }
+        guard state.activeSession == nil || state.activeSession?.id == session.id,
+              !state.workouts.contains(where: { $0.id == session.id }) else { return false }
+        do {
+            try writeSessionFile(session)
+            state.activeSession = session
+            return true
+        } catch {
+            errorMessage = "Your workout checkpoint could not be saved. Keep EleRun open and try again."
+            return false
+        }
+    }
+
+    private func writeSessionFile(_ session: ActiveSession) throws {
+        try FileManager.default.createDirectory(at: activeSessionURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try JSONEncoder().encode(session)
+        try data.write(to: activeSessionURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    private func removeSessionFile() throws {
+        if FileManager.default.fileExists(atPath: activeSessionURL.path) {
+            try FileManager.default.removeItem(at: activeSessionURL)
         }
     }
 
@@ -352,8 +427,7 @@ final class EleRunStore {
         session.options = workoutOptions
         session.checkpoint = now
         session.capture = WorkoutCapture(mode: workoutOptions.mode, startedAt: now)
-        next.activeSession = session
-        guard commit(next) else { return false }
+        guard commit(next), checkpointSession(session) else { return false }
         runtime.attach(to: session)
         return true
     }
@@ -380,9 +454,7 @@ final class EleRunStore {
         session.options = options
         session.capture = runtime.capture ?? session.capture
         session.checkpoint = .now
-        var next = state
-        next.activeSession = session
-        guard commit(next) else { return }
+        guard checkpointSession(session) else { return }
         runtime.coachingChanged(session)
     }
 
@@ -395,9 +467,7 @@ final class EleRunStore {
         if !enabled { session.autoPaused = false }
         session.capture = runtime.capture ?? session.capture
         session.checkpoint = .now
-        var next = state
-        next.activeSession = session
-        guard commit(next) else { return }
+        guard checkpointSession(session) else { return }
         runtime.autoPauseChanged(session)
     }
 
@@ -417,9 +487,7 @@ final class EleRunStore {
         } else { session.resumedAt = now }
         session.autoPaused = automatic && paused
         session.checkpoint = now
-        var next = state
-        next.activeSession = session
-        guard commit(next) else { return }
+        guard checkpointSession(session) else { return }
         runtime.pauseChanged(session, manual: !automatic)
     }
 
@@ -427,10 +495,24 @@ final class EleRunStore {
         setSessionPaused(true, automatic: false)
     }
 
-    func discardSession() {
-        var next = state
-        next.activeSession = nil
-        if commit(next) { runtime.stop() }
+    @discardableResult
+    func discardSession() -> Bool {
+        guard canBackUpJournal else {
+            errorMessage = "Your original data is preserved. The workout could not be discarded."
+            return false
+        }
+        // Clear a legacy journal copy before deleting the independent recovery file.
+        if journalHasLegacySession, !commit(state) { return false }
+        do {
+            try removeSessionFile()
+            state.activeSession = nil
+            runtime.stop()
+            journalDidSave?() // Retry any real edits whose backup waited for the workout.
+            return true
+        } catch {
+            errorMessage = "Your workout could not be discarded. It is still here; please try again."
+            return false
+        }
     }
 
     private static func sampleState() -> SavedState {

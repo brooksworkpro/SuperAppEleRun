@@ -24,7 +24,7 @@ enum RouteSpeedBand: String, CaseIterable, Identifiable {
 }
 
 struct RouteSpeedSegment: Identifiable {
-    let id: UUID
+    let id: Date
     let jog: Bool
     let routeSegment: Int
     let band: RouteSpeedBand

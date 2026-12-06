@@ -264,12 +264,10 @@ final class WorkoutRuntime {
     func persist(force: Bool) {
         guard let journal, var session = journal.state.activeSession, session.id == sessionID,
               force || Date.now.timeIntervalSince(lastCheckpoint) >= 10 else { return }
-        lastCheckpoint = .now
         session.capture = recorder?.capture ?? session.capture
         session.checkpoint = .now
-        var next = journal.state
-        next.activeSession = session
-        if !journal.commit(next) { status = "Couldn’t save the checkpoint. Keep EleRun open; resolve the save error." }
+        if journal.checkpointSession(session) { lastCheckpoint = .now }
+        else { status = "Couldn’t save the checkpoint. Keep EleRun open; resolve the save error." }
     }
 
     private func updateActivity(force: Bool) async {

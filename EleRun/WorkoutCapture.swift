@@ -42,7 +42,8 @@ extension WorkoutOptions {
 }
 
 struct RoutePoint: Codable, Equatable, Identifiable, Sendable {
-    var id = UUID()
+    // Location fixes have distinct timestamps. Legacy UUID keys are ignored by Codable.
+    var id: Date { date }
     var latitude: Double
     var longitude: Double
     var altitude: Double?

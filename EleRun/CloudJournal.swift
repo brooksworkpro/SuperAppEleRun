@@ -35,9 +35,15 @@ indirect enum JournalJSON: Codable, Equatable, Sendable {
     }
     static func snapshot(_ state: SavedState) throws -> JournalJSON {
         var transferable = state
-        // Health permission prompts are per-device, not a synced grant.
+        // Active recording and Health permission prompts belong only to this phone.
+        transferable.activeSession = nil
         transferable.preferences?.healthRequested = nil
         return try JSONDecoder().decode(Self.self, from: JSONEncoder().encode(transferable))
+    }
+    var withoutActiveSession: JournalJSON {
+        guard case .object(var fields) = self else { return self }
+        fields.removeValue(forKey: "activeSession")
+        return .object(fields)
     }
     func savedState() throws -> SavedState {
         guard self["schemaVersion"] == .number(1) else { throw BackupError.newerJournal }
@@ -128,6 +134,8 @@ struct BackupCheckpoint: Codable {
     var owner: String
     var base: JournalJSON?
     var lastSync: Date?
+    // Missing in older checkpoints: fetch the payload once to establish the pair.
+    var revision: Int?
 }
 
 enum BackupError: LocalizedError {

@@ -7,6 +7,7 @@ struct WorkoutFlowView: View {
     @State private var kind: WorkoutKind = .walkRun
     @State private var review: WorkoutRecord?
     @State private var discard = false
+    @State private var discardFailed = false
     @State private var repeatSource: WorkoutRecord?
     @State private var initializedChoice = false
     @State private var touchLocked = false
@@ -40,9 +41,15 @@ struct WorkoutFlowView: View {
                                   goAgain: prepareRepeat)
                 }
                 .confirmationDialog("Discard this workout?", isPresented: $discard, titleVisibility: .visible) {
-                    Button("Discard workout", role: .destructive) { store.discardSession(); dismiss() }
+                    Button("Discard workout", role: .destructive) {
+                        if store.discardSession() { dismiss() }
+                        else { discardFailed = true }
+                    }
                     Button("Keep workout", role: .cancel) { }
                 } message: { Text("This workout won’t be saved.") }
+                .alert("Workout not discarded", isPresented: $discardFailed) {
+                    Button("OK", role: .cancel) { }
+                } message: { Text(store.errorMessage ?? "Your workout is still here. Please try again.") }
                 .onAppear {
                     if !initializedChoice {
                         kind = repeatSource?.repeatPlan?.workoutKind ?? store.preferredWorkout

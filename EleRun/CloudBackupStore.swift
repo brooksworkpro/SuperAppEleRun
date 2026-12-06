@@ -36,7 +36,6 @@ final class CloudBackupStore {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var scheduled: Task<Void, Never>?
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
-    @ObservationIgnored private var pollTask: Task<Void, Never>?
     @ObservationIgnored private var conflictRevision: Int?
     @ObservationIgnored private let checkpointURL = URL.applicationSupportDirectory
         .appending(path: "EleRun/cloud-checkpoint-v1.json")
@@ -213,8 +212,21 @@ final class CloudBackupStore {
                 try await api.validateAppleCredential()
             }
             for _ in 0..<3 {
-                let remote = try await api.fetchBackup()
+                let revision = try await api.fetchBackupRevision()
                 guard currentGeneration == generation else { return }
+                let fetched: BackupRow?
+                if let revision {
+                    if checkpoint?.revision == revision, let base = checkpoint?.base {
+                        fetched = BackupRow(revision: revision, payload: base)
+                    } else {
+                        fetched = try await api.fetchBackup()
+                        guard currentGeneration == generation else { return }
+                    }
+                } else { fetched = nil }
+                let remote = fetched.map { BackupRow(revision: $0.revision, payload: $0.payload.withoutActiveSession) }
+                guard journal.state.activeSession == nil else {
+                    hasPendingChanges = true; status = "Will sync after your workout"; return
+                }
                 let phone = try JournalJSON.snapshot(journal.state)
                 let proposed: JournalJSON
                 if let remote {
@@ -223,7 +235,7 @@ final class CloudBackupStore {
                         proposed = remote.payload
                     } else {
                         var merge = JournalMerge(preferPhone: preferPhone ?? true)
-                        proposed = merge.combine(base: checkpoint?.base, phone: phone, cloud: remote.payload) ?? phone
+                        proposed = merge.combine(base: checkpoint?.base?.withoutActiveSession, phone: phone, cloud: remote.payload) ?? phone
                         if !merge.conflicts.isEmpty && (preferPhone == nil || conflictRevision != remote.revision) {
                             conflict = true; conflictRevision = remote.revision
                             status = "Choose which edits to keep"
@@ -234,13 +246,15 @@ final class CloudBackupStore {
                 _ = try proposed.savedState()
                 // Read revision + compare-and-swap prevents one phone overwriting a
                 // backup uploaded by another phone during this request.
-                let accepted: JournalJSON
-                if proposed == remote?.payload { accepted = proposed }
+                let needsSessionRemoval = fetched?.payload["activeSession"] != nil
+                let acceptedRow: BackupRow
+                if let remote, proposed == remote.payload, !needsSessionRemoval { acceptedRow = remote }
                 else {
                     guard let row = try await api.saveBackup(proposed, revision: remote?.revision ?? 0) else { continue }
-                    accepted = row.payload
+                    acceptedRow = row
                 }
                 guard currentGeneration == generation else { return }
+                let accepted = acceptedRow.payload.withoutActiveSession
                 // The user can edit or start a workout while the request is in flight.
                 // Rebase those changes instead of replacing them with stale data.
                 let latest = try JournalJSON.snapshot(journal.state)
@@ -248,7 +262,8 @@ final class CloudBackupStore {
                 let rebased = pending.combine(base: phone, phone: latest, cloud: accepted) ?? latest
                 var restored = try rebased.savedState()
                 restored.preferences?.healthRequested = journal.preferences.healthRequested
-                if latest == phone { pauseRestoredSession(&restored) }
+                // Cloud never restores or replaces this phone's live recording.
+                restored.activeSession = journal.state.activeSession
                 if restored != journal.state {
                     applying = true
                     let saved = journal.commit(restored)
@@ -256,6 +271,7 @@ final class CloudBackupStore {
                     guard saved else { throw BackupError.localStorage }
                 }
                 checkpoint?.base = accepted
+                checkpoint?.revision = acceptedRow.revision
                 checkpoint?.lastSync = Date()
                 try writeCheckpoint()
                 lastSync = checkpoint?.lastSync
@@ -338,13 +354,6 @@ final class CloudBackupStore {
         let data = try JSONEncoder().encode(checkpoint)
         try data.write(to: checkpointURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
-    private func pauseRestoredSession(_ state: inout SavedState) {
-        guard var active = state.activeSession else { return }
-        let last = active.checkpoint ?? active.startedAt
-        active.accumulated = active.elapsed(at: last)
-        active.resumedAt = nil; active.recovered = true; active.autoPaused = false
-        state.activeSession = active
-    }
     private func startObservers() {
         monitorTask = Task { [weak self] in
             let monitor = NWPathMonitor()
@@ -353,12 +362,6 @@ final class CloudBackupStore {
                 self.offline = path.status != .satisfied
                 if !self.offline { self.schedule() }
                 else if self.signedIn { self.status = "Offline · saved on this phone" }
-            }
-        }
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
-                await self?.sync()
             }
         }
     }

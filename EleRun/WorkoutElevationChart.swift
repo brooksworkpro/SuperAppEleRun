@@ -89,7 +89,7 @@ struct WorkoutElevationChart: View {
     }
 
     private struct Sample: Identifiable {
-        let id: UUID
+        let id: Date
         let minutes: Double
         let altitude: Double
         let series: Int

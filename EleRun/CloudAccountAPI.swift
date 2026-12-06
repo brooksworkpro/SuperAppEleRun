@@ -132,6 +132,12 @@ actor CloudAccountAPI {
         try persist(saved)
         return saved.identity
     }
+    func fetchBackupRevision() async throws -> Int? {
+        struct Revision: Decodable { let revision: Int }
+        let data = try await authorized("rest/v1/journal_backups", method: "GET", query: [
+            URLQueryItem(name: "select", value: "revision"), URLQueryItem(name: "limit", value: "1")])
+        return try JSONDecoder().decode([Revision].self, from: data).first?.revision
+    }
     func fetchBackup() async throws -> BackupRow? {
         let data = try await authorized("rest/v1/journal_backups", method: "GET", query: [
             URLQueryItem(name: "select", value: "revision,payload"), URLQueryItem(name: "limit", value: "1")])
