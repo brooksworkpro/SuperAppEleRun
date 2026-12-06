@@ -6,7 +6,18 @@
 - Today is redesigned in step two and opts in with emberScreen. Live workout, workout details/editor, Health and You remain deferred and keep the compatibility scope; Today explicitly opts workout/editor presentations out. App-wide canvas and the selected colorway apply.
 - No visual change may alter saved or active plan snapshots, unit formatters or missing-value rules, reward eligibility, measurements, test protocols, cardio-age calculations, accounts/backup, purchases or playback.
 - Retain all five native tabs and existing navigation/presentation behavior. Preserve the original 2D runner, medals and tier artwork; artwork geometry and reveal-animation timing are not interface tokens.
+- Owner direction: premium NRC/Strava/Apple Fitness-like hierarchy through structure, not extra content, decorations, warnings or features. Retain Today, Plan, Health, Awards, You. Do not restore removed settings or text. No changes to training, reward, units, Health, account/backup, RevenueCat or coach-playback logic for layout work.
+- Elevation chart is presentation of saved finite altitude samples only, with min/max and gaps broken by capture segment, missing altitude or time discontinuity. It never changes ascent/descent/terrain calculations. No chart when there is insufficient data.
+- Measurements/check-in retain typed input, keyboard Done, whole-number/half-waist rules, validation and untouched-value precision. Shared fields and +/- targets are at least 56pt; rating targets 56pt, with more group spacing. Blood pressure fields have separate labels in both entry flows. No new symptom inputs or warning copy. Measurement/check-in Save stays anchored at the bottom. Feet/inches and accessibility text use stacked stepper controls, without changing accepted values or increments.
 - Seed/sample rules, weekly membership, data validity and workout-summary data presentation are governed by the main memory and feature notes, not screenshots.
+
+## Review refinements (steps one and two)
+- Ember scope wraps the whole check-in/measurement sheet, including bottom Save and toolbars. Other step-one sheets own their scope; live workouts/details remain deferred.
+- Selected run days and Chips use Text fill/Canvas labels; unselected uses Raised/hairline. Preserve selection accessibility traits. Ember Eyebrow labels keep sentence case.
+- Theme previews show the previewed theme color in the sample workout bar/label and progress; pose previews stay neutral. Tip amounts use secondary buttons with headline prices; purchase flow is unchanged.
+- Fitness owns its Ember scope, shared list cards/recommendation/button styling and unchanged test/result/navigation actions. Live test countdown/timer use 120-point thin, monospaced HeroNumber scaled with Dynamic Type; result reveals keep their prior size.
+- Measurement values stack below titles at accessibility text sizes; formatting and editing rules stay unchanged.
+- Gauge marker starts at a finite previous/current age before the first frame; the gap starts at realAge. Gap/glow appear only above realAge; equal/younger comparisons use Positive. Today hides the last-workout row when it duplicates done-today, retaining See all workouts.
 
 ## Today and shared gauge (step two)
 - Today: Canvas, 20-point side margins, 16-point card gaps. Date above greeting, no EleRun/subtitle. Weekly check-in chip appears only when due and uses the existing prompt/sheet.

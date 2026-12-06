@@ -22,36 +22,41 @@ struct FitnessView: View {
     @State private var page: FitnessPage?
 
     var body: some View {
-        Group {
-            List {
-                introduction
-                tests
-                currentEstimate
-                results
-                Section("Other options") {
-                    Button("Add an existing lab or wearable result") { sheet = .external }
-                    Button("Read the methods & research") { page = .science }
-                    Text("You can use your profile estimate without taking a test.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
+        List {
+            introduction.emberSection()
+            tests.emberSection()
+            currentEstimate.emberSection()
+            results.emberSection()
+            otherOptions.emberSection()
+        }
+        .emberList()
+        .navigationTitle("Fitness").navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .sheet(item: $sheet) { sheetContent($0) }
+        .fullScreenCover(item: $test) { FieldTestFlowView(kind: $0) }
+        .navigationPage(item: $page) { destination in
+            switch destination {
+            case .science: ScienceView()
+            case .result(let result): FitnessResultDetailView(result: result)
             }
-            .navigationTitle("Fitness").navigationBarTitleDisplayMode(.inline)
-            .toolbar(.visible, for: .navigationBar)
-            .sheet(item: $sheet) { sheetContent($0) }
-            .fullScreenCover(item: $test) { FieldTestFlowView(kind: $0) }
-            .navigationPage(item: $page) { destination in
-                switch destination {
-                case .science: ScienceView()
-                case .result(let result): FitnessResultDetailView(result: result)
-                }
-            }
+        }
+        .emberScreen()
+    }
+    private var otherOptions: some View {
+        Section("Other options") {
+            Button("Add an existing lab or wearable result") { sheet = .external }
+                .buttonStyle(SecondaryButtonStyle())
+            Button("Read the methods & research") { page = .science }
+                .buttonStyle(SecondaryButtonStyle())
+            Text("You can use your profile estimate without taking a test.")
+                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
         }
     }
     private var introduction: some View {
         Section {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 14) {
-                    Image(systemName: "figure.run.circle.fill").font(.system(size: 54)).foregroundStyle(RunStyle.orange)
+                    IconBubble(symbol: "figure.run.circle.fill")
                     VStack(alignment: .leading, spacing: 4) {
                         Eyebrow(text: "Guided field tests")
                         Text("Test your fitness.").font(.title.bold())
@@ -77,13 +82,11 @@ struct FitnessView: View {
     }
     private func testRow(_ kind: FieldTestKind) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: kind.symbol).font(.title2).foregroundStyle(RunStyle.orange)
-                .frame(width: 42, height: 48).background(RunStyle.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
-            VStack(alignment: .leading, spacing: 5) {
-                Text(kind.title(units: store.preferences.units)).font(.headline)
+            IconBubble(symbol: kind.symbol)
+            VStack(alignment: .leading, spacing: Space.x8) {
+                Text(kind.title(units: store.preferences.units)).font(RunType.headline).foregroundStyle(RunStyle.primaryText)
                 if kind == FieldTestKind.recommended(profileEstimate: store.profileVO2Estimate) {
-                    Text(store.profileVO2Estimate == nil ? "Suggested starting test" : "Suggested from your profile estimate")
-                        .font(.caption).foregroundStyle(RunStyle.orange)
+                    Chip(title: store.profileVO2Estimate == nil ? "Suggested starting test" : "Suggested from your profile estimate")
                 }
             }
             Spacer(minLength: 0)
@@ -100,6 +103,7 @@ struct FitnessView: View {
                 LabeledContent("Reading date", value: date.formatted(date: .abbreviated, time: .shortened))
             }
             Button("Edit profile & exercise habits") { sheet = .profile }
+                .buttonStyle(SecondaryButtonStyle())
         }
     }
     private var results: some View {
@@ -130,7 +134,7 @@ struct FitnessView: View {
             }
             Text(result.source).font(.caption).foregroundStyle(.secondary)
             if let test = result.fieldTest {
-                Label("\(test.timeLabel) · view test inputs", systemImage: test.kind.symbol).font(.caption).foregroundStyle(RunStyle.orange)
+                Label("\(test.timeLabel) · view test inputs", systemImage: test.kind.symbol).font(RunType.caption).foregroundStyle(RunStyle.accentText)
             }
         }.padding(.vertical, 5)
     }

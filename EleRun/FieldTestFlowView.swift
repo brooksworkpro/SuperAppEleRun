@@ -114,7 +114,7 @@ struct FieldTestFlowView: View {
                 ProgressView().tint(RunStyle.orange)
                 Text("Finding GPS…").font(.headline)
             } else if runtime.phase == .countdown {
-                HeroNumber(value: runtime.countdown > 0 ? "\(runtime.countdown)" : "Go")
+                HeroNumber(value: runtime.countdown > 0 ? "\(runtime.countdown)" : "Go", size: 120)
                     .contentTransition(.numericText()).accessibilityIdentifier("fitnessTest.countdown")
                 Text(runtime.countdown > 0 ? "Get ready" : "Waiting for the starting GPS fix…")
                     .font(.subheadline).foregroundStyle(.secondary)
@@ -129,7 +129,7 @@ struct FieldTestFlowView: View {
     }
     private var timeProgress: some View {
         VStack(spacing: 10) {
-            HeroNumber(value: runtime.phase == .locating ? "—:—" : runtime.timeLabel)
+            HeroNumber(value: runtime.phase == .locating ? "—:—" : runtime.timeLabel, size: 120)
                 .contentTransition(.numericText()).accessibilityIdentifier("fitnessTest.timer")
             Text(kind == .cooper ? "Time remaining" : "Elapsed time").font(.subheadline).foregroundStyle(.secondary)
             if kind == .cooper {

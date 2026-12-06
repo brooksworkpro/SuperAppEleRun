@@ -23,7 +23,7 @@ struct RunnerAppearancePreviewView: View {
                     Text(title).font(.largeTitle.bold())
                     Label("Preview · not yet unlocked", systemImage: "eye").foregroundStyle(RunStyle.secondaryText)
                     Text(requirement).font(.headline)
-                    SwiftUI.ProgressView(value: progress).tint(RunStyle.primaryText)
+                    SwiftUI.ProgressView(value: progress).tint(previewColor)
                     Text("Your current choices stay in place. This preview does not change your training or unlock the item.")
                         .font(.subheadline).foregroundStyle(.secondary)
                     Text("Level \(store.level) · \(store.levelName)").font(.caption).foregroundStyle(.secondary)
@@ -43,11 +43,14 @@ struct RunnerAppearancePreviewView: View {
                     Label("Today’s workout", systemImage: "figure.run").font(.headline)
                     Spacer()
                     Image(systemName: "play.circle.fill").font(.largeTitle)
-                }.foregroundStyle(RunStyle.primaryText).padding(Space.x16)
-                    .background(RunStyle.elevated, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+                }.foregroundStyle(theme.color).padding(Space.x16)
+                    .background(theme.color.opacity(RunOpacity.artworkTint), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
                 SwiftUI.ProgressView(value: 0.65).tint(theme.color)
             }.emberCard()
         }
+    }
+    private var previewColor: Color {
+        switch preview { case .pose: RunStyle.primaryText; case .theme(let theme): theme.color }
     }
     private var title: String {
         switch preview { case .pose(let p): p.name; case .theme(let t): t.name }

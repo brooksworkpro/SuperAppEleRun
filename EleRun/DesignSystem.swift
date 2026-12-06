@@ -66,10 +66,11 @@ struct Chip: View {
         HStack(spacing: Space.x8) {
             if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
             Text(title)
-        }.font(RunType.footnote).foregroundStyle(RunStyle.primaryText)
+        }.font(RunType.footnote).foregroundStyle(selected ? RunStyle.canvas(scheme) : RunStyle.primaryText)
             .padding(.horizontal, Space.x12).frame(minHeight: 36)
-            .background(RunStyle.elevated, in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? RunStyle.primaryText : RunStyle.hairline(scheme), lineWidth: 1))
+            .background(selected ? RunStyle.primaryText : RunStyle.elevated, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? .clear : RunStyle.hairline(scheme), lineWidth: 1))
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 struct EmberCard: ViewModifier {
@@ -211,7 +212,12 @@ struct NumberWithUnit: View {
 struct HeroNumber: View {
     let value: String
     var unit = ""
-    @ScaledMetric(relativeTo: .largeTitle) private var size = 72.0
+    @ScaledMetric(relativeTo: .largeTitle) private var size: Double
+    init(value: String, unit: String = "", size: Double = 72) {
+        self.value = value
+        self.unit = unit
+        _size = ScaledMetric(wrappedValue: size, relativeTo: .largeTitle)
+    }
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.x8) {
             Text(value).font(.system(size: size, weight: .thin)).monospacedDigit()

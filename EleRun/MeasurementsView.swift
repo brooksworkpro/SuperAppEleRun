@@ -31,7 +31,12 @@ struct MeasurementsView: View {
                     ForEach(MeasurementField.fields) { field in
                         Button { selected = field } label: {
                             VStack(alignment: .leading, spacing: Space.x4) {
-                                SettingsRow(title: field.rawValue, detail: value(field), icon: field.symbol, chevron: true)
+                                SettingsRow(title: field.rawValue,
+                                    detail: typeSize.isAccessibilitySize ? nil : value(field), icon: field.symbol, chevron: true)
+                                if typeSize.isAccessibilitySize {
+                                    Text(value(field)).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                                        .padding(.leading, 42)
+                                }
                                 Text(sourceLabel(field)).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                                     .padding(.leading, 42).padding(.bottom, Space.x8)
                             }
@@ -86,7 +91,7 @@ struct MeasurementEditor: View {
                     }
                     if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
                 }.padding(24)
-            }.emberScreen().navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
+            }.navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     PrimaryButton(title: "Save measurement", symbol: "checkmark", action: save)
                         .disabled(!invalidMeasurements.isEmpty)
@@ -97,7 +102,7 @@ struct MeasurementEditor: View {
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
                 .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
                 .onAppear(perform: load)
-        }.presentationDetents([.medium, .large])
+        }.emberScreen().presentationDetents([.medium, .large])
     }
     private var stepper: some View {
         MeasurementStepper(title: field.rawValue, value: $number, range: range, step: step, input: input)

@@ -11,9 +11,20 @@ struct CardioAgeGauge: View {
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 108.0
     @State private var gapFraction = 0.0
-    @State private var markerAge = 25.0
+    @State private var markerAge: Double
     @State private var historyOpacity = 0.0
     @State private var visible = false
+
+    init(cardioAge: Double?, realAge: Int, previousAge: Double? = nil, restingHeartRate: Double? = nil) {
+        self.cardioAge = cardioAge
+        self.realAge = realAge
+        self.previousAge = previousAge
+        self.restingHeartRate = restingHeartRate
+        // Seed the one-time reveal position before the first frame; later readings use motionKey.
+        let current = cardioAge.flatMap { $0.isFinite ? $0 : nil }
+        let previous = previousAge.flatMap { $0.isFinite ? $0 : nil }
+        _markerAge = State(initialValue: previous ?? current ?? Double(realAge))
+    }
 
     private var age: Double? { cardioAge.flatMap { $0.isFinite ? $0 : nil } }
     private var prior: Double? { previousAge.flatMap { $0.isFinite ? $0 : nil } }
@@ -63,7 +74,7 @@ struct CardioAgeGauge: View {
             GaugeArc(start: 25, end: Double(realAge))
                 .stroke(RunStyle.green.opacity(0.45), style: arcStroke(12))
             if let age {
-                gapArc(to: age)
+                if age > Double(realAge) { gapArc(to: age) }
                 if let prior {
                     GaugeArc(start: prior, end: age)
                         .stroke(RunStyle.green, style: arcStroke(4))
@@ -124,7 +135,8 @@ struct CardioAgeGauge: View {
     }
 
     private var comparisonText: Text {
-        guard age != nil, difference != 0 else { return Text(comparison).foregroundColor(RunStyle.secondaryText) }
+        guard age != nil else { return Text(comparison).foregroundColor(RunStyle.secondaryText) }
+        if difference == 0 { return Text(comparison).foregroundColor(RunStyle.positiveText) }
         let color = difference > 0 ? RunStyle.accentText : RunStyle.positiveText
         let suffix = difference > 0 ? " above your age" : " younger than your age"
         var value = AttributedString(years + suffix)

@@ -92,14 +92,14 @@ struct TipJarView: View {
         Button {
             Task { await tips.purchase(product) }
         } label: {
-            Text(product.localizedPriceString)
+            Text(product.localizedPriceString).font(RunType.headline)
                 .overlay(alignment: .trailing) {
                     if tips.purchasingID == product.productIdentifier {
-                        ProgressView().tint(RunStyle.actionLabel).accessibilityLabel("Confirming tip")
+                        ProgressView().tint(RunStyle.primaryText).accessibilityLabel("Confirming tip")
                     }
                 }
         }
-        .buttonStyle(PrimaryButtonStyle())
+        .buttonStyle(SecondaryButtonStyle())
         .disabled(tips.isPurchasing || scenePhase != .active)
         .accessibilityLabel("\(product.localizedTitle), \(product.localizedPriceString), one-time tip")
         .accessibilityHint("Opens Apple’s purchase confirmation. Does not unlock features.")

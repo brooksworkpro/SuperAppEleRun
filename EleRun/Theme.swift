@@ -141,7 +141,7 @@ struct Eyebrow: View {
     let text: String
     var color: Color = .secondary
     var body: some View {
-        Text(text.uppercased()).font(RunType.caption).tracking(ember ? 0 : 1.4).foregroundStyle(color)
+        Text(ember ? text : text.uppercased()).font(RunType.caption).tracking(ember ? 0 : 1.4).foregroundStyle(color)
     }
 }
 struct SectionHeading: View {

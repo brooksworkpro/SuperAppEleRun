@@ -105,9 +105,9 @@ struct ProfileEditor: View {
         } label: {
             Text(Calendar.current.veryShortWeekdaySymbols[day - 1]).font(RunType.footnote)
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .foregroundStyle(RunStyle.primaryText)
-                .background(RunStyle.elevated, in: Circle())
-                .overlay(Circle().strokeBorder(selected ? RunStyle.primaryText : RunStyle.hairline(scheme), lineWidth: 1))
+                .foregroundStyle(selected ? RunStyle.canvas(scheme) : RunStyle.primaryText)
+                .background(selected ? RunStyle.primaryText : RunStyle.elevated, in: Circle())
+                .overlay(Circle().strokeBorder(selected ? .clear : RunStyle.hairline(scheme), lineWidth: 1))
         }.buttonStyle(.feedbackPlain).accessibilityLabel(Calendar.current.weekdaySymbols[day - 1])
             .accessibilityAddTraits(selected ? .isSelected : [])
     }

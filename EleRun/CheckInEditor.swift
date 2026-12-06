@@ -29,14 +29,14 @@ struct CheckInEditor: View {
                     ratings
                     optionalMeasurements
                 }.padding(20).padding(.bottom, 20)
-            }.emberScreen()
+            }
                 .safeAreaInset(edge: .bottom, spacing: 0) { saveAction }
                 .scrollDismissesKeyboard(.interactively)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
                 .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
                 .onAppear(perform: load)
-        }
+        }.emberScreen()
     }
     private var saveAction: some View {
         VStack(alignment: .leading, spacing: 12) {

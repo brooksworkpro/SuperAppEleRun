@@ -190,7 +190,7 @@ struct HomeView: View {
 
     private var lastWorkout: some View {
         VStack(spacing: Space.x8) {
-            if let workout = store.workouts.first {
+            if let workout = store.workouts.first, workout.id != todaysWorkout?.id {
                 Button { selectedWorkout = workout } label: {
                     TodayWorkoutRow(workout: workout, units: store.preferences.units)
                 }.buttonStyle(.plain).accessibilityIdentifier("today.lastWorkout")
@@ -215,7 +215,7 @@ struct HomeView: View {
     }
     @ViewBuilder private func pageContent(_ destination: HomePage) -> some View {
         switch destination {
-        case .fitness: FitnessView().environment(\.emberNight, false)
+        case .fitness: FitnessView()
         case .science: ScienceView()
         case .options: WorkoutSettingsView()
         case .history: SavedWorkoutsView()
