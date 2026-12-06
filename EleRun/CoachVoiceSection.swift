@@ -15,9 +15,7 @@ struct CoachVoiceSection: View {
                 SettingsRow(title: "Spoken phase cues", icon: "speaker.wave.2")
             }
             LabeledContent("Voice level") {
-                Slider(value: option(\.voiceVolume), in: 0.2...1, onEditingChanged: { editing in
-                    if !editing { AppHaptics.changedSelection() }
-                })
+                Slider(value: option(\.voiceVolume), in: 0.2...1)
                     .frame(maxWidth: 160).accessibilityLabel("Voice level")
             }
         } header: {

@@ -118,7 +118,7 @@ struct FitnessMilestoneView: View {
     private func celebrate() {
         store.acknowledgeFitnessMilestone(milestone.id)
         guard !revealed else { return }
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        AppHaptics.milestone()
         revealed = true
     }
 }

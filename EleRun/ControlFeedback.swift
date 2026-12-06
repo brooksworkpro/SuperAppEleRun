@@ -4,45 +4,38 @@ import AudioToolbox
 
 @MainActor
 enum AppHaptics {
-    private static let tap = UIImpactFeedbackGenerator(style: .medium)
-    private static let selection = UISelectionFeedbackGenerator()
     private static let segmentImpact = UIImpactFeedbackGenerator(style: .heavy)
     private static let holdImpact = UIImpactFeedbackGenerator(style: .light)
-    private static let holdSuccess = UINotificationFeedbackGenerator()
-    private static var lastFeedback = Date.distantPast
+    private static let success = UINotificationFeedbackGenerator()
 
-    static func control() {
-        guard UIApplication.shared.applicationState == .active,
-              Date.now.timeIntervalSince(lastFeedback) > 0.12 else { return }
-        lastFeedback = .now
-        tap.prepare()
-        tap.impactOccurred(intensity: 1.0)
-    }
-
-    static func changedSelection() {
-        guard UIApplication.shared.applicationState == .active,
-              Date.now.timeIntervalSince(lastFeedback) > 0.12 else { return }
-        lastFeedback = .now
-        selection.prepare()
-        selection.selectionChanged()
+    private static var enabled: Bool {
+        EleRunStore.shared.preferences.hapticsEnabled ?? true
     }
 
     static func holdStarted() {
-        guard UIApplication.shared.applicationState == .active else { return }
-        lastFeedback = .now
+        guard enabled, UIApplication.shared.applicationState == .active else { return }
         holdImpact.prepare()
         holdImpact.impactOccurred(intensity: 1)
-        holdSuccess.prepare()
+        success.prepare()
     }
 
     static func holdSucceeded() {
-        guard UIApplication.shared.applicationState == .active else { return }
-        lastFeedback = .now
-        holdSuccess.notificationOccurred(.success)
+        guard enabled, UIApplication.shared.applicationState == .active else { return }
+        success.notificationOccurred(.success)
+    }
+
+    static func milestone() {
+        guard enabled, UIApplication.shared.applicationState == .active else { return }
+        success.notificationOccurred(.success)
+    }
+
+    static func rewardReveal() {
+        guard enabled, UIApplication.shared.applicationState == .active else { return }
+        holdImpact.impactOccurred(intensity: 0.6)
     }
 
     static func segment() {
-        lastFeedback = .now
+        guard enabled else { return }
         if UIApplication.shared.applicationState == .active {
             segmentImpact.prepare()
             segmentImpact.impactOccurred(intensity: 1)
@@ -53,14 +46,12 @@ enum AppHaptics {
     }
 }
 
-/// Wrap activation, not touches: disabled controls stay silent, scrolling does
-/// not buzz, and VoiceOver/keyboard activation receives the same feedback.
-/// The inner native style preserves role, tint, sizing and pressed appearance.
+/// Retain the existing native role, tint, sizing and pressed appearance without
+/// adding feedback to ordinary button activations.
 struct FeedbackButtonStyle<Base: PrimitiveButtonStyle>: PrimitiveButtonStyle {
     let base: Base
     func makeBody(configuration: Configuration) -> some View {
         Button(role: configuration.role) {
-            AppHaptics.control()
             configuration.trigger()
         } label: { configuration.label }
         .buttonStyle(base)
@@ -87,7 +78,6 @@ struct FeedbackToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Toggle(isOn: Binding(get: { configuration.isOn }, set: {
             guard configuration.isOn != $0 else { return }
-            AppHaptics.changedSelection()
             configuration.isOn = $0
         })) { configuration.label }
         .toggleStyle(.switch)
@@ -95,11 +85,10 @@ struct FeedbackToggleStyle: ToggleStyle {
 }
 
 extension Binding where Value: Equatable {
-    /// Used on discrete user controls only; never on text input or live scrubbing.
+    /// Keep discrete selections from saving an unchanged value; never emit haptics.
     @MainActor func selectionFeedback() -> Binding<Value> {
         Binding(get: { wrappedValue }, set: { value in
             guard value != wrappedValue else { return }
-            AppHaptics.changedSelection()
             wrappedValue = value
         })
     }

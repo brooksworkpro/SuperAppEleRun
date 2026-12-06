@@ -152,7 +152,7 @@ struct WorkoutFlowView: View {
     private var planOverview: some View {
         VStack(alignment: .leading, spacing: 16) {
             Eyebrow(text: "\(plan.minutes) minutes · \(matchingRepeatPlan == nil ? "today's plan" : "same saved structure")")
-            Text(plan.title).font(.headline)
+            Text(WorkoutKind.displayName(plan.title)).font(.headline)
             PlanTimeline(phases: plan.phases)
             Text(plan.reason).font(.subheadline).foregroundStyle(.secondary)
             Text("Includes warm-up and cool-down. You can stop anytime.")

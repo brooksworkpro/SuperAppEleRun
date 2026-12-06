@@ -19,7 +19,7 @@ struct HomeView: View {
     @State private var reviewRecordedSymptoms = false
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
-        let time = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening"
+        let time = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
         return store.displayName.isEmpty ? time : "\(time), \(store.displayName)"
     }
 
@@ -75,8 +75,8 @@ struct HomeView: View {
         if store.safetyHold { return "Good to see you." }
         if store.state.activeSession != nil { return "Your workout is ready." }
         if todaysWorkout != nil { return "Nice work today." }
-        if restDay { return store.preferences.planPaused ? "Plan is paused." : "Rest day." }
-        return "Today: \(store.todayPlan.minutes) min \(store.todaysKind == .walkRun ? "walk–run" : "easy walk")."
+        if restDay { return store.preferences.planPaused ? "Plan is paused." : "No workout planned today." }
+        return "Today: \(store.todayPlan.minutes) min \(store.todaysKind.rawValue)."
     }
     @ViewBuilder private var todayCard: some View {
         if store.safetyHold || store.state.activeSession != nil {
@@ -84,7 +84,7 @@ struct HomeView: View {
         } else if let workout = todaysWorkout {
             VStack(alignment: .leading, spacing: 16) {
                 Eyebrow(text: store.state.isDemo ? "Sample journey" : "Done today", color: RunStyle.positive(scheme))
-                Label(workout.title, systemImage: "checkmark.circle.fill").font(.title2.bold())
+                Label(WorkoutKind.displayName(workout.title), systemImage: "checkmark.circle.fill").font(.title2.bold())
                 CompletedWorkoutCardDetails(workout: workout, units: store.preferences.units)
                 PrimaryButton(title: "Go again", symbol: "arrow.clockwise", minimumHeight: 64) { repeatedWorkout = workout }
                     .accessibilityIdentifier("today.goAgain")
@@ -95,9 +95,9 @@ struct HomeView: View {
             }.runCard()
         } else if restDay {
             VStack(alignment: .leading, spacing: 16) {
-                Eyebrow(text: store.preferences.planPaused ? "Time off" : "Rest day")
+                Eyebrow(text: store.preferences.planPaused ? "Time off" : "Today's workout")
                 Label("Rest day", systemImage: "leaf").font(.title2.bold())
-                Text("Rest day.")
+                Text("Extra workouts are optional.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Start an extra workout", minimumHeight: 64) { sheet = .workout }
                 Button("Adjust my schedule") { sheet = .profile }.font(.subheadline.weight(.semibold)).frame(minHeight: 44)
@@ -110,7 +110,7 @@ struct HomeView: View {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     Eyebrow(text: "Today's workout")
-                    Text(store.safetyHold ? "Check-in warning" : store.todaysKind == .walkRun ? "Walk–run" : "Easy walk")
+                    Text(store.safetyHold ? "Check-in warning" : store.todaysKind.rawValue)
                         .font(.title.bold()).tracking(-0.6)
                 }
                 Spacer(minLength: 0)
@@ -124,7 +124,7 @@ struct HomeView: View {
                     .font(.subheadline).foregroundStyle(.secondary)
                 PrimaryButton(title: "Review recorded symptoms") { reviewRecordedSymptoms = true }
             } else {
-                Text(store.todaysKind == .walkRun ? "Walk and jog." : "Easy walk.")
+                Text(store.todaysKind.rawValue + ".")
                     .font(.subheadline).foregroundStyle(.secondary)
                 PlanTimeline(phases: store.todayPlan.phases)
                 HStack(spacing: 16) { legend("Jog", color: RunStyle.orange); legend("Walk", color: RunStyle.blue.opacity(0.65)) }

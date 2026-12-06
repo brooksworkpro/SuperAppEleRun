@@ -27,7 +27,7 @@ struct WorkoutDistanceHero: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(workout.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
                 .font(.subheadline).foregroundStyle(.secondary)
-            Text(workout.title).font(.title2.bold()).padding(.bottom, 8)
+            Text(WorkoutKind.displayName(workout.title)).font(.title2.bold()).padding(.bottom, 8)
             Text(reading.value).font(.system(size: numberSize, weight: .light))
                 .tracking(-3).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
             Text(reading.unit).font(.title3.weight(.medium)).foregroundStyle(.secondary)

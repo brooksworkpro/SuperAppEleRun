@@ -181,8 +181,8 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                     return
                 }
                 let audio = AVAudioSession.sharedInstance()
-                // Explicit mixing keeps Spotify/Apple Music playing; iOS lowers it only for this cue.
-                try audio.setCategory(.playback, mode: .voicePrompt, options: [.mixWithOthers, .duckOthers])
+                // Pause spoken audio during the cue; music only ducks until deactivation.
+                try audio.setCategory(.playback, mode: .voicePrompt, options: [.interruptSpokenAudioAndMixWithOthers, .duckOthers])
                 try audio.setActive(true)
                 audioActive = true
                 beginCueBackgroundTask()
@@ -222,7 +222,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         playbackID = id
         do {
             let audio = AVAudioSession.sharedInstance()
-            try audio.setCategory(.playback, mode: .voicePrompt, options: [.mixWithOthers, .duckOthers])
+            try audio.setCategory(.playback, mode: .voicePrompt, options: [.interruptSpokenAudioAndMixWithOthers, .duckOthers])
             try audio.setActive(true)
             audioActive = true
             beginCueBackgroundTask()

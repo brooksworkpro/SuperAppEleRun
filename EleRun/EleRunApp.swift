@@ -11,8 +11,6 @@ struct EleRunApp: App {
         WindowGroup {
             RootView().environment(store).environment(tips).environment(backup)
                 .preferredColorScheme(colorScheme).tint(RunStyle.orange)
-                .buttonStyle(.feedbackAutomatic)
-                .toggleStyle(FeedbackToggleStyle())
                 .onChange(of: store.preferences.appTheme, initial: true) { _, name in
                     BrandPalette.shared.name = name
                 }
@@ -60,7 +58,6 @@ struct RootView: View {
     @State private var offeredSetup = false
     private var tabSelection: Binding<Int> {
         Binding(get: { selection }, set: { tab in
-            AppHaptics.control()
             selection = tab
         })
     }

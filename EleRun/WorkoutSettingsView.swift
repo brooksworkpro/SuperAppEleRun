@@ -37,7 +37,7 @@ struct WorkoutSettingsView: View {
             }).selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }
-            Text("Your chosen time is a limit. The first two weeks start shorter. Choose Walk or Walk & Jog each time.")
+            Text("Your chosen time is a limit. The first two weeks start shorter. Choose Easy walk or Walk & jog each time.")
                 .font(.caption).foregroundStyle(.secondary)
             Text("Recent workouts and check-ins guide small plan changes.")
                 .font(.caption).foregroundStyle(.secondary)

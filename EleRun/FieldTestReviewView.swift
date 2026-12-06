@@ -149,7 +149,7 @@ struct FieldTestReviewView: View {
         validation = nil
         appliedResult = result
         resultApplied = true
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        AppHaptics.milestone()
     }
 }
 

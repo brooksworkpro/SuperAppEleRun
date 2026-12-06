@@ -5,7 +5,7 @@ import AudioToolbox
 @MainActor
 enum RewardFeedback {
     static func play(sound: Bool) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.6)
+        AppHaptics.rewardReveal()
         if sound { AudioServicesPlaySystemSound(1057) }
     }
 }
@@ -89,7 +89,6 @@ struct WorkoutSavedMoment: View {
     private func reveal() async {
         guard !confirmed else { return }
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { confirmed = true }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.5)
         guard hasRewards else { return }
         do { try await Task.sleep(for: .milliseconds(600)) } catch { return }
         guard !Task.isCancelled else { return }

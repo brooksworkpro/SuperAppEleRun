@@ -70,6 +70,18 @@ struct RunnerPreferences: Codable, Equatable {
     var preferredWorkout: WorkoutKind?
     var healthRequested: Bool?
     var healthPreferredFields: [String]?
+    var hapticsEnabled: Bool? // Missing in older journals means on.
+}
+
+extension WorkoutKind {
+    /// Normalize legacy names only for display, without rewriting saved titles.
+    static func displayName(_ name: String) -> String {
+        switch name.lowercased() {
+        case "walk–run", "walk and jog", "walk & jog": walkRun.rawValue
+        case "easy walk": walk.rawValue
+        default: name
+        }
+    }
 }
 
 extension EleRunStore {

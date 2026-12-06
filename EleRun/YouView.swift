@@ -104,6 +104,14 @@ struct YouView: View {
             Picker(selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
                 ForEach(RunUnits.allCases) { Text($0.title).tag($0) }
             } label: { SettingsRow(title: "Units", icon: "ruler") }
+            Toggle(isOn: Binding(get: { store.preferences.hapticsEnabled ?? true }, set: { enabled in
+                var preferences = store.preferences
+                preferences.hapticsEnabled = enabled
+                store.setPreferences(preferences)
+            })) {
+                SettingsRow(title: "Haptics", icon: "waveform")
+            }
+            .accessibilityIdentifier("you.haptics")
         } header: { Text("Preferences") }
         footer: { Text(store.preferences.units.summary) }
             .listRowBackground(RunStyle.card(scheme))

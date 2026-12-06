@@ -35,7 +35,7 @@ struct HealthView: View {
     }
     private var baseline: some View {
         HStack(alignment: .top, spacing: 12) {
-            IconBubble(symbol: "hammer.fill")
+            IconBubble(symbol: "figure.walk")
             VStack(alignment: .leading, spacing: 8) {
                 Text("Your activity").font(.title3.bold())
                 Text(store.state.isDemo ? "Sample data. Choose Make it yours on Today." : "Your saved workouts and check-ins.")

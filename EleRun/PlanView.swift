@@ -83,7 +83,7 @@ struct PlanView: View {
         case .schedule: ProfileEditor(startFresh: false)
         case .workout: WorkoutFlowView()
         case .log:
-            WorkoutEditor(record: WorkoutRecord(date: Date(), title: "Walk–run", seconds: 1200, effort: .moderate),
+            WorkoutEditor(record: WorkoutRecord(date: Date(), title: WorkoutKind.walkRun.rawValue, seconds: 1200, effort: .moderate),
                           units: store.preferences.units)
         }
     }
@@ -105,7 +105,7 @@ struct WorkoutJournalRow: View {
             : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
         layout {
             VStack(alignment: .leading, spacing: 8) {
-                Text(workout.title).font(.headline).lineLimit(2)
+                Text(WorkoutKind.displayName(workout.title)).font(.headline).lineLimit(2)
                 Text(workout.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
                     .font(.caption).foregroundStyle(.secondary)
                 Text("\(WorkoutRecord.clock(workout.seconds)) min:sec")
@@ -141,11 +141,13 @@ struct PlanDayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
-                Text(scheduled ? store.trainingPlan(at: date).title : "Rest day").font(.largeTitle.bold())
+                Text(scheduled ? WorkoutKind.displayName(store.trainingPlan(at: date).title) : "Rest day").font(.largeTitle.bold())
                 if scheduled {
                     MetricTile(title: "Planned duration", value: "\(store.trainingPlan(at: date).minutes)", unit: "min").runCard()
                 } else {
-                    Text("No scheduled workout today.").foregroundStyle(.secondary)
+                    Text(date > .now && !Calendar.current.isDateInToday(date)
+                         ? "No workout planned" : "No scheduled workout today.")
+                        .foregroundStyle(.secondary)
                 }
                 if scheduled {
                     Text(store.trainingPlan(at: date).reason).font(.subheadline)

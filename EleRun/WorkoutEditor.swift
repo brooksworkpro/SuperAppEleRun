@@ -182,7 +182,9 @@ struct WorkoutEditor: View {
                 Text("Sample workout.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            TextField("Workout name", text: $title)
+            TextField("Workout name", text: Binding(
+                get: { WorkoutKind.displayName(title) }, set: { title = $0 }
+            ))
             DatePicker("Date", selection: $date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
             WorkoutClockTimes(workout: reviewedTiming, includesDate: false)
             HStack {

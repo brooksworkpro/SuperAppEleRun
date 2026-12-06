@@ -52,7 +52,7 @@ struct PlanScheduleRow: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
         return layout {
-            Text(scheduled ? plan.title : "Rest day")
+            Text(scheduled ? WorkoutKind.displayName(plan.title) : "Rest day")
                 .font(scheduled ? today ? .title2.bold() : .title3.weight(.semibold) : .subheadline.weight(.medium))
                 .foregroundStyle(scheduled ? Color.primary : Color.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
