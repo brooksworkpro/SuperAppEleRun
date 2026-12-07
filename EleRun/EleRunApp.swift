@@ -1,3 +1,4 @@
+#if !DEBUG
 import AuthenticationServices
 import SwiftUI
 
@@ -118,3 +119,4 @@ struct RootView: View {
         }
     }
 }
+#endif
