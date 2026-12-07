@@ -8,9 +8,15 @@ struct RunnerStage: View {
     var pose: String? = nil
     var animated = true
     var colors: [String: UInt32]? = nil
+    var bodyChoice: RunnerBody? = nil
+    var looping = false
+    var playbackPaused = false
+    var interactive = true
     @State private var visible = false
-    @State private var paused = false
+    @State private var started: Date?
+    @State private var runID = UUID()
 
+    private var resolvedBody: RunnerBody { bodyChoice ?? RunnerBody.following(store.profile.referenceSex) }
     private var loadout: RunnerVault {
         var vault = store.runnerVault
         if let preview {
@@ -21,23 +27,54 @@ struct RunnerStage: View {
                 for earlier in RunnerUnlockPath.all.prefix(step.number) { vault.record(earlier) }
             } else if !vault.earned.contains(preview.id) { vault.earned.append(preview.id) }
         }
-        if let colors {
-            vault.gearColors = (vault.gearColors ?? [:]).merging(colors) { _, new in new }
-        }
+        if let colors { vault.gearColors = (vault.gearColors ?? [:]).merging(colors) { _, new in new } }
         return vault
     }
-    private var animating: Bool { animated && visible && scenePhase == .active && !reduceMotion && !paused }
+    private var moving: Bool { started != nil && animated && visible && scenePhase == .active && !reduceMotion && !playbackPaused }
+    private var cycle: Double { RunnerMotion.duration(pose ?? loadout.currentPose) }
+    private var duration: Double { floor(5 / cycle) * cycle }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animating)) { timeline in
-            RunnerAvatar(vault: loadout, phase: animating ? timeline.date.timeIntervalSinceReferenceDate : 0,
-                         animated: animating, glow: store.tierJourney.tier.color, pose: pose)
-        }
-        .onAppear { visible = true }
-        .onDisappear { visible = false }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(preview.map { "Runner preview wearing \($0.name)" } ?? "Your runner, wearing your selected cosmetics")
-        .accessibilityValue(animating ? "Running illustration" : "Still illustration")
-        .accessibilityAction(named: paused ? "Resume animation" : "Pause animation") { paused.toggle() }
+        artwork
+            .contentShape(Rectangle())
+            .onAppear { visible = true; play() }
+            .onDisappear { visible = false; started = nil }
+            .onScrollVisibilityChange(threshold: 0.1) { showing in
+                visible = showing
+                if showing { play() } else { started = nil }
+            }
+            .onChange(of: loadout) { play() }
+            .onChange(of: pose) { play() }
+            .onChange(of: resolvedBody) { play() }
+            .onChange(of: scenePhase) { if scenePhase == .active { play() } else { started = nil } }
+            .onChange(of: reduceMotion) { play() }
+            .onChange(of: playbackPaused) { play() }
+            .onTapGesture { if interactive { play() } }
+            .task(id: runID) {
+                guard started != nil, !looping else { return }
+                do { try await Task.sleep(for: .seconds(duration)) } catch { return }
+                started = nil
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Your runner, \(resolvedBody.rawValue), wearing your selected gear.")
+            .accessibilityValue(moving ? "Running illustration" : "Still illustration")
+            .accessibilityAction(named: "Play animation") { play() }
+    }
+
+    @ViewBuilder private var artwork: some View {
+        if moving, let started {
+            TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+                let elapsed = max(0, timeline.date.timeIntervalSince(started))
+                let p = RunnerMotion.still + (looping ? elapsed : min(elapsed, duration)) / cycle
+                avatar(p, moving: true)
+            }
+        } else { avatar(RunnerMotion.still, moving: false) }
+    }
+    private func avatar(_ p: Double, moving: Bool) -> some View {
+        RunnerAvatar(vault: loadout, phase: p, animated: moving, glow: RunStyle.orange, pose: pose, bodyChoice: resolvedBody)
+    }
+    private func play() {
+        guard animated, visible, scenePhase == .active, !reduceMotion, !playbackPaused else { started = nil; return }
+        started = Date(); runID = UUID()
     }
 }

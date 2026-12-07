@@ -206,7 +206,7 @@ enum RunnerCatalog {
         var items = collection.compactMap { id, name -> RunnerReward? in
             guard let original = archivedCatalog.first(where: { $0.id == id }) else { return nil }
             return RunnerReward(id: id, name: name, slot: original.slot, tier: original.tier,
-                                palette: original.palette, design: original.design, requirements: original.requirements)
+                                palette: id == "headwear-band" ? "Ember" : original.palette, design: original.design, requirements: original.requirements)
         }
         for color in RunnerSolidColor.all {
             let original = archivedCatalog.first { $0.id == color.id }

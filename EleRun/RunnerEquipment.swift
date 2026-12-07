@@ -5,14 +5,8 @@ enum RunnerEquipment {
     static func face(_ ctx: inout GraphicsContext, head: CGPoint, radius r: CGFloat,
                      item: RunnerReward, color: Color, ink: Color) {
         let eyeY = head.y - r * 0.05
-        if item.design == 0 {
-            for dx in [0.15, 0.6] as [CGFloat] {
-                var eye = Path()
-                eye.addArc(center: CGPoint(x: head.x + r * dx, y: eyeY + r * 0.08), radius: r * 0.13,
-                           startAngle: .degrees(200), endAngle: .degrees(340), clockwise: false)
-                ctx.stroke(eye, with: .color(ink), style: StrokeStyle(lineWidth: r * 0.1, lineCap: .round))
-            }
-        } else if item.design == 3 {
+        guard item.design != 0 else { return }
+        if item.design == 3 {
             let rect = CGRect(x: head.x - r * 0.14, y: eyeY - r * 0.2, width: r * 1.15, height: r * 0.43)
             let shield = Path(roundedRect: rect, cornerRadius: r * 0.13)
             ctx.fill(shield, with: .color(color))
@@ -34,18 +28,16 @@ enum RunnerEquipment {
         if item.design != 0 {
             line(&ctx, CGPoint(x: head.x - r * 0.06, y: eyeY), CGPoint(x: head.x - r * 0.63, y: eyeY - r * 0.08), r * 0.08, color)
         }
-        var smile = Path()
-        smile.addArc(center: CGPoint(x: head.x + r * 0.42, y: head.y + r * 0.22), radius: r * 0.24,
-                     startAngle: .degrees(20), endAngle: .degrees(150), clockwise: false)
-        ctx.stroke(smile, with: .color(ink), style: StrokeStyle(lineWidth: r * 0.1, lineCap: .round))
     }
 
     static func headwear(_ ctx: inout GraphicsContext, head: CGPoint, radius r: CGFloat, item: RunnerReward, color: Color) {
         guard item.design != 0 else { return }
         let band = CGRect(x: head.x - r * 1.02, y: head.y - r * 0.62, width: r * 2.04, height: r * 0.32)
         if item.design == 1 {
-            ctx.fill(Path(roundedRect: band, cornerRadius: r * 0.12), with: .color(color))
-            ctx.stroke(Path(roundedRect: band, cornerRadius: r * 0.12), with: .color(.gray.opacity(0.5)), lineWidth: r * 0.03)
+            var curve = Path()
+            curve.move(to: CGPoint(x: 98, y: 41))
+            curve.addCurve(to: CGPoint(x: 124, y: 39.5), control1: CGPoint(x: 105, y: 36.5), control2: CGPoint(x: 116, y: 35.5))
+            ctx.stroke(curve, with: .color(color), style: StrokeStyle(lineWidth: 4.5, lineCap: .round))
         } else if item.design == 2 || item.design == 3 || item.design == 4 {
             var dome = Path()
             dome.addArc(center: CGPoint(x: head.x, y: head.y - r * 0.35), radius: r * 1.04,
