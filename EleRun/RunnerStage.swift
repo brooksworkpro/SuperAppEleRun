@@ -12,6 +12,7 @@ struct RunnerStage: View {
     var looping = false
     var playbackPaused = false
     var interactive = false
+    var accent: Color? = nil
     @State private var visible = false
     @State private var started: Date?
     @State private var runID = UUID()
@@ -77,7 +78,7 @@ struct RunnerStage: View {
         } else { avatar(RunnerMotion.still, moving: false) }
     }
     private func avatar(_ p: Double, moving: Bool) -> some View {
-        RunnerAvatar(vault: loadout, phase: p, animated: moving, glow: RunStyle.orange, pose: pose, bodyChoice: resolvedBody)
+        RunnerAvatar(vault: loadout, phase: p, animated: moving, glow: accent ?? RunStyle.orange, pose: pose, bodyChoice: resolvedBody)
     }
     private func play() {
         guard animated, visible, scenePhase == .active, !reduceMotion, !playbackPaused else { started = nil; return }

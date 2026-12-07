@@ -58,6 +58,7 @@ struct RunnerVault: Codable, Equatable {
     var poseID: String?
     var earnedPoses: [String]?
     var earnedThemes: [String]?
+    var celebratedThemes: [String]?
     // Optional to preserve existing journals and separately colored gear.
     var gearColors: [String: UInt32]?
     var earnedOptions: [String]?
@@ -90,6 +91,10 @@ struct RunnerVault: Codable, Equatable {
             vault.record(step)
         }
         vault.trackedID = RunnerUnlockPath.next(in: vault)?.id
+        // Older journals start quietly: only future colorways receive a new reveal.
+        if vault.celebratedThemes == nil {
+            vault.celebratedThemes = AppColorway.all.filter { vault.owns($0) }.map(\.id)
+        }
         return vault
     }
 

@@ -38,7 +38,7 @@ final class EleRunStore {
         } else if !hasCheckpoint { state = Self.sampleState() }
         guard !preservesUnreadableFile else { return }
         restoreActiveSession()
-        if !hasJournal || journalHasLegacySession || state.runnerVault == nil || state.profile.ageSetAt == nil {
+        if !hasJournal || journalHasLegacySession || state.runnerVault == nil || state.runnerVault?.celebratedThemes == nil || state.profile.ageSetAt == nil {
             if commit(state), !hasJournal, !hasCheckpoint { JournalRestoreGuard.markNewSample(state) }
         }
     }
@@ -378,6 +378,9 @@ final class EleRunStore {
         // UI edits may change a look, never mint ownership or skip a step.
         vault.soundEnabled = proposed.soundEnabled
         vault.body = proposed.body
+        vault.celebratedThemes = Array(Set((current.celebratedThemes ?? []) + (proposed.celebratedThemes ?? []).filter { id in
+            AppColorway.all.contains { $0.id == id && current.owns($0) }
+        })).sorted()
         vault.acknowledged = Array(Set(current.acknowledged + proposed.acknowledged.filter {
             current.earned.contains($0) || current.hasUnlocked($0)
         })).sorted()

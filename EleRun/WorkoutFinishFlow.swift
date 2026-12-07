@@ -13,6 +13,7 @@ struct WorkoutFinishFlow: View {
     @State private var tipAsk = false
     @State private var tipJar = false
     @State private var choseTip = false
+    @State private var colorway: AppColorway?
     private let goAgain: (WorkoutRecord) -> Void
     private enum Step: Hashable { case distance, effort, session }
     private var steps: [Step] {
@@ -38,6 +39,7 @@ struct WorkoutFinishFlow: View {
                 questions
             }
         }.emberScreen()
+            .fullScreenCover(item: $colorway, onDismiss: continueSummary) { ColorwayMoment(theme: $0) }
             .sheet(isPresented: $tipAsk, onDismiss: finishTipAsk) {
                 FirstWeekTipAsk(leaveTip: { choseTip = true; tipAsk = false }, notNow: { tipAsk = false })
             }
@@ -51,6 +53,10 @@ struct WorkoutFinishFlow: View {
     }
 
     private func finishSummary() {
+        if let theme = store.claimNewColorway() { colorway = theme }
+        else { continueSummary() }
+    }
+    private func continueSummary() {
         guard let receipt,
               store.qualifiesForFirstWeekTipAsk(after: receipt.workoutID, hasTipped: tips.hasCompletedTipOnDevice),
               store.markFirstWeekTipAskShown() else { dismiss(); return }

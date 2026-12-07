@@ -56,6 +56,13 @@ struct JournalMerge {
     var preferPhone = true
 
     mutating func combine(base: JournalJSON?, phone: JournalJSON?, cloud: JournalJSON?, path: String = "") -> JournalJSON? {
+        if path == "runnerVault.celebratedThemes" {
+            func entries(_ value: JournalJSON?) -> [JournalJSON] {
+                if case .array(let entries) = value { return entries }
+                return []
+            }
+            return .array(SetStrings.union(SetStrings.union(entries(base), entries(phone)), entries(cloud)))
+        }
         if phone == cloud { return phone }
         if phone == base { return cloud }
         if cloud == base { return phone }
@@ -113,7 +120,7 @@ struct JournalMerge {
         ["workouts", "fitnessResults", "checkIns", "fitnessJourney.healthResults"].contains(path)
     }
     private func isPermanentOwnership(_ path: String) -> Bool {
-        path.hasPrefix("runnerVault.") && ["earned", "acknowledged", "earnedPoses", "earnedThemes", "earnedOptions"].contains(path.components(separatedBy: ".").last ?? "")
+        path.hasPrefix("runnerVault.") && ["earned", "acknowledged", "earnedPoses", "earnedThemes", "earnedOptions", "celebratedThemes"].contains(path.components(separatedBy: ".").last ?? "")
     }
 }
 

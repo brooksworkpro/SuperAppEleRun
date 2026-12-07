@@ -4,6 +4,7 @@ struct AwardsView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var filter = "All"
+    @State private var colorway: AppColorway?
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 2 : 3)
     }
@@ -26,6 +27,8 @@ struct AwardsView: View {
                 }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 30)
                     .background(alignment: .top) { AmbientGlow() }
             }.emberScreen().toolbar(.hidden, for: .navigationBar)
+                .onAppear { if colorway == nil { colorway = store.claimNewColorway() } }
+                .fullScreenCover(item: $colorway) { ColorwayMoment(theme: $0) }
         }
     }
     private func header(_ badges: [RunBadge]) -> some View {
