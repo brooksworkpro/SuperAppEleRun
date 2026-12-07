@@ -68,7 +68,7 @@ struct FitnessTrendCard: View {
                     .font(.title2.weight(.medium)).monospacedDigit()
                 Text("mL/kg/min").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                 if let vo2Change {
-                    Text("\(vo2Change > 0 ? "+" : "")\(vo2Change.formatted(.number.precision(.fractionLength(0)))) since last test")
+                    Text("\(CardioRevealReading.changeLabel(vo2Change)) since last test")
                         .font(RunType.caption).foregroundStyle(vo2Change > 0 ? RunStyle.positiveText : RunStyle.secondaryText)
                 }
             }

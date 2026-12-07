@@ -30,12 +30,12 @@ struct ProgressReview: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button("Previous") { index = max(0, index - 1) }.accessibilityIdentifier("progressReview.previous")
-                Spacer()
-                Text(names[index]).font(.caption)
-                Spacer()
-                Button("Next") { index = min(7, index + 1) }.accessibilityIdentifier("progressReview.next")
-            }.padding(8).background(.black)
+                ForEach(0..<8) { item in
+                    Button("\(item)") { index = item }.frame(maxWidth: .infinity).frame(height: 36)
+                        .accessibilityIdentifier("progressReview.\(item)")
+                }
+            }.background(.black)
+            Text(names[index]).font(.caption).padding(4)
             ProgressReviewCase(index: index).id(index)
         }
     }

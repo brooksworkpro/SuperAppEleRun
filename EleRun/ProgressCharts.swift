@@ -35,9 +35,9 @@ struct ProgressAgeChart: View {
             latestAndNext
         }.chartXScale(domain: start...next).chartYScale(domain: lowerBound...upperBound)
             .chartXAxis { AxisMarks(values: monthTicks) { value in
-                AxisValueLabel {
+                AxisValueLabel(centered: false, collisionResolution: .disabled) {
                     if let date = value.as(Date.self) {
-                        Text(date == next ? "Next" : date.formatted(.dateTime.month(.abbreviated)))
+                        Text(abs(date.timeIntervalSince(next)) < 1 ? "Next" : date.formatted(.dateTime.month(.abbreviated)))
                             .foregroundStyle(RunStyle.secondaryText)
                     }
                 }
@@ -47,7 +47,7 @@ struct ProgressAgeChart: View {
                 AxisValueLabel().foregroundStyle(RunStyle.secondaryText)
             } }
             .frame(height: 210).padding(.top, 8)
-            .accessibilityElement(children: .ignore).accessibilityLabel(accessibilitySummary)
+            .accessibilityRepresentation { Text(accessibilitySummary) }
     }
     @ChartContentBuilder private var goalBand: some ChartContent {
         RectangleMark(xStart: .value("Start", start), xEnd: .value("End", next),
@@ -130,8 +130,9 @@ struct HeartMinutesChart: View {
                         .font(.caption2).foregroundStyle(RunStyle.secondaryText)
                 }
             }
-        }.accessibilityElement(children: .ignore)
-            .accessibilityLabel("Weekly activity, \(weeks.filter { $0.total >= 150 }.count) of the last 12 weeks reached 150 minutes, this week \(current) minutes.")
+        }.accessibilityRepresentation {
+            Text("Weekly activity, \(weeks.filter { $0.total >= 150 }.count) of the last 12 weeks reached 150 minutes, this week \(current) minutes.")
+        }
     }
     private func bar(_ week: WeekTotal, current: Bool, height: CGFloat) -> some View {
         let met = week.total >= 150

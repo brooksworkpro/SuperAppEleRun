@@ -50,6 +50,10 @@ struct CardioRevealReading {
             kind = .steady
         }
     }
+    static func changeLabel(_ change: Double) -> String {
+        let magnitude = abs(change) > 0 && abs(change) < 1 ? "<1" : abs(change).formatted(.number.precision(.fractionLength(0)))
+        return (change > 0 ? "+" : change < 0 ? "−" : "") + magnitude
+    }
     private var years: Int { max(1, Int(abs((previous ?? age) - age).rounded())) }
     var isPositive: Bool { kind == .goalZone || kind == .first || kind == .lower }
     var chip: String {

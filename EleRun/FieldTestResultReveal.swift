@@ -75,10 +75,12 @@ struct CardioAgeReveal: View {
         VStack(spacing: Space.x12) {
             Label(reading.chip, systemImage: reading.symbol)
                 .font(RunType.footnote).foregroundStyle(reading.isPositive ? RunStyle.positiveText : RunStyle.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, Space.x16).padding(.vertical, Space.x8)
                 .background(reading.isPositive ? RunStyle.goal.opacity(0.12) : RunStyle.elevated, in: Capsule())
                 .overlay(Capsule().strokeBorder(reading.isPositive ? .clear : RunStyle.border, lineWidth: 1))
             Text(reading.detail).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }
     private var stats: some View {
@@ -88,7 +90,7 @@ struct CardioAgeReveal: View {
                 Text(reading.vo2.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—").font(.title2.weight(.medium))
                 Text("mL/kg/min").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                 if let change = reading.vo2Change {
-                    Text("\(change > 0 ? "+" : "")\(change.formatted(.number.precision(.fractionLength(0)))) since last check")
+                    Text("\(CardioRevealReading.changeLabel(change)) since last check")
                         .font(RunType.caption).foregroundStyle(change > 0 ? RunStyle.positiveText : RunStyle.secondaryText)
                 }
             }.frame(maxWidth: .infinity)
