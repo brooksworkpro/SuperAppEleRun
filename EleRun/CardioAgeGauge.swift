@@ -223,7 +223,7 @@ struct CardioAgeGauge: View {
 
     private var cardioMarker: some View {
         ZStack {
-            if !reduceMotion, visible, scenePhase == .active {
+            if !reduceMotion, visible, scenePhase == .active, !(travelsFromRealAge && showsFinalState) {
                 GaugeHeartbeat(period: heartbeat)
             }
             Circle().fill(RunStyle.orange).frame(width: 20, height: 20)

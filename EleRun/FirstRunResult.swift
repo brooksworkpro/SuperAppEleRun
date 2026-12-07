@@ -55,7 +55,6 @@ struct FirstRunResult: View {
     private var dial: some View {
         CardioAgeGauge(cardioAge: age, realAge: store.profile.age, restingHeartRate: Double(store.profile.restingHR),
                        isReveal: true, showsFinalState: finalState, travelsFromRealAge: true, onLanded: land)
-            .environment(\.accessibilityReduceMotion, instant)
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .background {
                 if let age {
