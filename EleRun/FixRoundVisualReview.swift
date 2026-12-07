@@ -61,7 +61,6 @@ private struct ReviewScreen: View {
         content
             .environment(store).environment(tips).environment(backup)
             .environment(\.dynamicTypeSize, name == "Plan accessibility" ? .accessibility3 : .large)
-            .environment(\.accessibilityReduceMotion, name == "New colorway reduced")
             .overlay(alignment: .topTrailing) {
                 if !name.hasPrefix("New colorway") {
                     Button("Review menu") { dismiss() }.font(.caption).padding(10).background(.black, in: Capsule()).padding(.trailing, 12)
@@ -91,12 +90,17 @@ private struct ReviewScreen: View {
     private static var workouts: [WorkoutRecord] {
         let date = Date.now.addingTimeInterval(-3600)
         var capture = WorkoutCapture(mode: .outdoor)
-        capture.points = (0..<30).map { i in
-            RoutePoint(latitude: 37.7 + sin(Double(i) / 5) * 0.001,
-                       longitude: -122.4 + Double(i) * 0.0001,
-                       accuracy: 5, date: date.addingTimeInterval(Double(i) * 10),
-                       elapsed: Double(i) * 10, segment: 0, phase: i < 15 ? "Easy jog" : "Walk")
+        var points: [RoutePoint] = []
+        for i in 0..<30 {
+            let latitude = 37.7 + sin(Double(i) / 5) * 0.001
+            let longitude = -122.4 + Double(i) * 0.0001
+            let elapsed = Double(i) * 10
+            let phase = i < 15 ? "Easy jog" : "Walk"
+            points.append(RoutePoint(latitude: latitude, longitude: longitude,
+                                     accuracy: 5, date: date.addingTimeInterval(elapsed),
+                                     elapsed: elapsed, segment: 0, phase: phase))
         }
+        capture.points = points
         return [WorkoutRecord(date: date, title: "Walk & jog", seconds: 1200, distanceKM: 1.7, effort: .moderate, capture: capture),
                 WorkoutRecord(date: Calendar.current.date(byAdding: .month, value: -1, to: date)!, title: "Easy walk", seconds: 900, effort: .light)]
     }
