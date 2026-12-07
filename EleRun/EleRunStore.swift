@@ -3,7 +3,7 @@ import Observation
 
 @MainActor @Observable
 final class EleRunStore {
-    static let shared = EleRunStore(progressReview: 0)
+    static let shared = EleRunStore()
     @ObservationIgnored lazy var runtime = WorkoutRuntime(journal: self)
     @ObservationIgnored let health = HealthManager()
     private(set) var state: SavedState
@@ -18,22 +18,6 @@ final class EleRunStore {
     @ObservationIgnored private var journalHasLegacySession = false
     @ObservationIgnored var journalDidSave: (() -> Void)?
     var canBackUpJournal: Bool { !preservesUnreadableFile }
-
-    // Temporary review only: no disk reads, writes, migrations, sensors or backups.
-    init(progressReview index: Int) {
-        fileURL = URL.applicationSupportDirectory.appendingPathComponent("unused-progress-review.json")
-        activeSessionURL = URL.applicationSupportDirectory.appendingPathComponent("unused-progress-review-session.json")
-        state = index == 0 ? Self.sampleState() : SavedState(profile: .fresh)
-        preservesUnreadableFile = true
-        guard index >= 2 else { return }
-        state.profile = .sample
-        state.profile.exerciseHabits = ExerciseHabits(frequency: .twoOrThree, intensity: .easy, duration: .atLeast30)
-        let oldValues = [37.2, 37.2, 37.2, 36.4, 37.2, 37.2]
-        let newValues = [39.2, 38.0, 39.2, 37.2, 37.22, 36.4]
-        let old = FitnessResult(date: .now.addingTimeInterval(-35 * 86400), vo2max: oldValues[index - 2], source: "One-mile walk")
-        let new = FitnessResult(date: .now.addingTimeInterval(-60), vo2max: newValues[index - 2], source: index == 4 ? "Apple Health" : "One-mile walk")
-        state.fitnessResults = index == 3 ? [new] : [old, new]
-    }
 
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)

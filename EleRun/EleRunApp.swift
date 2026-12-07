@@ -15,11 +15,33 @@ struct EleRunApp: App {
     }
     var body: some Scene {
         WindowGroup {
-            ProgressReview().environment(store).environment(tips).environment(backup)
+            RootView().environment(store).environment(tips).environment(backup)
                 .preferredColorScheme(.dark).tint(RunStyle.orange)
                 .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
                 .monospacedDigit()
                 .background(Color.black.ignoresSafeArea())
+                .onChange(of: ownedColorway, initial: true) { _, name in
+                    BrandPalette.shared.name = name
+                }
+                .task {
+                    if let session = store.state.activeSession { store.runtime.attach(to: session) }
+                    await backup.start(journal: store)
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active {
+                        store.refreshCurrentDate()
+                        Task { await backup.foreground() }
+                    }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                    store.refreshCurrentDate()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+                    store.refreshCurrentDate()
+                }
+                .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
+                    backup.appleAccessChanged()
+                }
         }
     }
 }

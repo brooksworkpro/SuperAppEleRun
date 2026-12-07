@@ -23,39 +23,6 @@ struct AmbientGlow: View {
     }
 }
 
-// Temporary non-saving visual review, removed before the final build.
-struct ProgressReview: View {
-    @State private var index = 0
-    private let names = ["Sample Progress", "Fresh Progress", "1 · Goal zone", "2 · First measured", "3 · Different test", "4 · Lower", "5 · Steady", "6 · Higher"]
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                ForEach(0..<8) { item in
-                    Button("\(item)") { index = item }.frame(maxWidth: .infinity).frame(height: 36)
-                        .accessibilityIdentifier("progressReview.\(item)")
-                }
-            }.background(.black)
-            Text(names[index]).font(.caption).padding(4)
-            ProgressReviewCase(index: index).id(index)
-        }
-    }
-}
-private struct ProgressReviewCase: View {
-    @State private var store: EleRunStore
-    let index: Int
-    init(index: Int) { self.index = index; _store = State(initialValue: EleRunStore(progressReview: index)) }
-    var body: some View {
-        Group {
-            if index < 2 { HealthView() }
-            else {
-                NavigationStack {
-                    CardioAgeReveal(result: store.fitnessResults.last!, previousAge: nil, previousWasProfile: index == 3, referenceSex: .female)
-                }
-            }
-        }.environment(store)
-    }
-}
-
 struct WorkoutPhaseGlow: View {
     let kind: PhaseKind
     let paused: Bool
