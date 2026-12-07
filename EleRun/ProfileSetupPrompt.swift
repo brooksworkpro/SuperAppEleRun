@@ -26,7 +26,7 @@ struct ProfileSetupPrompt: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
             .sheet(isPresented: $showProfile, onDismiss: profileClosed) {
-                ProfileEditor(startFresh: store.state.isDemo)
+                ProfileEditor(startFresh: false)
             }
         }.presentationDetents([.medium, .large])
     }

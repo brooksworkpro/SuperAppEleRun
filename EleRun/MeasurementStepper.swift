@@ -44,6 +44,9 @@ struct MeasurementStepper: View {
     let step: Double
     var input: MeasurementInput = .number
     var detail: String? = nil
+    var focusRequest: Int = 0
+    var pulseHero = false
+    @ScaledMetric(relativeTo: .largeTitle) private var pulseSize = 96.0
     @State private var text = ""
     @State private var inches = ""
     @State private var prepared = false
@@ -54,24 +57,40 @@ struct MeasurementStepper: View {
         let layout = stacked
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
             : AnyLayout(HStackLayout(spacing: 12))
-        VStack(alignment: .leading, spacing: 12) {
-            layout {
-                entry
-                HStack(spacing: 12) {
-                    control("minus", change: -step)
-                    control("plus", change: step)
+        Group {
+            if pulseHero {
+                VStack(spacing: 16) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        numberField($text, index: 0, label: title).frame(maxWidth: 220)
+                        Text("bpm").font(.title3).foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity)
+                    HStack(spacing: 24) {
+                        control("minus", change: -step)
+                        control("plus", change: step)
+                    }
+                    if let error = inputError { Text(error).font(.caption).foregroundStyle(.red) }
                 }
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    layout {
+                        entry
+                        HStack(spacing: 12) {
+                            control("minus", change: -step)
+                            control("plus", change: step)
+                        }
+                    }
+                    if let error = inputError { Text(error).font(.caption).foregroundStyle(.red) }
+                    if let detail { Text(detail).font(.caption2).foregroundStyle(.secondary) }
+                }.runCard()
             }
-            if let error = inputError { Text(error).font(.caption).foregroundStyle(.red) }
-            if let detail { Text(detail).font(.caption2).foregroundStyle(.secondary) }
         }
-        .runCard()
         .preference(key: InvalidMeasurementsKey.self, value: inputError == nil ? [] : [title])
         .onAppear { refresh(); prepared = true }
         .onChange(of: text) { _, _ in applyEntry() }
         .onChange(of: inches) { _, _ in applyEntry() }
         .onChange(of: value) { _, _ in if focus == nil { refresh() } }
         .onChange(of: input) { _, _ in refresh() }
+        .onChange(of: focusRequest) { _, _ in focus = 0 }
         .onChange(of: focus) { _, newValue in if newValue == nil, inputError == nil { refresh() } }
         .toolbar {
             if focus != nil {
@@ -98,13 +117,14 @@ struct MeasurementStepper: View {
     }
     private func numberField(_ binding: Binding<String>, index: Int, label: String) -> some View {
         TextField("0", text: binding)
-            .font(.title.weight(.semibold)).monospacedDigit().minimumScaleFactor(0.6)
+            .font(pulseHero ? .system(size: pulseSize, weight: .thin) : .title.weight(.semibold))
+            .multilineTextAlignment(pulseHero ? .center : .leading).monospacedDigit().minimumScaleFactor(0.6)
             .frame(minHeight: 56)
             .keyboardType(range.lowerBound < 0 ? .numbersAndPunctuation : input.isWaist ? .decimalPad : .numberPad)
             .focused($focus, equals: index)
             .padding(.vertical, 6).padding(.horizontal, 12)
-            .background(RunStyle.elevated, in: RoundedRectangle(cornerRadius: ember ? Radius.control : 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: ember ? Radius.control : 12, style: .continuous).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
+            .background(pulseHero ? Color.clear : RunStyle.elevated, in: RoundedRectangle(cornerRadius: ember ? Radius.control : 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: ember ? Radius.control : 12, style: .continuous).strokeBorder(pulseHero ? .clear : RunStyle.hairline(scheme), lineWidth: 1))
             .accessibilityLabel(label).accessibilityIdentifier("measurement.\(title).\(index)")
             .formFieldError(inputError, value: binding.wrappedValue)
     }

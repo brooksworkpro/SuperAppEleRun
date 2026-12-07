@@ -8,6 +8,7 @@ private enum HomePage { case fitness, science, options, history }
 
 struct HomeView: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(FirstRunPresentation.self) private var firstRun
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: HomeSheet?
     @State private var page: HomePage?
@@ -206,7 +207,7 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var profilePrompt: some View {
-        if store.state.isDemo { DemoBanner { sheet = .profile } }
+        if store.state.isDemo { DemoBanner { firstRun.present(.about, store: store) } }
         else if store.needsProfileSetup {
             Button("Set up profile") { sheet = .profile }.buttonStyle(SecondaryButtonStyle())
         }

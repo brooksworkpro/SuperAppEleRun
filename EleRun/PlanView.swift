@@ -7,6 +7,7 @@ private enum PlanSheet: String, Identifiable {
 
 struct PlanView: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(FirstRunPresentation.self) private var firstRun
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: PlanSheet?
     @State private var selectedWorkout: WorkoutRecord?
@@ -22,7 +23,7 @@ struct PlanView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     header
-                    if store.state.isDemo { DemoBanner { sheet = .schedule } }
+                    if store.state.isDemo { DemoBanner { firstRun.present(.about, store: store) } }
                     if !typeSize.isAccessibilitySize { weekStrip }
                     schedule
                     scheduleFooter

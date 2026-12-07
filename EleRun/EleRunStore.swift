@@ -244,7 +244,8 @@ final class EleRunStore {
     }
 
     @discardableResult
-    func saveProfile(_ profile: RunnerProfile, startFresh: Bool, ageWasEdited: Bool = false) -> Bool {
+    func saveProfile(_ profile: RunnerProfile, startFresh: Bool, ageWasEdited: Bool = false,
+                     startingWorkout: WorkoutKind? = nil) -> Bool {
         refreshCurrentDate()
         var next = startFresh ? SavedState(profile: profile) : state
         var savedProfile = profile
@@ -278,7 +279,13 @@ final class EleRunStore {
         if startFresh {
             next.appearance = state.appearance
             next.preferences = state.preferences
+            next.healthSnapshot = state.healthSnapshot
             next.preferences?.healthPreferredFields?.removeAll { $0 == HealthBirthDate.preferenceKey }
+            if let startingWorkout {
+                var initialPreferences = next.preferences ?? RunnerPreferences()
+                initialPreferences.preferredWorkout = startingWorkout
+                next.preferences = initialPreferences
+            }
             next.runnerVault = RunnerVault()
         }
         guard commit(next) else { return false }
