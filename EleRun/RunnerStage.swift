@@ -16,7 +16,7 @@ struct RunnerStage: View {
     @State private var started: Date?
     @State private var runID = UUID()
 
-    private var resolvedBody: RunnerBody { bodyChoice ?? RunnerBody.following(store.profile.referenceSex) }
+    private var resolvedBody: RunnerBody { bodyChoice ?? store.runnerBody }
     private var loadout: RunnerVault {
         var vault = store.runnerVault
         if let preview {

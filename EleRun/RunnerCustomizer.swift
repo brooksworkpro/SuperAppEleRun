@@ -10,6 +10,7 @@ struct RunnerCustomizer: View {
     @State private var appearancePreview: RunnerAppearancePreview?
     @State private var colorTarget = RunnerSlot.finish
     @State private var customColor = false
+    @State private var chooseBody = false
     private var vault: RunnerVault { store.runnerVault }
 
     private enum Section: String, CaseIterable, Identifiable {
@@ -24,6 +25,7 @@ struct RunnerCustomizer: View {
         ScrollView {
             VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                 RunnerStage().frame(height: 310).frame(maxWidth: .infinity)
+                RunnerBodySwitch()
                 progressCard
                 Picker("Runner section", selection: $section.selectionFeedback()) {
                     ForEach(Section.allCases) { Text($0.rawValue).tag($0) }
@@ -47,6 +49,8 @@ struct RunnerCustomizer: View {
         .fullScreenCover(item: $reveal) { RunnerUnlockReveal(batch: $0) }
         .sheet(item: $appearancePreview) { RunnerAppearancePreviewView(preview: $0) }
         .sheet(isPresented: $customColor) { RunnerCustomColorView(target: colorTarget) }
+        .navigationDestination(isPresented: $chooseBody) { RunnerBodyChooser() }
+        .onAppear { if !store.state.isDemo, vault.body == nil { chooseBody = true } }
     }
 
     private var progressCard: some View {

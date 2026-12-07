@@ -10,6 +10,18 @@ struct RunBadge: Identifiable {
     let requirement: String
     var category = "Consistency"
     var number: String? = nil
+    var earnedAt: Date? = nil
+    var progressCaption = ""
+
+    var caption: String {
+        guard earned, let earnedAt else { return progressCaption }
+        let sameYear = Calendar.current.isDate(earnedAt, equalTo: .now, toGranularity: .year)
+        return sameYear ? earnedAt.formatted(.dateTime.month(.abbreviated).day()) : earnedAt.formatted(.dateTime.month(.abbreviated).day().year())
+    }
+    var detailCaption: String {
+        guard earned, let earnedAt else { return progressCaption }
+        return "Earned " + earnedAt.formatted(.dateTime.month(.abbreviated).day().year())
+    }
 
     @MainActor static func badges(store: EleRunStore) -> [RunBadge] {
         let runs = store.workouts
@@ -72,7 +84,8 @@ struct RunBadge: Identifiable {
         let gaps = zip(ordered, ordered.dropFirst()).map { pair in calendar.dateComponents([.day], from: pair.0.date, to: pair.1.date).day ?? 0 }
         add("back", "Back at It", "arrow.uturn.up", "Save a workout after a gap of at least 7 days.", gaps.contains { $0 >= 7 }, "Comebacks")
         add("comeback", "The Comeback", "arrow.counterclockwise", "Save a workout after a gap of at least 30 days.", gaps.contains { $0 >= 30 }, "Comebacks")
-        return badges.sorted { $0.earned && !$1.earned }
+        let facts = AwardFacts(store: store)
+        return badges.sorted { $0.earned && !$1.earned }.map { facts.applying(to: $0) }
     }
 
     private static let calendarAwards: [(Int, Int, String, String)] = [

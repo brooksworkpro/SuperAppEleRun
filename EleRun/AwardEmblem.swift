@@ -31,6 +31,9 @@ struct MedalOutline: Shape {
                 let r: Double = i.isMultiple(of: 2) ? 0.5 : 0.27
                 return p(0.5 + cos(a) * r, 0.54 + sin(a) * r)
             })
+        case .diamond: return polygon([p(0.5, 0), p(1, 0.5), p(0.5, 1), p(0, 0.5)])
+        case .sun: return radial(24) { i, _ in i.isMultiple(of: 2) ? 1 : 0.82 }
+        case .rosette: return radial(28) { i, _ in i.isMultiple(of: 2) ? 1 : 0.89 }
         case .burst: return radial(32) { i, _ in i.isMultiple(of: 2) ? 1 : 0.84 }
         case .scallop: return radial(180) { _, a in 0.92 + 0.07 * cos(12 * a) }
         case .gem: return polygon([p(0.26, 0.1), p(0.74, 0.1), p(0.97, 0.38), p(0.5, 0.95), p(0.03, 0.38)])
@@ -49,62 +52,6 @@ struct MedalOutline: Shape {
             path.addCurve(to: p(0.5, 0.94), control1: p(0.96, 0.58), control2: p(0.8, 0.74))
             path.closeSubpath(); return path
         }
-    }
-}
-
-struct BadgeEmblem: View {
-    let badge: RunBadge
-    private var design: BadgeDesign { BadgeDesign.design(for: badge) }
-
-    var body: some View {
-        GeometryReader { geo in
-            let s = min(geo.size.width, geo.size.height)
-            ZStack {
-                surface(size: s)
-                mark(size: s).position(x: s / 2, y: s * design.shape.symbolCenter)
-                if !badge.earned {
-                    Image(systemName: "lock.fill").font(.system(size: s * 0.13, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.9)).padding(s * 0.05)
-                        .background(.black.opacity(0.45), in: Circle()).position(x: s / 2, y: s * 0.8)
-                }
-            }.frame(width: s, height: s).frame(maxWidth: .infinity, maxHeight: .infinity)
-        }.aspectRatio(1, contentMode: .fit).accessibilityHidden(true)
-    }
-
-    private func surface(size s: CGFloat) -> some View {
-        let outline = MedalOutline(shape: design.shape)
-        let top = Color(hex: badge.earned ? design.top : 0x5C5C63)
-        let bottom = Color(hex: badge.earned ? design.bottom : 0x2B2B30)
-        return outline.fill(LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom))
-            .overlay {
-                outline.stroke(LinearGradient(colors: [.white.opacity(badge.earned ? 0.6 : 0.25), .black.opacity(0.3)], startPoint: .top, endPoint: .bottom), lineWidth: s * 0.045).clipShape(outline)
-            }
-            .overlay {
-                outline.stroke(.white.opacity(badge.earned ? 0.35 : 0.12), lineWidth: max(1, s * 0.012))
-                    .scaleEffect(0.8, anchor: UnitPoint(x: 0.5, y: design.shape.symbolCenter))
-            }
-            .overlay {
-                Ellipse().fill(LinearGradient(colors: [.white.opacity(badge.earned ? 0.3 : 0.08), .clear], startPoint: .top, endPoint: .bottom))
-                    .frame(width: s * 0.9, height: s * 0.5).offset(x: -s * 0.08, y: -s * 0.28).clipShape(outline)
-            }
-    }
-
-    @ViewBuilder private func mark(size s: CGFloat) -> some View {
-        Group {
-            if let text = badge.category == "Distance" ? badge.number : design.text {
-                VStack(spacing: -s * 0.02) {
-                    if !design.symbol.isEmpty && text.count <= 3 {
-                        Image(systemName: design.symbol).font(.system(size: s * 0.12, weight: .bold))
-                    }
-                    Text(text).font(.system(size: s * (text.count <= 2 ? 0.3 : text.count == 3 ? 0.24 : 0.19), weight: .bold))
-                        .minimumScaleFactor(0.5).lineLimit(1)
-                }.frame(width: s * 0.6)
-            } else {
-                Image(systemName: design.symbol).font(.system(size: s * design.shape.symbolScale, weight: .semibold))
-                    .symbolRenderingMode(.hierarchical)
-            }
-        }.foregroundStyle(.white.opacity(badge.earned ? 1 : 0.35))
-            .shadow(color: .black.opacity(0.3), radius: s * 0.02, y: s * 0.015)
     }
 }
 

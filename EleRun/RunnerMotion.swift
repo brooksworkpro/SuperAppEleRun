@@ -32,8 +32,8 @@ struct RunnerMotion {
                                   bob: 1 - 4 * twice, lean: 0, ponytail: -10 + 24 * twice, shadow: 1 - 0.12 * twice)
         if pose == "victory" || pose == "wave" {
             let sway = sin((p - still) * 2 * .pi) * 4
-            result.nearLeg = Limb(upper: -5, lower: 0, foot: 5)
-            result.farLeg = Limb(upper: 5, lower: 0, foot: -5)
+            result.nearLeg = Limb(upper: 0, lower: 0, foot: 0)
+            result.farLeg = Limb(upper: 0, lower: 0, foot: 0)
             result.nearArm = pose == "victory" ? Limb(upper: -145 + sway, lower: -5) : Limb(upper: -140, lower: -35 + sway * 5)
             result.farArm = pose == "victory" ? Limb(upper: 145 + sway, lower: 5) : Limb(upper: 8, lower: -12)
             result.bob = 0; result.lean = 0; result.ponytail = 0; result.shadow = 1

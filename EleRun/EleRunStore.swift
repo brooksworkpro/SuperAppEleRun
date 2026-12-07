@@ -377,6 +377,7 @@ final class EleRunStore {
         var vault = current
         // UI edits may change a look, never mint ownership or skip a step.
         vault.soundEnabled = proposed.soundEnabled
+        vault.body = proposed.body
         vault.acknowledged = Array(Set(current.acknowledged + proposed.acknowledged.filter {
             current.earned.contains($0) || current.hasUnlocked($0)
         })).sorted()

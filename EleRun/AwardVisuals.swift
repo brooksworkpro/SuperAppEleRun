@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Visual definitions from the original Rork medals; earning stays in AwardCatalog.
 enum MedalShape: String {
-    case circle, shield, hexagon, octagon, star, heart, gem, roundedSquare, burst, scallop, pennant
+    case circle, shield, hexagon, octagon, star, heart, gem, roundedSquare, burst, scallop, pennant, diamond, sun, rosette
     var symbolCenter: CGFloat {
         switch self { case .shield: 0.44; case .gem, .pennant: 0.42; case .star: 0.56; default: 0.5 }
     }
@@ -10,19 +10,21 @@ enum MedalShape: String {
 }
 
 struct BadgeDesign {
-    let shape: MedalShape
+    var shape: MedalShape
     let top: UInt32
     let bottom: UInt32
     let symbol: String
     var text: String? = nil
+    var enamel: MedalFace? = nil
+    var metal: MedalMetal? = nil
+    var ribbons = false
+    var face: MedalFace { enamel ?? MedalFace(light: Contrast.mix(top, toward: 0xFFFFFF, amount: 0.35), mid: top, deep: bottom) }
 
     static func design(for badge: RunBadge) -> BadgeDesign {
-        if let design = originals[badge.id] { return design }
-        if badge.id.hasPrefix("level-") {
-            return .init(shape: .circle, top: 0xFFB07A, bottom: 0xE0641F, symbol: "chevron.up.2", text: badge.number)
-        }
-        return .init(shape: badge.category == "Heart" ? .heart : .shield,
-                     top: 0xC9D6E3, bottom: 0x7D8FA3, symbol: badge.symbol, text: badge.number)
+        let original = originals[badge.id] ?? BadgeDesign(shape: badge.id.hasPrefix("level-") ? .circle : badge.category == "Heart" ? .heart : .shield,
+            top: badge.id.hasPrefix("level-") ? 0xFFB07A : 0xC9D6E3, bottom: badge.id.hasPrefix("level-") ? 0xE0641F : 0x7D8FA3,
+            symbol: badge.symbol, text: badge.number)
+        return revised(badge, original: original)
     }
 
     private static let originals: [String: BadgeDesign] = {

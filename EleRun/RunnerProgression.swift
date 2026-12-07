@@ -61,6 +61,7 @@ struct RunnerVault: Codable, Equatable {
     // Optional to preserve existing journals and separately colored gear.
     var gearColors: [String: UInt32]?
     var earnedOptions: [String]?
+    var body: RunnerBody?
 
     func owns(_ item: RunnerReward) -> Bool {
         if item.starter { return true }
