@@ -1,5 +1,13 @@
 import SwiftUI
 
+private struct ReviewReduceMotionKey: EnvironmentKey { static let defaultValue: Bool? = nil }
+extension EnvironmentValues {
+    var reviewReduceMotion: Bool? {
+        get { self[ReviewReduceMotionKey.self] }
+        set { self[ReviewReduceMotionKey.self] = newValue }
+    }
+}
+
 // Temporary non-saving review harness. Removed before committing.
 struct StepSevenReview: View {
     @State private var sample = EleRunStore(reviewSample: true)
@@ -9,7 +17,7 @@ struct StepSevenReview: View {
             List {
                 NavigationLink("Stride frames · 250 pt") { StrideFrameReview().environment(sample) }
                 NavigationLink("Chooser · looping / paused") { RunnerBodyChooser().environment(fresh) }
-                NavigationLink("Chooser · Reduce Motion") { RunnerBodyChooser().environment(fresh).environment(\.accessibilityReduceMotion, true) }
+                NavigationLink("Chooser · Reduce Motion") { RunnerBodyChooser().environment(fresh).environment(\.reviewReduceMotion, true) }
                 NavigationLink("Awards · sample") { AwardsView().environment(sample) }
                 NavigationLink("Awards · fresh") { AwardsView().environment(fresh) }
                 NavigationLink("Medal sizes") { MedalSizeReview().environment(sample) }
