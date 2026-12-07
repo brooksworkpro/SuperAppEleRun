@@ -2,9 +2,7 @@ import SwiftUI
 
 struct RunnerStage: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @Environment(\.reviewReduceMotion) private var reviewReduceMotion
-    private var reduceMotion: Bool { reviewReduceMotion ?? systemReduceMotion }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     var preview: RunnerReward? = nil
     var pose: String? = nil
