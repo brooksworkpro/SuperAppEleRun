@@ -32,7 +32,7 @@ struct PlanView: View {
                 }.padding(20).padding(.bottom, 20)
             }.emberScreen().toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
-                .sheet(item: $selectedWorkout) { WorkoutEditor(record: $0, units: store.preferences.units).environment(\.emberNight, false) }
+                .sheet(item: $selectedWorkout) { WorkoutSummarySheet(workoutID: $0.id) }
         }
     }
     private var schedule: some View {
@@ -67,7 +67,7 @@ struct PlanView: View {
         case .workout: WorkoutFlowView()
         case .log:
             WorkoutEditor(record: WorkoutRecord(date: Date(), title: WorkoutKind.walkRun.rawValue, seconds: 1200, effort: .moderate),
-                          units: store.preferences.units).environment(\.emberNight, false)
+                          units: store.preferences.units)
         }
     }
 }

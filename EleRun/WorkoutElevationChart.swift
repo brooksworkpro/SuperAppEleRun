@@ -6,10 +6,12 @@ struct WorkoutElevationChart: View {
     let units: RunUnits
     private let samples: [Sample]
     private let ascent: Double?
+    private let descent: Double?
 
     init(capture: WorkoutCapture, units: RunUnits) {
         self.units = units
         ascent = WorkoutElevation(capture: capture).ascent
+        descent = WorkoutElevation(capture: capture).descent
         var result: [Sample] = []
         var previous: RoutePoint?
         var series = 0
@@ -34,21 +36,22 @@ struct WorkoutElevationChart: View {
 
     var body: some View {
         if samples.count > 1 {
-            Section {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        Eyebrow(text: "Elevation")
-                        Spacer()
-                        if let ascent { Text("↑ \(units.elevation(ascent))").font(.subheadline.weight(.semibold)).monospacedDigit() }
-                    }
-                    chart.frame(height: 240)
-                    HStack {
-                        Text("Min \(Int(minimum.rounded())) \(symbol)")
-                        Spacer()
-                        Text("Max \(Int(maximum.rounded())) \(symbol)")
-                    }.font(.caption).monospacedDigit().foregroundStyle(.secondary)
-                }.padding(.vertical, 8)
-            }
+            VStack(alignment: .leading, spacing: 16) {
+                HStack {
+                    Text("Elevation").font(RunType.headline)
+                    Spacer()
+                }
+                HStack(spacing: 16) {
+                    if let ascent { Text("↑ \(units.elevation(ascent))") }
+                    if let descent { Text("↓ \(units.elevation(descent))") }
+                }.font(RunType.subheadline).monospacedDigit()
+                chart.frame(height: 240)
+                HStack {
+                    Text("Min \(Int(minimum.rounded())) \(symbol)")
+                    Spacer()
+                    Text("Max \(Int(maximum.rounded())) \(symbol)")
+                }.font(.caption).monospacedDigit().foregroundStyle(.secondary)
+            }.emberCard()
         }
     }
 
@@ -65,11 +68,11 @@ struct WorkoutElevationChart: View {
                      yStart: .value("Baseline", domain.lowerBound),
                      yEnd: .value("Elevation", sample.altitude),
                      series: .value("GPS segment", sample.series))
-                .foregroundStyle(LinearGradient(colors: [RunStyle.orange.opacity(0.28), RunStyle.orange.opacity(0.02)],
+                .foregroundStyle(LinearGradient(colors: [RunStyle.primaryText.opacity(0.28), RunStyle.primaryText.opacity(0.02)],
                                                 startPoint: .top, endPoint: .bottom))
             LineMark(x: .value("Active minutes", sample.minutes), y: .value("Elevation", sample.altitude),
                      series: .value("GPS segment", sample.series))
-                .foregroundStyle(RunStyle.orange).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                .foregroundStyle(RunStyle.primaryText).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
         }
         .chartYScale(domain: domain).chartLegend(.hidden)
         .chartXAxis {

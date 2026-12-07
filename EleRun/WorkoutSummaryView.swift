@@ -1,0 +1,219 @@
+import SwiftUI
+
+struct WorkoutSummarySheet: View {
+    let workoutID: UUID
+    var body: some View {
+        NavigationStack { WorkoutSummaryView(workoutID: workoutID) }.emberScreen()
+    }
+}
+
+/// Every summary resolves the current saved record, including after an edit.
+struct WorkoutSummaryView: View {
+    @Environment(EleRunStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let workoutID: UUID
+    var receipt: WorkoutSaveReceipt? = nil
+    var goAgain: ((WorkoutRecord) -> Void)? = nil
+    @State private var editing: WorkoutRecord?
+    @State private var repeatRequest: WorkoutRecord?
+    @State private var routePresented = false
+    @State private var confirmed = false
+    private var workout: WorkoutRecord? { store.state.workouts.first { $0.id == workoutID } }
+    private var justSaved: Bool { receipt != nil }
+    private var units: RunUnits { store.preferences.units }
+    private var hasRoute: Bool { workout?.capture.map { $0.mode == .outdoor && $0.points.count > 1 } ?? false }
+
+    var body: some View {
+        Group {
+            if let workout { summary(workout) }
+        }
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) { AppBackButton() }
+            ToolbarItem(placement: .topBarTrailing) { Button("Edit") { editing = workout } }
+        }
+        .toolbarBackground(hasRoute ? .hidden : .visible, for: .navigationBar)
+        .sheet(item: $editing, onDismiss: closeIfDeleted) { WorkoutEditor(record: $0, units: units) }
+        .sheet(item: $repeatRequest) { WorkoutFlowView(repeating: $0) }
+        .fullScreenCover(isPresented: $routePresented) {
+            if let capture = workout?.capture { WorkoutRouteScreen(capture: capture) }
+        }
+        .alert("Apple Health", isPresented: Binding(
+            get: { store.health.exportMessage != nil }, set: { if !$0 { store.health.exportMessage = nil } }
+        )) { Button("OK", role: .cancel) { store.health.exportMessage = nil } }
+        message: { Text(store.health.exportMessage ?? "") }
+        .task {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { confirmed = true }
+        }
+    }
+
+    private func summary(_ workout: WorkoutRecord) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                if hasRoute, let capture = workout.capture { routeHero(capture) }
+                cards(workout).padding(20)
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .ignoresSafeArea(edges: hasRoute ? .top : [])
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottomActions(workout) }
+        .emberScreen()
+    }
+
+    private func routeHero(_ capture: WorkoutCapture) -> some View {
+        Button { routePresented = true } label: {
+            WorkoutRouteView(capture: capture, rounded: false).allowsHitTesting(false)
+                .frame(height: 320)
+                .overlay(alignment: .bottom) {
+                    LinearGradient(colors: [.clear, RunStyle.canvas(scheme)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 72)
+                }
+                .overlay(alignment: .bottomLeading) {
+                    WorkoutIntervalLegend().padding(12).background(.regularMaterial, in: Capsule()).padding(20)
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(RunType.headline).padding(12).background(.regularMaterial, in: Circle()).padding(20)
+                }
+        }.buttonStyle(.plain).accessibilityLabel("Expand workout route")
+    }
+
+    private func cards(_ workout: WorkoutRecord) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            header(workout)
+            WorkoutSummaryStats(workout: workout, units: units)
+            feelingCard(workout)
+            intervalsCard(workout)
+            if let capture = workout.capture {
+                WorkoutSplitsCard(capture: capture, units: units)
+                WorkoutElevationChart(capture: capture, units: units)
+            }
+            WorkoutSummaryDetails(workout: workout, units: units)
+            if let receipt {
+                WorkoutSummaryRewards(unlocks: receipt.unlocks, medals: receipt.medals, levelMessage: receipt.levelMessage)
+                WorkoutActivityFact(workout: workout)
+            }
+            if !store.state.isDemo && store.health.isAvailable { healthCard(workout) }
+        }
+    }
+
+    private func header(_ workout: WorkoutRecord) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(WorkoutKind.displayName(workout.title)).font(RunType.largeTitle)
+            Text(dateLine(workout)).font(RunType.subheadline).foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { chips(workout) }
+                VStack(alignment: .leading, spacing: 8) { chips(workout) }
+            }
+        }.padding(.bottom, 8)
+            .accessibilityIdentifier(justSaved ? "workout.savedConfirmation" : "workout.summary")
+    }
+
+    @ViewBuilder private func chips(_ workout: WorkoutRecord) -> some View {
+        if justSaved {
+            Label("Saved", systemImage: "checkmark.circle.fill")
+                .font(RunType.footnote).foregroundStyle(RunStyle.positiveText)
+                .padding(.horizontal, 12).frame(minHeight: 36).background(RunStyle.elevated, in: Capsule())
+                .scaleEffect(confirmed || reduceMotion ? 1 : 0.97)
+        }
+        if let phases = workout.training?.plan?.phases {
+            let jogs = phases.filter { $0.resolvedKind == .jog }
+            if !jogs.isEmpty { Chip(title: "\(completedJogs(workout, phases: phases)) of \(jogs.count) jogs") }
+        }
+    }
+
+    private func feelingCard(_ workout: WorkoutRecord) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("How it felt").font(RunType.headline)
+            LabeledContent("Effort", value: workout.effort.rawValue)
+            if let training = workout.training {
+                LabeledContent("Session", value: training.feeling?.title ?? "Skipped")
+            }
+            Divider()
+            Text("\(Int(workout.heartMinutes)) activity minutes toward this week’s 150.")
+                .font(RunType.footnote).foregroundStyle(.secondary)
+        }.emberCard()
+    }
+
+    @ViewBuilder private func intervalsCard(_ workout: WorkoutRecord) -> some View {
+        if let plan = workout.training?.plan, !plan.phases.isEmpty {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Intervals").font(RunType.headline)
+                IntervalBar(phases: plan.phases, height: 20)
+                Text(plan.reason).font(RunType.footnote).foregroundStyle(.secondary)
+                if workout.capture?.mode == .indoor {
+                    Text(TodayPhaseSummary.text(plan.phases)).font(RunType.subheadline).foregroundStyle(.secondary)
+                } else {
+                    WorkoutIntervalPaceRows(points: workout.capture?.points ?? [], units: units)
+                }
+            }.emberCard()
+        }
+    }
+
+    private func healthCard(_ workout: WorkoutRecord) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Button {
+                guard let saved = store.state.workouts.first(where: { $0.id == workoutID }) else { return }
+                Task { await store.health.export(saved) }
+            } label: {
+                HStack {
+                    Label("Save workout to Apple Health", systemImage: "heart")
+                    Spacer()
+                    if store.health.busy { ProgressView() }
+                }
+            }.buttonStyle(SecondaryButtonStyle()).disabled(store.health.busy)
+            Text("Re-exporting updates the same workout. Edited times don’t change your route.")
+                .font(RunType.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func bottomActions(_ workout: WorkoutRecord) -> some View {
+        VStack(spacing: 12) {
+            if store.state.activeSession == nil && !store.safetyHold {
+                Button("Go again") { prepareRepeat(workout) }.buttonStyle(SecondaryButtonStyle())
+                    .accessibilityIdentifier(justSaved ? "workout.savedGoAgain" : "workout.historyGoAgain")
+                Text(workout.repeatPlan != nil
+                     ? "Repeat these intervals or choose a different workout."
+                     : "No saved intervals to repeat. Choose a new workout.")
+                    .font(RunType.caption).foregroundStyle(.secondary)
+            }
+            if justSaved {
+                PrimaryButton(title: "Done", symbol: "checkmark") { dismiss() }
+                    .accessibilityIdentifier("workout.savedContinue")
+            }
+        }.padding(.horizontal, 20).padding(.vertical, 12).background { CanvasBarBackground() }
+    }
+
+    private func prepareRepeat(_ workout: WorkoutRecord) {
+        if let goAgain { goAgain(workout) }
+        else { repeatRequest = workout }
+    }
+    private func closeIfDeleted() { if workout == nil { dismiss() } }
+
+    private func completedJogs(_ workout: WorkoutRecord, phases: [WorkoutPhase]) -> Int {
+        var elapsed = 0.0
+        var count = 0
+        for phase in phases {
+            elapsed += phase.seconds
+            if phase.resolvedKind == .jog, elapsed <= workout.seconds { count += 1 }
+        }
+        return count
+    }
+
+    private func dateLine(_ workout: WorkoutRecord) -> String {
+        let date = workout.date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+        guard let end = workout.completedEndDate else {
+            return date + " · " + workout.date.formatted(date: .omitted, time: .shortened)
+        }
+        if !Calendar.current.isDate(end, inSameDayAs: workout.date) {
+            return date + " · " + workout.date.formatted(date: .omitted, time: .shortened)
+                + "–" + end.formatted(date: .abbreviated, time: .shortened)
+        }
+        let formatter = DateIntervalFormatter()
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return date + " · " + formatter.string(from: workout.date, to: end)
+    }
+}

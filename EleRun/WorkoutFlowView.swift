@@ -32,9 +32,7 @@ struct WorkoutFlowView: View {
                 .toolbar { workoutToolbar }
                 .interactiveDismissDisabled(store.state.activeSession != nil)
                 .sheet(item: $review, onDismiss: finishReview) {
-                    WorkoutEditor(record: $0, units: store.preferences.units, endingSession: true,
-                                  goAgain: prepareRepeat)
-                        .environment(\.emberNight, false)
+                    WorkoutFinishFlow(record: $0, units: store.preferences.units, goAgain: prepareRepeat)
                 }
                 .sheet(isPresented: $optionsPresented, onDismiss: optionsDismissed) {
                     if let session = store.state.activeSession {

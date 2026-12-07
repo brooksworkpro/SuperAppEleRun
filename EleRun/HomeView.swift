@@ -44,7 +44,7 @@ struct HomeView: View {
                 .navigationPage(item: $page) { pageContent($0) }
                 .navigationPage(item: $milestone) { FitnessMilestoneView(milestone: $0) }
                 .sheet(item: $selectedWorkout) {
-                    WorkoutEditor(record: $0, units: store.preferences.units).environment(\.emberNight, false)
+                    WorkoutSummarySheet(workoutID: $0.id)
                 }
                 .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }

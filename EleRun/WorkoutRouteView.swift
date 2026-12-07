@@ -1,113 +1,141 @@
 import MapKit
 import SwiftUI
 
+enum WorkoutRouteMode: String, CaseIterable, Identifiable {
+    case intervals = "Intervals", pace = "Pace"
+    var id: String { rawValue }
+}
+
 struct WorkoutRouteView: View {
     let capture: WorkoutCapture
     var interactive = false
-    private var analysis: RouteSpeedAnalysis { RouteSpeedAnalysis(points: capture.points) }
+    var mode: WorkoutRouteMode = .intervals
+    var rounded = true
+    private var analysis: RouteSpeedAnalysis { RouteSpeedAnalysis(points: capture.points, paceMode: mode == .pace) }
+
     var body: some View {
         Map(initialPosition: .automatic, interactionModes: interactive ? .all : []) {
             ForEach(analysis.segments) { segment in
                 MapPolyline(coordinates: segment.coordinates)
-                    .stroke(segment.band.color, style: StrokeStyle(lineWidth: 4, lineCap: .round,
-                        dash: segment.jog ? [] : [6, 5]))
+                    .stroke(color(segment), style: StrokeStyle(lineWidth: segment.jog ? 5 : 3, lineCap: .round))
             }
-            if let first = capture.points.first { Marker("Start", systemImage: "flag", coordinate: first.coordinate).tint(.green) }
-            if let last = capture.points.last { Marker("Finish", systemImage: "flag.checkered", coordinate: last.coordinate).tint(RunStyle.orange) }
-        }.mapStyle(.standard(pointsOfInterest: .excludingAll))
-            .clipShape(RoundedRectangle(cornerRadius: RunStyle.cornerRadius))
-            .accessibilityLabel("GPS route. Blue: slower; green: usual; orange: faster within this workout. Dashed: walks; solid: jogs; gray: unknown. Gaps stay unconnected.")
+            if let first = capture.points.first {
+                Marker("Start", systemImage: "flag", coordinate: first.coordinate).tint(RunStyle.secondaryText)
+            }
+            if let last = capture.points.last {
+                Marker("Finish", systemImage: "flag.checkered", coordinate: last.coordinate).tint(RunStyle.secondaryText)
+            }
+        }
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .clipShape(RoundedRectangle(cornerRadius: rounded ? RunStyle.cornerRadius : 0))
+        .accessibilityLabel(mode == .intervals
+            ? "GPS route. Orange thick lines: jogs. Gray thin lines: walks, warm-up and cool-down. Gaps and pauses stay unconnected."
+            : "GPS pace route. Blue: slower. Gray: usual. Orange: faster. Dim gray: unavailable. Speeds are smoothed over 30 seconds and compared separately for jogs and walks. Gaps and pauses stay unconnected.")
+    }
+
+    private func color(_ segment: RouteSpeedSegment) -> Color {
+        mode == .pace ? segment.band.color : segment.jog ? RunStyle.orange : RoutePalette.walk
     }
 }
 
-struct WorkoutCaptureSection: View {
+struct WorkoutRouteScreen: View {
     @Environment(EleRunStore.self) private var store
     let capture: WorkoutCapture
+    @State private var mode: WorkoutRouteMode = .intervals
+
     var body: some View {
-        Group {
-            WorkoutElevationChart(capture: capture, units: store.preferences.units)
-            splitSection
-            if capture.points.count > 1 { routeSection }
-            recordedDetails
-        }
+        NavigationStack {
+            WorkoutRouteView(capture: capture, interactive: true, mode: mode, rounded: false)
+                .ignoresSafeArea()
+                .safeAreaInset(edge: .top) { modePicker.padding(.horizontal, 20).padding(.bottom, 12) }
+                .safeAreaInset(edge: .bottom) { legend.padding(20).background { CanvasBarBackground() } }
+                .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }
+                .toolbarBackground(.hidden, for: .navigationBar)
+        }.emberScreen()
     }
-    private var routeSection: some View {
-        Section("Route") {
-            WorkoutRouteView(capture: capture).frame(height: 300).padding(.vertical, 8)
-            NavigationLink("Explore route") {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
-                        WorkoutRouteView(capture: capture, interactive: true).frame(height: 420)
-                        RouteSpeedLegend(hasSpeedComparison: RouteSpeedAnalysis(points: capture.points).hasSpeedComparison)
-                    }.padding()
-                }.navigationTitle("Your route")
-            }
-            RouteSpeedLegend(hasSpeedComparison: RouteSpeedAnalysis(points: capture.points).hasSpeedComparison)
-        }
+
+    private var modePicker: some View {
+        Picker("Route view", selection: $mode) {
+            ForEach(WorkoutRouteMode.allCases) { Text($0.rawValue).tag($0) }
+        }.pickerStyle(.segmented).padding(8).background(.regularMaterial, in: Capsule())
     }
-    private var recordedDetails: some View {
-        Section(capture.mode == .outdoor ? "Recorded outdoors" : "Recorded indoors") {
-            if capture.points.count < 2, capture.mode == .outdoor {
-                Text("No route recorded. Enter a known distance or leave blank.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+
+    private var legend: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if mode == .intervals {
+                WorkoutIntervalLegend()
+                WorkoutIntervalPaceRows(points: capture.points, units: store.preferences.units)
+            } else {
+                HStack(spacing: 20) {
+                    ForEach([RouteSpeedBand.slower, .usual, .faster]) { band in
+                        Label { Text(band.title) } icon: { Capsule().fill(band.color).frame(width: 20, height: 4) }
+                    }
+                }.font(RunType.footnote)
+                Text("Smoothed over 30 seconds. Jogs and walks are each compared with your usual pace for that type.")
+                    .font(RunType.footnote).foregroundStyle(.secondary)
             }
-            if let kilometers = capture.recordedDistanceKM {
-                LabeledContent("GPS estimate", value: store.preferences.units.completedDistance(kilometers))
-                    .accessibilityIdentifier("workout.gpsDistance")
-            }
-            WorkoutElevationMetrics(capture: capture, units: store.preferences.units)
-            if let terrain = capture.terrainEffortKM {
-                LabeledContent("Terrain effort", value: store.preferences.units.terrainEffort(terrain))
-                    .accessibilityIdentifier("workout.terrainEffort")
-            }
-            if let average = capture.averageHR {
-                LabeledContent("Mean sampled heart rate", value: "\(Int(average.rounded())) bpm")
-                Text("Available Health samples only. Coverage may be incomplete.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            if capture.gaps > 0 {
-                Text("\(capture.gaps) GPS gaps. Distance and elevation may be incomplete.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }.monospacedDigit()
+        }.emberCard()
     }
-    @ViewBuilder private var splitSection: some View {
-        let units = store.preferences.units
+}
+
+struct WorkoutIntervalLegend: View {
+    var body: some View {
+        HStack(spacing: 16) {
+            Label { Text("Jog") } icon: { Capsule().fill(RunStyle.orange).frame(width: 20, height: 5) }
+            Label { Text("Walk") } icon: { Capsule().fill(RoutePalette.walk).frame(width: 20, height: 3) }
+        }.font(RunType.footnote).foregroundStyle(RunStyle.primaryText)
+    }
+}
+
+struct WorkoutIntervalPaceRows: View {
+    let points: [RoutePoint]
+    let units: RunUnits
+    var body: some View {
+        let paces = RouteIntervalPaces(points: points)
+        VStack(spacing: 12) {
+            LabeledContent("Avg jog pace", value: paces.pace(jog: true, units: units))
+            LabeledContent("Avg walk pace", value: paces.pace(jog: false, units: units))
+        }.font(RunType.subheadline).monospacedDigit()
+    }
+}
+
+struct WorkoutSplitsCard: View {
+    let capture: WorkoutCapture
+    let units: RunUnits
+    var body: some View {
         if units == .imperial, capture.points.count < 2, !capture.splits.isEmpty {
-            Section("GPS checkpoints") {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("GPS checkpoints").font(RunType.headline)
                 ForEach(capture.splits) { split in
                     splitRow("\(units.distance(Double(split.id)))",
                              time: WorkoutRecord.clock(capture.splits.filter { $0.id <= split.id }.reduce(0) { $0 + $1.seconds }))
                 }
                 Text("Cumulative checkpoint times only. Mile splits aren’t available.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
+                    .font(RunType.caption).foregroundStyle(.secondary)
+            }.emberCard()
         } else {
             let splits = capture.displaySplits(units: units)
-            if !splits.isEmpty {
-                Section("Splits") {
-                    HStack {
-                        Text(units.splitName)
-                        Spacer()
-                        Text("Time")
-                    }.font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    ForEach(splits) { split in
-                        splitRow("\(split.id)", time: WorkoutRecord.clock(split.seconds))
-                    }
-                    Text("GPS \(units == .imperial ? "mile" : "kilometer") splits exclude pauses. Distance edits don’t change split times.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            if !splits.isEmpty { splitsCard(splits) }
         }
     }
+
+    private func splitsCard(_ splits: [WorkoutSplit]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Splits").font(RunType.headline)
+            HStack { Text(units.splitName); Spacer(); Text("Time") }
+                .font(RunType.caption).foregroundStyle(.secondary)
+            ForEach(splits) { split in splitRow("\(split.id)", time: WorkoutRecord.clock(split.seconds)) }
+            Text("GPS \(units == .imperial ? "mile" : "kilometer") splits exclude pauses. Distance edits don’t change split times.")
+                .font(RunType.caption).foregroundStyle(.secondary)
+        }.emberCard()
+    }
+
     private func splitRow(_ title: String, time: String) -> some View {
         HStack(spacing: 20) {
             Text(title).font(.body.weight(.semibold)).monospacedDigit()
                 .foregroundStyle(.secondary).frame(minWidth: 36, alignment: .leading)
             Spacer(minLength: 8)
-            Text(time).font(.title2.weight(.semibold)).monospacedDigit()
-                .multilineTextAlignment(.trailing)
-        }.frame(minHeight: 52).padding(.vertical, 4)
-            .accessibilityElement(children: .combine)
+            Text(time).font(.title2.weight(.semibold)).monospacedDigit().multilineTextAlignment(.trailing)
+        }.frame(minHeight: 52).padding(.vertical, 4).accessibilityElement(children: .combine)
     }
 }

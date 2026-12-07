@@ -10,61 +10,26 @@ enum RewardFeedback {
     }
 }
 
-struct WorkoutSavedMoment: View {
+/// The original saved-workout reward timing and acknowledgment, inside the shared summary.
+struct WorkoutSummaryRewards: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var scheme
-    let workout: WorkoutRecord
     let unlocks: [RunnerUnlockStep]
     let medals: [RunBadge]
     let levelMessage: String?
-    let goAgain: () -> Void
     @State private var confirmed = false
     @State private var rewardsVisible = false
     private var hasRewards: Bool { !unlocks.isEmpty || !medals.isEmpty || levelMessage != nil }
 
     var body: some View {
         Group {
-            hero
-            Section {
-                WorkoutSummaryGrid(workout: workout, units: store.preferences.units).runCard()
-                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-            }
-            if let capture = workout.capture { WorkoutCaptureSection(capture: capture) }
-            Section("Timing") { WorkoutClockTimes(workout: workout, includesDate: false) }
             if rewardsVisible && hasRewards { rewards }
-            if store.state.activeSession == nil && !store.safetyHold {
-                Section {
-                    Button(action: goAgain) {
-                        Label("Go again", systemImage: "arrow.clockwise")
-                            .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
-                    }.accessibilityIdentifier("workout.savedGoAgain")
-                    Text(workout.repeatPlan != nil
-                         ? "Repeat these intervals or choose a different workout."
-                         : "No saved intervals to repeat. Choose a new workout.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-        }
-    }
-
-    private var hero: some View {
-        Section {
-            VStack(alignment: .leading, spacing: 12) {
-                Label("Workout saved", systemImage: "checkmark.circle.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(confirmed ? RunStyle.positive(scheme) : RunStyle.orange)
-                    .scaleEffect(confirmed || reduceMotion ? 1 : 0.97)
-                WorkoutDistanceHero(workout: workout, units: store.preferences.units)
-            }.padding(.vertical, 4)
-                .accessibilityIdentifier("workout.savedConfirmation")
-                .task { await reveal() }
-        }.listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+        }.task { await reveal() }
     }
 
     private var rewards: some View {
-        Section("Added to your journey") {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Added to your journey").font(RunType.headline)
             ForEach(unlocks) { step in
                 HStack(spacing: 12) {
                     if let item = RunnerCatalog.item(step.id) {
@@ -83,7 +48,7 @@ struct WorkoutSavedMoment: View {
                 }
             }
             if let levelMessage { Text(levelMessage).font(.subheadline).foregroundStyle(.secondary) }
-        }.transition(.opacity)
+        }.emberCard().transition(.opacity)
     }
 
     private func reveal() async {

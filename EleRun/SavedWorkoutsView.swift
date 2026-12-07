@@ -41,11 +41,11 @@ struct SavedWorkoutsView: View {
         }.emberScreen().navigationTitle("Saved workouts").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .sheet(item: $selectedWorkout) {
-                WorkoutEditor(record: $0, units: store.preferences.units).environment(\.emberNight, false)
+                WorkoutSummarySheet(workoutID: $0.id)
             }
             .sheet(isPresented: $logWorkout) {
                 WorkoutEditor(record: WorkoutRecord(date: Date(), title: WorkoutKind.walkRun.rawValue, seconds: 1200, effort: .moderate),
-                              units: store.preferences.units).environment(\.emberNight, false)
+                              units: store.preferences.units)
             }
     }
 }
