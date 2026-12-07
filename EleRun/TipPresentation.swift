@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Merchandising only. Identity and prices still come from the existing store products.
-enum TipPresentation: Int, CaseIterable {
+@MainActor enum TipPresentation: Int, CaseIterable {
     case small, medium, large
     init?(productID: String) {
         guard let index = TipJarStore.productIDs.firstIndex(of: productID) else { return nil }
@@ -28,7 +28,7 @@ struct ConfirmedTip: Identifiable {
     let id = UUID()
     let productID: String
     let price: String
-    var name: String { TipPresentation(productID: productID)?.name ?? "Tip" }
+    @MainActor var name: String { TipPresentation(productID: productID)?.name ?? "Tip" }
 }
 
 struct TipOptionCard: View {
