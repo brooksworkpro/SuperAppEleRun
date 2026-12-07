@@ -48,7 +48,7 @@ struct ColorwayMoment: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            palette.neutral(0).overlay(alignment: .top) { wash }.ignoresSafeArea()
+            Color.black.overlay(alignment: .top) { wash }.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 24) {
                     heading
@@ -134,7 +134,7 @@ struct ColorwayMoment: View {
                     .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
             }.buttonStyle(.feedbackPlain)
         }.padding(.horizontal, 24).padding(.top, 16).padding(.bottom, 12)
-            .background(palette.neutral(0))
+            .background(Color.black)
     }
 
     private func arrive() async {

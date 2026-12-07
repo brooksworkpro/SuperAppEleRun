@@ -48,7 +48,8 @@ import SwiftUI
         if item.design == 4 {
             RunnerGeometry.line(&ctx, from: CGPoint(x: -3, y: -2), to: CGPoint(x: -3, y: -10), width: 8, color: color)
         }
-        let trim = accent ?? (far ? BrandPalette.shared.deep : RunStyle.orange)
+        let trim = accent.map { far ? $0.mix(with: .black, by: 0.35) : $0 }
+            ?? (far ? BrandPalette.shared.deep : RunStyle.orange)
         RunnerGeometry.line(&ctx, from: CGPoint(x: -10, y: 5), to: CGPoint(x: female ? 15.5 : 17, y: 5), width: 2.5, color: trim)
         if item.design == 2 {
             for x in [0.0, 3, 6] {
