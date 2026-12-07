@@ -22,7 +22,7 @@ struct WorkoutSummaryRewards: View {
     private var hasRewards: Bool { !unlocks.isEmpty || !medals.isEmpty || levelMessage != nil }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
             if rewardsVisible && hasRewards { rewards }
         }.task { await reveal() }
     }
