@@ -71,6 +71,7 @@ struct RunnerPreferences: Codable, Equatable {
     var healthRequested: Bool?
     var healthPreferredFields: [String]?
     var hapticsEnabled: Bool? // Missing in older journals means on.
+    var tipAskShown: Bool? // Optional for older journals and backups; only true suppresses the ask.
 }
 
 extension WorkoutKind {

@@ -16,6 +16,7 @@ struct WorkoutSummaryView: View {
     let workoutID: UUID
     var receipt: WorkoutSaveReceipt? = nil
     var goAgain: ((WorkoutRecord) -> Void)? = nil
+    var done: (() -> Void)? = nil
     @State private var editing: WorkoutRecord?
     @State private var repeatRequest: WorkoutRecord?
     @State private var routePresented = false
@@ -190,7 +191,7 @@ struct WorkoutSummaryView: View {
                 }
             }
             if justSaved {
-                PrimaryButton(title: "Done", symbol: "checkmark") { dismiss() }
+                PrimaryButton(title: "Done", symbol: "checkmark") { if let done { done() } else { dismiss() } }
                     .accessibilityIdentifier("workout.savedContinue")
             }
         }.padding(.horizontal, 20).padding(.vertical, 12).background { CanvasBarBackground() }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WorkoutFinishFlow: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(TipJarStore.self) private var tips
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @State private var draft: WorkoutSaveDraft
@@ -9,6 +10,9 @@ struct WorkoutFinishFlow: View {
     @State private var chosenEffort: Effort?
     @State private var validation: String?
     @State private var receipt: WorkoutSaveReceipt?
+    @State private var tipAsk = false
+    @State private var tipJar = false
+    @State private var choseTip = false
     private let goAgain: (WorkoutRecord) -> Void
     private enum Step: Hashable { case distance, effort, session }
     private var steps: [Step] {
@@ -29,11 +33,32 @@ struct WorkoutFinishFlow: View {
                 WorkoutSummaryView(workoutID: receipt.workoutID, receipt: receipt, goAgain: { workout in
                     goAgain(workout)
                     dismiss()
-                })
+                }, done: finishSummary)
             } else {
                 questions
             }
         }.emberScreen()
+            .sheet(isPresented: $tipAsk, onDismiss: finishTipAsk) {
+                FirstWeekTipAsk(leaveTip: { choseTip = true; tipAsk = false }, notNow: { tipAsk = false })
+            }
+            .sheet(isPresented: $tipJar, onDismiss: { dismiss() }) {
+                NavigationStack {
+                    TipJarView().toolbar {
+                        ToolbarItem(placement: .topBarLeading) { AppBackButton { tipJar = false } }
+                    }
+                }
+            }
+    }
+
+    private func finishSummary() {
+        guard let receipt,
+              store.qualifiesForFirstWeekTipAsk(after: receipt.workoutID, hasTipped: tips.hasCompletedTipOnDevice),
+              store.markFirstWeekTipAskShown() else { dismiss(); return }
+        tipAsk = true
+    }
+    private func finishTipAsk() {
+        if choseTip, store.state.activeSession == nil { tipJar = true }
+        else { dismiss() }
     }
 
     private var questions: some View {

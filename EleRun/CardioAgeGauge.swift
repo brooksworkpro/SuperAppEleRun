@@ -81,11 +81,7 @@ struct CardioAgeGauge: View {
                 .stroke(RunStyle.goal.opacity(0.45), style: arcStroke(12))
                 .shadow(color: RunStyle.goal.opacity(0.35), radius: 8)
             if let age {
-                if difference > 0 {
-                    if isReveal {
-                        GaugeArc(start: Double(realAge), end: age).stroke(RunStyle.graphite, style: arcStroke(12))
-                    } else { gapArc(to: age) }
-                }
+                if difference > 0 { gapArc(to: age) }
                 if let prior, !isReveal || age < prior {
                     GaugeArc(start: prior, end: age)
                         .stroke(RunStyle.goal, style: arcStroke(4))

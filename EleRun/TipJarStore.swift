@@ -19,6 +19,14 @@ final class TipJarStore {
     private(set) var isLoading = false
     private(set) var purchasingID: String?
     private(set) var notice: Notice?
+    private(set) var confirmedTip: ConfirmedTip?
+    private(set) var hasCompletedTipOnDevice = UserDefaults.standard.bool(forKey: "elerun.tipCompletedOnDevice-v1")
+    private var playedThankYouIDs = Set<UUID>()
+
+    /// The moment may be reopened, but its motion and haptic play only once per purchase.
+    func claimThankYouMoment(_ id: UUID) -> Bool {
+        playedThankYouIDs.insert(id).inserted
+    }
 
     var isPurchasing: Bool { purchasingID != nil }
     var hasAllAmounts: Bool { products.count == Self.productIDs.count }
@@ -69,6 +77,9 @@ final class TipJarStore {
                 notice = .problem("The tip has not been confirmed. Check your App Store purchase history before trying again.")
                 return
             }
+            confirmedTip = ConfirmedTip(productID: product.productIdentifier, price: product.localizedPriceString)
+            hasCompletedTipOnDevice = true
+            UserDefaults.standard.set(true, forKey: "elerun.tipCompletedOnDevice-v1")
             notice = .thanks
         } catch ErrorCode.purchaseCancelledError {
             // Cancelling Apple's confirmation is a normal, quiet exit.
