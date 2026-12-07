@@ -158,7 +158,6 @@ struct YouView: View {
                     .background(LinearGradient(colors: [RunStyle.orange.opacity(0.08), RunStyle.goal.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: Radius.card))
                     .overlay(RoundedRectangle(cornerRadius: Radius.card).strokeBorder(RunStyle.orange.opacity(0.24), lineWidth: 1))
             }.buttonStyle(.plain).accessibilityIdentifier("you.supportEleRun")
-            ExternalSupportLink().font(RunType.footnote).padding(.horizontal, 4)
         }
     }
     private var about: some View {
