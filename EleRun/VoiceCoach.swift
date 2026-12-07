@@ -167,7 +167,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 }
                 // File decoding and the small voice lift never run on the UI/audio callback queue.
                 let data = try await Task.detached(priority: .userInitiated) {
-                    try CoachAudio.enhancedRecording(at: url)
+                    try CoachAudio.enhancedRecording(at: url, coach: voice)
                 }.value
                 try Task.checkCancellation()
                 guard playbackID == id else { return }
