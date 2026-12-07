@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Details in the owner-specified 200 × 220 design coordinates.
 @MainActor enum RunnerFigureDetails {
-    static func head(_ context: inout GraphicsContext, female: Bool, ponytail: Double, color: Color) {
+    static func head(_ context: inout GraphicsContext, female: Bool, ponytail: Double, color: Color, accent: Color? = nil) {
         if female {
             var tail = context
             tail.translateBy(x: 99, y: 40); tail.rotate(by: .degrees(ponytail)); tail.translateBy(x: -99, y: -40)
@@ -20,12 +20,12 @@ import SwiftUI
         hair.addCurve(to: CGPoint(x: 102, y: 40), control1: CGPoint(x: 115.5, y: 34.5), control2: CGPoint(x: 106.5, y: 35))
         hair.closeSubpath(); context.fill(hair, with: .color(Color(hex: 0x3A3A40)))
         if female {
-            context.fill(Path(ellipseIn: CGRect(x: 96.4, y: 37.4, width: 5.2, height: 5.2)), with: .color(RunStyle.orange))
+            context.fill(Path(ellipseIn: CGRect(x: 96.4, y: 37.4, width: 5.2, height: 5.2)), with: .color(accent ?? RunStyle.orange))
         }
     }
 
     static func shoe(_ context: inout GraphicsContext, ankle: CGPoint, angle: Double, female: Bool,
-                     vault: RunnerVault, far: Bool) {
+                     vault: RunnerVault, far: Bool, accent: Color? = nil) {
         var ctx = context
         ctx.translateBy(x: ankle.x, y: ankle.y); ctx.rotate(by: .degrees(angle))
         let colorHex = vault.colorHex(.shoes)
@@ -48,7 +48,7 @@ import SwiftUI
         if item.design == 4 {
             RunnerGeometry.line(&ctx, from: CGPoint(x: -3, y: -2), to: CGPoint(x: -3, y: -10), width: 8, color: color)
         }
-        let trim = far ? BrandPalette.shared.deep : RunStyle.orange
+        let trim = accent ?? (far ? BrandPalette.shared.deep : RunStyle.orange)
         RunnerGeometry.line(&ctx, from: CGPoint(x: -10, y: 5), to: CGPoint(x: female ? 15.5 : 17, y: 5), width: 2.5, color: trim)
         if item.design == 2 {
             for x in [0.0, 3, 6] {

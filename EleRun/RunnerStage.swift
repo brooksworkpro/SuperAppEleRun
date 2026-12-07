@@ -78,7 +78,8 @@ struct RunnerStage: View {
         } else { avatar(RunnerMotion.still, moving: false) }
     }
     private func avatar(_ p: Double, moving: Bool) -> some View {
-        RunnerAvatar(vault: loadout, phase: p, animated: moving, glow: accent ?? RunStyle.orange, pose: pose, bodyChoice: resolvedBody)
+        RunnerAvatar(vault: loadout, phase: p, animated: moving, glow: accent ?? RunStyle.orange,
+                     pose: pose, bodyChoice: resolvedBody, accent: accent)
     }
     private func play() {
         guard animated, visible, scenePhase == .active, !reduceMotion, !playbackPaused else { started = nil; return }

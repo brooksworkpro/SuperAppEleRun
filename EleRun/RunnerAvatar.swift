@@ -8,6 +8,7 @@ struct RunnerAvatar: View {
     let glow: Color
     var pose: String? = nil
     var bodyChoice: RunnerBody = .male
+    var accent: Color? = nil
     private var female: Bool { bodyChoice == .female }
     private var motion: RunnerMotion { RunnerMotion.frame(phase, pose: pose ?? vault.currentPose) }
 
@@ -38,7 +39,7 @@ struct RunnerAvatar: View {
         var head = upper
         if RunnerFigureDetails.isDark(finish) { head.addFilter(.shadow(color: .white.opacity(0.24), radius: 0.6)) }
         RunnerFigureDetails.head(&head, female: female, ponytail: motion.ponytail,
-                                 color: Color(hex: Contrast.mix(finish, toward: 0xFFFFFF, amount: 0.08)))
+                                 color: Color(hex: Contrast.mix(finish, toward: 0xFFFFFF, amount: 0.08)), accent: accent)
         RunnerEquipment.headwear(&upper, head: CGPoint(x: 111, y: 46), radius: female ? 13.5 : 14,
                                  item: vault.selection(.headwear), color: vault.color(.headwear))
         RunnerEquipment.face(&upper, head: CGPoint(x: 111, y: 46), radius: female ? 13.5 : 14,
@@ -58,7 +59,7 @@ struct RunnerAvatar: View {
         if female {
             stripe.addCurve(to: CGPoint(x: 103.5, y: 81), control1: CGPoint(x: 99, y: 100), control2: CGPoint(x: 101, y: 90))
         } else { stripe.addLine(to: CGPoint(x: 103.5, y: 80)) }
-        ctx.stroke(stripe, with: .color(RunStyle.orange), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+        ctx.stroke(stripe, with: .color(accent ?? RunStyle.orange), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
     }
 
     private func leg(_ ctx: inout GraphicsContext, _ limb: RunnerMotion.Limb, far: Bool) {
@@ -69,7 +70,8 @@ struct RunnerAvatar: View {
         let hex = finish(far)
         stroke(&ctx, path: line(hip, knee), width: female ? 13.5 : 15, hex: hex)
         stroke(&ctx, path: line(knee, ankle), width: female ? 11.5 : 13, hex: hex)
-        RunnerFigureDetails.shoe(&ctx, ankle: ankle, angle: shinAngle + limb.foot, female: female, vault: vault, far: far)
+        RunnerFigureDetails.shoe(&ctx, ankle: ankle, angle: shinAngle + limb.foot, female: female,
+                                 vault: vault, far: far, accent: accent)
     }
 
     private func arm(_ ctx: inout GraphicsContext, _ limb: RunnerMotion.Limb, far: Bool) {
@@ -108,7 +110,7 @@ struct RunnerAvatar: View {
         let fade = p < 0.3 ? p / 0.3 : (1 - p) / 0.7
         let x = 8 - 22 * p
         for (start, end, y) in [(30.0,50.0,96.0),(22,46,110),(32,46,124)] {
-            ctx.stroke(line(CGPoint(x: start+x, y: y), CGPoint(x: end+x, y: y)), with: .color(RunStyle.accentText.opacity(0.4 * fade)),
+            ctx.stroke(line(CGPoint(x: start+x, y: y), CGPoint(x: end+x, y: y)), with: .color((accent ?? RunStyle.accentText).opacity(0.4 * fade)),
                        style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
     }
