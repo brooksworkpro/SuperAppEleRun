@@ -15,12 +15,7 @@ import Foundation
         checks = store.state.checkIns.sorted { $0.date < $1.date }
         fitness = store.fitnessResults
         units = store.preferences.units; level = store.level
-        let dates = Set(runs.map(\.date) + checks.map(\.date)).filter { $0 <= .now }.sorted()
-        for date in dates {
-            let xp = RewardJourney.xp(workouts: runs, checkIns: checks, now: date)
-            let current = RewardJourney.level(xp)
-            for n in 1...current where levelDates[n] == nil { levelDates[n] = date }
-        }
+        levelDates = AwardXPTimeline(workouts: runs, checkIns: checks).levelDates
     }
     func applying(to badge: RunBadge) -> RunBadge {
         var result = badge
