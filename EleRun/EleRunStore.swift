@@ -19,6 +19,17 @@ final class EleRunStore {
     @ObservationIgnored var journalDidSave: (() -> Void)?
     var canBackUpJournal: Bool { !preservesUnreadableFile }
 
+    // Temporary, in-memory-only visual preview. Removed before the checkpoint.
+    @ObservationIgnored var isColorwayReview = false
+    init(colorwayReview next: SavedState) {
+        fileURL = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        activeSessionURL = fileURL.appendingPathExtension("unused")
+        var isolated = next
+        isolated.runnerVault = RunnerVault.synchronized(next)
+        state = isolated
+        isColorwayReview = true
+    }
+
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
         fileURL = directory.appendingPathComponent("health-journal-v1.json")
@@ -150,6 +161,12 @@ final class EleRunStore {
 
     @discardableResult
     func commit(_ next: SavedState) -> Bool {
+        if isColorwayReview {
+            var isolated = next
+            isolated.runnerVault = RunnerVault.synchronized(next)
+            state = isolated
+            return true
+        }
         guard canBackUpJournal else {
             errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
             return false
@@ -197,6 +214,7 @@ final class EleRunStore {
 
     @discardableResult
     func checkpointSession(_ session: ActiveSession) -> Bool {
+        if isColorwayReview { return false }
         guard canBackUpJournal else {
             errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
             return false

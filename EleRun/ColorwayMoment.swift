@@ -48,8 +48,7 @@ struct ColorwayMoment: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            palette.neutral(0).ignoresSafeArea()
-            wash
+            palette.neutral(0).overlay(alignment: .top) { wash }.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 24) {
                     heading

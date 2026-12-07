@@ -6,7 +6,7 @@ extension EleRunStore {
     func qualifiesForFirstWeekTipAsk(after workoutID: UUID, hasTipped: Bool) -> Bool {
         guard !state.isDemo, state.activeSession == nil, !hasTipped,
               preferences.tipAskShown != true,
-              !UserDefaults.standard.bool(forKey: "elerun.tipAskShownOnDevice-v1"),
+              (isColorwayReview || !UserDefaults.standard.bool(forKey: "elerun.tipAskShownOnDevice-v1")),
               let saved = state.workouts.first(where: { $0.id == workoutID }),
               weekInterval.contains(saved.date) else { return false }
         let calendar = Calendar.current
@@ -48,7 +48,7 @@ extension EleRunStore {
         updated.tipAskShown = true
         setPreferences(updated)
         guard preferences.tipAskShown == true else { return false }
-        UserDefaults.standard.set(true, forKey: "elerun.tipAskShownOnDevice-v1")
+        if !isColorwayReview { UserDefaults.standard.set(true, forKey: "elerun.tipAskShownOnDevice-v1") }
         return true
     }
 }
