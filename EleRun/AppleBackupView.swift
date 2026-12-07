@@ -60,6 +60,10 @@ struct AccountBackupView: View {
                 if !backup.needsPasswordReset { NativeAppleSignIn() }
                 EmailAccountForm()
             }
+            NavigationLink { PrivacyPolicyView() } label: {
+                Text("Privacy Policy").font(RunType.footnote)
+                    .foregroundStyle(RunStyle.accentText).minimumTapTarget()
+            }
         } header: { Text("Backup & restore") }
         footer: { Text("Optional backup and restore. Sync runs while EleRun is open. Active workouts sync after ending.") }
     }

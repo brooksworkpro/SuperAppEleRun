@@ -215,7 +215,10 @@ struct ActiveSession: Codable, Identifiable, Equatable {
     var autoPaused: Bool?
     var recovered: Bool?
     var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
-    var phases: [WorkoutPhase] { plan?.phases ?? kind.phases(minutes: goalMinutes ?? 20) }
+    var phases: [WorkoutPhase] {
+        if let plan, !plan.phases.isEmpty { return plan.phases }
+        return kind.phases(minutes: goalMinutes ?? 20)
+    }
     var isPaused: Bool { resumedAt == nil }
     func elapsed(at now: Date) -> Double {
         let extra = resumedAt.map { max(0, now.timeIntervalSince($0)) } ?? 0

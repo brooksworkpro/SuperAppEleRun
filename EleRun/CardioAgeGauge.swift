@@ -105,7 +105,9 @@ struct CardioAgeGauge: View {
                 .stroke(RunStyle.goal.opacity(0.45), style: arcStroke(12))
                 .shadow(color: RunStyle.goal.opacity(0.35), radius: 8)
             if let age {
-                gapArc(to: travelsFromRealAge ? targetAge ?? age : max(Double(realAge), targetAge ?? age))
+                if !travelsFromRealAge || age > Double(realAge) {
+                    gapArc(to: travelsFromRealAge ? targetAge ?? age : max(Double(realAge), targetAge ?? age))
+                }
                 if let prior, !travelsFromRealAge, !isReveal || age < prior {
                     GaugeArc(start: prior, end: age)
                         .stroke(RunStyle.goal, style: arcStroke(4))

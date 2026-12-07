@@ -1,13 +1,14 @@
 import StoreKit
 import SwiftUI
 
-/// External purchase calls-to-action are available without an entitlement in the US storefront.
-/// Keep native tips everywhere; do not infer storefront from device region or language.
+/// External support is disabled for this release in every storefront.
+/// If re-enabled, retain the USA storefront check; native tips are unchanged.
 struct ExternalSupportLink: View {
+    private static let isEnabled = false
     @State private var allowed = false
     var body: some View {
         Group {
-            if allowed {
+            if Self.isEnabled && allowed {
                 Link(destination: URL(string: "https://www.buymeacoffee.com/elerun")!) {
                     SettingsRow(title: "Buy Me a Coffee", detail: "Support EleRun on the web", icon: "cup.and.saucer.fill", chevron: true)
                 }
@@ -16,6 +17,7 @@ struct ExternalSupportLink: View {
             }
         }
         .task {
+            guard Self.isEnabled else { return }
             allowed = await Storefront.current?.countryCode == "USA"
             for await storefront in Storefront.updates {
                 guard !Task.isCancelled else { return }

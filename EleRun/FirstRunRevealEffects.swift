@@ -8,8 +8,8 @@ private struct FirstRunLandingFrame: Sendable {
     var ringOpacity = 0.0
 }
 
-/// Geometry is shared with the dial. Decorations remain behind its text and
-/// clipped to its bounds so they never cross the copy below.
+/// Geometry is shared with the dial. Decorations remain behind its text;
+/// the mask admits the outward burst while stopping at the dial's bottom edge.
 struct FirstRunRevealEffects: View {
     let age: Double
     let goalZone: Bool
@@ -40,7 +40,11 @@ struct FirstRunRevealEffects: View {
                     }
                 }
             }
-        }.clipped().allowsHitTesting(false).accessibilityHidden(true)
+        }
+        .padding(EdgeInsets(top: 80, leading: 80, bottom: 0, trailing: 80))
+        .mask(Rectangle())
+        .padding(EdgeInsets(top: -80, leading: -80, bottom: 0, trailing: -80))
+        .allowsHitTesting(false).accessibilityHidden(true)
     }
 }
 

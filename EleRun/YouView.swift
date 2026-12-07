@@ -6,7 +6,7 @@ private enum YouSheet: String, Identifiable {
     case profile, fresh, schedule
     var id: String { rawValue }
 }
-private enum YouPage { case fitness, science, faq, tips, voice, backup, measurements, health, workout }
+private enum YouPage { case fitness, science, faq, tips, voice, backup, measurements, health, workout, privacy }
 
 struct YouView: View {
     @Environment(EleRunStore.self) private var store
@@ -163,6 +163,12 @@ struct YouView: View {
     }
     private var about: some View {
         YouGroup(title: "About") {
+            Button { page = .privacy } label: { neutralRow("Privacy Policy", icon: "hand.raised") }
+            divider
+            Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
+                neutralRow("Terms of Use", icon: "doc.text")
+            }
+            divider
             Button { page = .science } label: { neutralRow("How EleRun works", icon: "function") }
             divider
             Button { page = .faq } label: { neutralRow("Help & support", value: "FAQ", icon: "questionmark.bubble") }
@@ -254,6 +260,7 @@ struct YouView: View {
         case .measurements: MeasurementsView()
         case .health: AppleHealthView()
         case .workout: WorkoutSettingsView()
+        case .privacy: PrivacyPolicyView()
         }
     }
 }

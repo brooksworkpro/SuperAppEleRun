@@ -55,6 +55,10 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: ['$(inherited)', '@executable_path/Frameworks']
     sources:
       - path: EleRun
+        excludes:
+          - PrivacyInfo.xcprivacy
+      - path: EleRun/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: WorkoutShared
     dependencies:
       - target: EleRunWidgets
@@ -100,8 +104,6 @@ targets:
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationLandscapeLeft
-          - UIInterfaceOrientationLandscapeRight
         UISupportedInterfaceOrientations~ipad:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationPortraitUpsideDown
