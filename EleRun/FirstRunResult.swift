@@ -24,8 +24,8 @@ struct FirstRunResult: View {
     var body: some View {
         FirstRunPage {
             VStack(spacing: 24) {
-                CardioAgeGauge(cardioAge: age, realAge: store.profile.age, restingHeartRate: Double(store.profile.restingHR), isReveal: true)
-                    .environment(\.accessibilityReduceMotion, reduceMotion || alreadyRevealed)
+                CardioAgeGauge(cardioAge: age, realAge: store.profile.age, restingHeartRate: Double(store.profile.restingHR),
+                               isReveal: true, showsFinalState: alreadyRevealed)
                     .frame(maxWidth: .infinity).padding(.top, 20)
                 Text(age == nil ? "We couldn’t estimate yet" : comparison)
                     .font(.title.bold()).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)

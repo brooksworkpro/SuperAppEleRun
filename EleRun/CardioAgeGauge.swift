@@ -8,6 +8,7 @@ struct CardioAgeGauge: View {
     var restingHeartRate: Double? = nil
     var isReveal = false
     var previousWasProfile = false
+    var showsFinalState = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -20,17 +21,18 @@ struct CardioAgeGauge: View {
     @State private var completedMotionKey: String?
 
     init(cardioAge: Double?, realAge: Int, previousAge: Double? = nil, restingHeartRate: Double? = nil,
-         isReveal: Bool = false, previousWasProfile: Bool = false) {
+         isReveal: Bool = false, previousWasProfile: Bool = false, showsFinalState: Bool = false) {
         self.cardioAge = cardioAge
         self.realAge = realAge
         self.previousAge = previousAge
         self.restingHeartRate = restingHeartRate
         self.isReveal = isReveal
         self.previousWasProfile = previousWasProfile
+        self.showsFinalState = showsFinalState
         // Seed the one-time reveal position before the first frame; later readings use motionKey.
         let current = cardioAge.flatMap { $0.isFinite ? $0 : nil }
         let previous = previousAge.flatMap { $0.isFinite ? $0 : nil }
-        _arcAge = State(initialValue: Double(realAge))
+        _arcAge = State(initialValue: showsFinalState ? max(Double(realAge), current ?? Double(realAge)) : Double(realAge))
         _markerAge = State(initialValue: previous ?? current?.rounded() ?? Double(realAge))
     }
 
@@ -50,7 +52,7 @@ struct CardioAgeGauge: View {
         return 60 / restingHeartRate
     }
     private var motionKey: String {
-        "\(ageLabel)|\(prior.map(FitnessScience.ageLabel) ?? "—")|\(realAge)|\(reduceMotion)"
+        "\(ageLabel)|\(prior.map(FitnessScience.ageLabel) ?? "—")|\(realAge)|\(reduceMotion)|\(showsFinalState)"
     }
     private var targetAge: Double? { age.map { isReveal ? $0 : $0.rounded() } }
     private var previousAnnouncement: String {
@@ -219,7 +221,7 @@ struct CardioAgeGauge: View {
     @MainActor private func animateReading() async {
         let key = motionKey
         guard !Task.isCancelled, completedMotionKey != key, let targetAge else { return }
-        if reduceMotion { settleReading(); hasStartedSweep = true; return }
+        if reduceMotion || showsFinalState { settleReading(); hasStartedSweep = true; return }
         let firstSweep = !hasStartedSweep || isReveal
         hasStartedSweep = true
         if firstSweep {
