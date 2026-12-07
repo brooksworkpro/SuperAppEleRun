@@ -123,7 +123,7 @@ struct YouView: View {
                 warmRow("Units", icon: "ruler", chevron: false)
                 Picker("Units", selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
                     ForEach(RunUnits.allCases) { Text($0.title).tag($0) }
-                }.labelsHidden().pickerStyle(.menu).tint(RunStyle.primaryText)
+                }.labelsHidden().pickerStyle(.menu).tint(RunStyle.primaryText).minimumTapTarget()
             }
         }.buttonStyle(.plain)
     }

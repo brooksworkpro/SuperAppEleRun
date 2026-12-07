@@ -69,7 +69,7 @@ struct FirstWeekTipAsk: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Leave a tip", action: leaveTip).buttonStyle(PrimaryButtonStyle())
                     .accessibilityIdentifier("tips.firstWeek.leaveTip")
-                Button("Not now", action: notNow).font(RunType.footnote)
+                Button(action: notNow) { Text("Not now").minimumTapTarget() }.font(RunType.footnote)
                     .foregroundStyle(RunStyle.secondaryText).frame(minHeight: 44)
                     .accessibilityIdentifier("tips.firstWeek.notNow")
                 Text("We'll only ask once.").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)

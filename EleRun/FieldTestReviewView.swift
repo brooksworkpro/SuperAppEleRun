@@ -194,9 +194,9 @@ struct FieldTestEvidenceView: View {
             if performance.kind == .cooper, performance.finishPulse != nil {
                 Text("The Cooper equation uses distance, not heart rate.")
             }
-            Link("Original study", destination: performance.kind.researchURL)
+            Link(destination: performance.kind.researchURL) { Text("Original study").minimumTapTarget() }
             if performance.kind != .cooper {
-                Link("Equation · University of Houston", destination: ResearchSources.fieldTestGuide)
+                Link(destination: ResearchSources.fieldTestGuide) { Text("Equation · University of Houston").minimumTapTarget() }
             }
         }.font(.caption).foregroundStyle(.secondary).padding(.vertical, 10)
     }

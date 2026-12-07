@@ -37,7 +37,7 @@ struct RunnerCustomizer: View {
         }.emberScreen().navigationTitle("Your runner").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .toolbar { ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink { RunnerProgressInfo() } label: { Image(systemName: "info.circle") }
+                NavigationLink { RunnerProgressInfo() } label: { Image(systemName: "info.circle").minimumTapTarget() }
                     .accessibilityLabel("How runner rewards work")
             } }
             .navigationPage(item: $selected) { RunnerRewardDetail(item: $0) }

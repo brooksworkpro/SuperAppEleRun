@@ -62,11 +62,12 @@ struct PlanView: View {
         Text("Plan paused. Scheduled days are rest days.").foregroundStyle(RunStyle.secondaryText)
     }
     private var resumeButton: some View {
-        Button("Resume") {
+        Button {
             var preferences = store.preferences
             preferences.planPaused = false
             store.setPreferences(preferences)
-        }.font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
+        } label: { Text("Resume").minimumTapTarget() }
+        .font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
     }
     private var weekStrip: some View {
         HStack(spacing: 0) {

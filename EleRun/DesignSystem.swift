@@ -60,6 +60,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .shadow(color: enabled ? RunStyle.orange.opacity(0.35) : .clear, radius: 24, y: 8)
             .opacity(enabled ? 1 : 0.35)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .minimumTapTarget()
     }
 }
 struct SecondaryButtonStyle: ButtonStyle {
@@ -73,6 +74,7 @@ struct SecondaryButtonStyle: ButtonStyle {
             .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
                 .strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
             .opacity(enabled ? 1 : 0.35).scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .minimumTapTarget()
     }
 }
 struct Chip: View {

@@ -28,7 +28,7 @@ struct AppleHealthView: View {
                 Text("Open a saved workout in Plan to export it. Sample workouts can’t be exported.")
                 Text("Local edits and deletions don’t change Health. Re-export to update, or manage it in Health.")
             }.font(RunType.subheadline).emberSection()
-        }.emberList().navigationTitle("Apple Health").navigationBarTitleDisplayMode(.inline)
+        }.emberList().buttonStyle(.feedbackAutomatic).navigationTitle("Apple Health").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
     }
     private var introduction: some View {

@@ -30,11 +30,11 @@ struct FitnessTrendCard: View {
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityHint("Open Fitness")
             if store.cardioAge == nil {
-                Button("Complete your profile for an estimate", action: profileAction)
+                Button(action: profileAction) { Text("Complete your profile for an estimate").minimumTapTarget() }
                     .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
             }
             if !store.state.isDemo, let pending = store.state.fitnessJourney?.pending {
-                Button { milestoneAction(pending) } label: { Chip(title: "A milestone to celebrate", symbol: "party.popper") }
+                Button { milestoneAction(pending) } label: { Chip(title: "A milestone to celebrate", symbol: "party.popper").minimumTapTarget() }
                     .buttonStyle(.plain)
             }
             testAction

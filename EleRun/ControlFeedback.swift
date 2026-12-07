@@ -59,8 +59,9 @@ struct FeedbackButtonStyle<Base: PrimitiveButtonStyle>: PrimitiveButtonStyle {
             Button(role: configuration.role, action: configuration.trigger) { configuration.label }
                 .buttonStyle(SecondaryButtonStyle())
         } else {
-            Button(role: configuration.role, action: configuration.trigger) { configuration.label }
-                .buttonStyle(base)
+            Button(role: configuration.role, action: configuration.trigger) {
+                configuration.label.minimumTapTarget()
+            }.buttonStyle(base)
         }
     }
 }

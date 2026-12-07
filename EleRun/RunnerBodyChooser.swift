@@ -13,7 +13,7 @@ struct RunnerBodySwitch: View {
     var body: some View {
         Picker("Runner body", selection: Binding(get: { store.runnerBody }, set: { _ = store.setRunnerBody($0) })) {
             ForEach(RunnerBody.allCases) { Text($0.title).tag($0) }
-        }.pickerStyle(.segmented).frame(width: 180).frame(maxWidth: .infinity)
+        }.pickerStyle(.segmented).frame(width: 180).minimumTapTarget().frame(maxWidth: .infinity)
     }
 }
 

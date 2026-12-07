@@ -83,7 +83,7 @@ struct HomeView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if store.currentCheckIn == nil {
                     Button { requestCheckIn = true } label: {
-                        Chip(title: "Weekly check-in", symbol: "checklist")
+                        Chip(title: "Weekly check-in", symbol: "checklist").minimumTapTarget()
                     }.buttonStyle(.plain).accessibilityIdentifier("today.weeklyCheckIn")
                 }
             }
@@ -138,10 +138,10 @@ struct HomeView: View {
     @ViewBuilder private var optionControls: some View {
         Button { page = .options } label: {
             Chip(title: store.workoutOptions.mode == .outdoor ? "Outdoor" : "Indoor",
-                 symbol: store.workoutOptions.mode == .outdoor ? "location" : "house")
+                 symbol: store.workoutOptions.mode == .outdoor ? "location" : "house").minimumTapTarget()
         }.buttonStyle(.plain).accessibilityLabel("Recording options")
         Button { page = .options } label: {
-            Chip(title: "Voice · \(store.workoutOptions.selectedCoach.name)", symbol: "speaker.wave.2")
+            Chip(title: "Voice · \(store.workoutOptions.selectedCoach.name)", symbol: "speaker.wave.2").minimumTapTarget()
         }.buttonStyle(.plain).accessibilityLabel("Voice and coach options")
         GlassCircleButton(symbol: "info", accessibilityLabel: "About this workout") { page = .science }
     }
@@ -167,9 +167,9 @@ struct HomeView: View {
             Button("Go again") { repeatedWorkout = workout }.buttonStyle(SecondaryButtonStyle())
                 .accessibilityIdentifier("today.goAgain")
             HStack(spacing: Space.x16) {
-                Button("Start a different workout") { sheet = .workout }
+                Button { sheet = .workout } label: { Text("Start a different workout").minimumTapTarget() }
                 Spacer(minLength: 0)
-                Button("View workout") { selectedWorkout = workout }
+                Button { selectedWorkout = workout } label: { Text("View workout").minimumTapTarget() }
             }.font(RunType.footnote).foregroundStyle(RunStyle.primaryText).frame(minHeight: 44)
         }.emberCard().accessibilityIdentifier("today.completed")
     }
@@ -184,7 +184,7 @@ struct HomeView: View {
             Text("No workout planned today. Extra workouts are optional.")
                 .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
             Button("Start an extra workout") { sheet = .workout }.buttonStyle(SecondaryButtonStyle())
-            Button("Adjust my schedule") { sheet = .profile }
+            Button { sheet = .profile } label: { Text("Adjust my schedule").minimumTapTarget() }
                 .font(RunType.subheadline).foregroundStyle(RunStyle.primaryText).frame(minHeight: 44)
         }.emberCard().accessibilityIdentifier("today.restDay")
     }
@@ -197,7 +197,9 @@ struct HomeView: View {
                     TodayWorkoutRow(workout: workout, units: store.preferences.units)
                 }.buttonStyle(.plain).accessibilityIdentifier("today.lastWorkout")
             }
-            Button("See all workouts") { page = .history }
+            Button { page = .history } label: {
+                Text("See all workouts").frame(maxWidth: .infinity).minimumTapTarget()
+            }
                 .font(RunType.subheadline).foregroundStyle(RunStyle.primaryText)
                 .frame(maxWidth: .infinity, minHeight: 44).accessibilityIdentifier("today.allWorkouts")
         }

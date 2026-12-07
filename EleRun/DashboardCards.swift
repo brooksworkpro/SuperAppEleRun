@@ -16,7 +16,7 @@ struct CardioAgeCard: View {
             source
             if !store.state.isDemo, let milestone = store.state.fitnessJourney?.pending {
                 Button { milestoneAction(milestone) } label: {
-                    Chip(title: "A milestone to celebrate", symbol: "party.popper")
+                    Chip(title: "A milestone to celebrate", symbol: "party.popper").minimumTapTarget()
                 }.buttonStyle(.plain)
             }
         }

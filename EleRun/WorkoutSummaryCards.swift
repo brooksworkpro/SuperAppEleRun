@@ -76,7 +76,7 @@ struct WorkoutActivityFact: View {
             Text("Activity facts").font(RunType.headline)
             Label(fact.title, systemImage: "sparkles").font(RunType.headline).foregroundStyle(RunStyle.accentText)
             Text(fact.body).font(RunType.subheadline)
-            Link("\(fact.source) ↗", destination: fact.url).font(RunType.caption)
+            Link(destination: fact.url) { Text("\(fact.source) ↗").minimumTapTarget() }.font(RunType.caption)
         }.emberCard()
     }
 }

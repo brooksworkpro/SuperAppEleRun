@@ -33,7 +33,7 @@ struct AccountBackupView: View {
                 }.emberSection()
             }
         }
-        .emberList()
+        .emberList().buttonStyle(.feedbackAutomatic)
         .navigationTitle("Account & backup").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar)
         .confirmationDialog("Sign out?", isPresented: $confirmSignOut, titleVisibility: .visible) {

@@ -112,7 +112,9 @@ struct CardioAgeReveal: View {
     private var actions: some View {
         VStack(spacing: Space.x8) {
             Button("Done") { dismiss() }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("fitnessTest.done")
-            Button("See your trend") { dismiss(); progressRequest?.wrappedValue = UUID() }
+            Button { dismiss(); progressRequest?.wrappedValue = UUID() } label: {
+                Text("See your trend").minimumTapTarget()
+            }
                 .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
                 .accessibilityIdentifier("cardioReveal.trend")
         }
