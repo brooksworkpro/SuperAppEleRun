@@ -14,16 +14,19 @@ struct CardioRevealReading {
     let lowerConfidence: Bool
     let kind: Kind
 
-    init(result: FitnessResult?, milestone: FitnessMilestone?, history: [FitnessResult], profile: RunnerProfile,
-         previousAge: Double?, previousWasProfile: Bool, referenceSex: ReferenceSex?) {
+    init?(result: FitnessResult?, milestone: FitnessMilestone?, history: [FitnessResult], profile: RunnerProfile,
+          previousAge: Double?, previousWasProfile: Bool, referenceSex: ReferenceSex?) {
         let current = result ?? history.first { $0.id == milestone?.id }
-        let date = current?.date ?? milestone?.date ?? .now
         let sex = referenceSex ?? profile.referenceSex
+        guard let readingID = current?.id ?? milestone?.id,
+              let readingAge = milestone?.currentAge ?? current.map({ FitnessScience.cardioAge(vo2max: $0.vo2max, sex: sex) }),
+              let source = current?.source ?? milestone?.source else { return nil }
+        let date = current?.date ?? milestone?.date ?? .now
         let earlier = history.last { $0.id != current?.id && $0.date < date }
         let priorMeasured = earlier.map { FitnessScience.cardioAge(vo2max: $0.vo2max, sex: sex) }
         let fallback = ProfileFitnessEstimate.vo2peak(profile).map { FitnessScience.cardioAge(vo2max: $0, sex: sex) }
-        id = current?.id ?? milestone!.id
-        age = milestone?.currentAge ?? FitnessScience.cardioAge(vo2max: current!.vo2max, sex: sex)
+        id = readingID
+        age = readingAge
         actualAge = milestone?.actualAge ?? profile.age
         previous = priorMeasured ?? milestone?.previousAge ?? previousAge ?? fallback
         previousIsProfile = milestone == nil && earlier == nil && (previousWasProfile || previousAge == nil && fallback != nil)
@@ -34,7 +37,7 @@ struct CardioRevealReading {
         if result != nil, let test = current?.fieldTest?.kind {
             heading = "\(test.title) test complete"
         } else {
-            heading = "\(current?.source ?? milestone!.source) result"
+            heading = "\(source) result"
         }
         // Only measured, same-source readings can cross a goal or show an improvement.
         // A source switch is a baseline, as in FitnessJourney; a profile is not a measured result.
@@ -70,12 +73,14 @@ struct CardioRevealReading {
     }
     var detail: String {
         switch kind {
-        case .goalZone: "Your cardio age is at or below your age."
-        case .first: previousIsProfile && previous != nil ? "Replaces your profile estimate of \(FitnessScience.ageLabel(previous!))." : "Retest in 5 weeks to start your trend."
-        case .different: "Compare future results using the same test."
-        case .lower: "Your training is moving the number."
-        case .steady: "Steady. Your trend matters more than one test."
-        case .higher: "Results vary with sleep, heat and pacing. Your trend matters more than one test."
+        case .goalZone: return "Your cardio age is at or below your age."
+        case .first:
+            if previousIsProfile, let previous { return "Replaces your profile estimate of \(FitnessScience.ageLabel(previous))." }
+            return "Retest in 5 weeks to start your trend."
+        case .different: return "Compare future results using the same test."
+        case .lower: return "Your training is moving the number."
+        case .steady: return "Steady. Your trend matters more than one test."
+        case .higher: return "Results vary with sleep, heat and pacing. Your trend matters more than one test."
         }
     }
     var symbol: String {

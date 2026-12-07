@@ -32,33 +32,40 @@ struct CardioAgeReveal: View {
         self.previousWasProfile = false
         self.referenceSex = nil
     }
-    private var reading: CardioRevealReading {
+    private var reading: CardioRevealReading? {
         CardioRevealReading(result: result, milestone: milestone, history: store.fitnessResults, profile: store.profile,
                             previousAge: previousAge, previousWasProfile: previousWasProfile, referenceSex: referenceSex)
     }
     var body: some View {
         ScrollView {
-            VStack(spacing: Space.x24) {
-                completion
-                gauge
-                message
-                stats
-                notes
-                actions
-            }.padding(.horizontal, Space.x24).padding(.top, Space.x24).padding(.bottom, Space.x32)
-                .frame(maxWidth: .infinity)
+            if let reading {
+                VStack(spacing: Space.x24) {
+                    completion(reading)
+                    gauge(reading)
+                    message(reading)
+                    stats(reading)
+                    notes(reading)
+                    actions
+                }.padding(.horizontal, Space.x24).padding(.top, Space.x24).padding(.bottom, Space.x32)
+                    .frame(maxWidth: .infinity)
+            } else {
+                VStack(spacing: Space.x24) {
+                    Text("This fitness result is no longer available.").foregroundStyle(RunStyle.secondaryText)
+                    actions
+                }.padding(Space.x24)
+            }
         }.emberScreen()
             .navigationTitle("Cardio age").navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
             .accessibilityIdentifier("fitnessTest.applied")
             .onAppear(perform: acknowledge)
     }
-    private var completion: some View {
+    private func completion(_ reading: CardioRevealReading) -> some View {
         VStack(spacing: Space.x8) {
             Image(systemName: "checkmark.circle.fill").font(.title).foregroundStyle(RunStyle.positiveText).accessibilityHidden(true)
             Text(reading.heading).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
         }.multilineTextAlignment(.center)
     }
-    private var gauge: some View {
+    private func gauge(_ reading: CardioRevealReading) -> some View {
         CardioAgeGauge(cardioAge: reading.age, realAge: reading.actualAge, previousAge: reading.previous,
                        isReveal: true, previousWasProfile: reading.previousIsProfile)
             .frame(maxWidth: .infinity)
@@ -71,7 +78,7 @@ struct CardioAgeReveal: View {
                 }
             }
     }
-    private var message: some View {
+    private func message(_ reading: CardioRevealReading) -> some View {
         VStack(spacing: Space.x12) {
             Label(reading.chip, systemImage: reading.symbol)
                 .font(RunType.footnote).foregroundStyle(reading.isPositive ? RunStyle.positiveText : RunStyle.primaryText)
@@ -83,7 +90,7 @@ struct CardioAgeReveal: View {
                 .fixedSize(horizontal: false, vertical: true)
         }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }
-    private var stats: some View {
+    private func stats(_ reading: CardioRevealReading) -> some View {
         HStack(alignment: .top, spacing: Space.x16) {
             VStack(spacing: Space.x8) {
                 Text("VO₂max").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
@@ -101,7 +108,7 @@ struct CardioAgeReveal: View {
             }.frame(maxWidth: .infinity)
         }.fixedSize(horizontal: false, vertical: true).emberCard()
     }
-    private var notes: some View {
+    private func notes(_ reading: CardioRevealReading) -> some View {
         VStack(spacing: Space.x8) {
             if reading.lowerConfidence {
                 Label("Lower confidence · GPS gaps", systemImage: "location.slash")
@@ -120,7 +127,7 @@ struct CardioAgeReveal: View {
         }
     }
     private func acknowledge() {
-        guard !appeared else { return }
+        guard !appeared, let reading else { return }
         appeared = true
         store.acknowledgeFitnessMilestone(reading.id)
         if reading.kind == .goalZone || reading.kind == .lower { AppHaptics.milestone() }
