@@ -12,6 +12,7 @@ struct HealthView: View {
     @State private var checkIn = false
     @State private var requestCheckIn = false
     @State private var profile = false
+    @Environment(\.progressRequest) private var progressRequest
 
     var body: some View {
         NavigationStack {
@@ -32,6 +33,10 @@ struct HealthView: View {
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .sheet(isPresented: $profile) { ProfileEditor(startFresh: store.state.isDemo) }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
+                .onChange(of: progressRequest?.wrappedValue) { _, _ in
+                    sheet = nil
+                    milestone = nil
+                }
         }
     }
 
@@ -52,7 +57,7 @@ struct HealthView: View {
             vital("Blood pressure", detail: store.bloodPressure == "—" ? "Add a cuff reading" : "Entered reading",
                   value: store.bloodPressure, unit: "mmHg")
             Divider().overlay(RunStyle.border)
-            vital("Weight", detail: "Profile measurement", value: weight.value, unit: weight.unit)
+            vital("Weight", detail: store.profile.weightKG > 0 ? "Profile measurement" : "Add your weight", value: weight.value, unit: weight.unit)
             Divider().overlay(RunStyle.border)
             vital("Waist-to-height", detail: ratio == "—" ? "Add waist and height" : "Waist as a percentage of height",
                   value: ratio, unit: "%")
@@ -60,6 +65,8 @@ struct HealthView: View {
     }
 
     private var weight: (value: String, unit: String) {
+        let unit = store.preferences.units == .imperial ? "lb" : "kg"
+        guard store.profile.weightKG.isFinite, store.profile.weightKG > 0 else { return ("—", unit) }
         let parts = store.preferences.units.weight(store.profile.weightKG).split(separator: " ")
         return (parts.first.map(String.init) ?? "—", parts.last.map(String.init) ?? "")
     }

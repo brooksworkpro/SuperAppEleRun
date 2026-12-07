@@ -25,15 +25,17 @@ struct CardioRevealReading {
         id = current?.id ?? milestone!.id
         age = milestone?.currentAge ?? FitnessScience.cardioAge(vo2max: current!.vo2max, sex: sex)
         actualAge = milestone?.actualAge ?? profile.age
-        previous = milestone?.previousAge ?? previousAge ?? priorMeasured ?? fallback
+        previous = priorMeasured ?? milestone?.previousAge ?? previousAge ?? fallback
         previousIsProfile = milestone == nil && earlier == nil && (previousWasProfile || previousAge == nil && fallback != nil)
         vo2 = current?.vo2max
         let sameSource = earlier?.source == (current?.source ?? milestone?.source)
         vo2Change = sameSource ? current.flatMap { new in earlier.map { new.vo2max - $0.vo2max } } : nil
         lowerConfidence = current?.fieldTest?.lowerConfidence == true
-        heading = result != nil
-            ? "\(result?.fieldTest?.kind.title ?? result!.source) test complete"
-            : "\(current?.source ?? milestone!.source) result"
+        if result != nil, let test = current?.fieldTest?.kind {
+            heading = "\(test.title) test complete"
+        } else {
+            heading = "\(current?.source ?? milestone!.source) result"
+        }
         // Only measured, same-source readings can cross a goal or show an improvement.
         // A source switch is a baseline, as in FitnessJourney; a profile is not a measured result.
         if milestone?.reachedOwnAge == true || (sameSource && (previous ?? 0) > Double(actualAge) && age <= Double(actualAge)) {

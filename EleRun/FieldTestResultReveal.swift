@@ -1,14 +1,14 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    @Entry var showProgress: () -> Void = {}
+    @Entry var progressRequest: Binding<UUID?>? = nil
 }
 
 /// One presentation for a just-saved test and a user-opened fitness milestone.
 struct CardioAgeReveal: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.showProgress) private var showProgress
+    @Environment(\.progressRequest) private var progressRequest
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
     @State private var burst = false
@@ -112,7 +112,7 @@ struct CardioAgeReveal: View {
     private var actions: some View {
         VStack(spacing: Space.x8) {
             Button("Done") { dismiss() }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("fitnessTest.done")
-            Button("See your trend") { dismiss(); showProgress() }
+            Button("See your trend") { dismiss(); progressRequest?.wrappedValue = UUID() }
                 .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
                 .accessibilityIdentifier("cardioReveal.trend")
         }

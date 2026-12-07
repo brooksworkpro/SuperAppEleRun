@@ -8,8 +8,8 @@ struct ProgressAgeChart: View {
     }
     private var lowerBound: Double { max(0, min(Double(store.profile.age), points.map(\.age).min() ?? 25) - 4) }
     private var upperBound: Double { max(Double(store.profile.age), points.map(\.age).max() ?? 75) + 4 }
-    private var start: Date { min(points.first?.date ?? .now, Calendar.current.date(byAdding: .weekOfYear, value: -12, to: .now) ?? .now) }
-    private var next: Date { Calendar.current.date(byAdding: .weekOfYear, value: 5, to: points.last?.date ?? .now) ?? .now }
+    private var start: Date { min(points.first?.date ?? store.currentDate, Calendar.current.date(byAdding: .weekOfYear, value: -12, to: store.currentDate) ?? store.currentDate) }
+    private var next: Date { Calendar.current.date(byAdding: .weekOfYear, value: 5, to: points.last?.date ?? store.currentDate) ?? store.currentDate }
     private var estimate: Double? { store.profileVO2Estimate.map { FitnessScience.cardioAge(vo2max: $0, sex: store.profile.referenceSex) } }
     private var monthTicks: [Date] {
         let calendar = Calendar.current
@@ -34,8 +34,8 @@ struct ProgressAgeChart: View {
             }
             latestAndNext
         }.chartXScale(domain: start...next).chartYScale(domain: lowerBound...upperBound)
-            .chartXAxis { AxisMarks(values: monthTicks) { value in
-                AxisValueLabel(centered: false, collisionResolution: .disabled) {
+            .chartXAxis { AxisMarks(preset: .aligned, values: monthTicks) { value in
+                AxisValueLabel(anchor: value.index == monthTicks.count - 1 ? .topTrailing : .top, collisionResolution: .disabled) {
                     if let date = value.as(Date.self) {
                         Text(abs(date.timeIntervalSince(next)) < 1 ? "Next" : date.formatted(.dateTime.month(.abbreviated)))
                             .foregroundStyle(RunStyle.secondaryText)
@@ -44,7 +44,8 @@ struct ProgressAgeChart: View {
             } }
             .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) {
                 AxisGridLine().foregroundStyle(RunStyle.border)
-                AxisValueLabel().foregroundStyle(RunStyle.secondaryText)
+                AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
+                    .foregroundStyle(RunStyle.secondaryText)
             } }
             .frame(height: 210).padding(.top, 8)
             .accessibilityRepresentation { Text(accessibilitySummary) }

@@ -36,6 +36,7 @@ struct RootView: View {
     @State private var selection = 0
     @State private var sheet: RootSheet?
     @State private var offeredSetup = false
+    @State private var progressRequest: UUID?
     private var tabSelection: Binding<Int> {
         Binding(get: { selection }, set: { tab in
             selection = tab
@@ -88,6 +89,10 @@ struct RootView: View {
             set: { if !$0 { store.errorMessage = nil } }
         )) { Button("OK") { store.errorMessage = nil } }
         message: { Text(store.errorMessage ?? "") }
-        .environment(\.showProgress, { selection = 2 })
+        .environment(\.progressRequest, $progressRequest)
+        .onChange(of: progressRequest) { _, _ in
+            sheet = nil
+            selection = 2
+        }
     }
 }
