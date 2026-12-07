@@ -35,7 +35,7 @@ private struct RunTwoFixture: View {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         let day = calendar.component(.weekday, from: today)
-        let configuration = TrainingConfiguration(kind: .walkJog, minutes: 20, days: [day])
+        let configuration = TrainingConfiguration(kind: .walkRun, minutes: 20, days: [day])
         let plan = TrainingPlan(stage: 1, title: "Walk & jog", reason: "Review session", phases: [], configuration: configuration)
         var state = SavedState(profile: .fresh)
         var vault = RunnerVault()
