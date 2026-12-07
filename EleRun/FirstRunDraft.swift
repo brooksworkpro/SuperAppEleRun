@@ -24,7 +24,7 @@ final class FirstRunDraft {
         if store.preferences.healthRequested != true {
             await store.health.connect(journal: store)
         } else {
-            await store.health.refresh(journal: store)
+            await store.health.refresh(journal: store, force: true)
         }
         var missing: [String] = []
         for field in fields {

@@ -2,6 +2,8 @@ import SwiftUI
 
 struct FirstRunPlan: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     let back: () -> Void
     let finish: () -> Void
     @State private var days: Set<Int> = [2, 4, 6]
@@ -26,6 +28,7 @@ struct FirstRunPlan: View {
         state.preferences = preferences
         return TrainingEngine.plan(state: state, at: nextDay, kind: kind)
     }
+    private var previewKey: String { "\(days.sorted())|\(minutes)|\(kind.rawValue)" }
     private var dayLabel: String {
         let calendar = Calendar.current
         if calendar.isDateInToday(nextDay) { return "Today · Your first session" }
@@ -41,7 +44,9 @@ struct FirstRunPlan: View {
                                 subtitle: "Pick days that fit your week. You can change anything later.")
                 schedule
                 choices
-                previewCard
+                ZStack(alignment: .topLeading) {
+                    previewCard.id(previewKey).transition(.opacity)
+                }.animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: previewKey)
                 Text("New to exercise, or have a heart condition? Check with your doctor first.")
                     .font(.footnote).foregroundStyle(RunStyle.tertiaryText)
                 if let error { Text(error).foregroundStyle(.red).accessibilityFocused($errorFocused) }
@@ -64,10 +69,13 @@ struct FirstRunPlan: View {
         ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { day in
             let selected = days.contains(day)
             Button {
-                if selected { if days.count > 1 { days.remove(day) } }
-                else { days.insert(day) }
+                guard !selected || days.count > 1 else { return }
+                Binding(get: { days.contains(day) }, set: { value in
+                    if value { days.insert(day) } else { days.remove(day) }
+                }).selectionFeedback(haptic: true).wrappedValue = !selected
             } label: {
                 Text(Calendar.current.veryShortWeekdaySymbols[day - 1]).font(.footnote.weight(.semibold))
+                    .lineLimit(1).minimumScaleFactor(0.6)
                     .frame(width: 44, height: 44)
                     .foregroundStyle(selected ? RunStyle.actionLabel : RunStyle.primaryText)
                     .background(selected ? RunStyle.orange : RunStyle.surface, in: Circle())
@@ -76,28 +84,43 @@ struct FirstRunPlan: View {
             }.buttonStyle(.plain).accessibilityLabel(Calendar.current.weekdaySymbols[day - 1])
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityHint(selected && days.count == 1 ? "At least one day must stay selected." : "")
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: selected)
         }
     }
     private var choices: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Session length").font(.headline)
-            Picker("Session length", selection: $minutes) {
-                ForEach([20, 30, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
-            }.pickerStyle(.segmented).frame(minHeight: 44)
+            if typeSize.isAccessibilitySize {
+                ForEach([20, 30, 45, 60], id: \.self) { value in
+                    FirstRunPill(title: "\(value) min", selected: minutes == value) { minutes = value }
+                }
+            } else {
+                Picker("Session length", selection: $minutes) {
+                    ForEach([20, 30, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
+                }.pickerStyle(.segmented).frame(minHeight: 44)
+            }
             Text("Workout").font(.headline).padding(.top, 12)
-            Picker("Workout", selection: $kind) {
-                Text("Walk & jog").tag(WorkoutKind.walkRun)
-                Text("Easy walk").tag(WorkoutKind.walk)
-            }.pickerStyle(.segmented).frame(minHeight: 44)
+            if typeSize.isAccessibilitySize {
+                FirstRunPill(title: "Walk & jog", selected: kind == .walkRun) { kind = .walkRun }
+                FirstRunPill(title: "Easy walk", selected: kind == .walk) { kind = .walk }
+            } else {
+                Picker("Workout", selection: $kind) {
+                    Text("Walk & jog").tag(WorkoutKind.walkRun)
+                    Text("Easy walk").tag(WorkoutKind.walk)
+                }.pickerStyle(.segmented).frame(minHeight: 44)
+            }
         }
     }
     private var previewCard: some View {
         let plan = preview
         return VStack(alignment: .leading, spacing: 16) {
             Text(dayLabel).font(.footnote.weight(.semibold)).foregroundStyle(RunStyle.accentText)
-            HStack(alignment: .firstTextBaseline) {
-                Text(plan.title).font(.title2.bold())
-                Spacer()
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+            layout {
+                Text(plan.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                if !typeSize.isAccessibilitySize { Spacer() }
                 Text("\(plan.minutes) min").font(.subheadline).foregroundStyle(RunStyle.secondaryText)
             }
             IntervalBar(phases: plan.phases, height: 12)

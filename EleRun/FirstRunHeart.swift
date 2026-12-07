@@ -3,6 +3,8 @@ import SwiftUI
 struct FirstRunHeart: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var visible = false
     @Bindable var draft: FirstRunDraft
     let back: () -> Void
     let next: () -> Void
@@ -33,16 +35,20 @@ struct FirstRunHeart: View {
         }
     }
     private var heart: some View {
-        VStack(spacing: 16) {
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
-                let period = 60 / Double(draft.profile.restingHR)
-                let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
-                let scale = reduceMotion ? 1 : 1 + max(0, sin(phase * .pi * 2)) * 0.10
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || !visible || scenePhase != .active)) { context in
+            let period = 60 / Double(max(35, draft.profile.restingHR))
+            let phase = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period) / period
+            let beat = reduceMotion ? 0 : max(0, sin(phase * .pi * 2))
+            ZStack {
+                Circle().fill(RadialGradient(colors: [RunStyle.orange.opacity(0.22 + beat * 0.16), .clear],
+                                             center: .center, startRadius: 0, endRadius: 64))
+                    .frame(width: 128, height: 128).scaleEffect(1 + beat * 0.12)
                 Image(systemName: "heart.fill").font(.system(size: 64))
                     .foregroundStyle(LinearGradient(colors: [RunStyle.orange, RunStyle.accentText], startPoint: .top, endPoint: .bottom))
-                    .shadow(color: RunStyle.orange.opacity(0.4), radius: 28).scaleEffect(scale)
-            }.frame(height: 88).accessibilityHidden(true)
-        }
+                    .scaleEffect(1 + beat * 0.08)
+            }
+        }.frame(height: 128).accessibilityHidden(true)
+            .onAppear { visible = true }.onDisappear { visible = false }
     }
     @ViewBuilder private var health: some View {
         if store.health.isAvailable {

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct FirstRunPage<Content: View, Actions: View>: View {
+    var ambientOpacity = 1.0
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions
     var body: some View {
@@ -10,7 +11,7 @@ struct FirstRunPage<Content: View, Actions: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollBounceBehavior(.basedOnSize)
-        .background(alignment: .top) { AmbientGlow() }
+        .background(alignment: .top) { AmbientGlow().opacity(ambientOpacity) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             actions.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 12)
                 .frame(maxWidth: 608).frame(maxWidth: .infinity)
@@ -23,18 +24,26 @@ struct FirstRunPage<Content: View, Actions: View>: View {
 struct FirstRunTopBar: View {
     let step: Int
     let back: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var filled = false
     var body: some View {
         HStack(spacing: 20) {
             FirstRunBackButton(action: back)
             HStack(spacing: 6) {
                 ForEach(1...4, id: \.self) { segment in
-                    Capsule().fill(segment <= step ? RunStyle.orange : RunStyle.elevated)
+                    Capsule().fill(RunStyle.elevated)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(RunStyle.orange)
+                                .scaleEffect(x: segment < step || (segment == step && (filled || reduceMotion)) ? 1 : 0,
+                                             y: 1, anchor: .leading)
+                        }
                         .frame(height: 4)
                         .shadow(color: segment == step ? RunStyle.orange.opacity(0.55) : .clear, radius: 6)
                 }
             }
             .accessibilityElement(children: .ignore).accessibilityLabel("Step \(step) of 4")
         }.padding(.bottom, 12)
+            .onAppear { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { filled = true } }
     }
 }
 
@@ -65,8 +74,12 @@ struct FirstRunPill: View {
     var caption: String? = nil
     let selected: Bool
     let action: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var selection: Binding<Bool> {
+        Binding(get: { selected }, set: { _ in action() }).selectionFeedback(haptic: true)
+    }
     var body: some View {
-        Button(action: action) {
+        Button { selection.wrappedValue = true } label: {
             VStack(spacing: 6) {
                 Text(title).font(.subheadline.weight(.semibold))
                 if let caption { Text(caption).font(.caption) }
@@ -78,6 +91,7 @@ struct FirstRunPill: View {
             .background(selected ? RunStyle.primaryText : RunStyle.elevated, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? .clear : RunStyle.border, lineWidth: 1))
         }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: selected)
     }
 }
 

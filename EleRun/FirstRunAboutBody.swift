@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct FirstRunAbout: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Bindable var draft: FirstRunDraft
     let back: () -> Void
     let next: () -> Void
@@ -30,7 +31,9 @@ struct FirstRunAbout: View {
     private var comparisonGroup: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Fitness comparison group").font(.headline)
-            HStack(spacing: 12) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            layout {
                 ForEach(ReferenceSex.allCases) { sex in
                     FirstRunPill(title: sex.rawValue, selected: draft.referenceSex == sex) { draft.referenceSex = sex }
                 }

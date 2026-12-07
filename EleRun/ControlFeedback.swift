@@ -92,12 +92,31 @@ struct FeedbackToggleStyle: ToggleStyle {
     }
 }
 
+/// First-run-only feedback; ordinary app controls retain their silent defaults.
+@MainActor enum ControlFeedback {
+    private static let softImpact = UIImpactFeedbackGenerator(style: .soft)
+    private static let selection = UISelectionFeedbackGenerator()
+    private static var enabled: Bool {
+        (EleRunStore.shared.preferences.hapticsEnabled ?? true)
+            && UIApplication.shared.applicationState == .active
+    }
+    static func reading() {
+        guard enabled else { return }
+        softImpact.impactOccurred(intensity: 0.65)
+    }
+    static func selected() {
+        guard enabled else { return }
+        selection.selectionChanged()
+    }
+}
+
 extension Binding where Value: Equatable {
-    /// Keep discrete selections from saving an unchanged value; never emit haptics.
-    @MainActor func selectionFeedback() -> Binding<Value> {
+    /// Unchanged values do nothing. Only first-run selections opt into feedback.
+    @MainActor func selectionFeedback(haptic: Bool = false) -> Binding<Value> {
         Binding(get: { wrappedValue }, set: { value in
             guard value != wrappedValue else { return }
             wrappedValue = value
+            if haptic { ControlFeedback.selected() }
         })
     }
 }

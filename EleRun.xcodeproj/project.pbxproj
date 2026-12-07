@@ -661,6 +661,7 @@
 		33073F76D33374A7AB30A094 /* pedro_v3_0b991f4accf5a65ad7b8aca7.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 470230E002AD38C50E3681C3 /* pedro_v3_0b991f4accf5a65ad7b8aca7.mp3 */; };
 		333604EBAF9A6D3344CDD555 /* pedro_es_v3_6b0fc67f71eee4fdc8ff261e.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 3B099B7FCE0699F0ECE270A1 /* pedro_es_v3_6b0fc67f71eee4fdc8ff261e.mp3 */; };
 		334D67000AC7B29C0617EC70 /* pedro_es_v3_1c1b305be51e5c9fc4976419.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 59A206940551B4D1044723BF /* pedro_es_v3_1c1b305be51e5c9fc4976419.mp3 */; };
+		335FEC614D35A7197FE1DCE1 /* TravelingCardioAgeNumber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BC53AE9D57BACA7AABA0359 /* TravelingCardioAgeNumber.swift */; };
 		336D95C109F070C252A47DE3 /* james_v3_ca44ddd26e68b6bc67b60ce5.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6C014517EBF5722F11EB1936 /* james_v3_ca44ddd26e68b6bc67b60ce5.mp3 */; };
 		337221DBC9DA05E0664B4EB1 /* olivia_es_v3_5c3d32a5938e17b742cda842.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 5967BC8FA69DBFD30876A05D /* olivia_es_v3_5c3d32a5938e17b742cda842.mp3 */; };
 		337E75A97D6FB40E454B77FF /* RunnerUnlockPath.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA9C93F91EA94283696F46A8 /* RunnerUnlockPath.swift */; };
@@ -2766,6 +2767,7 @@
 		D659D77CEDBF041BD2D7F257 /* roger_v3_cc9228a9aee9852ba8c9d97a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = DAAC408BB40354A6CF54C957 /* roger_v3_cc9228a9aee9852ba8c9d97a.mp3 */; };
 		D65A07E32C62E344336208C5 /* roger_v3_ca8d89495a456bc2ae25fd86.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = A096E8E01F9ED00580A8F6FD /* roger_v3_ca8d89495a456bc2ae25fd86.mp3 */; };
 		D6647240F45A03A5192E5A4E /* alice_v3_3c94018ded11ed900a59ed79.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1FCA1DF407C4CE67F15EF2B3 /* alice_v3_3c94018ded11ed900a59ed79.mp3 */; };
+		D68FD8DB9A53C8B50AA8388C /* FirstRunRevealEffects.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DB7A48B9888D21E0CDE757A /* FirstRunRevealEffects.swift */; };
 		D6A5FB61C88D034239C2F107 /* olivia_es_v3_df02ac9e9e1697dd0346264c.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1A3FB239F0C4D6A295A3F534 /* olivia_es_v3_df02ac9e9e1697dd0346264c.mp3 */; };
 		D6B389A029FE31DDD5ADCBAE /* roger_v3_040b28bdf1e674e3b2189be4.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 853B613B2EB4EA897B174427 /* roger_v3_040b28bdf1e674e3b2189be4.mp3 */; };
 		D6BF606C2DF4843E177EEC48 /* olivia_v3_a9d1058130a8460fe5b45ee9.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 4396B7509096EAEAEDD894C6 /* olivia_v3_a9d1058130a8460fe5b45ee9.mp3 */; };
@@ -2789,6 +2791,7 @@
 		D957BB1D4370511EAF4715AD /* alice_v3_46a6bd381f465659770d6361.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0AA82F5F89A4ED177A603DB3 /* alice_v3_46a6bd381f465659770d6361.mp3 */; };
 		D95BB49341D7F3D90ECD1EEC /* pedro_es_v3_aab49432a8c5b060714c3c1c.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = F28CEC96BDE4943503B5ECD8 /* pedro_es_v3_aab49432a8c5b060714c3c1c.mp3 */; };
 		D95D6ADB79BFAD53E1B17104 /* olivia_es_v3_05ab25ce443ae502582915c0.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 1C94E5011D245CBCF96F9547 /* olivia_es_v3_05ab25ce443ae502582915c0.mp3 */; };
+		D9814357351E43DC7D59EF66 /* FirstRunTeaser.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3816C1EB39AC1ADDDF0E9C6 /* FirstRunTeaser.swift */; };
 		D989A7DA805393C18ACB3F3E /* olivia_v3_ac34a10e26cdf82a97c433c7.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = C7CF67C03DFA38E95D469792 /* olivia_v3_ac34a10e26cdf82a97c433c7.mp3 */; };
 		D98A73089AB136E317F1682F /* pedro_es_v3_80071db5d17840be5a6fa280.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = CD934B9861532E3D413CBB50 /* pedro_es_v3_80071db5d17840be5a6fa280.mp3 */; };
 		D9B8490BC87396E947BB89EB /* olivia_v3_1229b5a538dc3aa0e126e71d.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D315E8A588AFDF72C5F09D5D /* olivia_v3_1229b5a538dc3aa0e126e71d.mp3 */; };
@@ -3512,6 +3515,7 @@
 		0DABF2C7DB2CECF43691909C /* pedro_es_v3_7de8f2fe64a3ce5b3afd5be5.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_es_v3_7de8f2fe64a3ce5b3afd5be5.mp3; sourceTree = "<group>"; };
 		0DB5BDD75B874D103B99324C /* roger_v3_edfdba26269084ca9ca0dc22.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = roger_v3_edfdba26269084ca9ca0dc22.mp3; sourceTree = "<group>"; };
 		0DB7737AFB3D11DA175D458C /* alice_v3_4e2bf38c058d4174ef2aab77.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = alice_v3_4e2bf38c058d4174ef2aab77.mp3; sourceTree = "<group>"; };
+		0DB7A48B9888D21E0CDE757A /* FirstRunRevealEffects.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunRevealEffects.swift; sourceTree = "<group>"; };
 		0DC42FD29EE378E53B2CF091 /* pedro_v3_5235d8ef042343909cef0c1a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_v3_5235d8ef042343909cef0c1a.mp3; sourceTree = "<group>"; };
 		0DC8360B4BF52344BE3D8F5A /* pedro_es_v3_38430d57384a20f67ecf61cf.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_es_v3_38430d57384a20f67ecf61cf.mp3; sourceTree = "<group>"; };
 		0DCB53C02E1B343C52CF4587 /* olivia_es_v3_1b34597acc4b7daf00d05ccb.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = olivia_es_v3_1b34597acc4b7daf00d05ccb.mp3; sourceTree = "<group>"; };
@@ -3889,6 +3893,7 @@
 		2B73A28236A09FF6F9EE3BF8 /* pedro_v3_4344315b3662ec4751e72a1a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_v3_4344315b3662ec4751e72a1a.mp3; sourceTree = "<group>"; };
 		2B7C555A12DB78CAEB11AAD8 /* james_v3_a4f061792c142c16ae828863.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = james_v3_a4f061792c142c16ae828863.mp3; sourceTree = "<group>"; };
 		2BA8CC2B20C8EE831370D28F /* olivia_v3_c5c35ea5231693acea3fd3fb.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = olivia_v3_c5c35ea5231693acea3fd3fb.mp3; sourceTree = "<group>"; };
+		2BC53AE9D57BACA7AABA0359 /* TravelingCardioAgeNumber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelingCardioAgeNumber.swift; sourceTree = "<group>"; };
 		2BCB273435D6631D64765E76 /* pedro_es_v3_d1444d8ed73e51a705e9a39d.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_es_v3_d1444d8ed73e51a705e9a39d.mp3; sourceTree = "<group>"; };
 		2BF3E9A78EDD0ADF3B3240BF /* sarah_v3_03916815391068ab9a28b010.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_v3_03916815391068ab9a28b010.mp3; sourceTree = "<group>"; };
 		2C4210C2E5FF78B92589AFB9 /* sarah_v3_f38f114e6d600868862a976b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_v3_f38f114e6d600868862a976b.mp3; sourceTree = "<group>"; };
@@ -6067,6 +6072,7 @@
 		D315E8A588AFDF72C5F09D5D /* olivia_v3_1229b5a538dc3aa0e126e71d.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = olivia_v3_1229b5a538dc3aa0e126e71d.mp3; sourceTree = "<group>"; };
 		D31EDCA161B3144E6635111B /* pedro_es_v3_5d7c53739a3841e04cac62be.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_es_v3_5d7c53739a3841e04cac62be.mp3; sourceTree = "<group>"; };
 		D33694D7D9627093F07D04CD /* sarah_v3_c330125208fda820192e1d2a.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_v3_c330125208fda820192e1d2a.mp3; sourceTree = "<group>"; };
+		D3816C1EB39AC1ADDDF0E9C6 /* FirstRunTeaser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunTeaser.swift; sourceTree = "<group>"; };
 		D39DFBC80150949359034454 /* AppNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigation.swift; sourceTree = "<group>"; };
 		D3BC27E623F4FEAD5896702C /* sarah_v3_2f6a9ba9618222cb5ee2e7b8.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_v3_2f6a9ba9618222cb5ee2e7b8.mp3; sourceTree = "<group>"; };
 		D3D218F3C4C746572764F19B /* olivia_v3_a73b9e758bb495a2889828bc.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = olivia_v3_a73b9e758bb495a2889828bc.mp3; sourceTree = "<group>"; };
@@ -6723,6 +6729,8 @@
 				4E847FDDBDECCA8DA60F98DE /* FirstRunPlanStore.swift */,
 				938F087D53850E181E548307 /* FirstRunPulseTimer.swift */,
 				CE189A592C4C0D29E38C90EF /* FirstRunResult.swift */,
+				0DB7A48B9888D21E0CDE757A /* FirstRunRevealEffects.swift */,
+				D3816C1EB39AC1ADDDF0E9C6 /* FirstRunTeaser.swift */,
 				5F41E4F3A936FA2A9A344AA8 /* FirstRunWelcome.swift */,
 				916A1635FB0CBD9BBFD42832 /* FirstWeekTipAsk.swift */,
 				21B36F732B9D9EAAEABE230E /* FitnessJourney.swift */,
@@ -6799,6 +6807,7 @@
 				452051679A83F478447520AB /* TrainingEngine.swift */,
 				3DD54050E472479995A54AC0 /* TrainingGuidanceView.swift */,
 				9745EDCB81D24AEC0FCDF4FD /* TrainingHistory.swift */,
+				2BC53AE9D57BACA7AABA0359 /* TravelingCardioAgeNumber.swift */,
 				0671369CA9137CEA6A147133 /* VoiceCoach.swift */,
 				EFE8475B8D462E0CED1FEC0F /* WorkoutActivityController.swift */,
 				8B2C71743C52B31A947880E3 /* WorkoutAlerts.swift */,
@@ -13310,6 +13319,8 @@
 				E915DE283A5B94819A8CB723 /* FirstRunPlanStore.swift in Sources */,
 				18A0AC9B5DCE04D66BFA3341 /* FirstRunPulseTimer.swift in Sources */,
 				D485F542F1DD0C4E1A9D1596 /* FirstRunResult.swift in Sources */,
+				D68FD8DB9A53C8B50AA8388C /* FirstRunRevealEffects.swift in Sources */,
+				D9814357351E43DC7D59EF66 /* FirstRunTeaser.swift in Sources */,
 				ED0C01FD51E92B49B288401C /* FirstRunWelcome.swift in Sources */,
 				5D2A34E812F455B4A7122BE4 /* FirstWeekTipAsk.swift in Sources */,
 				63DA4147798C79122E933BA6 /* FitnessJourney.swift in Sources */,
@@ -13385,6 +13396,7 @@
 				62F9C5AD1F210273D3EE1BEE /* TrainingEngine.swift in Sources */,
 				DA739B13DFF40803D5D1BB32 /* TrainingGuidanceView.swift in Sources */,
 				09F7623316831A791655E01E /* TrainingHistory.swift in Sources */,
+				335FEC614D35A7197FE1DCE1 /* TravelingCardioAgeNumber.swift in Sources */,
 				0AFB865F5F52DD5C9CDE5DA4 /* VoiceCoach.swift in Sources */,
 				AA32C6FCCCCD0645132FD509 /* WorkoutActivityAttributes.swift in Sources */,
 				EFC2C28ABAB717A175FA6980 /* WorkoutActivityController.swift in Sources */,
