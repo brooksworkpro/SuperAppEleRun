@@ -86,7 +86,8 @@ struct RouteElevationTracker {
         let change = sample.altitude - anchor.altitude
         guard travel > 0, span > 0 else { return }
         // Reject implausible jumps; do not count the jump or bridge it later.
-        guard abs(change) <= max(15, span * 0.5) else {
+        let step = sample.altitude - lastFiltered.altitude
+        guard abs(step) <= max(15, travel * 0.5), abs(change) <= max(15, span * 0.5) else {
             self.anchor = sample
             self.lastFiltered = sample
             return
