@@ -27,7 +27,7 @@ struct WorkoutCoachControls: View {
             HStack {
                 Text("Coach").font(.subheadline.weight(.semibold))
                 Spacer()
-                Text(title(for: coach.wrappedValue)).font(.caption).foregroundStyle(.secondary)
+                Text(coach.wrappedValue.workoutTitle).font(.caption).foregroundStyle(.secondary)
             }
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
