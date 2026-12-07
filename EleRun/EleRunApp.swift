@@ -15,7 +15,7 @@ struct EleRunApp: App {
     }
     var body: some Scene {
         WindowGroup {
-            StepSevenRunnerReview().environment(store).environment(tips).environment(backup)
+            RootView().environment(store).environment(tips).environment(backup)
                 .preferredColorScheme(.dark).tint(RunStyle.orange)
                 .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
                 .monospacedDigit()
