@@ -28,12 +28,6 @@ struct WorkoutFinishFlow: View {
         self.goAgain = goAgain
     }
 
-    init(runTwoPreview record: WorkoutRecord, receipt: WorkoutSaveReceipt) {
-        _draft = State(initialValue: WorkoutSaveDraft(record: record, units: .imperial))
-        _receipt = State(initialValue: receipt)
-        goAgain = { _ in }
-    }
-
     var body: some View {
         NavigationStack {
             if let receipt {
@@ -64,7 +58,7 @@ struct WorkoutFinishFlow: View {
     }
     private func continueSummary() {
         guard let receipt,
-              store.qualifiesForFirstWeekTipAsk(after: receipt.workoutID, hasTipped: store.runTwoPreview ? false : tips.hasCompletedTipOnDevice),
+              store.qualifiesForFirstWeekTipAsk(after: receipt.workoutID, hasTipped: tips.hasCompletedTipOnDevice),
               store.markFirstWeekTipAskShown() else { dismiss(); return }
         tipAsk = true
     }

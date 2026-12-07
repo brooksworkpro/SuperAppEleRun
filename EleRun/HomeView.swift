@@ -50,7 +50,6 @@ struct HomeView: View {
                 .sheet(item: $repeatedWorkout) { WorkoutFlowView(repeating: $0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
-                .modifier(RunTwoPreviewLink())
                 .alert("Review recorded symptoms", isPresented: $reviewRecordedSymptoms) {
                     Button("Symptoms have resolved") { store.resolveRecordedSymptoms() }
                     Button("Keep workouts paused", role: .cancel) { }
