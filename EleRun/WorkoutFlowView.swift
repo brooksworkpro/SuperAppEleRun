@@ -233,6 +233,7 @@ struct WorkoutSessionControls: View {
                          symbol: session.isPaused ? "play.fill" : "pause.fill", accent: true,
                          identifier: "workout.pause", action: { store.togglePause() })
                 .disabled(store.safetyHold && session.isPaused)
+                .opacity(store.safetyHold && session.isPaused ? 0.35 : 1)
         }
     }
 
@@ -247,9 +248,10 @@ struct WorkoutSessionControls: View {
                     .overlay { Circle().strokeBorder(accent ? .clear : RunStyle.hairline(scheme), lineWidth: 1) }
                     .shadow(color: accent ? RunStyle.orange.opacity(0.22) : .clear, radius: 16, y: 4)
                     .frame(height: 84)
+                    .accessibilityHidden(true)
                 Text(title).font(RunType.caption).foregroundStyle(RunStyle.primaryText)
             }.frame(maxWidth: .infinity).contentShape(Rectangle())
-        }.buttonStyle(.feedbackPlain).accessibilityIdentifier(identifier)
+        }.buttonStyle(.feedbackPlain).accessibilityLabel(title).accessibilityIdentifier(identifier)
     }
 }
 
@@ -268,7 +270,8 @@ struct WorkoutEndControl: View {
                     .fill(RunStyle.primaryText).frame(width: 18, height: 18)
                 holdRing
             }.frame(width: 64, height: 64).frame(height: 84)
-            Text("End").font(RunType.caption).foregroundStyle(RunStyle.primaryText)
+                .accessibilityHidden(true)
+            Text("Hold to end").font(RunType.caption).foregroundStyle(RunStyle.primaryText)
         }
         .contentShape(Rectangle())
         .onLongPressGesture(minimumDuration: Self.holdDuration, maximumDistance: 30,

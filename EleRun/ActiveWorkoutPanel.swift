@@ -60,7 +60,8 @@ struct ActiveWorkoutPanel: View {
             hairline.frame(height: 1)
             layout {
                 metric(value: reading.value, unit: reading.unit, label: outdoor ? "Distance" : "Add after")
-                    .accessibilityLabel(outdoor ? "Distance" : "Distance. Add after")
+                    .accessibilityLabel("Distance")
+                    .accessibilityValue(outdoor ? spokenMetricValue(reading.value, unit: reading.unit) : "add after")
                 metricDivider
                 if outdoor {
                     paceMetric
@@ -84,7 +85,22 @@ struct ActiveWorkoutPanel: View {
             NumberWithUnit(value: value, unit: unit).lineLimit(1).minimumScaleFactor(0.6)
             Text(label).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
         }
-        .frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(spokenMetricValue(value, unit: unit))
+    }
+
+    private func spokenMetricValue(_ value: String, unit: String) -> String {
+        guard value != "—" else { return "not available" }
+        let spokenUnit: String = switch unit {
+        case "mi": "miles"
+        case "km": "kilometers"
+        case "min/mi": "minutes per mile"
+        case "min/km": "minutes per kilometer"
+        case "bpm": "beats per minute"
+        default: unit
+        }
+        return [value, spokenUnit].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     @ViewBuilder private var metricDivider: some View {
@@ -107,7 +123,7 @@ struct ActiveWorkoutPanel: View {
         let completed = session.elapsed(at: date) >= session.totalSeconds
         let voice = session.options?.voice == true
         let cue = completed ? "Workout complete. Finish and save." : session.phase(at: date).0.cue
-        let name = voice && !completed ? (session.options?.selectedCoach ?? .sarah).name + " · " : ""
+        let name = voice && !completed ? (session.options?.selectedCoach ?? .sarah).workoutTitle + " · " : ""
         let prefix = Text(name).font(.subheadline.weight(.semibold)).foregroundColor(RunStyle.primaryText)
         return HStack(alignment: .top, spacing: Space.x8) {
             Image(systemName: voice ? "speaker.wave.2" : "speaker.slash").accessibilityHidden(true)
@@ -129,8 +145,12 @@ struct WorkoutSessionBar: View {
             IntervalBar(phases: session.phases, height: 8, progress: elapsed / max(1, session.totalSeconds))
             HStack {
                 Text(WorkoutRecord.clock(elapsed))
+                    .accessibilityLabel("Elapsed")
+                    .accessibilityValue(WorkoutRecord.clock(elapsed))
                 Spacer()
                 Text("−\(WorkoutRecord.clock(max(0, session.totalSeconds - elapsed)))")
+                    .accessibilityLabel("Remaining")
+                    .accessibilityValue(WorkoutRecord.clock(max(0, session.totalSeconds - elapsed)))
             }.font(RunType.footnote).monospacedDigit().foregroundStyle(RunStyle.secondaryText)
         }
     }

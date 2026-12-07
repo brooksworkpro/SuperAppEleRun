@@ -47,11 +47,11 @@ struct WorkoutCoachControls: View {
     private func coachButton(_ voice: CoachVoice) -> some View {
         let selected = coach.wrappedValue == voice
         return Button { coach.wrappedValue = voice } label: {
-            Chip(title: title(for: voice), selected: selected)
+            Chip(title: voice.workoutTitle, selected: selected)
                 .frame(minHeight: 44).contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(title(for: voice)) coach")
+        .accessibilityLabel("\(voice.workoutTitle) coach")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityHint("Uses this voice for upcoming cues in this workout.")
         .accessibilityIdentifier("workout.coach.\(voice.rawValue)")
@@ -72,10 +72,13 @@ struct WorkoutCoachControls: View {
         .accessibilityIdentifier("workout.chatty")
     }
 
-    private func title(for voice: CoachVoice) -> String {
-        switch voice {
-        case .pedroSpanish, .oliviaSpanish: "\(voice.name) ES"
-        default: voice.name
+}
+
+extension CoachVoice {
+    var workoutTitle: String {
+        switch self {
+        case .pedroSpanish, .oliviaSpanish: "\(name) ES"
+        default: name
         }
     }
 }

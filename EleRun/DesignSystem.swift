@@ -172,11 +172,12 @@ struct IntervalBar: View {
                     let fraction = min(1, max(0, progress.isFinite ? progress : 0))
                     let position = playhead(fraction, width: width, total: total)
                     RoundedRectangle(cornerRadius: 1.5, style: .continuous).fill(RunStyle.primaryText)
-                        .overlay {
-                            RoundedRectangle(cornerRadius: 1.5, style: .continuous)
-                                .stroke(RunStyle.canvas(scheme), lineWidth: 2)
-                        }
                         .frame(width: 3, height: height + 4)
+                        .background {
+                            RoundedRectangle(cornerRadius: 3.5, style: .continuous)
+                                .fill(RunStyle.canvas(scheme))
+                                .frame(width: 7, height: height + 8)
+                        }
                         .offset(x: direction == .rightToLeft ? -position : position)
                 }
             }
