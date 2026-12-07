@@ -47,7 +47,14 @@ struct ExerciseHabitsEditor: View {
 
 struct ProfileEstimatePreview: View {
     let profile: RunnerProfile
+    var unansweredExerciseMessage: String? = nil
     private var vo2: Double? { ProfileFitnessEstimate.vo2peak(profile) }
+    private var unavailableReason: String {
+        if profile.exerciseHabits?.index == nil, let unansweredExerciseMessage {
+            return unansweredExerciseMessage
+        }
+        return ProfileFitnessEstimate.unavailableReason(profile)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -58,7 +65,7 @@ struct ProfileEstimatePreview: View {
                 }
                 LabeledContent("Estimated cardio age", value: FitnessScience.ageLabel(FitnessScience.cardioAge(vo2max: vo2, sex: profile.referenceSex)))
             } else {
-                Text(ProfileFitnessEstimate.unavailableReason(profile)).font(.subheadline).foregroundStyle(.secondary)
+                Text(unavailableReason).font(.subheadline).foregroundStyle(.secondary)
             }
         }.runCard()
     }

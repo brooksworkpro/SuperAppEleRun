@@ -8,6 +8,10 @@ struct ProfileEditor: View {
     @State private var draft = RunnerProfile.fresh
     @State private var loaded = false
     @State private var validation: String?
+    @State private var validationSection: ValidationSection?
+    @State private var validationAttempt = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private enum ValidationSection: Hashable { case top, name, measurements, exercise }
     @State private var habits = ExerciseHabits()
     @State private var invalidMeasurements: Set<String> = []
     @State private var ageWasEdited = false
@@ -27,30 +31,55 @@ struct ProfileEditor: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if startFresh { introduction }
-                    nameAndReference
-                    measurementCards
-                    ExerciseHabitsEditor(habits: $habits)
-                    ProfileEstimatePreview(profile: estimateProfile)
-                    schedule
-                    Text("Your entries take priority. Choose shared readings in You → Apple Health.")
-                        .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
-                    if let validation { Text(validation).font(.callout).foregroundStyle(.red) }
-                }.padding(20).padding(.bottom, 20)
-            }.emberScreen()
-                .navigationTitle(startFresh ? "Make it yours" : "Profile")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { AppBackButton() }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Save", action: save).bold().disabled(!invalidMeasurements.isEmpty)
+            ScrollViewReader { proxy in
+                ScrollView { formContent }
+                    .emberScreen()
+                    .navigationTitle(startFresh ? "Make it yours" : "Profile")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) { AppBackButton() }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Save", action: save).bold().disabled(!invalidMeasurements.isEmpty)
+                        }
                     }
-                }
-                .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
-                .onAppear(perform: load)
+                    .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
+                    .onAppear(perform: load)
+                    .onChange(of: validationAttempt) { _, _ in
+                        guard let validationSection else { return }
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                            proxy.scrollTo(validationSection, anchor: .center)
+                        }
+                    }
+            }
         }
+    }
+    private var formContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if startFresh { introduction }
+            validationMessage(at: .top)
+            nameAndReference
+            validationMessage(at: .measurements)
+            measurementCards
+            ExerciseHabitsEditor(habits: $habits)
+            validationMessage(at: .exercise)
+            ProfileEstimatePreview(profile: estimateProfile,
+                unansweredExerciseMessage: "Answer the exercise questions above to see your estimate.")
+            schedule
+            Text("Your entries take priority. Choose shared readings in You → Apple Health.")
+                .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
+        }.padding(20).padding(.bottom, 20)
+    }
+    @ViewBuilder private func validationMessage(at section: ValidationSection) -> some View {
+        if validationSection == section, let validation {
+            let message = section == .exercise ? "Answer the exercise questions above to save." : validation
+            Text(message).font(.callout).foregroundStyle(.red)
+                .id(section).accessibilityIdentifier("profile.validation")
+        }
+    }
+    private func showValidation(_ message: String, at section: ValidationSection) {
+        validation = message
+        validationSection = section
+        validationAttempt += 1
     }
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -64,6 +93,7 @@ struct ProfileEditor: View {
             TextField("Your first name", text: $draft.name).textContentType(.givenName)
                 .accessibilityIdentifier("profile.firstName")
                 .font(RunType.body).emberCard()
+            validationMessage(at: .name)
             Picker("Fitness comparison group", selection: $draft.referenceSex.selectionFeedback()) {
                 ForEach(ReferenceSex.allCases.reversed()) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
@@ -124,15 +154,16 @@ struct ProfileEditor: View {
     private func save() {
         guard invalidMeasurements.isEmpty else { return }
         draft.name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !draft.name.isEmpty else { validation = "Please enter your first name."; return }
-        guard draft.hasBasicInfo else { validation = "Please check your measurements."; return }
+        guard !draft.name.isEmpty else { showValidation("Please enter your first name.", at: .name); return }
+        guard draft.hasBasicInfo else { showValidation("Please check your measurements.", at: .measurements); return }
         draft.exerciseHabits = habits
         if startFresh, ProfileFitnessEstimate.vo2peak(draft) == nil {
-            validation = ProfileFitnessEstimate.unavailableReason(draft)
+            let section: ValidationSection = draft.exerciseHabits?.index == nil ? .exercise : .measurements
+            showValidation(ProfileFitnessEstimate.unavailableReason(draft), at: section)
             return
         }
         if store.saveProfile(draft, startFresh: startFresh, ageWasEdited: ageWasEdited) { dismiss() }
-        else { validation = store.errorMessage ?? "Your profile could not be saved. Please try again." }
+        else { showValidation(store.errorMessage ?? "Your profile could not be saved. Please try again.", at: .top) }
     }
 }
 

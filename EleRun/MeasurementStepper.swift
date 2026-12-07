@@ -94,7 +94,6 @@ struct MeasurementStepper: View {
                     Text("in").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            Text("Tap a number to type").font(.caption2).foregroundStyle(.secondary)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
     private func numberField(_ binding: Binding<String>, index: Int, label: String) -> some View {

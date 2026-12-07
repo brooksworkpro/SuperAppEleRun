@@ -28,6 +28,10 @@
 - Ember PageHeader omits the EleRun line and places any action at the trailing end of the date row; legacy headers remain unchanged.
 - HomeBackupCard uses RunType.headline title, RunType.footnote description, a SecondaryButtonStyle sign-up/login action and secondary footnote Not now with minimum 44pt height; navigation and skip behavior are unchanged.
 - Today suppresses the duplicate Last workout row only while the Done-today card is actually visible, never during a safety hold or active session; See all workouts remains available.
+- ProfileEditor failed Save scrolls with ScrollViewReader to its inline message: missing name under the name field, measurement or waist/pulse errors above measurement cards, unanswered Make it yours exercise under Your usual exercise as Answer the exercise questions above to save., and save errors at the top under any introduction; all checks, their order and Save behavior remain unchanged.
+- MeasurementStepper omits the repeated Tap a number to type caption; inputs, validation, units and editing behavior are unchanged.
+- ProfileEstimatePreview inside ProfileEditor uses Answer the exercise questions above to see your estimate. when exercise answers are missing; other screens retain their existing wording and calculations.
+- AppBackButton labels use Primary text everywhere, including toolbars outside Ember scope; confirmation actions such as Save retain the accent and all actions are unchanged.
 
 ## Today and shared gauge (step two)
 - Today: Canvas, 20-point side margins, 16-point card gaps. Date above greeting, no EleRun/subtitle. Weekly check-in chip appears only when due and uses the existing prompt/sheet.

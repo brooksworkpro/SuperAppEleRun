@@ -11,6 +11,7 @@ struct AppBackButton: View {
         } label: {
             Label("Back", systemImage: "chevron.left")
                 .labelStyle(.titleAndIcon)
+                .foregroundStyle(RunStyle.primaryText)
         }
         .accessibilityIdentifier("navigation.back")
     }
