@@ -51,7 +51,7 @@ struct ProgressAgeChart: View {
     }
     @ChartContentBuilder private var goalBand: some ChartContent {
         RectangleMark(xStart: .value("Start", start), xEnd: .value("End", next),
-                      yStart: .value("Lower", lowerBound), yEnd: .value("Your age", store.profile.age))
+                      yStart: .value("Lower", lowerBound), yEnd: .value("Your age", Double(store.profile.age)))
             .foregroundStyle(RunStyle.goal.opacity(0.10))
         RuleMark(y: .value("Your age", store.profile.age)).foregroundStyle(RunStyle.goal.opacity(0.7))
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
