@@ -38,7 +38,7 @@ struct RunnerBodyChooser: View {
                 Text("Gear, colors and theme carry over. With Reduce Motion on, your runner holds a still pose.")
                     .font(.footnote).foregroundStyle(RunStyle.secondaryText)
             }.padding(20)
-        }.emberScreen().navigationTitle("Choose your runner").navigationBarTitleDisplayMode(.inline)
+        }.emberScreen().navigationTitle("").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .safeAreaInset(edge: .bottom) {
                 Button("Use \(chosen.rawValue) runner") {
