@@ -48,7 +48,7 @@ import SwiftUI
         if item.design == 4 {
             RunnerGeometry.line(&ctx, from: CGPoint(x: -3, y: -2), to: CGPoint(x: -3, y: -10), width: 8, color: color)
         }
-        let trim = accent.map { far ? $0.mix(with: .black, by: 0.35) : $0 }
+        let trim = accent.map { far ? darkenedAccent($0) : $0 }
             ?? (far ? BrandPalette.shared.deep : RunStyle.orange)
         RunnerGeometry.line(&ctx, from: CGPoint(x: -10, y: 5), to: CGPoint(x: female ? 15.5 : 17, y: 5), width: 2.5, color: trim)
         if item.design == 2 {
@@ -58,6 +58,13 @@ import SwiftUI
         } else if item.design == 3 {
             RunnerGeometry.line(&ctx, from: CGPoint(x: -2, y: 0), to: CGPoint(x: 10, y: 0), width: 1.4, color: .white.opacity(far ? 0.3 : 0.7))
         }
+    }
+
+    private static func darkenedAccent(_ color: Color) -> Color {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+        UIColor(color).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+        return Color(.sRGB, red: Double(red * 0.65), green: Double(green * 0.65),
+                     blue: Double(blue * 0.65), opacity: Double(alpha))
     }
 
     static func isDark(_ hex: UInt32) -> Bool {
