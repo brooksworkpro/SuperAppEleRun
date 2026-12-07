@@ -58,6 +58,7 @@ struct WorkoutSummaryView: View {
                 if hasRoute, let capture = workout.capture { routeHero(capture) }
                 cards(workout).padding(20)
             }
+            .background(alignment: .top) { if !hasRoute { AmbientGlow() } }
         }
         .scrollBounceBehavior(.basedOnSize)
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomActions(workout) }
@@ -69,7 +70,7 @@ struct WorkoutSummaryView: View {
             WorkoutRouteView(capture: capture, rounded: false).allowsHitTesting(false)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     HStack {
-                        WorkoutIntervalLegend().padding(12).background(.regularMaterial, in: Capsule())
+                        WorkoutIntervalLegend(points: capture.points).padding(12).background(.regularMaterial, in: Capsule())
                         Spacer()
                         Image(systemName: "arrow.up.left.and.arrow.down.right")
                             .font(RunType.headline).padding(12).background(.regularMaterial, in: Circle())
@@ -123,7 +124,11 @@ struct WorkoutSummaryView: View {
         }
         if let phases = workout.training?.plan?.phases {
             let jogs = phases.filter { $0.resolvedKind == .jog }
-            if !jogs.isEmpty { Chip(title: "\(completedJogs(workout, phases: phases)) of \(jogs.count) jogs") }
+            if !jogs.isEmpty {
+                Text("\(completedJogs(workout, phases: phases)) of \(jogs.count) jogs")
+                    .font(RunType.footnote).foregroundStyle(RunStyle.accentText)
+                    .padding(.horizontal, 12).frame(minHeight: 36).background(RunStyle.elevated, in: Capsule())
+            }
         }
     }
 

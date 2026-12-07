@@ -51,7 +51,7 @@ struct HealthView: View {
                    detail: "Latest entered reading", target: .measurements)
             metric("Blood pressure", value: store.bloodPressure, unit: "mmHg", color: RunStyle.purple,
                    detail: store.bloodPressure == "—" ? "Add a cuff reading" : "Entered reading", target: .measurements)
-            metric("Waist to height", value: String(format: "%.0f", store.profile.waistInches * 2.54 / store.profile.heightCM * 100), unit: "%", color: RunStyle.green,
+            metric("Waist to height", value: String(format: "%.0f", store.profile.waistInches * 2.54 / store.profile.heightCM * 100), unit: "%", color: RunStyle.goal,
                    detail: "Waist as a percentage of height", target: .measurements)
         }
     }
@@ -129,7 +129,7 @@ struct HeartMinutesChart: View {
         Chart {
             if let start = weeks.first?.date, let end = Calendar.current.date(byAdding: .weekOfYear, value: 1, to: weeks.last?.date ?? Date()) {
                 RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end), yStart: .value("Lower target", 150), yEnd: .value("Upper target", 300))
-                    .foregroundStyle(RunStyle.green.opacity(0.15))
+                    .foregroundStyle(RunStyle.goal.opacity(0.15))
             }
             ForEach(weeks) { week in
                 BarMark(x: .value("Week", week.date, unit: .weekOfYear), y: .value("Activity minutes", week.total))

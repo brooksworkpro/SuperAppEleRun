@@ -173,6 +173,8 @@ struct WorkoutPhaseHero: View {
             }
             HeroNumber(value: remaining, size: 144)
                 .foregroundStyle(session.isPaused ? RunStyle.secondaryText : RunStyle.primaryText)
+                .shadow(color: RunStyle.phaseGlow(phase.0.resolvedKind).opacity(session.isPaused ? 0.105 : 0.35), radius: 18)
+                .background { WorkoutPhaseGlow(kind: phase.0.resolvedKind, paused: session.isPaused) }
                 .accessibilityLabel("Time remaining in this phase").accessibilityValue(remaining)
             if !completed, showsNext {
                 Text(nextTitle(after: phase.0)).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
@@ -182,16 +184,10 @@ struct WorkoutPhaseHero: View {
         .frame(maxWidth: .infinity).multilineTextAlignment(.center)
     }
 
-    private func dotColor(_ phase: WorkoutPhase) -> Color {
-        switch phase.resolvedKind {
-        case .jog: RunStyle.orange
-        case .walk: RunStyle.walk
-        case .warmUp, .coolDown: RunStyle.secondaryText
-        }
-    }
+    private func dotColor(_ phase: WorkoutPhase) -> Color { RunStyle.phase(phase.resolvedKind) }
     private func titleColor(_ phase: WorkoutPhase, completed: Bool) -> Color {
         if session.isPaused { return RunStyle.secondaryText }
-        return !completed && phase.resolvedKind == .jog ? RunStyle.accentText : RunStyle.primaryText
+        return completed ? RunStyle.primaryText : RunStyle.phaseText(phase.resolvedKind)
     }
     private func nextTitle(after phase: WorkoutPhase) -> String {
         guard let index = session.phases.firstIndex(where: { $0.id == phase.id }),
@@ -201,7 +197,7 @@ struct WorkoutPhaseHero: View {
     }
     private func phaseProgress(_ phase: (WorkoutPhase, Double)) -> some View {
         let progress = min(1, max(0, phase.1 / max(1, phase.0.seconds)))
-        let color = phase.0.resolvedKind == .jog ? RunStyle.orange : RunStyle.primaryText
+        let color = RunStyle.phase(phase.0.resolvedKind)
         return GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Capsule().fill(RunStyle.graphite)

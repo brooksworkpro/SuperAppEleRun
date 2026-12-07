@@ -26,7 +26,10 @@ struct CardioAgeCard: View {
         if store.isProfileEstimate {
             Button(action: action) {
                 HStack(spacing: Space.x12) {
-                    IconBubble(symbol: "stopwatch")
+                    Image(systemName: "stopwatch").font(RunType.body)
+                        .foregroundStyle(RunStyle.measuredNumber)
+                        .frame(width: 30, height: 30)
+                        .background(RunStyle.measuredNumber.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.icon))
                     VStack(alignment: .leading, spacing: Space.x4) {
                         Text("Get your measured number").font(RunType.headline).foregroundStyle(RunStyle.primaryText)
                         Text("\(store.cardioAge.map(FitnessScience.ageLabel) ?? "—") is a profile estimate · 1-mile walk test")
@@ -34,6 +37,8 @@ struct CardioAgeCard: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right").font(RunType.caption).foregroundStyle(RunStyle.tertiaryText)
                 }.emberCard()
+                    .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
+                        .strokeBorder(RunStyle.measuredNumber.opacity(0.22), lineWidth: 1))
             }.buttonStyle(.plain).accessibilityIdentifier("today.measuredNumber")
         } else if let date = store.fitnessReadingDate {
             Text("\(store.fitnessSourceLabel) · \(date.formatted(date: .abbreviated, time: .omitted))")

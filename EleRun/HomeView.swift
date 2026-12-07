@@ -39,6 +39,7 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 dashboard.padding(.horizontal, Space.x20).padding(.bottom, Space.x32)
+                    .background(alignment: .top) { AmbientGlow() }
             }.emberScreen().toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
                 .navigationPage(item: $page) { pageContent($0) }
@@ -105,7 +106,7 @@ struct HomeView: View {
             sessionLabel
             sessionHeading
             IntervalBar(phases: plan.phases, height: 28)
-            Text(TodayPhaseSummary.text(plan.phases)).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            Text(TodayPhaseSummary.coloredText(plan.phases)).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             Label(reason.isEmpty ? "Keep every jog easy enough to talk." : reason, systemImage: "bubble.left")
                 .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
@@ -113,7 +114,7 @@ struct HomeView: View {
             Button(store.state.activeSession == nil ? "Start" : "Resume workout") { sheet = .workout }
                 .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("today.start")
             sessionOptions
-        }.emberCard().accessibilityIdentifier("today.session")
+        }.emberCard(accentTop: true).accessibilityIdentifier("today.session")
     }
 
     private var sessionLabel: some View {

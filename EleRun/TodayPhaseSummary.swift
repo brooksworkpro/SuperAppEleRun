@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// Describes the supplied snapshot without inferring or changing any intervals.
 enum TodayPhaseSummary {
@@ -24,6 +24,27 @@ enum TodayPhaseSummary {
             index += 1
         }
         return descriptions.joined(separator: " · ")
+    }
+
+    /// Add color to the existing phrases without changing the phase description or grouping.
+    @MainActor static func coloredText(_ phases: [WorkoutPhase]) -> AttributedString {
+        let source = text(phases)
+        guard let pattern = try? NSRegularExpression(pattern: "(?:—|[0-9½]+ (?:min(?: [0-9]+ sec)?|sec)) (warm-up|cool-down|jog|walk)") else {
+            return AttributedString(source)
+        }
+        let string = source as NSString
+        var value = AttributedString(), cursor = 0
+        for match in pattern.matches(in: source, range: NSRange(location: 0, length: string.length)) {
+            value.append(AttributedString(string.substring(with: NSRange(location: cursor, length: match.range.location - cursor))))
+            let name = string.substring(with: match.range(at: 1))
+            let kind: PhaseKind = name == "jog" ? .jog : name == "walk" ? .walk : name == "warm-up" ? .warmUp : .coolDown
+            var phrase = AttributedString(string.substring(with: match.range))
+            phrase.foregroundColor = RunStyle.phaseText(kind)
+            value.append(phrase)
+            cursor = NSMaxRange(match.range)
+        }
+        value.append(AttributedString(string.substring(from: cursor)))
+        return value
     }
 
     private static func matches(_ left: WorkoutPhase, _ right: WorkoutPhase) -> Bool {

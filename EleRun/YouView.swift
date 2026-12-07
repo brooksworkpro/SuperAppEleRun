@@ -26,7 +26,6 @@ struct YouView: View {
             List {
                 profileSection
                 AccountBackupSection()
-                appearanceSection
                 freeSection
                 preferencesSection
                 CoachVoiceSection()
@@ -76,16 +75,6 @@ struct YouView: View {
             }
             NavigationLink { MeasurementsView() } label: { row("My measurements", detail: "Edit anytime", icon: "ruler", chevron: false) }
         }.listRowBackground(RunStyle.card(scheme))
-    }
-
-    private var appearanceSection: some View {
-        Section {
-            Picker(selection: Binding(get: { store.state.appearance }, set: { store.setAppearance($0) }).selectionFeedback()) {
-                ForEach(Appearance.allCases) { Text($0 == .system ? "Automatic" : $0.rawValue).tag($0) }
-            } label: { SettingsRow(title: "Light or dark", icon: "circle.lefthalf.filled") }
-        } header: { Text("Appearance") }
-        footer: { Text("Follows your iPhone.") }
-            .listRowBackground(RunStyle.card(scheme))
     }
 
     private var freeSection: some View {

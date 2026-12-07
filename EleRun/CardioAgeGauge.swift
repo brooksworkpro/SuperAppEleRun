@@ -73,12 +73,13 @@ struct CardioAgeGauge: View {
         ZStack {
             GaugeArc(start: 25, end: 75).stroke(RunStyle.elevated, style: arcStroke(12))
             GaugeArc(start: 25, end: Double(realAge))
-                .stroke(RunStyle.green.opacity(0.45), style: arcStroke(12))
+                .stroke(RunStyle.goal.opacity(0.45), style: arcStroke(12))
+                .shadow(color: RunStyle.goal.opacity(0.35), radius: 8)
             if let age {
                 if difference > 0 { gapArc(to: age) }
                 if let prior {
                     GaugeArc(start: prior, end: age)
-                        .stroke(RunStyle.green, style: arcStroke(4))
+                        .stroke(RunStyle.goal, style: arcStroke(4))
                         .opacity(reduceMotion ? 1 : historyOpacity)
                 }
             }
@@ -87,9 +88,7 @@ struct CardioAgeGauge: View {
 
     private func gapArc(to age: Double) -> some View {
         let end = Double(realAge) + (age - Double(realAge)) * (reduceMotion ? 1 : gapFraction)
-        let colors = age >= Double(realAge)
-            ? [RunStyle.primaryText.opacity(0.55), RunStyle.orange]
-            : [RunStyle.orange, RunStyle.primaryText.opacity(0.55)]
+        let colors = age >= Double(realAge) ? RunStyle.gapColors : Array(RunStyle.gapColors.reversed())
         let gradient = AngularGradient(colors: colors, center: UnitPoint(x: 0.5, y: 0.625),
             startAngle: .degrees(GaugeGeometry.angle(min(Double(realAge), age))),
             endAngle: .degrees(GaugeGeometry.angle(max(Double(realAge), age))))
@@ -128,6 +127,7 @@ struct CardioAgeGauge: View {
                 .position(x: width / 2, y: width * 0.31)
             Text(ageLabel).font(.system(size: heroSize * width / 350, weight: .thin)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.5).frame(width: width * 0.52)
+                .shadow(color: RunStyle.orange.opacity(0.35), radius: 20)
                 .position(x: width / 2, y: width * 0.485)
             comparisonText.font(RunType.footnote).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.65).frame(width: width * 0.94)
@@ -147,7 +147,7 @@ struct CardioAgeGauge: View {
 
     private func markers(width: CGFloat) -> some View {
         ZStack {
-            Circle().fill(RunStyle.primaryText).frame(width: 14, height: 14)
+            Circle().fill(.white).frame(width: 14, height: 14)
                 .overlay(Circle().stroke(RunStyle.canvas(scheme), lineWidth: 3))
                 .position(GaugeGeometry.point(age: Double(realAge), width: width))
             if let age {

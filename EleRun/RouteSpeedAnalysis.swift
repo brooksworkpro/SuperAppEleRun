@@ -15,21 +15,23 @@ enum RouteSpeedBand: String, CaseIterable, Identifiable {
     }
     @MainActor var color: Color {
         switch self {
-        case .slower: Color(hex: 0x2787D9)
-        case .usual: RoutePalette.walk
+        case .slower: RunStyle.paceSlower
+        case .usual: RunStyle.paceUsual
         case .faster: RunStyle.orange
-        case .unknown: Color.gray.opacity(0.5)
+        case .unknown: RunStyle.paceUnknown
         }
     }
 }
 
-enum RoutePalette {
-    static let walk = Color.adaptive(dark: 0xD1D1D6, light: 0x48484A)
+extension RoutePoint {
+    /// Presentation uses the exact legacy phase-title resolver, without changing recorded data.
+    var routeKind: PhaseKind { WorkoutPhase(id: 0, title: phase, seconds: 0, cue: "").resolvedKind }
 }
 
 struct RouteSpeedSegment: Identifiable {
     let id: Date
-    let jog: Bool
+    let kind: PhaseKind
+    var jog: Bool { kind == .jog }
     let routeSegment: Int
     let band: RouteSpeedBand
     var coordinates: [CLLocationCoordinate2D]
@@ -44,24 +46,44 @@ struct RouteSpeedAnalysis {
         let jogMedian = paceMode ? Self.typicalSpeed(points.filter { $0.phase == "Easy jog" }) : nil
         hasSpeedComparison = walkMedian != nil || jogMedian != nil
         if paceMode {
-            segments = Self.paceRuns(points).flatMap { run in
-                Self.paceSegments(run, typical: run.first?.phase == "Easy jog" ? jogMedian : walkMedian)
-            }
+            segments = Self.pacePaths(points, jogMedian: jogMedian, walkMedian: walkMedian)
         } else {
             // Intervals still connect phase boundaries, never recorded segment breaks.
             var paths: [RouteSpeedSegment] = []
             for (previous, current) in zip(points, points.dropFirst()) {
                 guard previous.segment == current.segment else { continue }
-                let jog = current.phase == "Easy jog"
-                if paths.last?.routeSegment == current.segment, paths.last?.jog == jog {
+                let kind = current.routeKind
+                if paths.last?.routeSegment == current.segment, paths.last?.kind == kind {
                     paths[paths.count - 1].coordinates.append(current.coordinate)
                 } else {
-                    paths.append(RouteSpeedSegment(id: current.id, jog: jog, routeSegment: current.segment,
+                    paths.append(RouteSpeedSegment(id: current.id, kind: kind, routeSegment: current.segment,
                         band: .unknown, coordinates: [previous.coordinate, current.coordinate]))
                 }
             }
             segments = paths
         }
+    }
+
+    /// Bridge only the short type-switch edge; neither run shares smoothing samples.
+    private static func pacePaths(_ points: [RoutePoint], jogMedian: Double?, walkMedian: Double?) -> [RouteSpeedSegment] {
+        let runs = paceRuns(points)
+        var paths: [RouteSpeedSegment] = []
+        for index in runs.indices {
+            let run = runs[index]
+            let runPaths = paceSegments(run, typical: run.first?.routeKind == .jog ? jogMedian : walkMedian)
+            paths.append(contentsOf: runPaths)
+            guard index + 1 < runs.count, let last = run.last, let next = runs[index + 1].first,
+                  last.segment == next.segment, (last.routeKind == .jog) != (next.routeKind == .jog) else { continue }
+            let seconds = next.date.timeIntervalSince(last.date)
+            guard seconds > 0, seconds <= 15 else { continue }
+            if !runPaths.isEmpty {
+                paths[paths.count - 1].coordinates.append(next.coordinate)
+            } else {
+                paths.append(RouteSpeedSegment(id: last.id, kind: last.routeKind, routeSegment: last.segment,
+                    band: .unknown, coordinates: [last.coordinate, next.coordinate]))
+            }
+        }
+        return paths
     }
 
     private struct SpeedSample { let start: Date; let end: Date; let speed: Double }
@@ -106,7 +128,7 @@ struct RouteSpeedAnalysis {
             if paths.last?.band == color {
                 paths[paths.count - 1].coordinates.append(current.coordinate)
             } else {
-                paths.append(RouteSpeedSegment(id: previous.id, jog: first.phase == "Easy jog",
+                paths.append(RouteSpeedSegment(id: previous.id, kind: first.routeKind,
                     routeSegment: first.segment, band: color, coordinates: [previous.coordinate, current.coordinate]))
             }
         }

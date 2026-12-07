@@ -41,7 +41,9 @@ struct CanvasBarBackground: View {
 extension View {
     func emberScreen() -> some View { modifier(EmberScreen()) }
     func emberList() -> some View { modifier(EmberList()) }
-    func emberCard(padding: CGFloat = Space.x20) -> some View { modifier(EmberCard(padding: padding)) }
+    func emberCard(padding: CGFloat = Space.x20, accentTop: Bool = false) -> some View {
+        modifier(EmberCard(padding: padding, accentTop: accentTop))
+    }
     func emberSection() -> some View {
         listRowBackground(RunStyle.surface).listRowSeparatorTint(RunStyle.border)
     }
@@ -55,6 +57,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .padding(.horizontal, Space.x16).padding(.vertical, Space.x12)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(RunStyle.orange, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            .shadow(color: enabled ? RunStyle.orange.opacity(0.35) : .clear, radius: 24, y: 8)
             .opacity(enabled ? 1 : 0.35)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
     }
@@ -92,9 +95,19 @@ struct EmberCard: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     var padding = Space.x20
     var fill: Color? = nil
+    var accentTop = false
     func body(content: Content) -> some View {
         content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background(fill ?? RunStyle.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .background {
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(fill ?? RunStyle.surface)
+                    .overlay {
+                        if accentTop {
+                            LinearGradient(stops: [.init(color: RunStyle.orange.opacity(0.12), location: 0),
+                                                   .init(color: .clear, location: 0.4)], startPoint: .top, endPoint: .bottom)
+                                .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+                        }
+                    }
+            }
             .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
                 .strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
     }
@@ -185,13 +198,7 @@ struct IntervalBar: View {
             .accessibilityElement(children: .ignore).accessibilityLabel("Workout phases")
             .accessibilityValue(phases.map { "\($0.title), \(WorkoutRecord.clock($0.seconds))" }.joined(separator: "; "))
     }
-    private func color(_ phase: WorkoutPhase) -> Color {
-        switch phase.resolvedKind {
-        case .warmUp, .coolDown: RunStyle.graphite
-        case .walk: RunStyle.walk
-        case .jog: RunStyle.orange
-        }
-    }
+    private func color(_ phase: WorkoutPhase) -> Color { RunStyle.phase(phase.resolvedKind) }
     private func opacity(_ phase: WorkoutPhase, total: Double) -> Double {
         guard let progress, let index = phases.firstIndex(where: { $0.id == phase.id }) else { return 1 }
         let start = phases.prefix(index).reduce(0) { $0 + max(0, $1.seconds) } / total

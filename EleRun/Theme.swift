@@ -17,16 +17,26 @@ extension Color {
 final class BrandPalette {
     static let shared = BrandPalette()
     var name = "Ember"
-    var hex: UInt32 { AppColorway.all.first { $0.name == name }?.hex ?? 0xFF6B2C }
+    private var colorway: AppColorway { AppColorway.all.first { $0.name == name } ?? AppColorway.all[0] }
+    var isSignature: Bool { colorway.name == "Ember" }
+    var hex: UInt32 { colorway.hex }
     var accent: Color { Color(hex: hex) }
+    var deep: Color { Color(hex: colorway.deep) }
+    var light: Color { Color(hex: Contrast.mix(hex, toward: 0xFFFFFF, amount: 0.45)) }
     var actionLabel: Color {
         Contrast.ratio(hex, 0x0B0B0C) >= Contrast.ratio(hex, 0xFFFFFF)
             ? Color(hex: 0x0B0B0C) : .white
     }
-    var readableAccent: Color {
-        Color(uiColor: UIColor { [hex] traits in
-            UIColor(Color(hex: traits.userInterfaceStyle == .dark ? hex : Contrast.onWhite(hex)))
-        })
+    var readableAccent: Color { Color(hex: isSignature ? 0xFF8A57 : Contrast.onDark(hex)) }
+    var walk: Color { Color(hex: isSignature ? 0x2BD9C6 : 0x6B7486) }
+    var warmUp: Color { Color(hex: isSignature ? 0x5E5CE6 : Contrast.mix(0x121214, toward: hex, amount: 0.30)) }
+    var warmUpText: Color { isSignature ? Color(hex: 0x9C9BFF) : secondaryText }
+    var walkText: Color { isSignature ? walk : secondaryText }
+    var goal: Color { isSignature ? walk : light }
+    var secondaryText: Color { neutral(0xA1A1A6, text: true) }
+    func neutral(_ base: UInt32, text: Bool = false) -> Color {
+        let tinted = isSignature ? base : Contrast.mix(base, toward: hex, amount: 0.12)
+        return Color(hex: text ? Contrast.onDark(tinted) : tinted)
     }
 }
 
@@ -44,6 +54,22 @@ enum Contrast {
         let a = luminance(first), b = luminance(second)
         return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
+    static func mix(_ base: UInt32, toward tint: UInt32, amount: Double) -> UInt32 {
+        let fraction = min(1, max(0, amount))
+        func channel(_ shift: UInt32) -> UInt32 {
+            let start = Double((base >> shift) & 255), end = Double((tint >> shift) & 255)
+            return UInt32((start + (end - start) * fraction).rounded())
+        }
+        return (channel(16) << 16) | (channel(8) << 8) | channel(0)
+    }
+    /// Small colored text on the shared dark surface must reach WCAG AA.
+    static func onDark(_ hex: UInt32) -> UInt32 {
+        var result = hex
+        while ratio(result, 0x121214) < 4.5 {
+            result = mix(result, toward: 0xFFFFFF, amount: 0.02)
+        }
+        return result
+    }
     static func onWhite(_ hex: UInt32) -> UInt32 {
         var result = hex
         while ratio(result, 0xFFFFFF) < 4.5 {
@@ -57,32 +83,68 @@ enum Contrast {
 }
 
 enum RunStyle {
+    @MainActor static var isSignature: Bool { BrandPalette.shared.isSignature }
     @MainActor static var orange: Color { BrandPalette.shared.accent }
+    @MainActor static var jog: Color { orange }
     @MainActor static var accentText: Color { BrandPalette.shared.readableAccent }
     @MainActor static var actionLabel: Color { BrandPalette.shared.actionLabel }
-    static let primaryText = Color.adaptive(dark: 0xF5F5F7, light: 0x111113)
-    static let secondaryText = Color.adaptive(dark: 0xA1A1A6, light: 0x6E6E73)
-    static let tertiaryText = Color(hex: 0x8E8E93)
-    static let surface = Color.adaptive(dark: 0x121214, light: 0xFFFFFF)
-    static let border = Color(uiColor: UIColor { traits in
-        (traits.userInterfaceStyle == .dark ? UIColor.white : .black).withAlphaComponent(0.08)
-    })
-    static let elevated = Color.adaptive(dark: 0x1C1C1F, light: 0xE9E9EE)
-    static let walk = Color.adaptive(dark: 0x4A5160, light: 0x8B94A6)
-    static let graphite = Color.adaptive(dark: 0x2C2C30, light: 0xD9D9DE)
+    static let primaryText = Color(hex: 0xF5F5F7)
+    @MainActor static var secondaryText: Color { BrandPalette.shared.secondaryText }
+    @MainActor static var tertiaryText: Color { BrandPalette.shared.neutral(0x8E8E93, text: true) }
+    static let surface = Color(hex: 0x121214)
+    @MainActor static var border: Color { BrandPalette.shared.neutral(0xFFFFFF).opacity(0.08) }
+    @MainActor static var elevated: Color { BrandPalette.shared.neutral(0x1C1C1F) }
+    @MainActor static var walk: Color { BrandPalette.shared.walk }
+    @MainActor static var walkText: Color { BrandPalette.shared.walkText }
+    @MainActor static var warmUp: Color { BrandPalette.shared.warmUp }
+    @MainActor static var warmUpText: Color { BrandPalette.shared.warmUpText }
+    @MainActor static var graphite: Color { BrandPalette.shared.neutral(0x2C2C30) }
+    @MainActor static var goal: Color { BrandPalette.shared.goal }
+    @MainActor static var positiveText: Color { goal }
+    @MainActor static var measuredNumber: Color { isSignature ? goal : orange }
+    @MainActor static var gapColors: [Color] {
+        isSignature ? [goal, .white.opacity(0.8), orange] : [BrandPalette.shared.light, orange, BrandPalette.shared.deep]
+    }
+    @MainActor static func phase(_ kind: PhaseKind) -> Color {
+        switch kind {
+        case .jog: jog
+        case .walk: walk
+        case .warmUp, .coolDown: warmUp
+        }
+    }
+    @MainActor static func phaseText(_ kind: PhaseKind) -> Color {
+        switch kind {
+        case .jog: accentText
+        case .walk: walkText
+        case .warmUp, .coolDown: warmUpText
+        }
+    }
+    @MainActor static func routePhase(_ kind: PhaseKind) -> Color {
+        !isSignature && (kind == .warmUp || kind == .coolDown) ? walk : phase(kind)
+    }
+    @MainActor static func phaseGlow(_ kind: PhaseKind) -> Color { isSignature ? phase(kind) : orange }
+    @MainActor static func phaseGlowOpacity(_ kind: PhaseKind) -> Double {
+        switch kind {
+        case .jog: 0.38
+        case .walk: isSignature ? 0.24 : 0.16
+        case .warmUp, .coolDown: isSignature ? 0.30 : 0.11
+        }
+    }
+    static let paceSlower = Color(hex: 0x2787D9)
+    static let paceUsual = Color(hex: 0xD1D1D6)
+    static let paceUnknown = Color.gray.opacity(0.5)
+    // Original reward artwork retains its own colors.
     static let green = Color(hex: 0x34C759)
-    static let positiveText = Color.adaptive(dark: 0x4CD964, light: 0x1E8E3E)
-    // Retained for data charts and original reward artwork, not interface accents.
     static let blue = Color(hex: 0x2FB6FF)
     static let purple = Color(hex: 0x8E5CF5)
     static let cornerRadius = Radius.card
     static let sectionSpacing = Space.x24
     static let cardPadding = Space.x20
-    static func canvas(_ scheme: ColorScheme) -> Color { Color(hex: scheme == .dark ? 0x000000 : 0xF2F2F7) }
+    static func canvas(_ scheme: ColorScheme) -> Color { .black }
     static func card(_ scheme: ColorScheme) -> Color { surface }
-    static func raised(_ scheme: ColorScheme) -> Color { elevated }
-    static func hairline(_ scheme: ColorScheme) -> Color { (scheme == .dark ? Color.white : .black).opacity(0.08) }
-    static func positive(_ scheme: ColorScheme) -> Color { positiveText }
+    @MainActor static func raised(_ scheme: ColorScheme) -> Color { elevated }
+    @MainActor static func hairline(_ scheme: ColorScheme) -> Color { border }
+    @MainActor static func positive(_ scheme: ColorScheme) -> Color { goal }
 }
 
 enum Space {

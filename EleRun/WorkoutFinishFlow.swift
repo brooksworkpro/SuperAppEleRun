@@ -47,6 +47,7 @@ struct WorkoutFinishFlow: View {
                 case .session: sessionStep
                 }
             }.padding(20)
+                .background(alignment: .top) { AmbientGlow() }
         }
         .scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
         .navigationBarTitleDisplayMode(.inline)
@@ -119,7 +120,7 @@ struct WorkoutFinishFlow: View {
         let count = effort == .light ? 1 : effort == .moderate ? 2 : 3
         return HStack(alignment: .bottom, spacing: 4) {
             ForEach(1...3, id: \.self) { bar in
-                RoundedRectangle(cornerRadius: 2).fill(.foreground).opacity(bar <= count ? 1 : 0.2)
+                RoundedRectangle(cornerRadius: 2).fill(effort == .light ? RunStyle.walk : RunStyle.jog).opacity(bar <= count ? 1 : 0.2)
                     .frame(width: 7, height: CGFloat(10 + bar * 7))
             }
         }.frame(width: 30).accessibilityHidden(true)

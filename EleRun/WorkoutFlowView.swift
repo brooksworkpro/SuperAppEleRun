@@ -244,7 +244,7 @@ struct WorkoutSessionControls: View {
                     .frame(width: accent ? 84 : 64, height: accent ? 84 : 64)
                     .background(accent ? RunStyle.orange : RunStyle.elevated, in: Circle())
                     .overlay { Circle().strokeBorder(accent ? .clear : RunStyle.hairline(scheme), lineWidth: 1) }
-                    .shadow(color: accent ? RunStyle.orange.opacity(0.22) : .clear, radius: 16, y: 4)
+                    .shadow(color: accent && !(store.safetyHold && session.isPaused) ? RunStyle.orange.opacity(0.35) : .clear, radius: 24, y: 8)
                     .frame(height: 84)
                     .accessibilityHidden(true)
                 Text(title).font(RunType.caption).foregroundStyle(RunStyle.primaryText)

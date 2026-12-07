@@ -7,13 +7,20 @@ struct EleRunApp: App {
     @State private var tips = TipJarStore()
     @State private var backup = CloudBackupStore()
     @Environment(\.scenePhase) private var scenePhase
+    init() { UIWindow.appearance().backgroundColor = .black }
+    private var ownedColorway: String {
+        let name = store.preferences.appTheme
+        guard let colorway = AppColorway.all.first(where: { $0.name == name }), store.runnerVault.owns(colorway) else { return "Ember" }
+        return name
+    }
     var body: some Scene {
         WindowGroup {
             RootView().environment(store).environment(tips).environment(backup)
-                .preferredColorScheme(colorScheme).tint(RunStyle.orange)
+                .preferredColorScheme(.dark).tint(RunStyle.orange)
+                .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
                 .monospacedDigit()
-                .background(Color.adaptive(dark: 0x000000, light: 0xF2F2F7).ignoresSafeArea())
-                .onChange(of: store.preferences.appTheme, initial: true) { _, name in
+                .background(Color.black.ignoresSafeArea())
+                .onChange(of: ownedColorway, initial: true) { _, name in
                     BrandPalette.shared.name = name
                 }
                 .task {
@@ -35,13 +42,6 @@ struct EleRunApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
                     backup.appleAccessChanged()
                 }
-        }
-    }
-    private var colorScheme: ColorScheme? {
-        switch store.state.appearance {
-        case .system: nil
-        case .light: .light
-        case .dark: .dark
         }
     }
 }

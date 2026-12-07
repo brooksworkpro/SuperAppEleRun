@@ -20,7 +20,7 @@ struct FitnessTrendCard: View {
             if points.count > 1 {
                 chart.frame(height: 220)
                 Text(store.fitnessProgress.detail)
-                    .font(.caption).foregroundStyle(change >= 0 ? RunStyle.green : RunStyle.orange)
+                    .font(.caption).foregroundStyle(change >= 0 ? RunStyle.positiveText : RunStyle.accentText)
             } else {
                 Text(store.isProfileEstimate ? "Your profile estimate is ready." : "Two fitness results start a trend.")
                     .font(.title3.weight(.semibold)).padding(.top, 12)

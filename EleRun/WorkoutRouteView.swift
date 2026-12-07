@@ -29,13 +29,24 @@ struct WorkoutRouteView: View {
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .safeAreaPadding(20)
         .clipShape(RoundedRectangle(cornerRadius: rounded ? RunStyle.cornerRadius : 0))
-        .accessibilityLabel(mode == .intervals
-            ? "GPS route. Orange thick lines: jogs. Gray thin lines: walks, warm-up and cool-down. Gaps and pauses stay unconnected."
-            : "GPS pace route. Blue: slower. Gray: usual. Orange: faster. Dim gray: unavailable. Speeds are smoothed over 30 seconds and compared separately for jogs and walks. Gaps and pauses stay unconnected.")
+        .accessibilityLabel(mode == .intervals ? intervalDescription
+            : "GPS pace route. Blue: slower. Gray: usual. Accent: faster. Dim gray: unavailable. Speeds are smoothed over 30 seconds and compared separately for jogs and walks. Gaps and pauses stay unconnected.")
+    }
+
+    private var intervalDescription: String {
+        let kinds = Set(capture.points.map(\.routeKind))
+        var parts = ["GPS route."]
+        if kinds.contains(.jog) { parts.append("\(RunStyle.isSignature ? "Orange" : "Accent") thick lines: jogs.") }
+        if kinds.contains(.walk) { parts.append("\(RunStyle.isSignature ? "Teal" : "Slate") thin lines: walks.") }
+        if kinds.contains(.warmUp) || kinds.contains(.coolDown) {
+            parts.append("\(RunStyle.isSignature ? "Indigo" : "Slate") thin lines: warm-up and cool-down.")
+        }
+        parts.append("Gaps and pauses stay unconnected.")
+        return parts.joined(separator: " ")
     }
 
     private func color(_ segment: RouteSpeedSegment) -> Color {
-        mode == .pace ? segment.band.color : segment.jog ? RunStyle.orange : RoutePalette.walk
+        mode == .pace ? segment.band.color : RunStyle.routePhase(segment.kind)
     }
 }
 
@@ -63,7 +74,7 @@ struct WorkoutRouteScreen: View {
     private var legend: some View {
         VStack(alignment: .leading, spacing: 16) {
             if mode == .intervals {
-                WorkoutIntervalLegend()
+                WorkoutIntervalLegend(points: capture.points)
                 WorkoutIntervalPaceRows(points: capture.points, units: store.preferences.units)
             } else {
                 HStack(spacing: 20) {
@@ -79,11 +90,23 @@ struct WorkoutRouteScreen: View {
 }
 
 struct WorkoutIntervalLegend: View {
+    let points: [RoutePoint]
+    private var kinds: Set<PhaseKind> { Set(points.map(\.routeKind)) }
     var body: some View {
-        HStack(spacing: 16) {
-            Label { Text("Jog") } icon: { Capsule().fill(RunStyle.orange).frame(width: 20, height: 5) }
-            Label { Text("Walk") } icon: { Capsule().fill(RoutePalette.walk).frame(width: 20, height: 3) }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) { items }
+            VStack(alignment: .leading, spacing: 8) { items }
         }.font(RunType.footnote).foregroundStyle(RunStyle.primaryText)
+    }
+    @ViewBuilder private var items: some View {
+        if kinds.contains(.jog) { entry("Jog", kind: .jog, width: 5) }
+        if kinds.contains(.walk) { entry("Walk", kind: .walk, width: 3) }
+        if kinds.contains(.warmUp) || kinds.contains(.coolDown) { entry("Warm-up/cool-down", kind: .warmUp, width: 3) }
+    }
+    private func entry(_ title: String, kind: PhaseKind, width: CGFloat) -> some View {
+        Label { Text(title).fixedSize() } icon: {
+            Capsule().fill(RunStyle.routePhase(kind)).frame(width: 20, height: width)
+        }
     }
 }
 
@@ -93,9 +116,19 @@ struct WorkoutIntervalPaceRows: View {
     var body: some View {
         let paces = RouteIntervalPaces(points: points)
         VStack(spacing: 12) {
-            LabeledContent("Avg jog pace", value: paces.pace(jog: true, units: units))
-            LabeledContent("Avg walk pace", value: paces.pace(jog: false, units: units))
+            paceRow("Avg jog pace", value: paces.pace(jog: true, units: units), color: RunStyle.jog)
+            paceRow("Avg walk pace", value: paces.pace(jog: false, units: units), color: RunStyle.walk)
         }.font(RunType.subheadline).monospacedDigit()
+    }
+    private func paceRow(_ title: String, value: String, color: Color) -> some View {
+        LabeledContent {
+            Text(value)
+        } label: {
+            HStack(spacing: 8) {
+                Circle().fill(color).frame(width: 6, height: 6).accessibilityHidden(true)
+                Text(title)
+            }
+        }
     }
 }
 
