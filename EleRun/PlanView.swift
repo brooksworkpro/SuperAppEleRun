@@ -7,7 +7,6 @@ private enum PlanSheet: String, Identifiable {
 
 struct PlanView: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: PlanSheet?
     @State private var selectedWorkout: WorkoutRecord?
@@ -21,45 +20,87 @@ struct PlanView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
-                    PageHeader(title: "Your next 7 days", subtitle: "\(scheduledCount) sessions · about \(plannedMinutes) minutes.")
+                VStack(alignment: .leading, spacing: 24) {
+                    header
                     if store.state.isDemo { DemoBanner { sheet = .schedule } }
+                    if !typeSize.isAccessibilitySize { weekStrip }
                     schedule
-                    Label("Plans update after saved workouts and check-ins.", systemImage: "sparkles")
-                        .font(.caption).foregroundStyle(.secondary).padding(.vertical, 12)
-                    Button("Edit run days & session time") { sheet = .schedule }.buttonStyle(SecondaryButtonStyle())
-                    journal
+                    scheduleFooter
+                    SavedWorkoutsList(logWorkout: { sheet = .log }, selectWorkout: { selectedWorkout = $0 })
                 }.padding(20).padding(.bottom, 20)
+                    .background(alignment: .top) { AmbientGlow() }
             }.emberScreen().toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
                 .sheet(item: $selectedWorkout) { WorkoutSummarySheet(workoutID: $0.id) }
         }
     }
-    private var schedule: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if let first = dates.first, let last = dates.last {
-                Text("\(first.formatted(.dateTime.month(.abbreviated).day())) – \(last.formatted(.dateTime.month(.abbreviated).day()))")
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Plan").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            if scheduledCount == 0 {
+                Text("No sessions in the next 7 days").foregroundStyle(RunStyle.secondaryText)
+            } else {
+                Text(sessionCount + AttributedString(" · about \(plannedMinutes) minutes in the next 7 days"))
+                    .foregroundStyle(RunStyle.secondaryText)
             }
-            VStack(spacing: 0) {
-                ForEach(dates, id: \.self) { date in
-                    NavigationLink { PlanDayView(date: date, scheduled: isScheduled(date)) } label: { dayRow(date) }
-                        .buttonStyle(.feedbackPlain)
-                    if date != dates.last { Divider().padding(.horizontal, 16) }
-                }
-            }.clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .runCard(padding: 0)
+            if store.preferences.planPaused { pausedLine }
+        }.font(.subheadline)
+    }
+    private var sessionCount: AttributedString {
+        var value = AttributedString("\(scheduledCount) \(scheduledCount == 1 ? "session" : "sessions")")
+        value.foregroundColor = RunStyle.primaryText
+        value.font = .subheadline.weight(.semibold)
+        return value
+    }
+    private var pausedLine: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) { pausedText; resumeButton }
+            VStack(alignment: .leading, spacing: 4) { pausedText; resumeButton }
         }
     }
-
+    private var pausedText: some View {
+        Text("Plan paused. Scheduled days are rest days.").foregroundStyle(RunStyle.secondaryText)
+    }
+    private var resumeButton: some View {
+        Button("Resume") {
+            var preferences = store.preferences
+            preferences.planPaused = false
+            store.setPreferences(preferences)
+        }.font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
+    }
+    private var weekStrip: some View {
+        HStack(spacing: 0) {
+            ForEach(dates, id: \.self) { date in
+                PlanWeekDay(date: date, scheduled: isScheduled(date))
+            }
+        }.padding(.horizontal, 8).padding(.vertical, 14)
+            .background(RunStyle.surface, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(RunStyle.border, lineWidth: 1))
+    }
+    private var schedule: some View {
+        VStack(spacing: 12) {
+            ForEach(dates, id: \.self) { date in
+                NavigationLink {
+                    PlanDayView(date: date, scheduled: isScheduled(date))
+                } label: {
+                    PlanScheduleRow(date: date, scheduled: isScheduled(date), plan: store.trainingPlan(at: date),
+                                    doneToday: Calendar.current.isDateInToday(date) && store.workouts.contains { Calendar.current.isDateInToday($0.date) })
+                }.buttonStyle(.feedbackPlain)
+            }
+        }
+    }
+    private var scheduleFooter: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label {
+                Text("Plans update after saved workouts and check-ins.").foregroundStyle(RunStyle.secondaryText)
+            } icon: {
+                Image(systemName: "sparkles").foregroundStyle(RunStyle.warmUpText).accessibilityHidden(true)
+            }.font(.footnote)
+            Button("Edit run days & session time") { sheet = .schedule }.buttonStyle(SecondaryButtonStyle())
+        }
+    }
     private func isScheduled(_ date: Date) -> Bool {
         !store.preferences.planPaused && store.runDays.contains(Calendar.current.component(.weekday, from: date))
-    }
-    private func dayRow(_ date: Date) -> some View {
-        PlanScheduleRow(date: date, scheduled: isScheduled(date), plan: store.trainingPlan(at: date))
-    }
-    private var journal: some View {
-        SavedWorkoutsList(logWorkout: { sheet = .log }, selectWorkout: { selectedWorkout = $0 })
     }
     @ViewBuilder private func sheetContent(_ target: PlanSheet) -> some View {
         switch target {
@@ -72,85 +113,22 @@ struct PlanView: View {
     }
 }
 
-struct WorkoutJournalRow: View {
-    @Environment(EleRunStore.self) private var store
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.colorScheme) private var scheme
-    let workout: WorkoutRecord
-    var subdued = false
-    var greenBackground = false
-    var body: some View {
-        let ink: Color = scheme == .dark ? .black : .white
-        let units = store.preferences.units
-        let reading = WorkoutDistanceReading(kilometers: workout.completedDistanceKM, units: units)
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
-            : AnyLayout(HStackLayout(alignment: .top, spacing: 16))
-        layout {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(WorkoutKind.displayName(workout.title)).font(.headline).lineLimit(2)
-                Text(workout.date.formatted(.dateTime.month(.abbreviated).day().hour().minute()))
-                    .font(.caption).foregroundStyle(.secondary)
-                Text("\(WorkoutRecord.clock(workout.seconds)) min:sec")
-                    .font(.subheadline.weight(.medium)).monospacedDigit()
-                    .accessibilityLabel("Active time, \(WorkoutRecord.clock(workout.seconds)) minutes:seconds")
-                if store.state.isDemo { Text("Sample journey").font(.caption).foregroundStyle(.secondary) }
-                if let alternate = reading.alternate { Text(alternate).font(.caption).foregroundStyle(.secondary) }
-                if let capture = workout.capture,
-                   let elevation = WorkoutElevation(capture: capture).detail(units: units) {
-                    Text(elevation).font(.caption).foregroundStyle(.secondary)
-                        .accessibilityLabel("Estimated elevation: \(elevation)")
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            HStack(alignment: .top, spacing: 12) {
-                MetricTile(title: "Distance", value: reading.value, unit: reading.unit, compact: subdued, prominent: !subdued)
-                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : subdued ? 96 : 120)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary).padding(.top, 8)
-            }
-        }
-        .foregroundStyle(greenBackground ? ink : Color.primary,
-                         greenBackground ? ink.opacity(0.9) : Color.secondary)
-        .runCard(subdued: subdued, fill: greenBackground ? RunStyle.positive(scheme) : nil)
-    }
-}
-
-struct PlanDayView: View {
-    @Environment(EleRunStore.self) private var store
-    @Environment(\.colorScheme) private var scheme
+private struct PlanWeekDay: View {
     let date: Date
     let scheduled: Bool
-    @State private var workout = false
+    private var today: Bool { Calendar.current.isDateInToday(date) }
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
-                Text(scheduled ? WorkoutKind.displayName(store.trainingPlan(at: date).title) : "Rest day").font(.largeTitle.bold())
-                if scheduled {
-                    MetricTile(title: "Planned duration", value: "\(store.trainingPlan(at: date).minutes)", unit: "min").runCard()
-                } else {
-                    Text(date > .now && !Calendar.current.isDateInToday(date)
-                         ? "No workout planned" : "No scheduled workout today.")
-                        .foregroundStyle(.secondary)
-                }
-                if scheduled {
-                    Text(store.trainingPlan(at: date).reason).font(.subheadline)
-                    PlanTimeline(phases: store.trainingPlan(at: date).phases)
-                    ForEach(store.trainingPlan(at: date).phases) { phase in
-                        HStack {
-                            Text(phase.title).font(.subheadline)
-                            Spacer()
-                            Text(WorkoutRecord.clock(phase.seconds)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                        }
-                        Divider()
-                    }
-                }
-                Text("Keep a conversational pace.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                PrimaryButton(title: "Open workout timer") { workout = true }
-            }.padding(24)
-        }.emberScreen()
-            .navigationTitle(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-            .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
-            .sheet(isPresented: $workout) { WorkoutFlowView() }
+        VStack(spacing: 8) {
+            Text(date.formatted(.dateTime.weekday(.narrow)))
+                .font(.caption.weight(.semibold)).foregroundStyle(RunStyle.tertiaryText)
+            Text(date.formatted(.dateTime.day())).font(.subheadline.weight(.semibold))
+                .foregroundStyle(today ? Color(hex: 0x0B0B0C) : scheduled ? RunStyle.primaryText : RunStyle.secondaryText)
+                .frame(width: 36, height: 36)
+                .background(today ? RunStyle.primaryText : scheduled ? RunStyle.orange.opacity(0.14) : .clear, in: Circle())
+                .overlay(Circle().strokeBorder(scheduled && !today ? RunStyle.accentText.opacity(0.75) : .clear, lineWidth: 1.5))
+            Circle().fill(scheduled ? RunStyle.orange : .clear).frame(width: 5, height: 5)
+        }.frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide).day())), \(scheduled ? "session" : "rest day")\(today ? ", today" : "")")
     }
 }
