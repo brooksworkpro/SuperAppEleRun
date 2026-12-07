@@ -119,10 +119,12 @@ struct YouView: View {
             })) { warmRow("Haptics", icon: "waveform.path", chevron: false) }
                 .accessibilityIdentifier("you.haptics")
             divider
-            Picker(selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
-                ForEach(RunUnits.allCases) { Text($0.title).tag($0) }
-            } label: { warmRow("Units", icon: "ruler", chevron: false) }
-                .tint(RunStyle.primaryText)
+            HStack(spacing: 8) {
+                warmRow("Units", icon: "ruler", chevron: false)
+                Picker("Units", selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
+                    ForEach(RunUnits.allCases) { Text($0.title).tag($0) }
+                }.labelsHidden().pickerStyle(.menu).tint(RunStyle.primaryText)
+            }
         }.buttonStyle(.plain)
     }
     private var data: some View {

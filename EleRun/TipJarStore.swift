@@ -22,6 +22,17 @@ final class TipJarStore {
     private(set) var confirmedTip: ConfirmedTip?
     private(set) var hasCompletedTipOnDevice = UserDefaults.standard.bool(forKey: "elerun.tipCompletedOnDevice-v1")
     private var playedThankYouIDs = Set<UUID>()
+    private let historyObserver = TipHistoryObserver()
+
+    func finishThankYou() {
+        notice = nil
+        confirmedTip = nil
+    }
+
+    private func recordCompletedTip() {
+        hasCompletedTipOnDevice = true
+        UserDefaults.standard.set(true, forKey: "elerun.tipCompletedOnDevice-v1")
+    }
 
     /// The moment may be reopened, but its motion and haptic play only once per purchase.
     func claimThankYouMoment(_ id: UUID) -> Bool {
@@ -43,11 +54,16 @@ final class TipJarStore {
         Purchases.configure(with: configuration)
         // RevenueCat handles verification and unfinished transactions, including
         // approvals arriving after relaunch. No parallel entitlement system is used.
+        historyObserver.didConfirmTip = { [weak self] in self?.recordCompletedTip() }
+        Purchases.shared.delegate = historyObserver
+        Task {
+            if let info = try? await Purchases.shared.customerInfo() { historyObserver.inspect(info) }
+        }
     }
 
     func prepare() async {
         guard !isPurchasing else { return }
-        notice = nil
+        if notice != .thanks { notice = nil }
         await load()
     }
 
@@ -78,8 +94,7 @@ final class TipJarStore {
                 return
             }
             confirmedTip = ConfirmedTip(productID: product.productIdentifier, price: product.localizedPriceString)
-            hasCompletedTipOnDevice = true
-            UserDefaults.standard.set(true, forKey: "elerun.tipCompletedOnDevice-v1")
+            recordCompletedTip()
             notice = .thanks
         } catch ErrorCode.purchaseCancelledError {
             // Cancelling Apple's confirmation is a normal, quiet exit.

@@ -12,7 +12,7 @@ struct TipJarView: View {
         Group {
             if tips.notice == .thanks, let tip = tips.confirmedTip {
                 TipThankYouView(tip: tip, firstName: store.displayName.split(whereSeparator: \.isWhitespace).first.map(String.init) ?? "",
-                                claimMoment: { tips.claimThankYouMoment(tip.id) }, done: { dismiss() })
+                                claimMoment: { tips.claimThankYouMoment(tip.id) }, done: { tips.finishThankYou(); dismiss() })
             } else {
                 jar
             }
