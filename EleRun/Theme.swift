@@ -27,7 +27,10 @@ final class BrandPalette {
         Contrast.ratio(hex, 0x0B0B0C) >= Contrast.ratio(hex, 0xFFFFFF)
             ? Color(hex: 0x0B0B0C) : .white
     }
-    var readableAccent: Color { Color(hex: isSignature ? 0xFF8A57 : Contrast.onDark(hex)) }
+    var readableAccent: Color {
+        let background = Contrast.mix(0x1C1C1F, toward: hex, amount: 0.12)
+        return Color(hex: isSignature ? 0xFF8A57 : Contrast.onDark(hex, background: background))
+    }
     var walk: Color { Color(hex: isSignature ? 0x2BD9C6 : 0x6B7486) }
     var warmUp: Color { Color(hex: isSignature ? 0x5E5CE6 : Contrast.mix(0x121214, toward: hex, amount: 0.30)) }
     var warmUpText: Color { isSignature ? Color(hex: 0x9C9BFF) : secondaryText }
@@ -62,10 +65,10 @@ enum Contrast {
         }
         return (channel(16) << 16) | (channel(8) << 8) | channel(0)
     }
-    /// Small colored text on the shared dark surface must reach WCAG AA.
-    static func onDark(_ hex: UInt32) -> UInt32 {
+    /// Small colored text must also remain readable on tinted raised surfaces.
+    static func onDark(_ hex: UInt32, background: UInt32 = 0x121214) -> UInt32 {
         var result = hex
-        while ratio(result, 0x121214) < 4.5 {
+        while ratio(result, background) < 4.5 {
             result = mix(result, toward: 0xFFFFFF, amount: 0.02)
         }
         return result

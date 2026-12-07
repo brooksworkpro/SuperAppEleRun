@@ -26,7 +26,7 @@ struct AmbientGlow: View {
 // Temporary non-saving visual check; removed before the final build.
 struct ColorwayReviewView: View {
     @Environment(EleRunStore.self) private var store
-    @State private var index = 0
+    @State private var index = 7
     private let date = Date.now
     private let names = ["Today", "Warm-up", "Jog", "Walk", "Paused", "Finish questions", "Summary"]
     private var step: Int { index % names.count }
@@ -40,7 +40,7 @@ struct ColorwayReviewView: View {
     }
     var body: some View {
         content
-            .allowsHitTesting(false)
+            .allowsHitTesting(step == 5)
             .safeAreaInset(edge: .bottom, spacing: 0) { reviewControls }
             .onChange(of: colorway, initial: true) { _, name in BrandPalette.shared.name = name }
     }
@@ -67,7 +67,7 @@ struct ColorwayReviewView: View {
             Spacer()
             Text("\(colorway) · \(names[step])").font(.caption)
             Spacer()
-            Button("Next") { index = min(13, index + 1) }.accessibilityIdentifier("review.next")
+            Button("Next") { index = (index + 1) % 14 }.accessibilityIdentifier("review.next")
         }.padding(12).background(.black).foregroundStyle(.white)
     }
 }

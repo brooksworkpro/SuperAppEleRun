@@ -129,7 +129,8 @@ struct WorkoutFinishFlow: View {
     private var sessionStep: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("How did the session feel?").font(RunType.largeTitle)
-            Text("Your answer fine-tunes your next session.").font(RunType.body).foregroundStyle(.secondary)
+            Text("Your answer fine-tunes your next session.").font(RunType.body)
+                .foregroundStyle(RunStyle.isSignature ? RunStyle.secondaryText : RunStyle.primaryText)
             SettingsGroup {
                 ForEach(WorkoutFeeling.allCases) { feeling in
                     Button { save(feeling: feeling) } label: {
