@@ -12,7 +12,7 @@ struct RunTwoPreviewLink: ViewModifier {
 
 private struct RunTwoPreview: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var mode: String? = "moment"
+    @State private var mode: String? = "reduced"
     var body: some View {
         VStack(spacing: 24) {
             Button("Moment") { mode = "moment" }
