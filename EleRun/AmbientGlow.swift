@@ -43,3 +43,56 @@ struct WorkoutPhaseGlow: View {
             .frame(width: 400, height: 400)
     }
 }
+
+// Temporary non-saving visual verification; removed before the final build.
+struct ColorReviewPreview: View {
+    @Environment(EleRunStore.self) private var store
+    @State private var page = "Today"
+    @State private var theme = "Ember"
+    @State private var now = Date()
+    private let pages = ["Today", "Warm-up", "Jog", "Walk", "Paused", "Finish", "Summary"]
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Menu(theme) {
+                    Button("Ember") { theme = "Ember" }
+                    Button("Ocean") { theme = "Ocean" }
+                }.accessibilityIdentifier("review.color")
+                Spacer()
+                Menu(page) { ForEach(pages, id: \.self) { name in Button(name) { page = name } } }
+                    .accessibilityIdentifier("review.screen")
+            }.font(.headline).padding(12).background(.black)
+            content
+        }
+        .onChange(of: theme) { _, name in BrandPalette.shared.name = name }
+    }
+    @ViewBuilder private var content: some View {
+        switch page {
+        case "Today": HomeView()
+        case "Finish":
+            if var record = store.state.workouts.first {
+                let _ = record.capture = WorkoutCapture(mode: .outdoor, distanceMeters: 1000)
+                WorkoutFinishFlow(record: record, units: store.preferences.units, goAgain: { _ in }).allowsHitTesting(false)
+            }
+        case "Summary":
+            if let record = store.state.workouts.first { NavigationStack { WorkoutSummaryView(workoutID: record.id) }.emberScreen() }
+        default: live
+        }
+    }
+    private var live: some View {
+        let phases = WorkoutKind.walkRun.phases
+        let kind: PhaseKind = page == "Warm-up" ? .warmUp : page == "Walk" ? .walk : .jog
+        let index = phases.firstIndex(where: { $0.resolvedKind == kind }) ?? 0
+        let elapsed = phases.prefix(index).reduce(0) { $0 + $1.seconds } + 15
+        let session = ActiveSession(startedAt: now, kind: .walkRun, accumulated: elapsed,
+                                    resumedAt: page == "Paused" ? nil : now, options: WorkoutOptions(mode: .indoor))
+        return NavigationStack {
+            ActiveWorkoutPanel(session: session, date: now)
+                .safeAreaInset(edge: .bottom) {
+                    WorkoutSessionControls(session: session, date: now, finish: {}, options: {})
+                        .padding(20).background { CanvasBarBackground() }
+                }
+                .toolbar { ToolbarItem(placement: .principal) { WorkoutLiveTitle(session: session, date: now) } }
+        }.emberScreen().allowsHitTesting(false)
+    }
+}
