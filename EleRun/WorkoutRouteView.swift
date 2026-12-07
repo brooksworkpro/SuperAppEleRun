@@ -37,9 +37,13 @@ struct WorkoutRouteView: View {
         let kinds = Set(capture.points.map(\.routeKind))
         var parts = ["GPS route."]
         if kinds.contains(.jog) { parts.append("\(RunStyle.isSignature ? "Orange" : "Accent") thick lines: jogs.") }
-        if kinds.contains(.walk) { parts.append("\(RunStyle.isSignature ? "Teal" : "Slate") thin lines: walks.") }
-        if kinds.contains(.warmUp) || kinds.contains(.coolDown) {
-            parts.append("\(RunStyle.isSignature ? "Indigo" : "Slate") thin lines: warm-up and cool-down.")
+        if RunStyle.isSignature {
+            if kinds.contains(.walk) { parts.append("Teal thin lines: walks.") }
+            if kinds.contains(.warmUp) || kinds.contains(.coolDown) {
+                parts.append("Indigo thin lines: warm-up and cool-down.")
+            }
+        } else if kinds.contains(.walk) || kinds.contains(.warmUp) || kinds.contains(.coolDown) {
+            parts.append("Slate thin lines: walk, warm-up and cool-down.")
         }
         parts.append("Gaps and pauses stay unconnected.")
         return parts.joined(separator: " ")
@@ -100,8 +104,12 @@ struct WorkoutIntervalLegend: View {
     }
     @ViewBuilder private var items: some View {
         if kinds.contains(.jog) { entry("Jog", kind: .jog, width: 5) }
-        if kinds.contains(.walk) { entry("Walk", kind: .walk, width: 3) }
-        if kinds.contains(.warmUp) || kinds.contains(.coolDown) { entry("Warm-up/cool-down", kind: .warmUp, width: 3) }
+        if RunStyle.isSignature {
+            if kinds.contains(.walk) { entry("Walk", kind: .walk, width: 3) }
+            if kinds.contains(.warmUp) || kinds.contains(.coolDown) { entry("Warm-up/cool-down", kind: .warmUp, width: 3) }
+        } else if kinds.contains(.walk) || kinds.contains(.warmUp) || kinds.contains(.coolDown) {
+            entry("Walk, warm-up, cool-down", kind: .walk, width: 3)
+        }
     }
     private func entry(_ title: String, kind: PhaseKind, width: CGFloat) -> some View {
         Label { Text(title).fixedSize() } icon: {

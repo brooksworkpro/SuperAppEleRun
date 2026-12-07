@@ -156,6 +156,13 @@ struct WorkoutSessionBar: View {
     }
 }
 
+private struct WorkoutCountdownAnchor: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? { nil }
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
+    }
+}
+
 struct WorkoutPhaseHero: View {
     let session: ActiveSession
     let date: Date
@@ -174,7 +181,7 @@ struct WorkoutPhaseHero: View {
             HeroNumber(value: remaining, size: 144)
                 .foregroundStyle(session.isPaused ? RunStyle.secondaryText : RunStyle.primaryText)
                 .shadow(color: RunStyle.phaseGlow(phase.0.resolvedKind).opacity(session.isPaused ? 0.105 : 0.35), radius: 18)
-                .background { WorkoutPhaseGlow(kind: phase.0.resolvedKind, paused: session.isPaused) }
+                .anchorPreference(key: WorkoutCountdownAnchor.self, value: .bounds) { $0 }
                 .accessibilityLabel("Time remaining in this phase").accessibilityValue(remaining)
             if !completed, showsNext {
                 Text(nextTitle(after: phase.0)).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
@@ -182,6 +189,15 @@ struct WorkoutPhaseHero: View {
             phaseProgress(phase)
         }
         .frame(maxWidth: .infinity).multilineTextAlignment(.center)
+        .backgroundPreferenceValue(WorkoutCountdownAnchor.self) { anchor in
+            GeometryReader { geometry in
+                if let anchor {
+                    WorkoutPhaseGlow(kind: phase.0.resolvedKind, paused: session.isPaused)
+                        .position(x: geometry[anchor].midX, y: geometry[anchor].midY)
+                }
+            }
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
     }
 
     private func dotColor(_ phase: WorkoutPhase) -> Color { RunStyle.phase(phase.resolvedKind) }

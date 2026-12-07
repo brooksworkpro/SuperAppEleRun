@@ -19,6 +19,21 @@ final class EleRunStore {
     @ObservationIgnored var journalDidSave: (() -> Void)?
     var canBackUpJournal: Bool { !preservesUnreadableFile }
 
+    // Temporary color review: in-memory fixtures only; all commits are blocked.
+    init(colorReview: Void) {
+        fileURL = URL.applicationSupportDirectory.appendingPathComponent("unused-color-review.json")
+        activeSessionURL = URL.applicationSupportDirectory.appendingPathComponent("unused-color-review-session.json")
+        state = Self.sampleState()
+        for index in state.workouts.indices { state.workouts[index].date = .now.addingTimeInterval(-Double(index + 1) * 86400) }
+        let plan = TrainingPlan(stage: 0, title: "Walk & jog", reason: "Your planned session.", phases: WorkoutKind.walkRun.phases)
+        var record = state.workouts.removeLast()
+        record.training = TrainingFeedback(stage: 0, plannedSeconds: plan.totalSeconds, feeling: .justRight, plan: plan)
+        record.capture = WorkoutCapture(mode: .outdoor, distanceMeters: 3200)
+        record.seconds = plan.totalSeconds
+        state.workouts.append(record)
+        preservesUnreadableFile = true
+    }
+
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
         fileURL = directory.appendingPathComponent("health-journal-v1.json")
