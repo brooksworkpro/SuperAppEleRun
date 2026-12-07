@@ -6,6 +6,8 @@ struct CardioAgeGauge: View {
     let realAge: Int
     var previousAge: Double? = nil
     var restingHeartRate: Double? = nil
+    var isReveal = false
+    var previousWasProfile = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -16,11 +18,14 @@ struct CardioAgeGauge: View {
     @State private var visible = false
     @State private var completedMotionKey: String?
 
-    init(cardioAge: Double?, realAge: Int, previousAge: Double? = nil, restingHeartRate: Double? = nil) {
+    init(cardioAge: Double?, realAge: Int, previousAge: Double? = nil, restingHeartRate: Double? = nil,
+         isReveal: Bool = false, previousWasProfile: Bool = false) {
         self.cardioAge = cardioAge
         self.realAge = realAge
         self.previousAge = previousAge
         self.restingHeartRate = restingHeartRate
+        self.isReveal = isReveal
+        self.previousWasProfile = previousWasProfile
         // Seed the one-time reveal position before the first frame; later readings use motionKey.
         let current = cardioAge.flatMap { $0.isFinite ? $0 : nil }
         let previous = previousAge.flatMap { $0.isFinite ? $0 : nil }
@@ -52,7 +57,7 @@ struct CardioAgeGauge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(age == nil
             ? "Cardio age unavailable. You're \(realAge). Complete your profile for an estimate."
-            : "Cardio age \(ageLabel). You're \(realAge). \(comparison).")
+            : "Cardio age \(ageLabel). You're \(realAge). \(comparison).\(isReveal && prior != nil ? " \(previousWasProfile ? "Profile estimate" : "Previous result") \(FitnessScience.ageLabel(prior!))." : "")")
         .task(id: motionKey) { await animateReading() }
         .onAppear { visible = true }
         .onDisappear { visible = false }
@@ -76,8 +81,12 @@ struct CardioAgeGauge: View {
                 .stroke(RunStyle.goal.opacity(0.45), style: arcStroke(12))
                 .shadow(color: RunStyle.goal.opacity(0.35), radius: 8)
             if let age {
-                if difference > 0 { gapArc(to: age) }
-                if let prior {
+                if difference > 0 {
+                    if isReveal {
+                        GaugeArc(start: Double(realAge), end: age).stroke(RunStyle.graphite, style: arcStroke(12))
+                    } else { gapArc(to: age) }
+                }
+                if let prior, !isReveal || age < prior {
                     GaugeArc(start: prior, end: age)
                         .stroke(RunStyle.goal, style: arcStroke(4))
                         .opacity(reduceMotion ? 1 : historyOpacity)
@@ -123,15 +132,25 @@ struct CardioAgeGauge: View {
 
     private func centerReading(width: CGFloat) -> some View {
         ZStack {
-            Text("Cardio age").font(.footnote.weight(.semibold)).foregroundStyle(RunStyle.secondaryText)
+            Text(isReveal ? "Your cardio age" : "Cardio age").font(.footnote.weight(.semibold)).foregroundStyle(RunStyle.secondaryText)
                 .position(x: width / 2, y: width * 0.31)
             Text(ageLabel).font(.system(size: heroSize * width / 350, weight: .thin)).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.5).frame(width: width * 0.52)
                 .shadow(color: RunStyle.orange.opacity(0.35), radius: 20)
                 .position(x: width / 2, y: width * 0.485)
-            comparisonText.font(RunType.footnote).monospacedDigit()
-                .lineLimit(1).minimumScaleFactor(0.65).frame(width: width * 0.94)
-                .position(x: width / 2, y: width * 0.68)
+            if isReveal {
+                Text("years").font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                    .position(x: width / 2, y: width * 0.66)
+                if let prior {
+                    Label("\(previousWasProfile ? "Estimate" : "Was") \(FitnessScience.ageLabel(prior))", systemImage: "circle")
+                        .font(RunType.caption).foregroundStyle(RunStyle.accentText)
+                        .position(x: width / 2, y: width * 0.77)
+                }
+            } else {
+                comparisonText.font(RunType.footnote).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.65).frame(width: width * 0.94)
+                    .position(x: width / 2, y: width * 0.68)
+            }
         }.foregroundStyle(RunStyle.primaryText)
     }
 
@@ -150,6 +169,11 @@ struct CardioAgeGauge: View {
             Circle().fill(.white).frame(width: 14, height: 14)
                 .overlay(Circle().stroke(RunStyle.canvas(scheme), lineWidth: 3))
                 .position(GaugeGeometry.point(age: Double(realAge), width: width))
+            if isReveal, let prior {
+                Circle().stroke(RunStyle.orange, lineWidth: 2).frame(width: 18, height: 18)
+                    .background(RunStyle.surface, in: Circle())
+                    .position(GaugeGeometry.point(age: prior, width: width))
+            }
             if let age {
                 ZStack {
                     cardioMarker.offset(x: width * 0.4)
@@ -189,7 +213,7 @@ struct CardioAgeGauge: View {
         }
         do {
             // Give the initial, nonanimated positions a frame before beginning the reveal.
-            try await Task.sleep(for: .milliseconds(40))
+            try await Task.sleep(for: .milliseconds(isReveal ? 400 : 40))
             withAnimation(.easeOut(duration: 1.4)) { gapFraction = 1 }
             if prior != nil {
                 withAnimation(.easeOut(duration: 1.6)) { markerAge = age }

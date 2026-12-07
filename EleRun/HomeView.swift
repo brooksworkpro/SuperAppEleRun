@@ -43,7 +43,7 @@ struct HomeView: View {
             }.emberScreen().toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
                 .navigationPage(item: $page) { pageContent($0) }
-                .navigationPage(item: $milestone) { FitnessMilestoneView(milestone: $0) }
+                .navigationPage(item: $milestone) { CardioAgeReveal(milestone: $0) }
                 .sheet(item: $selectedWorkout) {
                     WorkoutSummarySheet(workoutID: $0.id)
                 }

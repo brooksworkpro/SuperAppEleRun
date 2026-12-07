@@ -1,5 +1,4 @@
 import SwiftUI
-import Charts
 
 private enum HealthSheet: String, Identifiable {
     case fitness, measurements, report
@@ -8,95 +7,119 @@ private enum HealthSheet: String, Identifiable {
 
 struct HealthView: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheet: HealthSheet?
+    @State private var milestone: FitnessMilestone?
     @State private var checkIn = false
     @State private var requestCheckIn = false
-    private var columns: [GridItem] { Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 1 : 2) }
+    @State private var profile = false
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
-                    PageHeader(title: "Your health log", subtitle: "Measurements, fitness estimates and recorded activity.") { requestCheckIn = true }
-                    baseline
-                    metrics
-                    FitnessTrendCard { sheet = .fitness }
+                VStack(alignment: .leading, spacing: Space.x16) {
+                    header
+                    FitnessTrendCard(action: { sheet = .fitness }, profileAction: { profile = true },
+                                     milestoneAction: { milestone = $0 })
                     HeartMinutesChart()
-                    journalSummary
-                    reportButton
-                    PrimaryButton(title: store.currentCheckIn == nil ? "Check in this week" : "Check in again") { requestCheckIn = true }
-                }.padding(20).padding(.bottom, 24)
-            }.background(RunStyle.canvas(scheme)).toolbar(.hidden, for: .navigationBar)
+                    vitals
+                    checkInRow
+                    reportRow
+                }.padding(.horizontal, Space.x20).padding(.bottom, Space.x32)
+                    .background(alignment: .top) { AmbientGlow() }
+            }.emberScreen().toolbar(.hidden, for: .navigationBar)
                 .navigationPage(item: $sheet) { sheetContent($0) }
+                .navigationPage(item: $milestone) { CardioAgeReveal(milestone: $0) }
                 .sheet(isPresented: $checkIn) { CheckInEditor() }
+                .sheet(isPresented: $profile) { ProfileEditor(startFresh: store.state.isDemo) }
                 .modifier(CheckInPrompt(presented: $checkIn, requested: $requestCheckIn))
         }
     }
-    private var baseline: some View {
-        HStack(alignment: .top, spacing: 12) {
-            IconBubble(symbol: "figure.walk")
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Your activity").font(.title3.bold())
-                Text(store.state.isDemo ? "Sample data. Choose Make it yours on Today." : "Your saved workouts and check-ins.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-        }.runCard()
+
+    private var header: some View {
+        HStack(spacing: Space.x12) {
+            Text("Progress").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            if store.state.isDemo { Chip(title: "Sample data") }
+            Spacer(minLength: 0)
+        }.padding(.top, Space.x16).padding(.bottom, Space.x8)
     }
-    private var metrics: some View {
-        LazyVGrid(columns: columns, spacing: 12) {
-            metric("Cardio age", value: store.cardioAge.map(FitnessScience.ageLabel) ?? "—", unit: "yrs", color: RunStyle.orange,
-                   detail: store.fitnessEstimateCaption, target: .fitness)
-            metric("Resting HR", value: "\(store.latestRestingHR)", unit: "bpm", color: RunStyle.blue,
-                   detail: "Latest entered reading", target: .measurements)
-            metric("Blood pressure", value: store.bloodPressure, unit: "mmHg", color: RunStyle.purple,
-                   detail: store.bloodPressure == "—" ? "Add a cuff reading" : "Entered reading", target: .measurements)
-            metric("Waist to height", value: String(format: "%.0f", store.profile.waistInches * 2.54 / store.profile.heightCM * 100), unit: "%", color: RunStyle.goal,
-                   detail: "Waist as a percentage of height", target: .measurements)
+
+    private var vitals: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Body and vitals").font(RunType.headline).padding(.bottom, Space.x8)
+            vital("Resting heart rate", detail: store.latestRestingHR > 0 ? "Latest entered reading" : "Add a resting reading",
+                  value: store.latestRestingHR > 0 ? "\(store.latestRestingHR)" : "—", unit: "bpm")
+            Divider().overlay(RunStyle.border)
+            vital("Blood pressure", detail: store.bloodPressure == "—" ? "Add a cuff reading" : "Entered reading",
+                  value: store.bloodPressure, unit: "mmHg")
+            Divider().overlay(RunStyle.border)
+            vital("Weight", detail: "Profile measurement", value: weight.value, unit: weight.unit)
+            Divider().overlay(RunStyle.border)
+            vital("Waist-to-height", detail: ratio == "—" ? "Add waist and height" : "Waist as a percentage of height",
+                  value: ratio, unit: "%")
+        }.emberCard()
+    }
+
+    private var weight: (value: String, unit: String) {
+        let parts = store.preferences.units.weight(store.profile.weightKG).split(separator: " ")
+        return (parts.first.map(String.init) ?? "—", parts.last.map(String.init) ?? "")
+    }
+    private var ratio: String {
+        guard store.profile.heightCM > 0, store.profile.waistInches > 0 else { return "—" }
+        return String(format: "%.0f", store.profile.waistInches * 2.54 / store.profile.heightCM * 100)
+    }
+    private func vital(_ title: String, detail: String, value: String, unit: String) -> some View {
+        Button { sheet = .measurements } label: {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.x12) { vitalLabel(title, detail); Spacer(minLength: 4); vitalValue(value, unit) }
+                VStack(alignment: .leading, spacing: Space.x8) { vitalLabel(title, detail); vitalValue(value, unit) }
+            }.padding(.vertical, Space.x12).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+    private func vitalLabel(_ title: String, _ detail: String) -> some View {
+        VStack(alignment: .leading, spacing: Space.x4) {
+            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(RunStyle.primaryText)
+            Text(detail).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
         }
     }
-    private func metric(_ title: String, value: String, unit: String, color: Color, detail: String, target: HealthSheet) -> some View {
-        Button { sheet = target } label: {
-            VStack(alignment: .leading, spacing: 16) {
-                MetricTile(title: title, value: value, unit: unit)
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }.frame(maxWidth: .infinity, alignment: .leading).runCard()
-        }.buttonStyle(.feedbackPlain)
+    private func vitalValue(_ value: String, _ unit: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.x4) {
+            Text(value).font(.title3.weight(.medium)).foregroundStyle(RunStyle.primaryText)
+            Text(unit).font(RunType.caption).foregroundStyle(RunStyle.primaryText)
+            Image(systemName: "chevron.right").font(.caption).foregroundStyle(RunStyle.secondaryText).padding(.leading, 4)
+        }.fixedSize(horizontal: true, vertical: false)
     }
-    private var journalSummary: some View {
-        VStack(spacing: RunStyle.sectionSpacing) {
-            MetricTile(title: "Weight", reading: store.preferences.units.weight(store.profile.weightKG)).runCard()
-            Button { requestCheckIn = true } label: {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        Text("Weekly check-in").font(.headline)
-                        Spacer()
-                        Image(systemName: store.currentCheckIn == nil ? "circle" : "checkmark.circle.fill")
-                            .foregroundStyle(store.currentCheckIn == nil ? Color.secondary : RunStyle.positive(scheme))
-                    }
-                    if let overall = store.currentCheckIn?.overall {
-                        MetricTile(title: "How you've felt", value: "\(overall)", unit: "of 5")
-                    } else {
-                        Text("Your next check-in").font(.title3.weight(.semibold))
-                    }
-                    Text(store.currentCheckIn == nil ? "How was your week?" : "Done · tap to edit")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }.runCard()
-            }.buttonStyle(.feedbackPlain)
-        }
-    }
-    private var reportButton: some View {
-        Button { sheet = .report } label: {
-            HStack(spacing: 12) {
-                IconBubble(symbol: "doc.text")
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Your \(Date().formatted(.dateTime.month(.wide))) report").font(.headline)
-                    Text("A little perspective on your progress.").font(.caption).foregroundStyle(.secondary)
+
+    private var checkInRow: some View {
+        Button { requestCheckIn = true } label: {
+            HStack(spacing: Space.x12) {
+                tile(store.currentCheckIn == nil ? "circle" : "checkmark", color: store.currentCheckIn == nil ? RunStyle.secondaryText : RunStyle.goal)
+                VStack(alignment: .leading, spacing: Space.x4) {
+                    Text("Weekly check-in").font(RunType.headline)
+                    Text(store.currentCheckIn.map { "Done · felt \($0.overall ?? $0.energy) of 5" } ?? "How was your week?")
+                        .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-            }.runCard()
-        }.buttonStyle(.feedbackPlain)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(RunStyle.secondaryText)
+            }.emberCard()
+        }.buttonStyle(.plain)
+    }
+    private var reportRow: some View {
+        Button { sheet = .report } label: {
+            HStack(spacing: Space.x12) {
+                tile("doc.text", color: RunStyle.accentText)
+                VStack(alignment: .leading, spacing: Space.x4) {
+                    Text("\(Date().formatted(.dateTime.month(.wide))) report").font(RunType.headline)
+                    Text("A look back at your month").font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(RunStyle.secondaryText)
+            }.emberCard()
+        }.buttonStyle(.plain)
+    }
+    private func tile(_ symbol: String, color: Color) -> some View {
+        Image(systemName: symbol).font(.title3).foregroundStyle(color).frame(width: 44, height: 44)
+            .background(color.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.icon))
+            .accessibilityHidden(true)
     }
     @ViewBuilder private func sheetContent(_ target: HealthSheet) -> some View {
         switch target {
@@ -104,49 +127,6 @@ struct HealthView: View {
         case .measurements: MeasurementsView()
         case .report: MonthlyReportView()
         }
-    }
-}
-
-struct HeartMinutesChart: View {
-    @Environment(EleRunStore.self) private var store
-    private var weeks: [WeekTotal] {
-        (0..<12).compactMap { offset in
-            guard let start = Calendar.current.date(byAdding: .weekOfYear, value: offset - 11, to: store.weekInterval.start),
-                  let end = Calendar.current.date(byAdding: .weekOfYear, value: 1, to: start) else { return nil }
-            let total = store.workouts.filter { $0.date >= start && $0.date < end }.reduce(0) { $0 + $1.heartMinutes }
-            return WeekTotal(date: start, total: total)
-        }
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Eyebrow(text: "Activity minutes · 12 weeks")
-            chart.frame(height: 210)
-            Text("WHO: 150–300 moderate minutes weekly. Vigorous minutes count twice.")
-                .font(.caption).foregroundStyle(.secondary)
-        }.runCard()
-    }
-    private var chart: some View {
-        Chart {
-            if let start = weeks.first?.date, let end = Calendar.current.date(byAdding: .weekOfYear, value: 1, to: weeks.last?.date ?? Date()) {
-                RectangleMark(xStart: .value("Start", start), xEnd: .value("End", end), yStart: .value("Lower target", 150), yEnd: .value("Upper target", 300))
-                    .foregroundStyle(RunStyle.goal.opacity(0.15))
-            }
-            ForEach(weeks) { week in
-                BarMark(x: .value("Week", week.date, unit: .weekOfYear), y: .value("Activity minutes", week.total))
-                    .foregroundStyle(LinearGradient(colors: [RunStyle.orange, RunStyle.orange.opacity(0.65)], startPoint: .top, endPoint: .bottom)).cornerRadius(5)
-            }
-        }.chartYScale(domain: 0...max(310, (weeks.map(\.total).max() ?? 0) + 20))
-            .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
-            .chartYAxis { AxisMarks(position: .trailing, values: [0, 150, 300]) {
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.2))
-                AxisValueLabel()
-            } }
-            .accessibilityLabel("Weekly activity minutes. Shading shows the WHO adult guideline of 150 to 300 moderate minutes. Reported vigorous minutes count twice.")
-    }
-    private struct WeekTotal: Identifiable {
-        var id: Date { date }
-        let date: Date
-        let total: Double
     }
 }
 

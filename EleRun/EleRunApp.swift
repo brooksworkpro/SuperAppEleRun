@@ -15,33 +15,11 @@ struct EleRunApp: App {
     }
     var body: some Scene {
         WindowGroup {
-            RootView().environment(store).environment(tips).environment(backup)
+            ProgressReview().environment(store).environment(tips).environment(backup)
                 .preferredColorScheme(.dark).tint(RunStyle.orange)
                 .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
                 .monospacedDigit()
                 .background(Color.black.ignoresSafeArea())
-                .onChange(of: ownedColorway, initial: true) { _, name in
-                    BrandPalette.shared.name = name
-                }
-                .task {
-                    if let session = store.state.activeSession { store.runtime.attach(to: session) }
-                    await backup.start(journal: store)
-                }
-                .onChange(of: scenePhase) { _, phase in
-                    if phase == .active {
-                        store.refreshCurrentDate()
-                        Task { await backup.foreground() }
-                    }
-                }
-                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
-                    store.refreshCurrentDate()
-                }
-                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-                    store.refreshCurrentDate()
-                }
-                .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
-                    backup.appleAccessChanged()
-                }
         }
     }
 }
@@ -67,7 +45,7 @@ struct RootView: View {
         TabView(selection: tabSelection) {
             HomeView().tabItem { Label("Today", systemImage: "circle.circle") }.tag(0)
             PlanView().tabItem { Label("Plan", systemImage: "calendar") }.tag(1)
-            HealthView().tabItem { Label("Health", systemImage: "heart.text.square") }.tag(2)
+            HealthView().tabItem { Label("Progress", systemImage: "chart.line.uptrend.xyaxis") }.tag(2)
             AwardsView().tabItem { Label("Awards", systemImage: "medal") }.tag(3)
             YouView().tabItem { Label("You", systemImage: "person.crop.circle") }.tag(4)
         }
@@ -110,5 +88,6 @@ struct RootView: View {
             set: { if !$0 { store.errorMessage = nil } }
         )) { Button("OK") { store.errorMessage = nil } }
         message: { Text(store.errorMessage ?? "") }
+        .environment(\.showProgress, { selection = 2 })
     }
 }

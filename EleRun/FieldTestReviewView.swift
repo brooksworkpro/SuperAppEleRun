@@ -23,7 +23,7 @@ struct FieldTestReviewView: View {
     var body: some View {
         Group {
             if let appliedResult {
-                FieldTestResultReveal(result: appliedResult, previousAge: previousAge,
+                CardioAgeReveal(result: appliedResult, previousAge: previousAge,
                     previousWasProfile: previousWasProfile, referenceSex: profile.referenceSex)
             } else {
                 Form {
@@ -149,7 +149,6 @@ struct FieldTestReviewView: View {
         validation = nil
         appliedResult = result
         resultApplied = true
-        AppHaptics.milestone()
     }
 }
 

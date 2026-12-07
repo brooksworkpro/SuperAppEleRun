@@ -1,68 +1,140 @@
 import SwiftUI
 
-struct FieldTestResultReveal: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var revealed = false
-    let result: FitnessResult
-    let previousAge: Double?
-    let previousWasProfile: Bool
-    let referenceSex: ReferenceSex
+extension EnvironmentValues {
+    @Entry var showProgress: () -> Void = {}
+}
 
-    private var newAge: Double { FitnessScience.cardioAge(vo2max: result.vo2max, sex: referenceSex) }
+/// One presentation for a just-saved test and a user-opened fitness milestone.
+struct CardioAgeReveal: View {
+    @Environment(EleRunStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.showProgress) private var showProgress
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+    @State private var burst = false
+    private let result: FitnessResult?
+    private let milestone: FitnessMilestone?
+    private let previousAge: Double?
+    private let previousWasProfile: Bool
+    private let referenceSex: ReferenceSex?
+
+    init(result: FitnessResult, previousAge: Double?, previousWasProfile: Bool, referenceSex: ReferenceSex) {
+        self.result = result
+        self.milestone = nil
+        self.previousAge = previousAge
+        self.previousWasProfile = previousWasProfile
+        self.referenceSex = referenceSex
+    }
+    init(milestone: FitnessMilestone) {
+        self.milestone = milestone
+        self.result = nil
+        self.previousAge = nil
+        self.previousWasProfile = false
+        self.referenceSex = nil
+    }
+    private var reading: CardioRevealReading {
+        CardioRevealReading(result: result, milestone: milestone, history: store.fitnessResults, profile: store.profile,
+                            previousAge: previousAge, previousWasProfile: previousWasProfile, referenceSex: referenceSex)
+    }
     var body: some View {
         ScrollView {
-            VStack(spacing: 28) {
-                Image(systemName: "heart.circle.fill")
-                    .font(RunType.largeTitle).foregroundStyle(RunStyle.primaryText)
-                    .padding(.top, 36)
-                Text("Your cardio-age estimate").font(.title2.bold())
-                ageComparison
-                vo2Value
-                Text("This compares your estimated fitness with the HUNT reference group, not your biological age.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                if result.fieldTest?.lowerConfidence == true {
-                    Label("Lower confidence · GPS gaps", systemImage: "location.slash")
-                        .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
-                }
-                Text("Next check in 5 weeks").font(.headline)
-                PrimaryButton(title: "Done") { dismiss() }
-                    .accessibilityIdentifier("fitnessTest.done")
-            }
-            .multilineTextAlignment(.center).padding(28)
+            VStack(spacing: Space.x24) {
+                completion
+                gauge
+                message
+                stats
+                notes
+                actions
+            }.padding(.horizontal, Space.x24).padding(.top, Space.x24).padding(.bottom, Space.x32)
+                .frame(maxWidth: .infinity)
+        }.emberScreen()
+            .navigationTitle("Cardio age").navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
+            .accessibilityIdentifier("fitnessTest.applied")
+            .onAppear(perform: acknowledge)
+    }
+    private var completion: some View {
+        VStack(spacing: Space.x8) {
+            Image(systemName: "checkmark.circle.fill").font(.title).foregroundStyle(RunStyle.positiveText).accessibilityHidden(true)
+            Text(reading.heading).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+        }.multilineTextAlignment(.center)
+    }
+    private var gauge: some View {
+        CardioAgeGauge(cardioAge: reading.age, realAge: reading.actualAge, previousAge: reading.previous,
+                       isReveal: true, previousWasProfile: reading.previousIsProfile)
             .frame(maxWidth: .infinity)
-            .opacity(revealed ? 1 : 0)
-            .offset(y: revealed || reduceMotion ? 0 : 18)
-        }
-        .emberScreen()
-        .accessibilityIdentifier("fitnessTest.applied")
-        .onAppear {
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.5)) { revealed = true }
+            .background { AmbientGlow().allowsHitTesting(false) }
+            .overlay {
+                if reading.kind == .goalZone, !reduceMotion {
+                    CardioRevealBurst().scaleEffect(burst ? 1.1 : 0.2).opacity(burst ? 0 : 1)
+                        .animation(.easeOut(duration: 2.2).delay(0.4), value: burst)
+                        .allowsHitTesting(false)
+                }
+            }
+    }
+    private var message: some View {
+        VStack(spacing: Space.x12) {
+            Label(reading.chip, systemImage: reading.symbol)
+                .font(RunType.footnote).foregroundStyle(reading.isPositive ? RunStyle.positiveText : RunStyle.primaryText)
+                .padding(.horizontal, Space.x16).padding(.vertical, Space.x8)
+                .background(reading.isPositive ? RunStyle.goal.opacity(0.12) : RunStyle.elevated, in: Capsule())
+                .overlay(Capsule().strokeBorder(reading.isPositive ? .clear : RunStyle.border, lineWidth: 1))
+            Text(reading.detail).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+        }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
+    }
+    private var stats: some View {
+        HStack(alignment: .top, spacing: Space.x16) {
+            VStack(spacing: Space.x8) {
+                Text("VO₂max").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                Text(reading.vo2.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—").font(.title2.weight(.medium))
+                Text("mL/kg/min").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                if let change = reading.vo2Change {
+                    Text("\(change > 0 ? "+" : "")\(change.formatted(.number.precision(.fractionLength(0)))) since last check")
+                        .font(RunType.caption).foregroundStyle(change > 0 ? RunStyle.positiveText : RunStyle.secondaryText)
+                }
+            }.frame(maxWidth: .infinity)
+            Rectangle().fill(RunStyle.border).frame(width: 1)
+            VStack(spacing: Space.x8) {
+                Text("Next check").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                Text("5 weeks").font(.title2.weight(.medium))
+            }.frame(maxWidth: .infinity)
+        }.fixedSize(horizontal: false, vertical: true).emberCard()
+    }
+    private var notes: some View {
+        VStack(spacing: Space.x8) {
+            if reading.lowerConfidence {
+                Label("Lower confidence · GPS gaps", systemImage: "location.slash")
+            }
+            Text("This compares your estimated fitness with the HUNT reference group, not your biological age.")
+        }.font(RunType.caption).foregroundStyle(RunStyle.secondaryText).multilineTextAlignment(.center)
+    }
+    private var actions: some View {
+        VStack(spacing: Space.x8) {
+            Button("Done") { dismiss() }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("fitnessTest.done")
+            Button("See your trend") { dismiss(); showProgress() }
+                .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
+                .accessibilityIdentifier("cardioReveal.trend")
         }
     }
-    private var ageComparison: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 20))
-        return layout {
-            VStack(spacing: 6) {
-                Text(previousAge.map(FitnessScience.ageLabel) ?? "—")
-                    .font(RunType.stat).monospacedDigit()
-                Text(previousWasProfile ? "Previous profile estimate" : "Previous estimate")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Image(systemName: typeSize.isAccessibilitySize ? "arrow.down" : "arrow.right")
-                .font(.title2).foregroundStyle(.secondary).accessibilityHidden(true)
-            VStack(spacing: 6) {
-                HeroNumber(value: FitnessScience.ageLabel(newAge))
-                    .foregroundStyle(RunStyle.primaryText).minimumScaleFactor(0.7)
-                Text("New estimate").font(.caption).foregroundStyle(.secondary)
-            }
-        }.accessibilityElement(children: .combine)
+    private func acknowledge() {
+        guard !appeared else { return }
+        appeared = true
+        store.acknowledgeFitnessMilestone(reading.id)
+        if reading.kind == .goalZone || reading.kind == .lower { AppHaptics.milestone() }
+        burst = true
     }
-    private var vo2Value: some View {
-        VStack(spacing: 6) {
-            StatView(value: result.vo2max.formatted(.number.precision(.fractionLength(0))),
-                     unit: "mL/kg/min", label: "Estimated VO₂max")
-        }
+}
+
+private struct CardioRevealBurst: View {
+    var body: some View {
+        Canvas { context, size in
+            let colors = [RunStyle.orange, RunStyle.goal, RunStyle.warmUp, Color.white]
+            for index in 0..<48 {
+                let angle = Double(index) * .pi * 2 / 48
+                let radius = min(size.width, size.height) * (index.isMultiple(of: 3) ? 0.39 : 0.49)
+                let center = CGPoint(x: size.width / 2 + cos(angle) * radius, y: size.height / 2 + sin(angle) * radius * 0.8)
+                let dot = CGRect(x: center.x, y: center.y, width: index.isMultiple(of: 2) ? 4 : 3, height: 6)
+                context.fill(Path(roundedRect: dot, cornerRadius: 2), with: .color(colors[index % colors.count]))
+            }
+        }.accessibilityHidden(true)
     }
 }

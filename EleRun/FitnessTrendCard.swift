@@ -1,58 +1,106 @@
 import SwiftUI
-import Charts
 
 struct FitnessTrendCard: View {
     @Environment(EleRunStore.self) private var store
+    @ScaledMetric(relativeTo: .largeTitle) private var numberSize = 64.0
     let action: () -> Void
-    private var points: [FitnessAgePoint] {
-        store.fitnessResults.map { FitnessAgePoint(id: $0.id, date: $0.date, age: FitnessScience.cardioAge(vo2max: $0.vo2max, sex: store.profile.referenceSex)) }
+    let profileAction: () -> Void
+    let milestoneAction: (FitnessMilestone) -> Void
+    private var latest: FitnessResult? { store.fitnessResults.last }
+    private var vo2Change: Double? {
+        guard let latest, let previous = store.fitnessResults.last(where: { $0.date < latest.date && $0.source == latest.source }) else { return nil }
+        return latest.vo2max - previous.vo2max
     }
-    private var change: Double { (points.first?.age ?? 0) - (points.last?.age ?? 0) }
+    private var nextCheck: Date? { latest.flatMap { Calendar.current.date(byAdding: .weekOfYear, value: 5, to: $0.date) } }
+    private var actionTitle: String {
+        guard let nextCheck else { return "Take the 1-mile walk test" }
+        if nextCheck <= .now { return "Next walk test · Due now" }
+        let weeks = max(1, Int(ceil(nextCheck.timeIntervalSinceNow / (7 * 86400))))
+        return "Next walk test · In \(weeks) \(weeks == 1 ? "week" : "weeks")"
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Eyebrow(text: "Cardio age")
-                Spacer()
-                Button(action: action) {
-                    Label("Results", systemImage: "arrow.up.right").font(.caption.weight(.medium))
-                }.accessibilityLabel("Manage fitness results")
+        VStack(alignment: .leading, spacing: Space.x16) {
+            Button(action: action) {
+                VStack(alignment: .leading, spacing: Space.x16) {
+                    header
+                    reading
+                    ProgressAgeChart()
+                    legend
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityHint("Open Fitness")
+            if store.cardioAge == nil {
+                Button("Complete your profile for an estimate", action: profileAction)
+                    .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
             }
-            if points.count > 1 {
-                chart.frame(height: 220)
-                Text(store.fitnessProgress.detail)
-                    .font(.caption).foregroundStyle(change >= 0 ? RunStyle.positiveText : RunStyle.accentText)
-            } else {
-                Text(store.isProfileEstimate ? "Your profile estimate is ready." : "Two fitness results start a trend.")
-                    .font(.title3.weight(.semibold)).padding(.top, 12)
-                Text(store.isProfileEstimate ? "A test result is optional. Profile estimates are not plotted as test results." : "You can add an existing result from a lab, fitness test or wearable.")
-                    .font(.subheadline).foregroundStyle(.secondary)
+            if !store.state.isDemo, let pending = store.state.fitnessJourney?.pending {
+                Button { milestoneAction(pending) } label: { Chip(title: "A milestone to celebrate", symbol: "party.popper") }
+                    .buttonStyle(.plain)
             }
-            Text("Entered results and selected Health readings. Estimates only.")
-                .font(.caption2).foregroundStyle(.secondary)
-        }.runCard()
+            testAction
+        }.emberCard(accentTop: true)
     }
-    private var chart: some View {
-        Chart {
-            ForEach(points) { point in
-                AreaMark(x: .value("Date", point.date), yStart: .value("Baseline", lowerBound), yEnd: .value("Estimated fitness age", point.age))
-                    .foregroundStyle(LinearGradient(colors: [RunStyle.orange.opacity(0.22), RunStyle.orange.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                LineMark(x: .value("Date", point.date), y: .value("Estimated fitness age", point.age))
-                    .foregroundStyle(RunStyle.orange).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-            }
-            RuleMark(y: .value("Your age", store.profile.age))
-                .foregroundStyle(Color.secondary.opacity(0.5)).lineStyle(StrokeStyle(dash: [4, 4]))
-        }.chartYScale(domain: lowerBound...upperBound)
-            .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) { AxisValueLabel(format: .dateTime.month(.abbreviated).day()) } }
-            .chartYAxis { AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) {
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color.secondary.opacity(0.2))
-                AxisValueLabel(format: FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0)))
-            } }
+    private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.x8) { Text("Cardio age").font(RunType.headline); Spacer(minLength: 0); sourceChip }
+            VStack(alignment: .leading, spacing: Space.x8) { Text("Cardio age").font(RunType.headline); sourceChip }
+        }
     }
-    private var lowerBound: Double { max(0, min(Double(store.profile.age), points.map(\.age).min() ?? 25) - 4) }
-    private var upperBound: Double { max(Double(store.profile.age), points.map(\.age).max() ?? 75) + 4 }
-    private struct FitnessAgePoint: Identifiable {
-        let id: UUID
-        let date: Date
-        let age: Double
+    private var sourceChip: some View {
+        Text(latest.map { "Measured · \($0.date.formatted(.dateTime.month(.abbreviated).day()))" } ?? "Profile estimate")
+            .font(RunType.caption).foregroundStyle(latest == nil ? RunStyle.secondaryText : RunStyle.positiveText)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(latest == nil ? .clear : RunStyle.goal.opacity(0.12), in: Capsule())
+            .overlay(Capsule().strokeBorder(latest == nil ? RunStyle.border : .clear, lineWidth: 1))
+    }
+    private var reading: some View {
+        HStack(alignment: .center, spacing: Space.x12) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.x4) {
+                Text(store.cardioAge.map(FitnessScience.ageLabel) ?? "—").font(.system(size: numberSize, weight: .light))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                    .shadow(color: RunStyle.orange.opacity(0.35), radius: 18)
+                Text("years").font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            }
+            Spacer(minLength: 0)
+            VStack(alignment: .trailing, spacing: Space.x4) {
+                Text("VO₂max").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                Text(store.currentVO2.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—")
+                    .font(.title2.weight(.medium)).monospacedDigit()
+                Text("mL/kg/min").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                if let vo2Change {
+                    Text("\(vo2Change > 0 ? "+" : "")\(vo2Change.formatted(.number.precision(.fractionLength(0)))) since last test")
+                        .font(RunType.caption).foregroundStyle(vo2Change > 0 ? RunStyle.positiveText : RunStyle.secondaryText)
+                }
+            }
+        }.foregroundStyle(RunStyle.primaryText)
+    }
+    private var legend: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.x12) { legendItems }
+            VStack(alignment: .leading, spacing: Space.x8) { legendItems }
+        }.font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+    }
+    @ViewBuilder private var legendItems: some View {
+        HStack(spacing: 5) { ProgressDash().stroke(RunStyle.orange.opacity(0.55), style: StrokeStyle(lineWidth: 2, dash: [4, 3])).frame(width: 18, height: 2); Text("Estimate") }
+        HStack(spacing: 5) { Circle().fill(RunStyle.orange).frame(width: 6, height: 6); Text("Measured") }
+        HStack(spacing: 5) { RoundedRectangle(cornerRadius: 2).fill(RunStyle.goal.opacity(0.4)).frame(width: 12, height: 8); Text("Goal zone") }
+    }
+    private var testAction: some View {
+        Button(action: action) {
+            HStack(spacing: Space.x12) {
+                Image(systemName: "figure.walk").font(.title3).foregroundStyle(RunStyle.positiveText)
+                    .frame(width: 40, height: 40).background(RunStyle.goal.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.icon))
+                Text(actionTitle).font(RunType.footnote).foregroundStyle(RunStyle.primaryText)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(RunStyle.secondaryText)
+            }.padding(Space.x12).background(RunStyle.elevated, in: RoundedRectangle(cornerRadius: Radius.control))
+                .overlay(RoundedRectangle(cornerRadius: Radius.control).strokeBorder(RunStyle.goal.opacity(0.22), lineWidth: 1))
+        }.buttonStyle(.plain)
+    }
+}
+
+struct ProgressDash: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { $0.move(to: CGPoint(x: 0, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
     }
 }
