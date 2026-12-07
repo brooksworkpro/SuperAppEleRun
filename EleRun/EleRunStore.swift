@@ -43,6 +43,15 @@ final class EleRunStore {
         }
     }
 
+    #if DEBUG
+    init(visualReview state: SavedState) {
+        fileURL = URL.applicationSupportDirectory.appendingPathComponent("visual-review-never-written.json")
+        activeSessionURL = URL.applicationSupportDirectory.appendingPathComponent("visual-review-never-written-session.json")
+        self.state = state
+        preservesUnreadableFile = true
+    }
+    #endif
+
     private func restoreActiveSession() {
         var candidates = state.activeSession.map { [$0] } ?? []
         if FileManager.default.fileExists(atPath: activeSessionURL.path) {

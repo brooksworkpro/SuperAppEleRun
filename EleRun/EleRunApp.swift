@@ -1,6 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
+#if !DEBUG
 @main
 struct EleRunApp: App {
     @State private var store = EleRunStore.shared
@@ -45,6 +46,8 @@ struct EleRunApp: App {
         }
     }
 }
+
+#endif
 
 private enum RootSheet: String, Identifiable {
     case workout, setup, welcome, account

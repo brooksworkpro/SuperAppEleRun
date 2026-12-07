@@ -42,7 +42,7 @@ struct PlanDayView: View {
     }
     private var eyebrow: String {
         let day = date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
-        return day + (scheduled ? today ? " · Today" : " · Preview" : "")
+        return day + (today ? " · Today" : " · Preview")
     }
     private var durationSubtitle: AttributedString {
         var duration = AttributedString("\(plan.minutes) min")
