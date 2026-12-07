@@ -41,10 +41,8 @@ extension View {
         modifier(FormErrorScroll(attempt: attempt))
     }
 
-    @ViewBuilder func formFieldError(_ error: String?, value: String) -> some View {
-        if let error {
-            accessibilityValue("\(value). \(error)")
-        } else { self }
+    func formFieldError(_ error: String?, value: String) -> some View {
+        accessibilityValue(error.map { "\(value). \($0)" } ?? value)
     }
 
     func measurementSaveHint(invalid: Bool) -> some View {

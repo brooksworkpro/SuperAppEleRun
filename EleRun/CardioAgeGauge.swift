@@ -12,7 +12,8 @@ struct CardioAgeGauge: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = 108.0
-    @State private var gapFraction = 0.0
+    @State private var arcAge: Double
+    @State private var hasStartedSweep = false
     @State private var markerAge: Double
     @State private var historyOpacity = 0.0
     @State private var visible = false
@@ -29,7 +30,8 @@ struct CardioAgeGauge: View {
         // Seed the one-time reveal position before the first frame; later readings use motionKey.
         let current = cardioAge.flatMap { $0.isFinite ? $0 : nil }
         let previous = previousAge.flatMap { $0.isFinite ? $0 : nil }
-        _markerAge = State(initialValue: previous ?? current ?? Double(realAge))
+        _arcAge = State(initialValue: Double(realAge))
+        _markerAge = State(initialValue: previous ?? current?.rounded() ?? Double(realAge))
     }
 
     private var age: Double? { cardioAge.flatMap { $0.isFinite ? $0 : nil } }
@@ -47,7 +49,14 @@ struct CardioAgeGauge: View {
         guard let restingHeartRate, restingHeartRate.isFinite, restingHeartRate > 0 else { return 1 }
         return 60 / restingHeartRate
     }
-    private var motionKey: String { "\(age ?? -1)|\(prior ?? -1)|\(realAge)|\(reduceMotion)" }
+    private var motionKey: String {
+        "\(ageLabel)|\(prior.map(FitnessScience.ageLabel) ?? "—")|\(realAge)|\(reduceMotion)"
+    }
+    private var targetAge: Double? { age.map { isReveal ? $0 : $0.rounded() } }
+    private var previousAnnouncement: String {
+        guard isReveal, let prior else { return "" }
+        return " \(previousWasProfile ? "Profile estimate" : "Previous result") \(FitnessScience.ageLabel(prior))."
+    }
 
     var body: some View {
         GeometryReader { geometry in
@@ -57,10 +66,13 @@ struct CardioAgeGauge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(age == nil
             ? "Cardio age unavailable. You're \(realAge). Complete your profile for an estimate."
-            : "Cardio age \(ageLabel). You're \(realAge). \(comparison).\(isReveal && prior != nil ? " \(previousWasProfile ? "Profile estimate" : "Previous result") \(FitnessScience.ageLabel(prior!))." : "")")
+            : "Cardio age \(ageLabel). You're \(realAge). \(comparison).\(previousAnnouncement)")
         .task(id: motionKey) { await animateReading() }
         .onAppear { visible = true }
-        .onDisappear { visible = false }
+        .onDisappear {
+            visible = false
+            if !isReveal { settleReading() }
+        }
     }
 
     private func dial(width: CGFloat) -> some View {
@@ -81,7 +93,7 @@ struct CardioAgeGauge: View {
                 .stroke(RunStyle.goal.opacity(0.45), style: arcStroke(12))
                 .shadow(color: RunStyle.goal.opacity(0.35), radius: 8)
             if let age {
-                if difference > 0 { gapArc(to: age) }
+                gapArc(to: max(Double(realAge), targetAge ?? age))
                 if let prior, !isReveal || age < prior {
                     GaugeArc(start: prior, end: age)
                         .stroke(RunStyle.goal, style: arcStroke(4))
@@ -92,7 +104,7 @@ struct CardioAgeGauge: View {
     }
 
     private func gapArc(to age: Double) -> some View {
-        let end = Double(realAge) + (age - Double(realAge)) * (reduceMotion ? 1 : gapFraction)
+        let end = reduceMotion ? age : arcAge
         let colors = age >= Double(realAge) ? RunStyle.gapColors : Array(RunStyle.gapColors.reversed())
         let gradient = AngularGradient(colors: colors, center: UnitPoint(x: 0.5, y: 0.625),
             startAngle: .degrees(GaugeGeometry.angle(min(Double(realAge), age))),
@@ -192,27 +204,42 @@ struct CardioAgeGauge: View {
 
     private func arcStroke(_ width: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: .round) }
 
-    @MainActor private func animateReading() async {
-        let key = motionKey
-        guard !Task.isCancelled, completedMotionKey != key, let age else { return }
-        completedMotionKey = nil
+    @MainActor private func settleReading() {
+        guard let targetAge else { return }
         var transaction = Transaction()
         transaction.disablesAnimations = true
         withTransaction(transaction) {
-            gapFraction = reduceMotion ? 1 : 0
-            markerAge = reduceMotion ? age : prior ?? age
-            historyOpacity = reduceMotion ? 1 : 0
+            arcAge = max(Double(realAge), targetAge)
+            markerAge = targetAge
+            historyOpacity = 1
+            completedMotionKey = motionKey
         }
-        if reduceMotion {
-            completedMotionKey = key
-            return
+    }
+
+    @MainActor private func animateReading() async {
+        let key = motionKey
+        guard !Task.isCancelled, completedMotionKey != key, let targetAge else { return }
+        if reduceMotion { settleReading(); hasStartedSweep = true; return }
+        let firstSweep = !hasStartedSweep || isReveal
+        hasStartedSweep = true
+        if firstSweep {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                arcAge = Double(realAge)
+                markerAge = prior ?? targetAge
+                historyOpacity = 0
+            }
         }
         do {
-            // Give the initial, nonanimated positions a frame before beginning the reveal.
-            try await Task.sleep(for: .milliseconds(isReveal ? 400 : 40))
-            withAnimation(.easeOut(duration: 1.4)) { gapFraction = 1 }
+            if firstSweep {
+                try await Task.sleep(for: .milliseconds(isReveal ? 400 : 40))
+            }
+            // Retarget animatable endpoints, never the sweep fraction. SwiftUI
+            // continues from each endpoint's current presentation when interrupted.
+            withAnimation(.easeOut(duration: 1.4)) { arcAge = max(Double(realAge), targetAge) }
+            withAnimation(.easeOut(duration: prior == nil ? 1.4 : 1.6)) { markerAge = targetAge }
             if prior != nil {
-                withAnimation(.easeOut(duration: 1.6)) { markerAge = age }
                 try await Task.sleep(for: .seconds(1.6))
                 withAnimation(.easeOut(duration: 0.5)) { historyOpacity = 1 }
                 try await Task.sleep(for: .seconds(0.5))
@@ -223,7 +250,8 @@ struct CardioAgeGauge: View {
             guard motionKey == key else { return }
             completedMotionKey = key
         } catch {
-            // Interrupted reveals remain unfinished and can replay on the next appearance.
+            // Leaving Today settles the reading; changed readings retarget on return.
+            // Focused result reveals retain their original replay behavior.
         }
     }
 }
