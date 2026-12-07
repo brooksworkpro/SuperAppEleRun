@@ -9,6 +9,7 @@ struct WorkoutFinishFlow: View {
     @State private var stepIndex = 0
     @State private var chosenEffort: Effort?
     @State private var validation: String?
+    @State private var validationAttempt = 0
     @State private var receipt: WorkoutSaveReceipt?
     @State private var tipAsk = false
     @State private var tipJar = false
@@ -71,7 +72,7 @@ struct WorkoutFinishFlow: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 topLine
-                if let validation { Text(validation).font(RunType.footnote).foregroundStyle(.red) }
+                if let validation { FormErrorMessage(message: validation, attempt: validationAttempt, font: RunType.footnote) }
                 switch step {
                 case .distance: distanceStep
                 case .effort: effortStep
@@ -81,6 +82,7 @@ struct WorkoutFinishFlow: View {
                 .background(alignment: .top) { AmbientGlow() }
         }
         .scrollBounceBehavior(.basedOnSize).scrollDismissesKeyboard(.interactively)
+        .scrollToFormError(attempt: validationAttempt)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { AppBackButton(action: back) }
@@ -107,6 +109,7 @@ struct WorkoutFinishFlow: View {
             HStack {
                 TextField("Distance", text: $draft.distance).keyboardType(.decimalPad).font(RunType.title)
                     .accessibilityIdentifier("workout.distanceInput")
+                    .formFieldError(draft.distanceValidation, value: draft.distance)
                 Text(draft.units.distanceSymbol).foregroundStyle(.secondary)
             }.emberCard()
             Button("Continue", action: continueDistance).buttonStyle(PrimaryButtonStyle())
@@ -180,7 +183,7 @@ struct WorkoutFinishFlow: View {
     }
 
     private func continueDistance() {
-        if let message = draft.distanceValidation { validation = message }
+        if let message = draft.distanceValidation { validation = message; validationAttempt += 1 }
         else { advance() }
     }
     private func advance() { validation = nil; stepIndex += 1 }
@@ -192,7 +195,7 @@ struct WorkoutFinishFlow: View {
         draft.feeling = feeling
         switch draft.save(in: store, endingSession: true) {
         case .success(let saved): receipt = saved
-        case .failure(let failure): validation = failure.message
+        case .failure(let failure): validation = failure.message; validationAttempt += 1
         }
     }
 }

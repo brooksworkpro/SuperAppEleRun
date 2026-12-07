@@ -258,6 +258,7 @@ struct MeasurementNumberInput: View {
     let title: String
     @Binding var text: String
     let unit: String
+    var error: String? = nil
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x8) {
@@ -265,6 +266,7 @@ struct MeasurementNumberInput: View {
             HStack(alignment: .firstTextBaseline, spacing: Space.x4) {
                 TextField(title, text: $text).keyboardType(.numberPad)
                     .font(RunType.stat).monospacedDigit().accessibilityLabel(title)
+                    .formFieldError(error, value: text)
                 Text(unit).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
             }.padding(.horizontal, Space.x12).frame(minHeight: 56)
                 .background(RunStyle.elevated, in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))

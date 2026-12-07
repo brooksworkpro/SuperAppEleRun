@@ -182,18 +182,23 @@ struct FitnessEntryView: View {
     @State private var methodName = ""
     @State private var date = Date()
     @State private var validation: String?
+    @State private var validationAttempt = 0
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("An existing result") {
                     TextField("VO₂max · mL/kg/min", text: $value).keyboardType(.numberPad)
+                        .formFieldError(validation?.hasPrefix("Enter a whole") == true ? validation : nil, value: value)
                     Picker("Result source", selection: $source.selectionFeedback()) {
                         Text("Laboratory test").tag("Laboratory test")
                         Text("Other field test").tag("Field-test estimate")
                         Text("Wearable estimate").tag("Wearable estimate")
                     }
-                    if source == "Field-test estimate" { TextField("Test name / protocol", text: $methodName) }
+                    if source == "Field-test estimate" {
+                        TextField("Test name / protocol", text: $methodName)
+                            .formFieldError(methodName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && validation == "Enter the test name." ? validation : nil, value: methodName)
+                    }
                     DatePicker("Test date", selection: $date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
                 }
                 Section {
@@ -202,8 +207,9 @@ struct FitnessEntryView: View {
                 if store.state.isDemo {
                     Section { Text("Sample data. Choose Make it yours on Today to start fresh.").font(.footnote) }
                 }
-                if let validation { Section { Text(validation).foregroundStyle(.red) } }
+                if let validation { Section { FormErrorMessage(message: validation, attempt: validationAttempt, font: .body) } }
             }
+            .scrollToFormError(attempt: validationAttempt)
             .navigationTitle("Add existing result").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { AppBackButton() }
@@ -212,6 +218,8 @@ struct FitnessEntryView: View {
         }
     }
     private func save() {
+        validation = nil
+        defer { if validation != nil { validationAttempt += 1 } }
         guard let number = Double(value), number.isFinite, number.rounded() == number, (10...90).contains(number) else {
             validation = "Enter a whole VO₂max result between 10 and 90 mL/kg/min."; return
         }

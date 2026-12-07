@@ -5,6 +5,7 @@ struct WorkoutEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var draft: WorkoutSaveDraft
     @State private var validation: String?
+    @State private var validationAttempt = 0
     @State private var deleteConfirmation = false
     @State private var celebrationMessage: String?
     @State private var rewardBatch: RunnerRevealBatch?
@@ -60,7 +61,7 @@ struct WorkoutEditor: View {
 
     private var saveBar: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let validation { Text(validation).font(RunType.caption).foregroundStyle(.red) }
+            if let validation { FormErrorMessage(message: validation, attempt: validationAttempt, font: RunType.caption) }
             PrimaryButton(title: "Save workout", symbol: "checkmark", action: save)
                 .accessibilityIdentifier("workout.save")
         }.padding(.horizontal, 20).padding(.vertical, 12).background { CanvasBarBackground() }
@@ -74,6 +75,7 @@ struct WorkoutEditor: View {
             TextField("Workout name", text: Binding(
                 get: { WorkoutKind.displayName(draft.title) }, set: { draft.title = $0 }
             ))
+            .formFieldError(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? validation : nil, value: draft.title)
             DatePicker("Date", selection: $draft.date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
             WorkoutClockTimes(workout: draft.reviewedTiming, includesDate: false)
             HStack {
@@ -81,6 +83,7 @@ struct WorkoutEditor: View {
                 Spacer()
                 TextField("Minutes", value: $draft.minutes, format: .number.precision(.fractionLength(0)))
                     .keyboardType(.numberPad).multilineTextAlignment(.trailing)
+                    .formFieldError(!draft.minutes.isFinite || draft.minutes < 1.0 / 60 || draft.minutes > 1440 ? validation : nil, value: String(draft.minutes))
                 Text("min").foregroundStyle(.secondary)
             }
             distanceFields
@@ -100,6 +103,7 @@ struct WorkoutEditor: View {
             Spacer()
             TextField("Optional", text: $draft.distance).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
                 .accessibilityIdentifier("workout.distanceInput")
+                .formFieldError(draft.distanceValidation, value: draft.distance)
             Text(draft.units.distanceSymbol).foregroundStyle(.secondary)
         }
     }
@@ -130,6 +134,8 @@ struct WorkoutEditor: View {
     }
 
     private func save() {
+        validation = nil
+        defer { if validation != nil { validationAttempt += 1 } }
         switch draft.save(in: store) {
         case .failure(let failure): validation = failure.message
         case .success(let receipt):

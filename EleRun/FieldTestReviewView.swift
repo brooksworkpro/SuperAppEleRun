@@ -12,6 +12,7 @@ struct FieldTestReviewView: View {
     @State private var previousAge: Double?
     @State private var previousWasProfile = false
     @State private var validation: String?
+    @State private var validationAttempt = 0
     @State private var appliedResult: FitnessResult?
     @State private var resultID = UUID()
     @FocusState private var pulseFocused: Bool
@@ -30,7 +31,7 @@ struct FieldTestReviewView: View {
                     finishHeader.emberSection()
                     if kind.usesPulseInEquation { pulseSection.emberSection() }
                     submitSection.emberSection()
-                }.emberList()
+                }.emberList().scrollToFormError(attempt: validationAttempt)
             }
         }
         .tint(RunStyle.accentText)
@@ -70,6 +71,7 @@ struct FieldTestReviewView: View {
                     .keyboardType(.numberPad).focused($pulseFocused)
                     .accessibilityLabel("Heart rate at the finish, in beats per minute")
                     .accessibilityIdentifier("fitnessTest.pulse")
+                    .formFieldError(validation?.hasPrefix("Enter your heart") == true ? validation : nil, value: pulseValue)
                     .onSubmit(applyResult)
                 Text("bpm").foregroundStyle(.secondary)
             }
@@ -94,7 +96,7 @@ struct FieldTestReviewView: View {
         Section {
             Button("Show result", action: applyResult).buttonStyle(PrimaryButtonStyle())
                 .accessibilityIdentifier("fitnessTest.calculate")
-            if let validation { Text(validation).font(.footnote).foregroundStyle(.red) }
+            if let validation { FormErrorMessage(message: validation, attempt: validationAttempt, font: .footnote) }
         }
     }
     private func loadPulse() async {
@@ -114,6 +116,9 @@ struct FieldTestReviewView: View {
     }
     private func applyResult() {
         guard !resultApplied, appliedResult == nil else { return }
+        pulseFocused = false
+        validation = nil
+        defer { if validation != nil { validationAttempt += 1 } }
         guard runtime.phase == .finished, !runtime.finalizingDistance else {
             validation = "Finishing GPS measurement…"
             return

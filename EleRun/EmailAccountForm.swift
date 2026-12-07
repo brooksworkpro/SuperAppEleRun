@@ -11,6 +11,9 @@ struct EmailAccountForm: View {
     @State private var password = ""
     @State private var confirmation = ""
     @State private var validation: String?
+    @State private var validationAttempt = 0
+    @State private var invalidField: Field?
+    @AccessibilityFocusState(for: .voiceOver) private var accountMessageFocused: Bool
     @FocusState private var focus: Field?
     private enum Field { case email, password, confirmation }
     private var settingPassword: Bool { backup.needsPasswordReset || addingCredentials }
@@ -26,8 +29,11 @@ struct EmailAccountForm: View {
                 }.pickerStyle(.segmented)
             }
             fields
-            if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
-            if let message = backup.message { Text(message).font(.subheadline).foregroundStyle(.secondary) }
+            if let validation { FormErrorMessage(message: validation, attempt: validationAttempt) }
+            if let message = backup.message {
+                Text(message).font(.subheadline).foregroundStyle(.secondary)
+                    .accessibilityFocused($accountMessageFocused)
+            }
             Button { submit() } label: {
                 HStack { if backup.busy { ProgressView().tint(RunStyle.actionLabel) }; Text(backup.busy ? "Please wait…" : title) }
             }.buttonStyle(.feedbackProminent).disabled(backup.busy)
@@ -35,6 +41,12 @@ struct EmailAccountForm: View {
             secondaryActions
         }
         .onChange(of: creating) { _, _ in clearSecrets() }
+        .task(id: backup.message) {
+            accountMessageFocused = false
+            guard backup.message != nil else { return }
+            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            accountMessageFocused = true
+        }
         .onChange(of: backup.signedIn) { _, _ in clearSecrets() }
         .onDisappear { password = ""; confirmation = "" }
         .onAppear { if addingCredentials { email = backup.email ?? "" } }
@@ -54,6 +66,7 @@ struct EmailAccountForm: View {
                     .focused($focus, equals: .email).submitLabel(.next)
                     .onSubmit { focus = .password }
                     .accessibilityIdentifier("account.email")
+                    .formFieldError(invalidField == .email ? validation : nil, value: email)
             }
             if !recovering || settingPassword {
                 SecureField(settingPassword ? "New password" : "Password", text: $password)
@@ -61,9 +74,11 @@ struct EmailAccountForm: View {
                     .focused($focus, equals: .password).submitLabel(creating || settingPassword ? .next : .go)
                     .onSubmit { if creating || settingPassword { focus = .confirmation } else { submit() } }
                     .accessibilityIdentifier("account.password")
+                    .formFieldError(invalidField == .password ? validation : nil, value: password.isEmpty ? "Empty" : "Password entered")
                 if creating || settingPassword {
                     SecureField("Confirm password", text: $confirmation).textContentType(.newPassword)
                         .focused($focus, equals: .confirmation).submitLabel(.go).onSubmit { submit() }
+                        .formFieldError(invalidField == .confirmation ? validation : nil, value: confirmation.isEmpty ? "Empty" : "Password entered")
                     Text("At least 8 characters. Your password is never saved on this phone.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -86,15 +101,17 @@ struct EmailAccountForm: View {
     }
     private func submit() {
         guard !backup.busy else { return }
+        validation = nil; invalidField = nil; focus = nil
+        defer { if validation != nil { validationAttempt += 1 } }
         let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
         if !backup.needsPasswordReset && (!address.contains("@") || !address.contains(".") || address.contains(" ")) {
-            validation = "Enter your email address."; return
+            invalidField = .email; validation = "Enter your email address."; return
         }
         if !recovering || settingPassword {
-            guard !password.isEmpty else { validation = "Enter your password."; return }
+            guard !password.isEmpty else { invalidField = .password; validation = "Enter your password."; return }
             if creating || settingPassword {
-                guard password.count >= 8 else { validation = "Use at least 8 characters."; return }
-                guard password == confirmation else { validation = "The passwords don’t match."; return }
+                guard password.count >= 8 else { invalidField = .password; validation = "Use at least 8 characters."; return }
+                guard password == confirmation else { invalidField = .confirmation; validation = "The passwords don’t match."; return }
             }
         }
         validation = nil; focus = nil

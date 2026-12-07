@@ -10,6 +10,8 @@ struct ProfileEditor: View {
     @State private var validation: String?
     @State private var validationSection: ValidationSection?
     @State private var validationAttempt = 0
+    @AccessibilityFocusState(for: .voiceOver) private var accessibilityFocus: ErrorFocus?
+    private enum ErrorFocus: Hashable { case message, name }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private enum ValidationSection: Hashable { case top, name, measurements, exercise }
     @State private var habits = ExerciseHabits()
@@ -40,14 +42,23 @@ struct ProfileEditor: View {
                         ToolbarItem(placement: .topBarLeading) { AppBackButton() }
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Save", action: save).bold().disabled(!invalidMeasurements.isEmpty)
+                                .measurementSaveHint(invalid: !invalidMeasurements.isEmpty)
                         }
                     }
                     .onPreferenceChange(InvalidMeasurementsKey.self) { invalidMeasurements = $0 }
                     .onAppear(perform: load)
-                    .onChange(of: validationAttempt) { _, _ in
-                        guard let validationSection else { return }
+                    .task(id: validationAttempt) {
+                        guard validationAttempt > 0, let validationSection else { return }
+                        accessibilityFocus = nil
+                        do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                             proxy.scrollTo(validationSection, anchor: .center)
+                        }
+                        do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                        accessibilityFocus = .message
+                        if validationSection == .name {
+                            do { try await Task.sleep(for: .seconds(2.5)) } catch { return }
+                            accessibilityFocus = .name
                         }
                     }
             }
@@ -74,6 +85,7 @@ struct ProfileEditor: View {
             let message = section == .exercise ? "Answer the exercise questions above to save." : validation
             Text(message).font(.callout).foregroundStyle(.red)
                 .id(section).accessibilityIdentifier("profile.validation")
+                .accessibilityFocused($accessibilityFocus, equals: .message)
         }
     }
     private func showValidation(_ message: String, at section: ValidationSection) {
@@ -92,6 +104,8 @@ struct ProfileEditor: View {
         VStack(alignment: .leading, spacing: 14) {
             TextField("Your first name", text: $draft.name).textContentType(.givenName)
                 .accessibilityIdentifier("profile.firstName")
+                .accessibilityFocused($accessibilityFocus, equals: .name)
+                .formFieldError(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && validationSection == .name ? validation : nil, value: draft.name)
                 .font(RunType.body).emberCard()
             validationMessage(at: .name)
             Picker("Fitness comparison group", selection: $draft.referenceSex.selectionFeedback()) {

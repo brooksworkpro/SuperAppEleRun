@@ -77,6 +77,7 @@ struct MeasurementEditor: View {
     @State private var systolic = ""
     @State private var diastolic = ""
     @State private var validation: String?
+    @State private var validationAttempt = 0
     @State private var invalidMeasurements: Set<String> = []
     @State private var loaded = false
     var body: some View {
@@ -89,12 +90,14 @@ struct MeasurementEditor: View {
                         Text(field == .heart ? "Baseline resting pulse. Check-in readings stay in your history." : "EleRun uses this manual entry.")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
-                    if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
+                    if let validation { FormErrorMessage(message: validation, attempt: validationAttempt) }
                 }.padding(24)
-            }.navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
+            }.scrollToFormError(attempt: validationAttempt)
+                .navigationTitle(field.rawValue).navigationBarTitleDisplayMode(.inline)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     PrimaryButton(title: "Save measurement", symbol: "checkmark", action: save)
                         .disabled(!invalidMeasurements.isEmpty)
+                        .measurementSaveHint(invalid: !invalidMeasurements.isEmpty)
                         .padding(.horizontal, 20).padding(.vertical, 12)
                         .background { CanvasBarBackground() }
                 }
@@ -118,7 +121,8 @@ struct MeasurementEditor: View {
         }
     }
     private func pressureInput(_ title: String, text: Binding<String>) -> some View {
-        MeasurementNumberInput(title: title, text: text, unit: "mmHg")
+        MeasurementNumberInput(title: title, text: text, unit: "mmHg",
+            error: validation?.hasPrefix("Check the reading") == true ? validation : nil)
     }
     private var range: ClosedRange<Double> {
         switch field {
@@ -168,6 +172,8 @@ struct MeasurementEditor: View {
     }
     private func save() {
         guard invalidMeasurements.isEmpty else { return }
+        validation = nil
+        defer { if validation != nil { validationAttempt += 1 } }
         var profile = store.profile
         switch field {
         case .age: profile.age = Int(number)
@@ -183,5 +189,6 @@ struct MeasurementEditor: View {
             profile.systolic = s; profile.diastolic = d
         }
         if store.saveProfile(profile, startFresh: false, ageWasEdited: field == .age) { dismiss() }
+        else { validation = store.errorMessage ?? "Your measurement could not be saved. Try again." }
     }
 }

@@ -106,6 +106,7 @@ struct MeasurementStepper: View {
             .background(RunStyle.elevated, in: RoundedRectangle(cornerRadius: ember ? Radius.control : 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: ember ? Radius.control : 12, style: .continuous).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
             .accessibilityLabel(label).accessibilityIdentifier("measurement.\(title).\(index)")
+            .formFieldError(inputError, value: binding.wrappedValue)
     }
     private var enteredValue: Double? {
         guard let number = parse(text) else { return nil }

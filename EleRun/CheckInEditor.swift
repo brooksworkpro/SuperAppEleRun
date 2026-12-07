@@ -18,6 +18,7 @@ struct CheckInEditor: View {
     @State private var systolic = ""
     @State private var diastolic = ""
     @State private var validation: String?
+    @State private var validationAttempt = 0
     @State private var loaded = false
     @State private var invalidMeasurements: Set<String> = []
 
@@ -40,9 +41,10 @@ struct CheckInEditor: View {
     }
     private var saveAction: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let validation { Text(validation).font(.caption).foregroundStyle(.red) }
+            if let validation { FormErrorMessage(message: validation, attempt: validationAttempt) }
             PrimaryButton(title: store.currentCheckIn == nil ? "Save check-in" : "Update check-in", minimumHeight: 64, action: save)
                 .disabled(!invalidMeasurements.isEmpty)
+                .measurementSaveHint(invalid: !invalidMeasurements.isEmpty)
         }.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 12)
             .background { CanvasBarBackground() }
     }
@@ -98,7 +100,8 @@ struct CheckInEditor: View {
         }
     }
     private func pressureInput(_ title: String, text: Binding<String>) -> some View {
-        MeasurementNumberInput(title: title, text: text, unit: "mmHg")
+        MeasurementNumberInput(title: title, text: text, unit: "mmHg",
+            error: validation?.hasPrefix("Check the blood") == true ? validation : nil)
     }
 
     private func load() {
@@ -115,6 +118,8 @@ struct CheckInEditor: View {
     }
     private func save() {
         guard invalidMeasurements.isEmpty else { return }
+        validation = nil
+        defer { if validation != nil { validationAttempt += 1 } }
         let s = Int(systolic); let d = Int(diastolic)
         if addPressure {
             guard let s, let d, (60...260).contains(s), (30...160).contains(d), s > d else {
@@ -137,6 +142,7 @@ struct CheckInEditor: View {
             check.movementPain = latest.movementPain
         }
         if store.saveCheckIn(check) { dismiss() }
+        else { validation = store.errorMessage ?? "Your check-in could not be saved. Try again." }
     }
 }
 
