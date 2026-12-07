@@ -45,7 +45,7 @@ struct AwardsView: View {
     private var runnerCard: some View {
         NavigationLink { RunnerCustomizer() } label: {
             VStack(alignment: .leading, spacing: 16) {
-                RunnerStage(interactive: false).frame(height: 250).frame(maxWidth: .infinity).background(RunnerStageGlow())
+                RunnerStage(interactive: false).frame(height: 250).frame(maxWidth: .infinity).background(RunnerStageGlow()).allowsHitTesting(false)
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Level \(store.level)").font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.accentText)
