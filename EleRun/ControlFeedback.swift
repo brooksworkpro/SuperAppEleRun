@@ -6,10 +6,16 @@ import AudioToolbox
 enum AppHaptics {
     private static let segmentImpact = UIImpactFeedbackGenerator(style: .heavy)
     private static let holdImpact = UIImpactFeedbackGenerator(style: .light)
+    private static let launchImpact = UIImpactFeedbackGenerator(style: .soft)
     private static let success = UINotificationFeedbackGenerator()
 
     private static var enabled: Bool {
         EleRunStore.shared.preferences.hapticsEnabled ?? true
+    }
+
+    static func launchBeat() {
+        guard enabled, UIApplication.shared.applicationState == .active else { return }
+        launchImpact.impactOccurred(intensity: 0.45)
     }
 
     static func holdStarted() {

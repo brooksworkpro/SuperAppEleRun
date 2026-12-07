@@ -15,7 +15,9 @@ struct EleRunApp: App {
     }
     var body: some Scene {
         WindowGroup {
-            RootView().environment(store).environment(tips).environment(backup)
+            SprintLaunchGate(skip: store.state.activeSession != nil) { startupReady in
+                RootView(startupReady: startupReady)
+            }.environment(store).environment(tips).environment(backup)
                 .preferredColorScheme(.dark).tint(RunStyle.orange)
                 .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
                 .monospacedDigit()
@@ -52,6 +54,7 @@ private enum RootSheet: String, Identifiable {
 }
 
 struct RootView: View {
+    var startupReady = true
     @Environment(EleRunStore.self) private var store
     @Environment(CloudBackupStore.self) private var backup
     @AppStorage("firstRunSampleChosen-v1") private var sampleChosen = false
@@ -70,7 +73,7 @@ struct RootView: View {
             .fullScreenCover(item: Binding(get: { firstRun.entry }, set: { firstRun.entry = $0 })) { entry in
                 FirstRunFlow(entry: entry) { firstRun.entry = nil; selection = 0 }
             }
-            .task { offerSetup() }
+            .task(id: startupReady) { if startupReady { offerSetup() } }
             .onChange(of: selection) { _, tab in
                 if tab == 2 { Task { await store.health.prepare(journal: store) } }
             }

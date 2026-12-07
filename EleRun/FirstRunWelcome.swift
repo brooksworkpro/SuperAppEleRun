@@ -7,12 +7,16 @@ struct FirstRunWelcome: View {
     @AppStorage("firstRunSampleChosen-v1") private var sampleChosen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @ScaledMetric(relativeTo: .headline) private var markHeight = 28
     @State private var entered = false
     private var instant: Bool { reduceMotion || voiceOver }
     var body: some View {
         FirstRunPage {
             VStack(alignment: .leading, spacing: 24) {
-                Text("EleRun").font(.headline.bold()).welcomeEntrance(entered || instant, delay: 0.2, instant: instant)
+                HStack(spacing: 9) {
+                    SprintMark(height: markHeight)
+                    Text("EleRun").font(.headline.bold())
+                }.welcomeEntrance(entered || instant, delay: 0.2, instant: instant)
                 FirstRunTeaser().padding(.vertical, 12)
                     .welcomeEntrance(entered || instant, delay: 0.45, instant: instant)
                 FirstRunHeading(title: "Find your cardio age.", subtitle: "Two minutes of questions. Then a plan that brings it down, one easy session at a time.")
