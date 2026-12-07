@@ -19,6 +19,15 @@ final class EleRunStore {
     @ObservationIgnored var journalDidSave: (() -> Void)?
     var canBackUpJournal: Bool { !preservesUnreadableFile }
 
+    // Disposable isolated preview; removed before checkpoint.
+    @ObservationIgnored var runTwoPreview = false
+    init(runTwoPreview state: SavedState) {
+        fileURL = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        activeSessionURL = fileURL.appendingPathExtension("unused")
+        self.state = state
+        self.runTwoPreview = true
+    }
+
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
         fileURL = directory.appendingPathComponent("health-journal-v1.json")
@@ -150,6 +159,7 @@ final class EleRunStore {
 
     @discardableResult
     func commit(_ next: SavedState) -> Bool {
+        if runTwoPreview { state = next; return true }
         guard canBackUpJournal else {
             errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
             return false

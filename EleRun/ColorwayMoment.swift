@@ -16,7 +16,9 @@ extension EleRunStore {
 struct ColorwayMoment: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    var previewReduceMotion = false
+    private var reduceMotion: Bool { previewReduceMotion || systemReduceMotion }
     let theme: AppColorway
     @State private var palette: BrandPalette
     @State private var appeared = false
@@ -26,7 +28,8 @@ struct ColorwayMoment: View {
     @ScaledMetric(relativeTo: .footnote) private var eyebrowSize = 13.0
     @ScaledMetric(relativeTo: .subheadline) private var detailSize = 15.0
 
-    init(theme: AppColorway) {
+    init(theme: AppColorway, previewReduceMotion: Bool = false) {
+        self.previewReduceMotion = previewReduceMotion
         self.theme = theme
         let palette = BrandPalette()
         palette.name = theme.id
