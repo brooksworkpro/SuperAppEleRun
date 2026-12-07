@@ -39,7 +39,10 @@ struct RunnerStage: View {
             .contentShape(Rectangle())
             .onAppear { visible = true; play() }
             .onDisappear { visible = false; started = nil }
-            .onScrollVisibilityChange(threshold: 0.1) { showing in
+            .onGeometryChange(for: Bool.self) { proxy in
+                guard let viewport = proxy.bounds(of: .scrollView) else { return true }
+                return viewport.intersects(CGRect(origin: .zero, size: proxy.size))
+            } action: { showing in
                 visible = showing
                 if showing { play() } else { started = nil }
             }
