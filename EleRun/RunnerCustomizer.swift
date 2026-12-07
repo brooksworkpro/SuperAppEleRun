@@ -42,7 +42,7 @@ struct RunnerCustomizer: View {
     }
     private var runnerHeader: some View {
         VStack(spacing: 16) {
-            RunnerStage().frame(height: 260).frame(maxWidth: .infinity).background(RunnerStageGlow())
+            RunnerStage(interactive: true).frame(height: 260).frame(maxWidth: .infinity).background(RunnerStageGlow())
             RunnerBodySwitch()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) { levelChip; tierChip }

@@ -19,6 +19,16 @@ final class EleRunStore {
     @ObservationIgnored var journalDidSave: (() -> Void)?
     var canBackUpJournal: Bool { !preservesUnreadableFile }
 
+    // Temporary, in-memory visual review only; removed before the final build.
+    @ObservationIgnored private var reviewOnly = false
+    init(reviewSample: Bool) {
+        fileURL = URL.temporaryDirectory.appendingPathComponent("EleRun-review.json")
+        activeSessionURL = URL.temporaryDirectory.appendingPathComponent("EleRun-review-session.json")
+        state = reviewSample ? Self.sampleState() : SavedState(profile: .fresh)
+        state.runnerVault = RunnerVault.synchronized(state)
+        reviewOnly = true
+    }
+
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
         fileURL = directory.appendingPathComponent("health-journal-v1.json")
@@ -150,6 +160,11 @@ final class EleRunStore {
 
     @discardableResult
     func commit(_ next: SavedState) -> Bool {
+        if reviewOnly {
+            state = next
+            state.runnerVault = RunnerVault.synchronized(next)
+            return true
+        }
         guard canBackUpJournal else {
             errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
             return false

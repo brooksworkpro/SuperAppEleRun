@@ -11,7 +11,7 @@ struct RunnerStage: View {
     var bodyChoice: RunnerBody? = nil
     var looping = false
     var playbackPaused = false
-    var interactive = true
+    var interactive = false
     @State private var visible = false
     @State private var started: Date?
     @State private var runID = UUID()
@@ -52,7 +52,8 @@ struct RunnerStage: View {
             .onChange(of: scenePhase) { if scenePhase == .active { play() } else { started = nil } }
             .onChange(of: reduceMotion) { play() }
             .onChange(of: playbackPaused) { play() }
-            .onTapGesture { if interactive { play() } }
+            .gesture(TapGesture().onEnded { play() }, including: interactive ? .all : .none)
+            .allowsHitTesting(interactive)
             .task(id: runID) {
                 guard started != nil, !looping else { return }
                 do { try await Task.sleep(for: .seconds(duration)) } catch { return }
@@ -61,7 +62,9 @@ struct RunnerStage: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Your runner, \(resolvedBody.rawValue), wearing your selected gear.")
             .accessibilityValue(moving ? "Running illustration" : "Still illustration")
-            .accessibilityAction(named: "Play animation") { play() }
+            .accessibilityActions {
+                if interactive { Button("Play animation") { play() } }
+            }
     }
 
     @ViewBuilder private var artwork: some View {
