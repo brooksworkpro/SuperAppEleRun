@@ -134,18 +134,7 @@ struct RunnerCustomizer: View {
             }
         }
     }
-    private var themes: some View {
-        LazyVGrid(columns: columns, spacing: 10) {
-            ForEach(AppColorway.all) { theme in
-                AppearanceOptionTile(title: theme.name, symbol: nil, color: theme.color,
-                    owned: vault.owns(theme), selected: store.preferences.appTheme == theme.name,
-                    caption: RunnerUnlockPath.caption(theme.id), selectedText: "In use") {
-                    if vault.owns(theme) { var next = store.preferences; next.appTheme = theme.name; store.setPreferences(next) }
-                    else { appearancePreview = .theme(theme) }
-                }
-            }
-        }
-    }
+    private var themes: some View { RunnerThemesView() }
     private var collectionFooter: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !vault.pending.isEmpty { revealButton }
