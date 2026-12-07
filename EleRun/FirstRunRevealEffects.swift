@@ -1,34 +1,28 @@
 import SwiftUI
 
-/// Geometry is shared with the dial. Decorations remain behind its text or outside
-/// the marker, clipped to the dial's bounds so they never cross the copy below.
+private struct FirstRunLandingFrame: Sendable {
+    var glow = 0.0
+    var travel = 0.0
+    var particleOpacity = 0.0
+    var ring = 0.0
+    var ringOpacity = 0.0
+}
+
+/// Geometry is shared with the dial. Decorations remain behind its text and
+/// clipped to its bounds so they never cross the copy below.
 struct FirstRunRevealEffects: View {
     let age: Double
     let goalZone: Bool
     let landed: Bool
     let finalState: Bool
-    private var color: Color { goalZone ? RunStyle.goal : RunStyle.orange }
-    private var colors: [Color] {
-        goalZone ? [RunStyle.goal, .white] : [RunStyle.orange, RunStyle.goal, .white, RunStyle.warmUp]
-    }
-    private struct Frame {
-        var glow = 0.0
-        var travel = 0.0
-        var particleOpacity = 0.0
-        var ring = 0.0
-        var ringOpacity = 0.0
-    }
     var body: some View {
         GeometryReader { geometry in
             let width = geometry.size.width
             if finalState {
-                glow(width: width).opacity(0.55)
+                FirstRunLandingDrawing(width: width, age: age, goalZone: goalZone, frame: FirstRunLandingFrame(glow: 0.55))
             } else {
-                Color.clear.keyframeAnimator(initialValue: Frame(), trigger: landed) { _, frame in
-                    ZStack {
-                        glow(width: width).opacity(frame.glow)
-                        burst(width: width, frame: frame)
-                    }
+                Color.clear.keyframeAnimator(initialValue: FirstRunLandingFrame(), trigger: landed) { _, frame in
+                    FirstRunLandingDrawing(width: width, age: age, goalZone: goalZone, frame: frame)
                 } keyframes: { _ in
                     KeyframeTrack(\.glow) {
                         CubicKeyframe(1, duration: 0.12)
@@ -48,13 +42,27 @@ struct FirstRunRevealEffects: View {
             }
         }.clipped().allowsHitTesting(false).accessibilityHidden(true)
     }
-    private func glow(width: CGFloat) -> some View {
-        Circle().fill(RadialGradient(colors: [color.opacity(0.38), color.opacity(0.10), .clear],
-                                     center: .center, startRadius: 0, endRadius: width * 0.48))
-            .frame(width: width, height: width)
-            .position(x: width / 2, y: width * 0.43)
+}
+
+private struct FirstRunLandingDrawing: View {
+    let width: CGFloat
+    let age: Double
+    let goalZone: Bool
+    let frame: FirstRunLandingFrame
+    private var color: Color { goalZone ? RunStyle.goal : RunStyle.orange }
+    private var colors: [Color] {
+        goalZone ? [RunStyle.goal, .white] : [RunStyle.orange, RunStyle.goal, .white, RunStyle.warmUp]
     }
-    private func burst(width: CGFloat, frame: Frame) -> some View {
+    var body: some View {
+        ZStack {
+            Circle().fill(RadialGradient(colors: [color.opacity(0.38), color.opacity(0.10), .clear],
+                                         center: .center, startRadius: 0, endRadius: width * 0.48))
+                .frame(width: width, height: width).opacity(frame.glow)
+                .position(x: width / 2, y: width * 0.43)
+            burst
+        }
+    }
+    private var burst: some View {
         let origin = GaugeGeometry.point(age: age, width: width)
         let outward = GaugeGeometry.angle(age) * .pi / 180
         return ZStack {
