@@ -14,6 +14,7 @@ struct RouteElevationTracker {
     private var lastInput: Sample?
     private var lastFiltered: Sample?
     private var anchor: Sample?
+    private var lastEmittedDate: Date?
 
     private struct Sample {
         var altitude: Double
@@ -28,10 +29,27 @@ struct RouteElevationTracker {
     }
 
     mutating func gap() {
+        flush()
         window.removeAll(keepingCapacity: true)
         lastInput = nil
         lastFiltered = nil
         anchor = nil
+        lastEmittedDate = nil
+    }
+
+    /// Emit the centered filter's trailing fixes exactly once before a boundary.
+    mutating func flush() {
+        for index in window.indices { emit(at: index) }
+    }
+
+    private mutating func emit(at index: Int) {
+        guard lastEmittedDate.map({ window[index].date > $0 }) ?? true else { return }
+        let neighborhood = window[max(0, index - 2)...min(window.count - 1, index + 2)]
+        var filtered = window[index]
+        filtered.altitude = neighborhood.map(\.altitude).sorted()[neighborhood.count / 2]
+        filtered.accuracy = neighborhood.map(\.accuracy).sorted()[neighborhood.count / 2]
+        accumulate(filtered)
+        lastEmittedDate = filtered.date
     }
 
     mutating func accept(_ point: RoutePoint) {
@@ -51,11 +69,10 @@ struct RouteElevationTracker {
         window.append(sample)
         if window.count > 5 { window.removeFirst() }
         guard window.count == 5 else { return }
-        // A centered median rejects brief altitude spikes without shifting the route itself.
-        var filtered = window[2]
-        filtered.altitude = window.map(\.altitude).sorted()[2]
-        filtered.accuracy = window.map(\.accuracy).sorted()[2]
-        accumulate(filtered)
+        // On the first full window include its leading edge, then emit each center once.
+        emit(at: 0)
+        emit(at: 1)
+        emit(at: 2)
     }
 
     private mutating func accumulate(_ sample: Sample) {
@@ -69,7 +86,11 @@ struct RouteElevationTracker {
         let change = sample.altitude - anchor.altitude
         guard travel > 0, span > 0 else { return }
         // Reject implausible jumps; do not count the jump or bridge it later.
-        guard abs(change) <= max(15, span * 0.5) else { gap(); return }
+        guard abs(change) <= max(15, span * 0.5) else {
+            self.anchor = sample
+            self.lastFiltered = sample
+            return
+        }
         totals.observedDistanceMeters += travel
         self.lastFiltered = sample
         // Accuracy-aware hysteresis prevents ordinary GPS noise becoming a hill.
@@ -86,9 +107,19 @@ struct WorkoutElevation {
     let descent: Double?
     let coveredDistanceMeters: Double
 
-    init(capture: WorkoutCapture) {
+    init(capture: WorkoutCapture, forDisplay: Bool = false) {
         guard capture.mode == .outdoor else {
             ascent = nil; descent = nil; coveredDistanceMeters = 0
+            return
+        }
+        // Repair only the presentation of affected old loops, never saved totals or training load.
+        let savedGain = capture.elevationTotals?.ascentMeters ?? capture.ascentMeters
+        let savedLoss = capture.elevationTotals?.descentMeters ?? 0
+        if forDisplay, savedGain > 0, savedLoss == 0,
+           let repaired = Self.reconstructed(capture.points) {
+            ascent = repaired.ascentMeters
+            descent = repaired.descentMeters
+            coveredDistanceMeters = repaired.observedDistanceMeters
             return
         }
         if let totals = capture.elevationTotals {
@@ -129,6 +160,26 @@ struct WorkoutElevation {
             ? max(0, capture.ascentMeters) : nil
         descent = hasPair ? down : nil
         coveredDistanceMeters = coverage
+    }
+
+    private static func reconstructed(_ points: [RoutePoint]) -> RecordedElevation? {
+        var tracker = RouteElevationTracker()
+        var previous: RoutePoint?
+        var distance = 0.0
+        for var point in points {
+            if let previous, previous.segment == point.segment,
+               point.date > previous.date, point.date.timeIntervalSince(previous.date) <= 15 {
+                let meters = point.location.distance(from: previous.location)
+                if meters.isFinite, meters > 0 { distance += meters }
+            }
+            previous = point
+            if point.cumulativeDistanceMeters == nil { point.cumulativeDistanceMeters = distance }
+            // Older routes omit this optional key; their existing altitude implies the old ≤10m gate.
+            if point.verticalAccuracy == nil, point.altitude != nil { point.verticalAccuracy = 10 }
+            tracker.accept(point)
+        }
+        tracker.flush()
+        return tracker.totals.observedDistanceMeters > 0 ? tracker.totals : nil
     }
 
     func summary(units: RunUnits) -> String? {

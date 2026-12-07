@@ -14,7 +14,7 @@ struct WorkoutSummaryStats: View {
             MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec")
             MetricTile(title: "Avg pace", reading: workout.pace(units: units))
             if let capture = workout.capture, capture.mode == .outdoor {
-                MetricTile(title: "Elevation gain", reading: WorkoutElevation(capture: capture).ascent.map { units.elevation($0) } ?? "—")
+                MetricTile(title: "Elevation gain", reading: WorkoutElevation(capture: capture, forDisplay: true).ascent.map { units.elevation($0) } ?? "—")
                     .accessibilityIdentifier("workout.elevationGain")
             } else {
                 MetricTile(title: "Activity minutes", value: "\(Int(workout.heartMinutes))", unit: "min")
@@ -48,7 +48,7 @@ struct WorkoutSummaryDetails: View {
                 .accessibilityIdentifier("workout.gpsDistance")
         }
         if capture.mode == .outdoor {
-            LabeledContent("Elevation loss", value: WorkoutElevation(capture: capture).descent.map { units.elevation($0) } ?? "—")
+            LabeledContent("Elevation loss", value: WorkoutElevation(capture: capture, forDisplay: true).descent.map { units.elevation($0) } ?? "—")
                 .accessibilityIdentifier("workout.elevationLoss")
         }
         if let terrain = workout.terrainEffortKM {

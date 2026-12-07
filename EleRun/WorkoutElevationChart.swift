@@ -10,8 +10,9 @@ struct WorkoutElevationChart: View {
 
     init(capture: WorkoutCapture, units: RunUnits) {
         self.units = units
-        ascent = WorkoutElevation(capture: capture).ascent
-        descent = WorkoutElevation(capture: capture).descent
+        let elevation = WorkoutElevation(capture: capture, forDisplay: true)
+        ascent = elevation.ascent
+        descent = elevation.descent
         var result: [Sample] = []
         var previous: RoutePoint?
         var series = 0

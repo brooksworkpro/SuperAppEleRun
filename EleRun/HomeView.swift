@@ -41,6 +41,7 @@ struct HomeView: View {
                 dashboard.padding(.horizontal, Space.x20).padding(.bottom, Space.x32)
                     .background(alignment: .top) { AmbientGlow() }
             }.emberScreen().toolbar(.hidden, for: .navigationBar)
+                .task { ElevationRegressionChecks.run() }
                 .sheet(item: $sheet) { sheetContent($0) }
                 .navigationPage(item: $page) { pageContent($0) }
                 .navigationPage(item: $milestone) { CardioAgeReveal(milestone: $0) }

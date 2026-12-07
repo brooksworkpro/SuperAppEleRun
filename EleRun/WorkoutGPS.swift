@@ -103,11 +103,12 @@ struct RouteRecorder {
         self.capture = capture
         let existing = WorkoutElevation(capture: capture)
         elevation = RouteElevationTracker(totals: capture.elevationTotals ?? RecordedElevation(
-            ascentMeters: existing.ascent ?? 0, descentMeters: existing.descent,
+            ascentMeters: existing.ascent ?? 0, descentMeters: existing.descent ?? 0,
             observedDistanceMeters: existing.coveredDistanceMeters))
         if capture.points.isEmpty && capture.elevationTotals == nil {
             elevation = RouteElevationTracker()
         }
+        if elevation.totals.descentMeters == nil { elevation.totals.descentMeters = 0 }
         segment = (capture.points.last?.segment ?? -1) + 1
         lastSplitElapsed = capture.splits.reduce(0) { $0 + $1.seconds }
     }
@@ -121,6 +122,17 @@ struct RouteRecorder {
         anchor = nil
         speed = nil
         elevation.gap()
+        storeElevation()
+    }
+
+    mutating func finishElevation() {
+        elevation.gap()
+        storeElevation()
+    }
+
+    private mutating func storeElevation() {
+        capture.elevationTotals = elevation.totals
+        capture.ascentMeters = elevation.totals.ascentMeters
     }
 
     mutating func accept(_ location: CLLocation, elapsed: Double, phase: String) {

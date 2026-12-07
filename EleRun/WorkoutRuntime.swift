@@ -279,6 +279,7 @@ final class WorkoutRuntime {
     func recordForReview() -> WorkoutRecord? {
         guard let journal, let session = journal.state.activeSession else { return nil }
         journal.pauseSession()
+        recorder?.finishElevation()
         persist(force: true)
         if !ended { coach.finish(); ended = true }
         var capture = recorder?.capture ?? session.capture
