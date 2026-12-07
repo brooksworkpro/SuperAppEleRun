@@ -1796,6 +1796,7 @@
 		8A129FBA7B135896C666D22B /* olivia_v3_e57cbc14b02186568202ccd1.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = EE1634450DCE9EBE11B8A0F6 /* olivia_v3_e57cbc14b02186568202ccd1.mp3 */; };
 		8A19E1D48242B6B8F41512B9 /* olivia_es_v3_360a3045d23282170fa9c82a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 08C12A35BB0B9F0B8F73095C /* olivia_es_v3_360a3045d23282170fa9c82a.mp3 */; };
 		8A22F3765A6C4F17E9F9E87B /* alice_v3_4832891fbbf10ca8484c086b.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = FE22E92CC0BD85EC352BEA7D /* alice_v3_4832891fbbf10ca8484c086b.mp3 */; };
+		8A2404052A014A6E13FA112B /* RunnerCollectionTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76E443148BC6392FDDFD2396 /* RunnerCollectionTile.swift */; };
 		8A354E000190C79C5722ADFC /* alice_v3_3a7330e4d342fd741aa70f58.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 97D17EA1D6A097BC20922753 /* alice_v3_3a7330e4d342fd741aa70f58.mp3 */; };
 		8A3E058BCF15497C3102519B /* alice_v3_6b825396b619cf2ff5c2a4bc.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = A744675826EDF03900C3D037 /* alice_v3_6b825396b619cf2ff5c2a4bc.mp3 */; };
 		8A565B1FFF3466312449E4DF /* pedro_es_v3_af43b2a1bde698dac0e43d7b.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 7F344E2EDD1F2B287CB891CE /* pedro_es_v3_af43b2a1bde698dac0e43d7b.mp3 */; };
@@ -1810,6 +1811,7 @@
 		8B3640CA84A91591DB5942F8 /* roger_v3_25d89d4ffc4c66ab8419962a.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 470E6BB47BB426565BEA3174 /* roger_v3_25d89d4ffc4c66ab8419962a.mp3 */; };
 		8B55CAA7169A523943AFD078 /* pedro_es_v3_aa953443d2f677186c6c5466.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = E8751556FF57D83F9DD7580F /* pedro_es_v3_aa953443d2f677186c6c5466.mp3 */; };
 		8B794A506368FD3661CD4666 /* sarah_v3_441c098bb40ad222f87ac552.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = B926B67A2956DCDBEDD58395 /* sarah_v3_441c098bb40ad222f87ac552.mp3 */; };
+		8B872214E347F3C98753528E /* RunnerItemArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88C26319FE7B5C44316C51C9 /* RunnerItemArt.swift */; };
 		8BB348A52D4FF58C0711D9CD /* roger_v3_51e54e6ee2cbe02b27b59015.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D18F293DCAB7BA5F6AA3501E /* roger_v3_51e54e6ee2cbe02b27b59015.mp3 */; };
 		8BBC1AD8F0A233A9E311A5AA /* olivia_v3_d3fd8fa484f6e4118850e611.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = D61C7ECD53CE0909DC2A1D09 /* olivia_v3_d3fd8fa484f6e4118850e611.mp3 */; };
 		8BC3D87897A037072A51C40F /* pedro_es_v3_c4c8d4cc4c45b322d19df367.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0416695451953FA66EABAA11 /* pedro_es_v3_c4c8d4cc4c45b322d19df367.mp3 */; };
@@ -4858,6 +4860,7 @@
 		76B5F2198565E7CB4408E386 /* sarah_v3_4f694b12523161ce5cdbb5fe.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_v3_4f694b12523161ce5cdbb5fe.mp3; sourceTree = "<group>"; };
 		76BEAC555835229DF79CB263 /* olivia_v3_74670759948b3aed6c8e03af.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = olivia_v3_74670759948b3aed6c8e03af.mp3; sourceTree = "<group>"; };
 		76D2D7D346FBF16DBC2C6F7C /* pedro_es_v3_c1e84c235ea1767da2e3f102.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_es_v3_c1e84c235ea1767da2e3f102.mp3; sourceTree = "<group>"; };
+		76E443148BC6392FDDFD2396 /* RunnerCollectionTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerCollectionTile.swift; sourceTree = "<group>"; };
 		76F441C8A7A5821EB16ECC54 /* sarah_v3_15f394f1f72294405109cf85.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_v3_15f394f1f72294405109cf85.mp3; sourceTree = "<group>"; };
 		7700F6523DAA3F3C389D4F5B /* pedro_es_v3_1d339d80bf76849533ab9e2c.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_es_v3_1d339d80bf76849533ab9e2c.mp3; sourceTree = "<group>"; };
 		7705B57C19830D71B667C41A /* olivia_es_v3_5262aa90bdc31dab6d716606.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = olivia_es_v3_5262aa90bdc31dab6d716606.mp3; sourceTree = "<group>"; };
@@ -5070,6 +5073,7 @@
 		88A9E8008EB1064CE68C4BBB /* pedro_v3_f8c68c555a9b3b7fa7ba9de2.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = pedro_v3_f8c68c555a9b3b7fa7ba9de2.mp3; sourceTree = "<group>"; };
 		88B6C323C1DCDE1893F68F86 /* roger_v3_fe538179dfbe52929db95298.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = roger_v3_fe538179dfbe52929db95298.mp3; sourceTree = "<group>"; };
 		88BD81BE15FA1C9175F5CC1E /* sarah_v3_bffd094f4adca6c3d6697b1b.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = sarah_v3_bffd094f4adca6c3d6697b1b.mp3; sourceTree = "<group>"; };
+		88C26319FE7B5C44316C51C9 /* RunnerItemArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerItemArt.swift; sourceTree = "<group>"; };
 		88D600CC04CEF4C4B6049125 /* olivia_es_v3_fed910487932d1944840bb83.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = olivia_es_v3_fed910487932d1944840bb83.mp3; sourceTree = "<group>"; };
 		88E0756B3B25A73F3466D6EE /* alice_v3_3ed76dd9737cfb5f07323751.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = alice_v3_3ed76dd9737cfb5f07323751.mp3; sourceTree = "<group>"; };
 		88E5CF49A8CBD2DB1F9DDC68 /* olivia_es_v3_4f1af9e80f4f1350d399e308.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = olivia_es_v3_4f1af9e80f4f1350d399e308.mp3; sourceTree = "<group>"; };
@@ -6694,11 +6698,13 @@
 				6934731DC47FD39AD151FA47 /* RunnerAppearancePreview.swift */,
 				7F59260EAD763CA5851C7FBC /* RunnerAvatar.swift */,
 				5CC02DDEE3DE0049A3DDC717 /* RunnerBodyChooser.swift */,
+				76E443148BC6392FDDFD2396 /* RunnerCollectionTile.swift */,
 				0399E39AF7C57A7195CB7D5C /* RunnerColorPicker.swift */,
 				65E1C5E4664D229A678F552E /* RunnerCustomizer.swift */,
 				641D97BFA4CC87018CE1DE72 /* RunnerEquipment.swift */,
 				C2B5ECC271851A2080A3E7BC /* RunnerFigureDetails.swift */,
 				DA0F4564D4658A97C5EBD2DB /* RunnerGeometry.swift */,
+				88C26319FE7B5C44316C51C9 /* RunnerItemArt.swift */,
 				3DA152E852ECDE308BC6F9B2 /* RunnerMotion.swift */,
 				6AFEA21A9618AA15D892A49F /* RunnerPalette.swift */,
 				931D2D2F712017EFE4EB380B /* RunnerPreferences.swift */,
@@ -13256,11 +13262,13 @@
 				7B4B0CA4D72F1F35CA4DC417 /* RunnerAppearancePreview.swift in Sources */,
 				05C5124A84AACE564E12FE0C /* RunnerAvatar.swift in Sources */,
 				C1A78C17C3A3ADD407487DC1 /* RunnerBodyChooser.swift in Sources */,
+				8A2404052A014A6E13FA112B /* RunnerCollectionTile.swift in Sources */,
 				24BA14540CF3E613E16F1983 /* RunnerColorPicker.swift in Sources */,
 				0ACFD0889E3B0E1A9A780714 /* RunnerCustomizer.swift in Sources */,
 				442947092599FFEA7A1F88AE /* RunnerEquipment.swift in Sources */,
 				AA06189E3CA32EBA651727BA /* RunnerFigureDetails.swift in Sources */,
 				62FB55477E777C1F83F916B8 /* RunnerGeometry.swift in Sources */,
+				8B872214E347F3C98753528E /* RunnerItemArt.swift in Sources */,
 				6A212914332D6566A5496545 /* RunnerMotion.swift in Sources */,
 				1D6D1CBD1F58F82DCCCA0DFF /* RunnerPalette.swift in Sources */,
 				CEE11F75E3B8BD27AE9C9A8C /* RunnerPreferences.swift in Sources */,

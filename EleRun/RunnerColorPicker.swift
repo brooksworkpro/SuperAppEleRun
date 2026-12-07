@@ -71,16 +71,11 @@ struct ColorWheelTile: View {
     let owned: Bool
     let action: () -> Void
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 10) {
-                Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
-                    .frame(width: 46, height: 46)
-                    .overlay(Image(systemName: owned ? "plus" : "lock.fill").foregroundStyle(.white).bold())
-                Text("Custom").font(.caption.weight(.semibold)).frame(minHeight: 28)
-                Text(owned ? "Color wheel" : "Final unlock").font(.caption2).foregroundStyle(.secondary).frame(minHeight: 24)
-            }.padding(.vertical, 16).frame(maxWidth: .infinity)
-                .background(RunStyle.surface, in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(RunStyle.hairline(scheme), lineWidth: 1))
-        }.buttonStyle(.feedbackPlain).accessibilityLabel(owned ? "Custom color, open color wheel" : "Custom color locked, final unlock. View requirements")
+        RunnerCollectionTile(title: "Custom", owned: owned, selected: false,
+            caption: "Final unlock", action: action) {
+            Circle().fill(AngularGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple, .red], center: .center))
+                .frame(width: 40, height: 40)
+                .overlay(Image(systemName: owned ? "plus" : "lock.fill").foregroundStyle(.white).bold())
+        }.accessibilityLabel(owned ? "Custom color, open color wheel" : "Custom color locked, final unlock. View requirements")
     }
 }
