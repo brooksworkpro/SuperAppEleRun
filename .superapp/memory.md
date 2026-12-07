@@ -79,5 +79,4 @@
 
 ## Pitfalls
 - Simulator success cannot establish physical motion, locked GPS/coaching, audio/music/headphones, haptics, Health export or distribution entitlements. No clinical-validation claims.
-- CMPedometer callback entry must be Sendable before MainActor hop; inner Task alone is too late for Swift6 queue assertions. Do not disable runtime isolation checks.
 - Screenshots are references, not embedded assets. No fake Connected/Pro states or unsafe source medical claims.
