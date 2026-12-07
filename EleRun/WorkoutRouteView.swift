@@ -27,6 +27,7 @@ struct WorkoutRouteView: View {
             }
         }
         .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .safeAreaPadding(20)
         .clipShape(RoundedRectangle(cornerRadius: rounded ? RunStyle.cornerRadius : 0))
         .accessibilityLabel(mode == .intervals
             ? "GPS route. Orange thick lines: jogs. Gray thin lines: walks, warm-up and cool-down. Gaps and pauses stay unconnected."
@@ -46,7 +47,6 @@ struct WorkoutRouteScreen: View {
     var body: some View {
         NavigationStack {
             WorkoutRouteView(capture: capture, interactive: true, mode: mode, rounded: false)
-                .ignoresSafeArea()
                 .safeAreaInset(edge: .top) { modePicker.padding(.horizontal, 20).padding(.bottom, 12) }
                 .safeAreaInset(edge: .bottom) { legend.padding(20).background { CanvasBarBackground() } }
                 .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton() } }

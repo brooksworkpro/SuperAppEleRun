@@ -30,8 +30,11 @@ struct WorkoutSummaryView: View {
             if let workout { summary(workout) }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(justSaved)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { AppBackButton() }
+            if !justSaved {
+                ToolbarItem(placement: .topBarLeading) { AppBackButton() }
+            }
             ToolbarItem(placement: .topBarTrailing) { Button("Edit") { editing = workout } }
         }
         .toolbarBackground(hasRoute ? .hidden : .visible, for: .navigationBar)
@@ -57,7 +60,6 @@ struct WorkoutSummaryView: View {
             }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .ignoresSafeArea(edges: hasRoute ? .top : [])
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomActions(workout) }
         .emberScreen()
     }
@@ -65,18 +67,19 @@ struct WorkoutSummaryView: View {
     private func routeHero(_ capture: WorkoutCapture) -> some View {
         Button { routePresented = true } label: {
             WorkoutRouteView(capture: capture, rounded: false).allowsHitTesting(false)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    HStack {
+                        WorkoutIntervalLegend().padding(12).background(.regularMaterial, in: Capsule())
+                        Spacer()
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(RunType.headline).padding(12).background(.regularMaterial, in: Circle())
+                    }
+                    .padding(20)
+                    .background {
+                        LinearGradient(colors: [.clear, RunStyle.canvas(scheme)], startPoint: .top, endPoint: .bottom)
+                    }
+                }
                 .frame(height: 320)
-                .overlay(alignment: .bottom) {
-                    LinearGradient(colors: [.clear, RunStyle.canvas(scheme)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 72)
-                }
-                .overlay(alignment: .bottomLeading) {
-                    WorkoutIntervalLegend().padding(12).background(.regularMaterial, in: Capsule()).padding(20)
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(RunType.headline).padding(12).background(.regularMaterial, in: Circle()).padding(20)
-                }
         }.buttonStyle(.plain).accessibilityLabel("Expand workout route")
     }
 
@@ -132,7 +135,9 @@ struct WorkoutSummaryView: View {
                 LabeledContent("Session", value: training.feeling?.title ?? "Skipped")
             }
             Divider()
-            Text("\(Int(workout.heartMinutes)) activity minutes toward this week’s 150.")
+            Text(store.weekInterval.contains(workout.date)
+                 ? "\(Int(workout.heartMinutes)) activity minutes toward this week’s 150."
+                 : "\(Int(workout.heartMinutes)) activity minutes.")
                 .font(RunType.footnote).foregroundStyle(.secondary)
         }.emberCard()
     }
@@ -143,7 +148,7 @@ struct WorkoutSummaryView: View {
                 Text("Intervals").font(RunType.headline)
                 IntervalBar(phases: plan.phases, height: 20)
                 Text(plan.reason).font(RunType.footnote).foregroundStyle(.secondary)
-                if workout.capture?.mode == .indoor {
+                if workout.capture?.mode == .indoor || !RouteIntervalPaces(points: workout.capture?.points ?? []).hasUsablePoints {
                     Text(TodayPhaseSummary.text(plan.phases)).font(RunType.subheadline).foregroundStyle(.secondary)
                 } else {
                     WorkoutIntervalPaceRows(points: workout.capture?.points ?? [], units: units)
@@ -174,10 +179,10 @@ struct WorkoutSummaryView: View {
             if store.state.activeSession == nil && !store.safetyHold {
                 Button("Go again") { prepareRepeat(workout) }.buttonStyle(SecondaryButtonStyle())
                     .accessibilityIdentifier(justSaved ? "workout.savedGoAgain" : "workout.historyGoAgain")
-                Text(workout.repeatPlan != nil
-                     ? "Repeat these intervals or choose a different workout."
-                     : "No saved intervals to repeat. Choose a new workout.")
-                    .font(RunType.caption).foregroundStyle(.secondary)
+                if workout.repeatPlan == nil {
+                    Text("No saved intervals to repeat. Choose a new workout.")
+                        .font(RunType.caption).foregroundStyle(.secondary)
+                }
             }
             if justSaved {
                 PrimaryButton(title: "Done", symbol: "checkmark") { dismiss() }

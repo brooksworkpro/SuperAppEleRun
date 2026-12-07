@@ -43,63 +43,130 @@ struct RouteSpeedAnalysis {
         let walkMedian = paceMode ? Self.typicalSpeed(points.filter { $0.phase != "Easy jog" }) : nil
         let jogMedian = paceMode ? Self.typicalSpeed(points.filter { $0.phase == "Easy jog" }) : nil
         hasSpeedComparison = walkMedian != nil || jogMedian != nil
-        var paths: [RouteSpeedSegment] = []
-        var window: [SpeedSample] = []
-        var visibleBand: RouteSpeedBand = .unknown
-        var candidate: RouteSpeedBand = .unknown
-        var candidateSince: Date?
-        for (previous, current) in zip(points, points.dropFirst()) {
-            let jog = current.phase == "Easy jog"
-            let connected = previous.segment == current.segment
-            if !connected || (previous.phase == "Easy jog") != jog {
-                window.removeAll(keepingCapacity: true)
-                visibleBand = .unknown
-                candidate = .unknown
-                candidateSince = nil
+        if paceMode {
+            segments = Self.paceRuns(points).flatMap { run in
+                Self.paceSegments(run, typical: run.first?.phase == "Easy jog" ? jogMedian : walkMedian)
             }
-            // Connect phase boundaries for drawing, never pauses or missing-GPS gaps.
-            guard connected else { continue }
-            if paceMode {
-                let seconds = current.date.timeIntervalSince(previous.date)
-                if seconds > 0, seconds <= 15, let speed = current.speed,
-                   speed.isFinite, speed >= 0, speed < 8 {
-                    window.append(SpeedSample(start: previous.date, end: current.date, speed: speed))
+        } else {
+            // Intervals still connect phase boundaries, never recorded segment breaks.
+            var paths: [RouteSpeedSegment] = []
+            for (previous, current) in zip(points, points.dropFirst()) {
+                guard previous.segment == current.segment else { continue }
+                let jog = current.phase == "Easy jog"
+                if paths.last?.routeSegment == current.segment, paths.last?.jog == jog {
+                    paths[paths.count - 1].coordinates.append(current.coordinate)
                 } else {
-                    window.removeAll(keepingCapacity: true)
-                    visibleBand = .unknown
-                    candidateSince = nil
-                }
-                let cutoff = current.date.addingTimeInterval(-30)
-                window.removeAll { $0.end <= cutoff }
-                let weighted = window.reduce((time: 0.0, distance: 0.0)) { total, sample in
-                    let time = sample.end.timeIntervalSince(max(sample.start, cutoff))
-                    return (total.time + time, total.distance + time * sample.speed)
-                }
-                let speed = weighted.time > 0 ? weighted.distance / weighted.time : nil
-                let next = Self.band(speed: speed, typical: jog ? jogMedian : walkMedian)
-                if next == visibleBand { candidateSince = nil }
-                else if next != candidate || candidateSince == nil {
-                    candidate = next
-                    candidateSince = previous.date
-                }
-                if let since = candidateSince, current.date.timeIntervalSince(since) >= 20 {
-                    visibleBand = next
-                    candidateSince = nil
+                    paths.append(RouteSpeedSegment(id: current.id, jog: jog, routeSegment: current.segment,
+                        band: .unknown, coordinates: [previous.coordinate, current.coordinate]))
                 }
             }
-            let band: RouteSpeedBand = paceMode ? visibleBand : .unknown
-            if paths.last?.routeSegment == current.segment,
-               paths.last?.jog == jog, paths.last?.band == band {
-                paths[paths.count - 1].coordinates.append(current.coordinate)
-            } else {
-                paths.append(RouteSpeedSegment(id: current.id, jog: jog, routeSegment: current.segment,
-                    band: band, coordinates: [previous.coordinate, current.coordinate]))
-            }
+            segments = paths
         }
-        segments = paths
     }
 
     private struct SpeedSample { let start: Date; let end: Date; let speed: Double }
+    private struct ColorStretch { var start: Int; var end: Int; let band: RouteSpeedBand }
+
+    /// Pace windows and lines belong to one continuous, monotonic run of a single type.
+    private static func paceRuns(_ points: [RoutePoint]) -> [[RoutePoint]] {
+        var runs: [[RoutePoint]] = []
+        for point in points {
+            if let previous = runs.last?.last {
+                let seconds = point.date.timeIntervalSince(previous.date)
+                if previous.segment == point.segment,
+                   (previous.phase == "Easy jog") == (point.phase == "Easy jog"),
+                   seconds > 0, seconds <= 15 {
+                    runs[runs.count - 1].append(point)
+                    continue
+                }
+            }
+            runs.append([point])
+        }
+        return runs
+    }
+
+    private static func paceSegments(_ run: [RoutePoint], typical: Double?) -> [RouteSpeedSegment] {
+        guard let first = run.first, let last = run.last, run.count > 1 else { return [] }
+        let samples = zip(run, run.dropFirst()).compactMap { previous, current -> SpeedSample? in
+            guard let speed = current.speed, speed.isFinite, speed >= 0, speed < 8 else { return nil }
+            return SpeedSample(start: previous.date, end: current.date, speed: speed)
+        }
+        let bands: [RouteSpeedBand]
+        if last.date.timeIntervalSince(first.date) < 20 {
+            let speed = average(samples[...], from: first.date, to: last.date)
+            bands = Array(repeating: band(speed: speed, typical: typical), count: run.count)
+        } else {
+            let smoothed = centeredBands(run, samples: samples, typical: typical)
+            bands = sustainedBands(smoothed, points: run)
+        }
+        var paths: [RouteSpeedSegment] = []
+        for index in 1..<run.count {
+            let previous = run[index - 1], current = run[index]
+            let color = bands[index - 1]
+            if paths.last?.band == color {
+                paths[paths.count - 1].coordinates.append(current.coordinate)
+            } else {
+                paths.append(RouteSpeedSegment(id: previous.id, jog: first.phase == "Easy jog",
+                    routeSegment: first.segment, band: color, coordinates: [previous.coordinate, current.coordinate]))
+            }
+        }
+        return paths
+    }
+
+    private static func average(_ samples: ArraySlice<SpeedSample>, from start: Date, to end: Date) -> Double? {
+        var time = 0.0, distance = 0.0
+        for sample in samples {
+            let overlap = min(sample.end, end).timeIntervalSince(max(sample.start, start))
+            guard overlap > 0 else { continue }
+            time += overlap
+            distance += overlap * sample.speed
+        }
+        return time > 0 ? distance / time : nil
+    }
+
+    private static func centeredBands(_ run: [RoutePoint], samples: [SpeedSample], typical: Double?) -> [RouteSpeedBand] {
+        var left = 0, right = 0
+        return run.map { point in
+            let start = point.date.addingTimeInterval(-15), end = point.date.addingTimeInterval(15)
+            while left < samples.count, samples[left].end <= start { left += 1 }
+            right = max(right, left)
+            while right < samples.count, samples[right].start < end { right += 1 }
+            return band(speed: average(samples[left..<right], from: start, to: end), typical: typical)
+        }
+    }
+
+    /// Remove short stretches retrospectively, without delaying a retained color boundary.
+    private static func sustainedBands(_ bands: [RouteSpeedBand], points: [RoutePoint]) -> [RouteSpeedBand] {
+        var stretches: [ColorStretch] = []
+        for index in bands.indices where stretches.last?.band != bands[index] {
+            if !stretches.isEmpty { stretches[stretches.count - 1].end = index }
+            stretches.append(ColorStretch(start: index, end: bands.count - 1, band: bands[index]))
+        }
+        var index = 0
+        while stretches.count > 1, index < stretches.count {
+            let stretch = stretches[index]
+            let seconds = points[stretch.end].date.timeIntervalSince(points[stretch.start].date)
+            if seconds >= 20 { index += 1; continue }
+            if index == 0 {
+                // A short leading stretch adopts the next color all the way to the run's start.
+                stretches[1].start = stretch.start
+                stretches.removeFirst()
+            } else {
+                stretches[index - 1].end = stretch.end
+                stretches.remove(at: index)
+                if index < stretches.count, stretches[index - 1].band == stretches[index].band {
+                    stretches[index - 1].end = stretches[index].end
+                    stretches.remove(at: index)
+                }
+            }
+        }
+        var result = bands
+        for stretch in stretches {
+            for index in stretch.start..<stretch.end { result[index] = stretch.band }
+        }
+        result[result.count - 1] = stretches[stretches.count - 1].band
+        return result
+    }
 
     private static func typicalSpeed(_ points: [RoutePoint]) -> Double? {
         let speeds = points.compactMap(\.speed).filter { $0.isFinite && $0 > 0 && $0 < 8 }.sorted()
@@ -142,6 +209,8 @@ struct RouteIntervalPaces {
             else { walkSeconds += seconds; walkMeters += meters }
         }
     }
+
+    var hasUsablePoints: Bool { jogMeters > 0 || walkMeters > 0 }
 
     func pace(jog: Bool, units: RunUnits) -> String {
         let seconds = jog ? jogSeconds : walkSeconds

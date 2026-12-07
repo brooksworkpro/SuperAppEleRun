@@ -68,9 +68,10 @@ struct WorkoutSummaryDetails: View {
 }
 
 struct WorkoutActivityFact: View {
+    @Environment(EleRunStore.self) private var store
     let workout: WorkoutRecord
     var body: some View {
-        let fact = HealthFacts.fact(id: workout.id, minutes: workout.seconds / 60)
+        let fact = HealthFacts.fact(id: workout.id, minutes: workout.seconds / 60, age: store.profile.currentAge(at: .now))
         VStack(alignment: .leading, spacing: 12) {
             Text("Activity facts").font(RunType.headline)
             Label(fact.title, systemImage: "sparkles").font(RunType.headline).foregroundStyle(RunStyle.accentText)

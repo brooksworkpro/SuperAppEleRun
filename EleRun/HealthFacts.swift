@@ -10,7 +10,7 @@ struct HealthFact {
 enum HealthFacts {
     static let aha = ResearchSources.aha
     static let who = ResearchSources.who
-    static func fact(id: UUID, minutes: Double) -> HealthFact {
+    static func fact(id: UUID, minutes: Double, age: Int) -> HealthFact {
         let facts: [(String, String, String, URL)] = [
             ("Short periods count", "WHO counts activity of any duration toward weekly totals.", "WHO · 2020 guidelines", who),
             ("Walking can be moderate activity", "AHA lists brisk walking as moderate activity. Judge effort, not speed alone.", "American Heart Association", aha),
@@ -25,8 +25,9 @@ enum HealthFacts {
             ("Spend less time sitting", "Replace sitting with movement, including light activity.", "WHO · 2020 guidelines", who),
             ("Balance matters as you get older", "For ages 65+, WHO recommends balance and strength activities three days weekly. These support daily function and help prevent falls.", "WHO · 2020 guidelines", who)
         ]
-        let index = id.uuidString.utf8.reduce(0) { $0 + Int($1) } % facts.count
-        let item = facts[index]
+        let eligibleFacts = age >= 65 ? facts[...] : facts.dropLast()
+        let index = id.uuidString.utf8.reduce(0) { $0 + Int($1) } % eligibleFacts.count
+        let item = eligibleFacts[index]
         return HealthFact(title: item.0, body: item.1, source: item.2, url: item.3)
     }
 }
