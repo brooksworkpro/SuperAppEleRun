@@ -11,6 +11,10 @@ struct RunnerCustomizer: View {
     @State private var colorTarget = RunnerSlot.finish
     @State private var customColor = false
     @State private var chooseBody = false
+    @State private var previewTheme = "Ember"
+    @State private var initializedTheme = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var theme: AppColorway { AppColorway.all.first { $0.id == previewTheme } ?? AppColorway.all[0] }
     private var vault: RunnerVault { store.runnerVault }
     private enum Section: String, CaseIterable, Identifiable {
         case gear = "Gear", colors = "Colors", poses = "Poses", themes = "Themes"
@@ -22,7 +26,10 @@ struct RunnerCustomizer: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                runnerHeader
+                if section == .themes {
+                    ZStack { RunnerThemePreview(theme: theme).id(theme.id).transition(.opacity) }
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: previewTheme)
+                } else { runnerHeader }
                 sectionSwitcher
                 collection
                 collectionFooter
@@ -38,7 +45,13 @@ struct RunnerCustomizer: View {
             .sheet(item: $appearancePreview) { RunnerAppearancePreviewView(preview: $0) }
             .sheet(isPresented: $customColor) { RunnerCustomColorView(target: colorTarget) }
             .navigationDestination(isPresented: $chooseBody) { RunnerBodyChooser() }
-            .onAppear { if !store.state.isDemo, vault.body == nil { chooseBody = true } }
+            .onAppear {
+                if !initializedTheme {
+                    previewTheme = AppColorway.all.first { $0.id == store.preferences.appTheme && vault.owns($0) }?.id ?? "Ember"
+                    initializedTheme = true
+                }
+                if !store.state.isDemo, vault.body == nil { chooseBody = true }
+            }
     }
     private var runnerHeader: some View {
         VStack(spacing: 16) {
@@ -134,7 +147,7 @@ struct RunnerCustomizer: View {
             }
         }
     }
-    private var themes: some View { RunnerThemesView() }
+    private var themes: some View { RunnerThemesView(selection: $previewTheme) }
     private var collectionFooter: some View {
         VStack(alignment: .leading, spacing: 12) {
             if !vault.pending.isEmpty { revealButton }

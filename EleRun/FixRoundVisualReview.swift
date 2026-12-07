@@ -22,7 +22,7 @@ private struct FixRoundReviewMenu: View {
             }.navigationTitle("Non-saving checks")
         }
         .fullScreenCover(item: $selection) { item in
-            ReviewScreen(name: item.id)
+            ReviewScreen(name: item.id).id(item.id)
         }
         .onOpenURL { url in
             guard url.host == "visual-review", let name = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "case" })?.value else { return }
@@ -47,6 +47,12 @@ private struct ReviewScreen: View {
         state.profile.runDays = [1,2,3,4,5,6,7]
         state.preferences = RunnerPreferences()
         state.runnerVault = RunnerVault()
+        if name == "Your runner" {
+            state.profile.name = "Morgan"
+            state.runnerVault?.body = .female
+            for step in RunnerUnlockPath.all.prefix(7) { state.runnerVault?.record(step) }
+            state.fitnessResults = [.init(date: .now.addingTimeInterval(-60), vo2max: 38, source: "Measured")]
+        }
         if name == "Plan Walk-only" { state.preferences?.preferredWorkout = .walk }
         if name == "Plan metric" { state.preferences?.units = .metric }
         if name == "Symptoms hold" {

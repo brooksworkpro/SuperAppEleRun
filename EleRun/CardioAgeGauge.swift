@@ -228,7 +228,7 @@ struct CardioAgeGauge: View {
     }
 }
 
-private enum GaugeGeometry {
+enum GaugeGeometry {
     static func angle(_ age: Double) -> Double { -210 + (min(75, max(25, age)) - 25) * 4.8 }
     static func point(age: Double, width: CGFloat, radius: CGFloat? = nil) -> CGPoint {
         let radians = angle(age) * .pi / 180
@@ -237,7 +237,7 @@ private enum GaugeGeometry {
     }
 }
 
-private struct GaugeArc: Shape {
+struct GaugeArc: Shape {
     var start: Double
     var end: Double
     var animatableData: AnimatablePair<Double, Double> {
