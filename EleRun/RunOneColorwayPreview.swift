@@ -59,9 +59,7 @@ private struct ColorwayReviewScreen: View {
     }
 
     var body: some View {
-        content.environment(store)
-            .environment(\.accessibilityReduceMotion, mode == "reduced")
-            .preferredColorScheme(.dark)
+        content.environment(store).preferredColorScheme(.dark)
     }
 
     @ViewBuilder private var content: some View {
