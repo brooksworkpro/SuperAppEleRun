@@ -6,12 +6,13 @@ struct RunTwoPreviewLink: ViewModifier {
         content.overlay(alignment: .topLeading) {
             Button("Review colorway") { opened = true }.buttonStyle(.borderedProminent)
         }.fullScreenCover(isPresented: $opened) { RunTwoPreview() }
+            .task { try? await Task.sleep(for: .seconds(1)); opened = true }
     }
 }
 
 private struct RunTwoPreview: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var mode: String?
+    @State private var mode: String? = "moment"
     var body: some View {
         VStack(spacing: 24) {
             Button("Moment") { mode = "moment" }
