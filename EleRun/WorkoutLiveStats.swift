@@ -85,10 +85,6 @@ struct WorkoutLiveStats {
                   let currentSpeed, currentSpeed.isFinite, currentSpeed >= 0 else { return nil }
             return currentSpeed
         }()
-        // A current, quality-checked stationary speed must not be disguised by
-        // movement earlier in the window. Unknown speed alone is not a stop.
-        if let freshSpeed, freshSpeed < 0.3 { return nil }
-
         var meters = 0.0
         var seconds = 0.0
         for index in points.indices.reversed() {
