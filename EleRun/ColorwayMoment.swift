@@ -39,11 +39,11 @@ struct ColorwayMoment: View {
     }
     private var earnedLine: String {
         guard let step else { return "\(theme.name) recolors the whole app." }
-        return "Earned at step \(step.number) · \(step.activityDays) activity days. \(theme.name) recolors the whole app."
+        return "Earned at step \(step.number) · \(step.activityDays) activity day\(step.activityDays == 1 ? "" : "s"). \(theme.name) recolors the whole app."
     }
     private var announcement: String {
         guard let step else { return "New colorway, \(theme.name). \(theme.name) recolors the whole app." }
-        return "New colorway, \(theme.name). Earned at step \(step.number), \(step.activityDays) activity days. \(theme.name) recolors the whole app."
+        return "New colorway, \(theme.name). Earned at step \(step.number), \(step.activityDays) activity day\(step.activityDays == 1 ? "" : "s"). \(theme.name) recolors the whole app."
     }
 
     var body: some View {

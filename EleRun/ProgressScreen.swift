@@ -43,7 +43,8 @@ struct AwardsView: View {
     }
     private var nextUnlockText: String {
         guard let next = store.nextRunnerUnlock else { return "Every piece unlocked" }
-        return "\(next.name) in \(max(0, next.activityDays - store.runnerActivity[.workouts])) activity days"
+        let remainingDays = max(0, next.activityDays - store.runnerActivity[.workouts])
+        return "\(next.name) in \(remainingDays) activity day\(remainingDays == 1 ? "" : "s")"
     }
     private var runnerCard: some View {
         NavigationLink { RunnerCustomizer() } label: {
