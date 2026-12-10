@@ -1,0 +1,122 @@
+import Foundation
+
+/// Display-only readings. Never changes the session clock or recorded capture.
+struct WorkoutLiveStat {
+    let value: String
+    var unit = ""
+    let label: String
+
+    static func pace(_ formatted: String, label: String) -> Self {
+        let parts = formatted.split(separator: " ", maxSplits: 1)
+        return Self(value: parts.first.map(String.init) ?? "—",
+                    unit: parts.count > 1 ? String(parts[1]) : "", label: label)
+    }
+}
+
+struct WorkoutLiveStats {
+    let session: ActiveSession
+    let date: Date
+    let capture: WorkoutCapture?
+    let distanceMeters: Double
+    let currentSpeed: Double?
+    let speedDate: Date?
+    let currentHR: HeartReading?
+    let units: RunUnits
+
+    var completed: Bool { session.elapsed(at: date) >= session.totalSeconds }
+    var outdoor: Bool { session.options?.mode == .outdoor }
+
+    var pace: WorkoutLiveStat {
+        if completed { return averagePace(completed: true) }
+        guard outdoor, let speed = rollingSpeed else { return .pace("—", label: "Pace") }
+        return .pace(units.pace(seconds: 1000 / speed, kilometers: 1), label: "Pace")
+    }
+
+    var third: WorkoutLiveStat {
+        let readings = capture?.heartRate.filter(isWorkoutReading) ?? []
+        if completed {
+            if !readings.isEmpty {
+                let average = readings.reduce(0) { $0 + $1.bpm } / Double(readings.count)
+                return WorkoutLiveStat(value: "\(Int(average))", unit: "bpm", label: "Avg heart rate")
+            }
+            return activeTime(label: "Active time")
+        }
+        // Once this workout has received HR, stale readings stay unavailable
+        // rather than switching the column back to pace or elapsed time.
+        if !readings.isEmpty || currentHR.map(isWorkoutReading) == true {
+            let recent = currentHR.flatMap { reading -> String? in
+                guard isWorkoutReading(reading), date.timeIntervalSince(reading.date) <= 60 else { return nil }
+                return "\(Int(reading.bpm))"
+            }
+            return WorkoutLiveStat(value: recent ?? "—", unit: "bpm", label: "Heart rate")
+        }
+        return outdoor ? averagePace(completed: false) : activeTime(label: "Elapsed")
+    }
+
+    private func isWorkoutReading(_ reading: HeartReading) -> Bool {
+        reading.date >= session.startedAt && reading.date <= date && reading.bpm.isFinite && (30...240).contains(reading.bpm)
+    }
+
+    private func activeTime(label: String) -> WorkoutLiveStat {
+        WorkoutLiveStat(value: WorkoutRecord.clock(session.elapsed(at: date)), label: label)
+    }
+
+    private func averagePace(completed: Bool) -> WorkoutLiveStat {
+        let formatted = outdoor
+            ? units.pace(seconds: session.elapsed(at: date), kilometers: distanceMeters / 1000) : "—"
+        if completed, formatted == "—" {
+            // Missing distance cannot yield a real pace, including indoors.
+            return WorkoutLiveStat(value: outdoor ? "Not recorded" : "Add after", label: "Avg pace")
+        }
+        return .pace(formatted, label: "Avg pace")
+    }
+
+    /// Trailing 15-second accepted-route speed. Clip boundary pairs, never
+    /// bridge pauses/quality gaps, and ignore pre-resume or expired evidence.
+    private var rollingSpeed: Double? {
+        guard !session.isPaused, session.autoPaused != true,
+              let points = capture?.points, let latest = points.last,
+              let resumedAt = session.resumedAt,
+              latest.date >= resumedAt, latest.date <= date,
+              date.timeIntervalSince(latest.date) <= 15 else { return nil }
+        let cutoff = max(date.addingTimeInterval(-15), resumedAt)
+        let freshSpeed: Double? = {
+            guard let speedDate, speedDate >= cutoff, speedDate <= date,
+                  let currentSpeed, currentSpeed.isFinite, currentSpeed >= 0 else { return nil }
+            return currentSpeed
+        }()
+        // A current, quality-checked stationary speed must not be disguised by
+        // movement earlier in the window. Unknown speed alone is not a stop.
+        if let freshSpeed, freshSpeed < 0.3 { return nil }
+
+        var meters = 0.0
+        var seconds = 0.0
+        for index in points.indices.reversed() {
+            guard index > points.startIndex else { break }
+            let end = points[index]
+            if end.date <= cutoff { break }
+            let start = points[index - 1]
+            let wallSeconds = end.date.timeIntervalSince(start.date)
+            let activeSeconds = end.elapsed - start.elapsed
+            guard start.date >= resumedAt, end.date <= date,
+                  start.segment == end.segment, wallSeconds > 0, wallSeconds <= 15,
+                  activeSeconds.isFinite, activeSeconds > 0, activeSeconds <= 15 else { continue }
+            let distance: Double
+            if let before = start.cumulativeDistanceMeters, let after = end.cumulativeDistanceMeters {
+                distance = after - before
+            } else {
+                distance = end.location.distance(from: start.location)
+            }
+            guard distance.isFinite, distance >= 0, distance / activeSeconds < 8 else { continue }
+            let fraction = min(1, end.date.timeIntervalSince(cutoff) / wallSeconds)
+            meters += distance * fraction
+            seconds += activeSeconds * fraction
+        }
+        if seconds > 0 {
+            let speed = meters / seconds
+            return speed >= 0.3 ? speed : nil
+        }
+        guard let freshSpeed, freshSpeed >= 0.3, freshSpeed < 8 else { return nil }
+        return freshSpeed
+    }
+}

@@ -53,33 +53,35 @@ struct ActiveWorkoutPanel: View {
     }
 
     private var metrics: some View {
-        let outdoor = session.options?.mode == .outdoor
-        let reading = WorkoutDistanceReading(kilometers: outdoor ? runtime.distanceMeters / 1000 : nil,
+        let stats = WorkoutLiveStats(session: session, date: date, capture: runtime.capture ?? session.capture,
+            distanceMeters: runtime.distanceMeters, currentSpeed: runtime.currentSpeed,
+            speedDate: runtime.currentSpeedDate, currentHR: runtime.currentHR, units: journal.preferences.units)
+        let reading = WorkoutDistanceReading(kilometers: stats.outdoor ? runtime.distanceMeters / 1000 : nil,
                                              units: journal.preferences.units)
+        let missingDistance = stats.completed && reading.value == "—"
+        let distanceValue = missingDistance ? (stats.outdoor ? "Not recorded" : "Add after") : reading.value
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: Space.x16)) : AnyLayout(HStackLayout(spacing: Space.x8))
         return VStack(spacing: 0) {
             hairline.frame(height: 1)
             layout {
-                metric(value: reading.value, unit: reading.unit, label: outdoor ? "Distance" : "Add after")
+                metric(value: distanceValue, unit: missingDistance ? "" : reading.unit,
+                       label: stats.outdoor || stats.completed ? "Distance" : "Add after")
                     .accessibilityLabel("Distance")
-                    .accessibilityValue(outdoor ? spokenMetricValue(reading.value, unit: reading.unit) : "add after")
+                    .accessibilityValue(stats.outdoor
+                        ? spokenMetricValue(distanceValue, unit: missingDistance ? "" : reading.unit) : "add after")
                 metricDivider
-                if outdoor {
-                    paceMetric
-                    metricDivider
-                }
-                metric(value: recentHeartRate(at: date), unit: "bpm", label: "Heart rate")
+                metric(stats.pace)
+                metricDivider
+                metric(stats.third)
             }
             .padding(.vertical, Space.x16).fixedSize(horizontal: false, vertical: true)
             hairline.frame(height: 1)
         }
     }
 
-    private var paceMetric: some View {
-        let parts = currentPace.split(separator: " ", maxSplits: 1)
-        return metric(value: parts.first.map(String.init) ?? "—",
-                      unit: parts.count > 1 ? String(parts[1]) : "", label: "Pace")
+    private func metric(_ reading: WorkoutLiveStat) -> some View {
+        metric(value: reading.value, unit: reading.unit, label: reading.label)
     }
 
     private func metric(value: String, unit: String, label: String) -> some View {
@@ -110,16 +112,6 @@ struct ActiveWorkoutPanel: View {
         else { hairline.frame(width: 1) }
     }
     private var hairline: some View { Rectangle().fill(RunStyle.hairline(scheme)) }
-
-    private var currentPace: String {
-        guard let speed = runtime.currentSpeed, speed >= 0.3, !session.isPaused else { return "—" }
-        return journal.preferences.units.pace(seconds: 1000 / speed, kilometers: 1)
-    }
-    private func recentHeartRate(at date: Date) -> String {
-        guard let hr = runtime.currentHR, date.timeIntervalSince(hr.date) >= 0,
-              date.timeIntervalSince(hr.date) <= 60 else { return "—" }
-        return "\(Int(hr.bpm))"
-    }
 
     private var coachLine: some View {
         let completed = session.elapsed(at: date) >= session.totalSeconds

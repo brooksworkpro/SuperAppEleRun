@@ -7,6 +7,8 @@ final class WorkoutRuntime {
     let gps = WorkoutGPS()
     let motion = WorkoutMotion()
     @ObservationIgnored private var lastLocation: CLLocation?
+    // Display-only freshness for the live pace fallback; capture is unchanged.
+    var currentSpeedDate: Date? { lastLocation?.timestamp }
     var distanceMeters: Double = 0
     var currentSpeed: Double?
     var currentHR: HeartReading?
