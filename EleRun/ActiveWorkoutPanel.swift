@@ -35,7 +35,9 @@ struct ActiveWorkoutPanel: View {
                     .foregroundStyle(RunStyle.accentText)
             }
             if let status = runtime.status { Text(status).foregroundStyle(RunStyle.accentText) }
-            if session.isPaused { Text(session.autoPaused == true ? "Auto-paused" : "Paused") }
+            if session.isPaused, session.elapsed(at: date) < session.totalSeconds {
+                Text(session.autoPaused == true ? "Auto-paused" : "Paused")
+            }
             if session.options?.mode == .outdoor, !runtime.gps.hasFix {
                 Label(runtime.gps.status(units: journal.preferences.units), systemImage: "location")
                 if runtime.gps.denied {

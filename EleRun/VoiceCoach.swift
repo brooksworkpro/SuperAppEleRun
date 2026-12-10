@@ -34,7 +34,8 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private var options = WorkoutOptions()
     var onInterruption: (() -> Void)?
     var onRouteLoss: (() -> Void)?
-    var onFailure: (() -> Void)?
+    var onFailure: ((any Error) -> Void)?
+    var onSuccess: (() -> Void)?
 
     override init() {
         super.init()
@@ -155,6 +156,9 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         let voice = options.selectedCoach
         playbackID = id
         pendingSpeechIsChatty = requiresChatty
+        // Acquire protection synchronously: completion stops outdoor sensors
+        // immediately after requesting this cue, before asynchronous decoding.
+        beginCueBackgroundTask()
         cueTask = Task { [weak self] in
             guard let self else { return }
             do {
@@ -178,6 +182,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                     cueTask = nil
                     pendingSpeechIsChatty = nil
                     playbackID = nil
+                    releaseAudio()
                     return
                 }
                 let audio = AVAudioSession.sharedInstance()
@@ -185,7 +190,6 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 try audio.setCategory(.playback, mode: .voicePrompt, options: [.interruptSpokenAudioAndMixWithOthers, .duckOthers])
                 try audio.setActive(true)
                 audioActive = true
-                beginCueBackgroundTask()
                 guard next.prepareToPlay() else { throw PlaybackError.unableToPlay }
                 player = next
                 playingSpeechIsChatty = requiresChatty
@@ -200,16 +204,14 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 history.played(url, coach: voice)
                 cueTask = nil
                 pendingSpeechIsChatty = nil
+                if player == nil { releaseAudio() }
                 NSLog("EleRun playing original coach recording: %@", url.lastPathComponent)
             } catch {
                 // A canceled decode must never stop or unduck a newer, higher-priority cue.
                 guard playbackID == id else { return }
                 cancelPlayback()
                 releaseAudio()
-                if !(error is CancellationError) {
-                    NSLog("EleRun could not play an original workout recording.")
-                    onFailure?()
-                }
+                if !(error is CancellationError) { onFailure?(error) }
             }
         }
     }
@@ -220,12 +222,12 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         cancelPlayback()
         let id = UUID()
         playbackID = id
+        beginCueBackgroundTask()
         do {
             let audio = AVAudioSession.sharedInstance()
             try audio.setCategory(.playback, mode: .voicePrompt, options: [.interruptSpokenAudioAndMixWithOthers, .duckOthers])
             try audio.setActive(true)
             audioActive = true
-            beginCueBackgroundTask()
             let duration = try alerts.play(volume: 0.8)
             cueTask = Task { [weak self] in
                 do { try await Task.sleep(for: .seconds(duration)) }
@@ -235,13 +237,13 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
                 playbackID = nil
                 cueTask = nil
                 releaseAudio()
+                onSuccess?()
             }
         } catch {
             guard playbackID == id else { return }
             cancelPlayback()
             releaseAudio()
-            NSLog("EleRun could not play a workout transition tone.")
-            onFailure?()
+            onFailure?(error)
         }
     }
 
@@ -301,7 +303,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
 
     private func beginCueBackgroundTask() {
         guard backgroundTask == .invalid else { return }
-        // Finishes an audible cue already in progress; never loops silent audio.
+        // Covers loading and finishing one audible cue; never loops silent audio.
         backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Workout cue") { [weak self] in
             Task { @MainActor in self?.stop() }
         }
@@ -316,7 +318,9 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
             }
             audioActive = false
         }
-        if backgroundTask != .invalid {
+        // A priority cue may already be waiting for the previous recording's
+        // quiet gap. Keep its protection until it plays, fails or is canceled.
+        if cueTask == nil, player == nil, backgroundTask != .invalid {
             UIApplication.shared.endBackgroundTask(backgroundTask)
             backgroundTask = .invalid
         }
@@ -329,16 +333,17 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
 
     nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: (any Error)?) {
         let id = ObjectIdentifier(player)
-        Task { @MainActor in self.finished(id, successfully: false) }
+        Task { @MainActor in self.finished(id, successfully: false, error: error) }
     }
 
-    private func finished(_ id: ObjectIdentifier, successfully: Bool) {
+    private func finished(_ id: ObjectIdentifier, successfully: Bool, error: (any Error)? = nil) {
         guard player.map(ObjectIdentifier.init) == id else { return }
         player = nil
         playingSpeechIsChatty = false
         quietUntil = .now.addingTimeInterval(cueGap)
         releaseAudio()
-        if !successfully { onFailure?() }
+        if successfully { onSuccess?() }
+        else { onFailure?(error ?? PlaybackError.unableToPlay) }
     }
 
     private enum PlaybackError: Error { case missingRecording, unableToPlay }

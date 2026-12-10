@@ -17,7 +17,7 @@ struct WorkoutTouchLockView: View {
                         Image(systemName: "lock.fill").font(RunType.title)
                             .foregroundStyle(RunStyle.accentText).accessibilityHidden(true)
                         WorkoutPhaseHero(session: session, date: context.date, showsNext: false)
-                        recordingLabels
+                        recordingLabels(at: context.date)
                         Spacer(minLength: 16)
                     }
                     .frame(minHeight: max(0, geometry.size.height - 40)).padding(20)
@@ -28,18 +28,20 @@ struct WorkoutTouchLockView: View {
         .accessibilityIdentifier("workout.lockedScreen")
     }
 
-    private var recordingLabels: some View {
+    private func recordingLabels(at date: Date) -> some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 20) { labels }
-            VStack(spacing: 12) { labels }
+            HStack(spacing: 20) { labels(at: date) }
+            VStack(spacing: 12) { labels(at: date) }
         }
         .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private var labels: some View {
-        Label(session.isPaused ? "Paused" : "Recording",
-              systemImage: session.isPaused ? "pause.fill" : "circle.fill")
+    @ViewBuilder private func labels(at date: Date) -> some View {
+        if session.elapsed(at: date) < session.totalSeconds {
+            Label(session.isPaused ? "Paused" : "Recording",
+                  systemImage: session.isPaused ? "pause.fill" : "circle.fill")
+        }
         Label(session.options?.voice == true ? "Voice on" : "Voice off",
               systemImage: session.options?.voice == true ? "speaker.wave.2" : "speaker.slash")
     }

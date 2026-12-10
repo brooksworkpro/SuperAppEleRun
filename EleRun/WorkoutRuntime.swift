@@ -31,6 +31,7 @@ final class WorkoutRuntime {
     @ObservationIgnored private var stationarySince: Date?
     @ObservationIgnored private var movingSince: Date?
     @ObservationIgnored private var manualGraceUntil: Date = .distantPast
+    private static let audioFailureStatus = "Audio unavailable. Check volume and output in Control Center."
 
     init(journal: EleRunStore) {
         self.journal = journal
@@ -40,8 +41,13 @@ final class WorkoutRuntime {
             self?.lastLocation = nil
         }
         motion.onChange = { [weak self] in self?.detectStop() }
-        coach.onFailure = { [weak self] in
-            self?.status = "Audio unavailable. Check volume and output in Control Center."
+        coach.onFailure = { [weak self] error in
+            NSLog("EleRun workout cue failed: %@", error as NSError)
+            self?.status = Self.audioFailureStatus
+        }
+        coach.onSuccess = { [weak self] in
+            guard let self, status == Self.audioFailureStatus else { return }
+            status = nil
         }
         coach.onInterruption = { [weak self] in
             self?.status = "Audio interrupted · workout paused. Resume when you are ready."
@@ -202,8 +208,8 @@ final class WorkoutRuntime {
             if elapsed >= session.totalSeconds {
                 if !ended {
                     ended = true
-                    journal.pauseSession()
                     coach.finish()
+                    journal.pauseSession()
                 }
             } else { cue(session) }
             if journal.preferences.healthRequested == true && Date.now.timeIntervalSince(lastHeartQuery) >= 15 {
@@ -278,10 +284,10 @@ final class WorkoutRuntime {
 
     func recordForReview() -> WorkoutRecord? {
         guard let journal, let session = journal.state.activeSession else { return nil }
+        if !ended { ended = true; coach.finish() }
         journal.pauseSession()
         recorder?.finishElevation()
         persist(force: true)
-        if !ended { coach.finish(); ended = true }
         var capture = recorder?.capture ?? session.capture
         capture?.startedAt = session.startedAt
         capture?.finishedAt = .now

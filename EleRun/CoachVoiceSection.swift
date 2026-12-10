@@ -32,7 +32,12 @@ struct CoachVoiceSection: View {
         }
         .listRowBackground(RunStyle.card(scheme))
         .listRowSeparatorTint(ember ? RunStyle.border : nil)
-        .onAppear { speaker.onFailure = { previewFailed = true } }
+        .onAppear {
+            speaker.onFailure = { error in
+                NSLog("EleRun coach preview failed: %@", error as NSError)
+                previewFailed = true
+            }
+        }
         .onDisappear { speaker.stop() }
         .onChange(of: journal.workoutOptions) { _, _ in speaker.stop() }
         .alert("Voice preview couldn't play", isPresented: $previewFailed) {
