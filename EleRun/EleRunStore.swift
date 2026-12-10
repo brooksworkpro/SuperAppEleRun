@@ -11,6 +11,7 @@ final class EleRunStore {
     func refreshCurrentDate() { currentDate = .now }
     var errorMessage: String?
     var celebration: String?
+    private(set) var checkingWorkoutHeartRate: Set<UUID> = []
     @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private let activeSessionURL: URL
     @ObservationIgnored private var preservesUnreadableFile = false
@@ -306,7 +307,30 @@ final class EleRunStore {
         if level > oldLevel && !state.isDemo {
             celebration = "Level \(level) unlocked. Consistency is your superpower."
         }
+        Task { await refreshWorkoutHeartRate(workout.id) }
         return true
+    }
+
+    /// Re-read only the heart-rate fields on the latest record after the Health await.
+    /// Never re-enter saveWorkout: this is not a new workout, edit or reward event.
+    func refreshWorkoutHeartRate(_ id: UUID, recentOnly: Bool = true) async {
+        guard canBackUpJournal, !state.isDemo, preferences.healthRequested == true,
+              health.isAvailable, !checkingWorkoutHeartRate.contains(id),
+              let capture = state.workouts.first(where: { $0.id == id })?.capture,
+              let window = WorkoutHeartRateWindow(capture),
+              !recentOnly || window.isRecent() else { return }
+        checkingWorkoutHeartRate.insert(id)
+        defer { checkingWorkoutHeartRate.remove(id) }
+        guard let samples = await health.workoutHeartRate(start: window.start, end: window.end, pauses: window.pauses),
+              !Task.isCancelled, canBackUpJournal, !state.isDemo, preferences.healthRequested == true,
+              let index = state.workouts.firstIndex(where: { $0.id == id }),
+              let latest = state.workouts[index].capture,
+              WorkoutHeartRateWindow(latest) == window else { return }
+        let merged = WorkoutHeartRate.merging(samples, into: latest)
+        guard merged.heartRate != latest.heartRate || merged.heartRateSource != latest.heartRateSource else { return }
+        var next = state
+        next.workouts[index].capture = merged
+        _ = commit(next)
     }
 
     func deleteWorkout(_ id: UUID) {

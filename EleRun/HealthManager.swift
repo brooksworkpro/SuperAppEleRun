@@ -154,6 +154,31 @@ final class HealthManager {
         } catch { return nil }
     }
 
+    /// All actual samples for the captured interval, never a new permission request.
+    /// Read denial can appear as a successful empty query; Apple keeps read access private.
+    func workoutHeartRate(start: Date, end: Date, pauses: [WorkoutPause]) async -> [HealthReading]? {
+        guard isAvailable, end > start, end.timeIntervalSince(start).isFinite else { return nil }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end,
+            options: [.strictStartDate, .strictEndDate])
+        let query = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: predicate)],
+            sortDescriptors: [SortDescriptor(\.endDate)])
+        do {
+            let samples = try await query.result(for: store)
+            let unit = HKUnit.count().unitDivided(by: .minute())
+            return samples.compactMap { sample -> HealthReading? in
+                let bpm = sample.quantity.doubleValue(for: unit)
+                guard WorkoutHeartRateWindow.includes(sample.endDate, bpm: bpm,
+                    start: start, end: end, pauses: pauses) else { return nil }
+                return HealthReading(id: sample.uuid, value: bpm, date: sample.endDate,
+                    source: sample.sourceRevision.source.name)
+            }.sorted {
+                if $0.date != $1.date { return $0.date < $1.date }
+                return $0.id.uuidString < $1.id.uuidString
+            }
+        } catch { return nil }
+    }
+
     func currentHeartRate() async -> HeartReading? {
         guard isAvailable else { return nil }
         do {

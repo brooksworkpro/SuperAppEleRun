@@ -79,6 +79,8 @@ struct WorkoutCapture: Codable, Equatable {
     var splits: [WorkoutSplit] = []
     var gaps: Int = 0
     var heartRate: [HeartReading] = []
+    // Optional for journals and backups created before post-run Health checks.
+    var heartRateSource: String?
     var pauses: [WorkoutPause] = []
     var recordedDistanceKM: Double? {
         guard mode == .outdoor, distanceMeters.isFinite, distanceMeters > 0 else { return nil }

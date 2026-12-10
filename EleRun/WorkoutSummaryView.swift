@@ -50,6 +50,7 @@ struct WorkoutSummaryView: View {
         message: { Text(store.health.exportMessage ?? "") }
         .task {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { confirmed = true }
+            await store.refreshWorkoutHeartRate(workoutID)
         }
     }
 
@@ -95,7 +96,10 @@ struct WorkoutSummaryView: View {
                 WorkoutSplitsCard(capture: capture, units: units)
                 WorkoutElevationChart(capture: capture, units: units)
             }
-            WorkoutSummaryDetails(workout: workout, units: units)
+            WorkoutSummaryDetails(workout: workout, units: units,
+                healthConnected: !store.state.isDemo && store.preferences.healthRequested == true && store.health.isAvailable,
+                checkingHeartRate: store.checkingWorkoutHeartRate.contains(workoutID),
+                checkHeartRate: { Task { await store.refreshWorkoutHeartRate(workoutID, recentOnly: false) } })
             if let receipt {
                 WorkoutSummaryRewards(unlocks: receipt.unlocks, medals: receipt.medals, levelMessage: receipt.levelMessage)
                 WorkoutActivityFact(workout: workout)

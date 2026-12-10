@@ -8,7 +8,25 @@ struct WorkoutSummaryStats: View {
         Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 2)
     }
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
+        let heartRate = WorkoutHeartRate(capture: workout.capture)
+        VStack(alignment: .leading, spacing: 16) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 24) {
+                primaryTiles
+                if heartRate.hasFullCoverage, let average = heartRate.average, let maximum = heartRate.maximum {
+                    MetricTile(title: "Avg heart rate", value: "\(Int(average.rounded()))", unit: "bpm")
+                        .accessibilityIdentifier("workout.averageHeartRate")
+                    MetricTile(title: "Max heart rate", value: "\(Int(maximum.rounded()))", unit: "bpm")
+                        .accessibilityIdentifier("workout.maxHeartRate")
+                }
+            }
+            if heartRate.hasFullCoverage {
+                Text(heartRate.sourceCaption).font(RunType.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("workout.heartRateSource")
+            }
+        }.emberCard()
+    }
+
+    @ViewBuilder private var primaryTiles: some View {
             MetricTile(title: "Distance", value: distance, unit: workout.completedDistanceKM == nil ? "" : units.distanceSymbol)
                 .accessibilityIdentifier("workout.completedDistance")
             MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec")
@@ -19,7 +37,6 @@ struct WorkoutSummaryStats: View {
             } else {
                 MetricTile(title: "Activity minutes", value: "\(Int(workout.heartMinutes))", unit: "min")
             }
-        }.emberCard()
     }
     private var distance: String {
         guard let km = workout.completedDistanceKM else { return "—" }
@@ -30,11 +47,16 @@ struct WorkoutSummaryStats: View {
 struct WorkoutSummaryDetails: View {
     let workout: WorkoutRecord
     let units: RunUnits
+    var healthConnected = false
+    var checkingHeartRate = false
+    var checkHeartRate: (() -> Void)?
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Details").font(RunType.headline)
             WorkoutClockTimes(workout: workout)
             if let capture = workout.capture { captureDetails(capture) }
+            WorkoutHeartRateDetails(capture: workout.capture, healthConnected: healthConnected,
+                isChecking: checkingHeartRate, checkAgain: checkHeartRate)
             if !workout.note.isEmpty {
                 Divider()
                 Text(workout.note).font(RunType.body)
@@ -54,11 +76,6 @@ struct WorkoutSummaryDetails: View {
         if let terrain = workout.terrainEffortKM {
             LabeledContent("Hill effort", value: units.terrainEffort(terrain))
                 .accessibilityIdentifier("workout.terrainEffort")
-        }
-        if let average = capture.averageHR {
-            LabeledContent("Mean sampled heart rate", value: "\(Int(average.rounded())) bpm")
-            Text("Available Health samples only. Coverage may be incomplete.")
-                .font(RunType.caption).foregroundStyle(.secondary)
         }
         if capture.gaps > 0 {
             Text("\(capture.gaps) GPS gaps. Distance and elevation may be incomplete.")

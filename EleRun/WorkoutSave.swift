@@ -73,6 +73,15 @@ struct WorkoutSaveDraft {
         record.effort = effort
         record.note = note
         record.training?.feeling = feeling
+        // A Health check may finish while this edit draft is open. Keep its readings
+        // without replacing any reviewed fields or changing the recorded interval.
+        if let latest = store.state.workouts.first(where: { $0.id == original.id })?.capture,
+           var capture = record.capture,
+           WorkoutHeartRateWindow(capture) == WorkoutHeartRateWindow(latest) {
+            capture.heartRate = latest.heartRate
+            capture.heartRateSource = latest.heartRateSource
+            record.capture = capture
+        }
         let wasExisting = store.state.workouts.contains { $0.id == original.id }
         let oldVault = store.runnerVault
         let oldUnlocks = Set(RunnerUnlockPath.all.filter { oldVault.hasUnlocked($0.id) }.map(\.id))

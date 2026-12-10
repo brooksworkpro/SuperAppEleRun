@@ -1,0 +1,113 @@
+import Foundation
+
+/// Recorded bounds, not edited workout dates or durations. Pauses are half-open:
+/// the instant of pausing is excluded; a reading at the instant of resuming is active.
+struct WorkoutHeartRateWindow: Equatable {
+    let start: Date
+    let end: Date
+    let pauses: [WorkoutPause]
+
+    init?(_ capture: WorkoutCapture) {
+        guard let start = capture.startedAt, let end = capture.finishedAt,
+              end > start, end.timeIntervalSince(start).isFinite else { return nil }
+        self.start = start
+        self.end = end
+        pauses = capture.pauses
+    }
+
+    func isRecent(at now: Date = .now) -> Bool {
+        let age = now.timeIntervalSince(end)
+        return age >= 0 && age <= 48 * 60 * 60
+    }
+
+    static func includes(_ date: Date, bpm: Double, start: Date, end: Date,
+                         pauses: [WorkoutPause]) -> Bool {
+        guard bpm.isFinite, (30...240).contains(bpm), date >= start, date <= end else { return false }
+        return !pauses.contains { date >= $0.start && ($0.end.map { date < $0 } ?? true) }
+    }
+
+    func includes(_ reading: HeartReading) -> Bool {
+        Self.includes(reading.date, bpm: reading.bpm, start: start, end: end, pauses: pauses)
+    }
+
+    /// Union overlapping pauses before projecting readings onto active time.
+    var activeIntervals: [DateInterval] {
+        var cursor = start
+        var intervals: [DateInterval] = []
+        for pause in pauses.sorted(by: { $0.start < $1.start }) {
+            let began = max(start, min(end, pause.start))
+            let ended = max(began, min(end, pause.end ?? end))
+            if began > cursor { intervals.append(DateInterval(start: cursor, end: began)) }
+            cursor = max(cursor, ended)
+        }
+        if cursor < end { intervals.append(DateInterval(start: cursor, end: end)) }
+        return intervals
+    }
+}
+
+/// Display-only coverage and a narrow merge. No pace, effort, credit or training inputs.
+struct WorkoutHeartRate {
+    let readings: [HeartReading]
+    let hasFullCoverage: Bool
+    let source: String?
+
+    init(capture: WorkoutCapture?) {
+        source = capture?.heartRateSource
+        guard let capture else { readings = []; hasFullCoverage = false; return }
+        let window = WorkoutHeartRateWindow(capture)
+        var seen: Set<Date> = []
+        readings = capture.heartRate.filter {
+            $0.bpm.isFinite && (30...240).contains($0.bpm)
+                && (window?.includes($0) ?? true) && seen.insert($0.date).inserted
+        }.sorted { $0.date < $1.date }
+        hasFullCoverage = Self.coversActiveMinutes(readings, capture: capture, window: window)
+    }
+
+    var average: Double? {
+        guard !readings.isEmpty else { return nil }
+        return readings.reduce(0) { $0 + $1.bpm } / Double(readings.count)
+    }
+    var maximum: Double? { readings.map(\.bpm).max() }
+    var sourceCaption: String {
+        guard let source, !source.isEmpty else { return "From Apple Health." }
+        return "From \(source) via Apple Health."
+    }
+
+    private static func coversActiveMinutes(_ readings: [HeartReading], capture: WorkoutCapture,
+                                           window: WorkoutHeartRateWindow?) -> Bool {
+        guard let window, !readings.isEmpty else { return false }
+        let intervals = window.activeIntervals
+        let wallActive = intervals.reduce(0) { $0 + $1.duration }
+        let recorded = capture.recordedSeconds.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
+        let duration = min(recorded ?? wallActive, wallActive)
+        let minutes = ceil(duration / 60)
+        guard minutes > 0, minutes <= Double(readings.count) else { return false }
+        let required = Int(minutes)
+        var buckets: Set<Int> = []
+        for reading in readings {
+            let offset = intervals.reduce(0.0) { elapsed, interval in
+                elapsed + max(0, min(reading.date, interval.end).timeIntervalSince(interval.start))
+            }
+            guard offset <= duration else { continue }
+            buckets.insert(min(required - 1, Int(offset / 60)))
+        }
+        return buckets.count == required
+    }
+
+    static func merging(_ samples: [HealthReading], into capture: WorkoutCapture) -> WorkoutCapture {
+        guard let window = WorkoutHeartRateWindow(capture) else { return capture }
+        let eligible = samples.filter { window.includes(HeartReading(date: $0.date, bpm: $0.value)) }
+        // Empty or failed reads never erase previously saved samples or attribution.
+        guard !eligible.isEmpty else { return capture }
+        var byDate: [Date: HeartReading] = [:]
+        for reading in capture.heartRate where byDate[reading.date] == nil { byDate[reading.date] = reading }
+        for sample in eligible where byDate[sample.date] == nil {
+            byDate[sample.date] = HeartReading(date: sample.date, bpm: sample.value)
+        }
+        var merged = capture
+        merged.heartRate = byDate.values.sorted { $0.date < $1.date }
+        let names = Set(eligible.map(\.source).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+        if !names.isEmpty { merged.heartRateSource = names.sorted().joined(separator: ", ") }
+        return merged
+    }
+}
