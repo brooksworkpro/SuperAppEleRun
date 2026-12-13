@@ -1,0 +1,44 @@
+# EleRun
+
+Native SwiftUI iPhone app for walk/jog training and heart fitness: adaptive offline walk & jog plans, GPS workouts with voice coaching and a Live Activity, guided fitness tests, a cardio-age estimate, awards and a customizable runner. Dark only, neon-orange "Ember" branding, every feature free (optional App Store tips only).
+
+This file is the short guide. The detailed, authoritative notes live in `.superapp/memory.md` and `.superapp/memory/*.md` (accounts, storage, training, fitness tests, coaching, payments, design). Read the relevant note before changing a feature, and update it when a decision changes.
+
+## Layout
+- `EleRun/` app target (SwiftUI, Swift 6, iOS 17+, iPhone only, portrait).
+- `EleRunWidgets/` widget extension: Live Activity with lock-screen pause/resume.
+- `WorkoutShared/` sources compiled into both targets (ActivityKit attributes, pause intent).
+- `scripts/` voice-line scripts and coach-audio production tools, plus `testflight.sh`.
+- `Branding/` source artwork. The app icon in `Assets.xcassets` is used verbatim.
+- Dependency: RevenueCat (Swift Package, pinned `exactVersion` in `project.yml`).
+
+## Build
+- `project.yml` (XcodeGen) is the source of truth. Never hand-edit `EleRun.xcodeproj`. After any change to `project.yml`, regenerate and commit the result:
+  ```bash
+  xcodegen generate
+  ```
+  Keep `settingPresets: none` in `project.yml`: XcodeGen's default presets would add settings the project never had, including making the app universal (iPad).
+- The Homebrew installer switched `xcode-select` to the Command Line Tools. Command-line builds need full Xcode, so prefix them with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (the TestFlight script does this itself), or switch back with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
+- Simulator build (the only local check; the owner has no Developer Mode device):
+  ```bash
+  xcodebuild -project EleRun.xcodeproj -scheme EleRun -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/DerivedData build
+  ```
+- TestFlight: `scripts/testflight.sh` archives Release, sets `CURRENT_PROJECT_VERSION` to a UTC timestamp (`YYYYMMDDHHMM`, always higher than earlier builds) and uploads to App Store Connect. The marketing version stays `1.1.0` unless the owner says otherwise. The owner tests only through TestFlight.
+
+## Signing and identity (do not change)
+- Automatic signing, team `DXUVM4ZPS6` (Travis Brooks), from Xcode › Settings › Accounts.
+- Bundle IDs: app `app.rork.7j5j2p2uu7hr0fcg8wx53`, widgets `app.rork.7j5j2p2uu7hr0fcg8wx53.widgets`.
+- `project.yml` must keep `com.apple.developer.healthkit: true` and `com.apple.developer.applesignin: [Default]` for every configuration, including Release/archive, plus both Health usage descriptions. Confirming entitlements needs a real signed archive/export inspection, not a simulator build.
+- Never delete the app, reset the journal or permissions to repair signing.
+
+## Rules that apply everywhere
+- Don't change behavior unless asked: preserve controls, layout, copy, calculations, unlocks, saved data formats and IDs. Visual work never changes training, rewards, units, Health, accounts/backup, purchases or coach playback.
+- Data safety: the journal lives at Application Support `EleRun/health-journal-v1.json` (active workout in `active-session.json`). Atomic writes; never overwrite or upload unreadable data; seed samples only when no journal exists. Details: `storage.md`.
+- Science honesty: cardio age is an estimate (HUNT3 interpolation), not biological age or clinical validation. No fake "Connected", Pro or medical claims; no workout-generated fitness gains. The owner's 10% progression ceiling is a conservative app rule, not a validated formula.
+- Copy: short and direct, no motivational filler or scattered disclaimers. Use "profile/progress/history/data", never "journal" in UI. Only the You tab carries "Consult your doctor prior to exercise. This app is not health advice."
+- Design: use `Theme.swift` tokens and `DesignSystem.swift` components; dark only; five tabs Today/Plan/Progress/Awards/You. Routine taps stay silent; haptics only for workout start/phase/finish, holds, milestones/rewards and test reveals, gated by the You haptics setting.
+- Apple Health is optional and read-private; never infer denial, never write silently. Accounts are optional Supabase backup (not iCloud). Tips go through RevenueCat; the external tip link is permanently removed.
+- Debug regression checks are explicit, in-memory and DEBUG-only; never run at startup. Remove preview/review fixtures before committing.
+
+## Testing limits
+The Simulator cannot confirm real motion, locked-screen GPS, coaching audio/ducking, haptics, Health export, Apple sign-in or distribution entitlements. Say so rather than claiming them; those need a TestFlight build on the owner's iPhone.
