@@ -36,6 +36,7 @@ struct ActiveWorkoutPanel: View {
                     .foregroundStyle(RunStyle.accentText)
             }
             if let status = runtime.status { Text(status).foregroundStyle(RunStyle.accentText) }
+            if let note = WatchWorkoutLink.shared.status { Text(note) }
             if session.isPaused, session.elapsed(at: date) < session.totalSeconds {
                 Text(session.autoPaused == true ? "Auto-paused" : "Paused")
             }

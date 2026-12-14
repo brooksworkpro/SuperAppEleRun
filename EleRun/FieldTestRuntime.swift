@@ -24,8 +24,12 @@ final class FieldTestRuntime {
     private(set) var pedometerMeters: Double = 0
     /// iOS 26+: live heart rate readings from the workout session, start to 15 s past the finish.
     private(set) var liveReadings: [HeartReading] = []
-    /// The live reading closest to the finish, within 15 seconds.
-    var finishReading: HeartReading? { finishedAt.flatMap { LiveHeartRate.finishReading(liveReadings, finish: $0) } }
+    /// Readings from the Apple Watch, over the same span.
+    private(set) var watchReadings: [HeartReading] = []
+    /// The live reading closest to the finish, within 15 seconds, from the best live source.
+    var finishReading: LiveHeartRate.FinishReading? {
+        finishedAt.flatMap { LiveHeartRate.finishReading(watch: watchReadings, sensor: liveReadings, finish: $0) }
+    }
     let kind: FieldTestKind
     let gps = WorkoutGPS()
     private let motion = FieldTestPedometer()
@@ -50,6 +54,7 @@ final class FieldTestRuntime {
     private var liveHealth: HKHealthStore?
     private var liveHeartRate = false
     private var liveEnd: Task<Void, Never>?
+    private var watchToken: UUID?
 
     init(kind: FieldTestKind) {
         self.kind = kind
@@ -66,6 +71,7 @@ final class FieldTestRuntime {
         guard phase == .ready || phase == .aborted else { return }
         cleanup()
         liveReadings = []
+        watchReadings = []
         liveHealth = health
         liveHeartRate = heartRate
         if #available(iOS 26, *), let health {
@@ -150,6 +156,7 @@ final class FieldTestRuntime {
             phase = .finished
             signalFinish()
         }
+        updateWatch()
     }
     private func received(_ location: CLLocation) {
         guard phase == .locating || phase == .countdown || phase == .running || finalizingDistance else { return }
@@ -192,16 +199,29 @@ final class FieldTestRuntime {
     }
 
     private func receiveLiveHeartRate(_ reading: HeartReading) {
-        guard let startedAt, reading.date >= startedAt, reading.bpm.isFinite, (30...240).contains(reading.bpm),
-              reading.date <= (finishedAt ?? .distantFuture).addingTimeInterval(LiveHeartRate.finishWindow),
-              !LiveHeartRate.contains(liveReadings, reading) else { return }
+        guard accepts(reading), !LiveHeartRate.contains(liveReadings, reading) else { return }
         liveReadings.append(reading)
     }
 
+    private func receiveWatchHeartRate(_ reading: HeartReading) {
+        guard accepts(reading), !LiveHeartRate.contains(watchReadings, reading) else { return }
+        watchReadings.append(reading)
+    }
+
+    /// Real readings from the start to 15 seconds past the finish.
+    private func accepts(_ reading: HeartReading) -> Bool {
+        guard let startedAt else { return false }
+        return reading.date >= startedAt && reading.bpm.isFinite && (30...240).contains(reading.bpm)
+            && reading.date <= (finishedAt ?? .distantFuture).addingTimeInterval(LiveHeartRate.finishWindow)
+    }
+
     private func begin(at location: CLLocation) {
-        if #available(iOS 26, *), let session = live as? BackgroundWorkoutSession, let liveHealth {
-            session.start(health: liveHealth, setup: liveSetup, at: location.timestamp)
+        // Heart rate source order: the Apple Watch, then the iOS 26+ session's sensor. While the
+        // watch runs, the iPhone's own session waits, prepared.
+        if liveHeartRate {
+            watchToken = WatchWorkoutLink.shared.begin(walking: kind == .rockport, outdoor: true, handlers: watchHandlers())
         }
+        if watchToken == nil { startPhoneSession(at: location.timestamp) }
         startedAt = location.timestamp
         let fixAge = max(0, Date.now.timeIntervalSince(location.timestamp))
         startInstant = testClock.now.advanced(by: .seconds(-fixAge))
@@ -340,6 +360,7 @@ final class FieldTestRuntime {
         finalizingDistance = false
         phase = .finished
         signalFinish()
+        updateWatch()
         // Readings just after the finish can be the closest one.
         cleanup(heartRateFor: LiveHeartRate.finishWindow)
     }
@@ -386,7 +407,7 @@ final class FieldTestRuntime {
     private func endLive(after seconds: Double) {
         liveEnd?.cancel()
         liveEnd = nil
-        guard live != nil else { return }
+        guard live != nil || watchToken != nil else { return }
         guard seconds > 0 else { stopLive(); return }
         liveEnd = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds))
@@ -396,8 +417,47 @@ final class FieldTestRuntime {
     }
 
     private func stopLive() {
+        endPhoneSession()
+        if let watchToken { WatchWorkoutLink.shared.end(watchToken) }
+        watchToken = nil
+    }
+
+    private func startPhoneSession(at date: Date) {
+        guard #available(iOS 26, *), let liveHealth else { return }
+        let session = (live as? BackgroundWorkoutSession) ?? BackgroundWorkoutSession()
+        session.onHeartRate = { [weak self] in self?.receiveLiveHeartRate($0) }
+        session.start(health: liveHealth, setup: liveSetup, at: date)
+        live = session
+    }
+
+    private func endPhoneSession() {
         if #available(iOS 26, *), let session = live as? BackgroundWorkoutSession { session.end() }
         live = nil
+    }
+
+    private func watchHandlers() -> WatchWorkoutLink.Handlers {
+        .init(
+            reading: { [weak self] in self?.receiveWatchHeartRate($0) },
+            useWatch: { [weak self] in self?.endPhoneSession() },
+            useIPhoneSources: { [weak self] in
+                guard let self, phase == .running else { return }
+                startPhoneSession(at: .now)
+            },
+            // Checks have no pause.
+            setPaused: { _ in })
+    }
+
+    /// What the watch shows: the check, its time left (12-minute run) or time, and Done.
+    private func updateWatch() {
+        guard let watchToken else { return }
+        let done = phase == .finished
+        let status = WatchLink.Status(
+            phase: done ? "Done" : kind == .rockport ? "Walk" : kind == .byuJog ? "Jog" : "Run",
+            style: done ? .done : kind == .rockport ? .walk : .jog, phaseNumber: done ? 1 : 0,
+            phaseSecondsLeft: kind == .cooper && !done ? max(0, 720 - elapsed) : nil,
+            elapsed: elapsed, paused: false, canPause: false, target: nil,
+            haptics: EleRunStore.shared.preferences.hapticsEnabled ?? true, sentAt: .now)
+        WatchWorkoutLink.shared.update(status, token: watchToken)
     }
 
     private static func seconds(_ duration: Duration) -> Double {

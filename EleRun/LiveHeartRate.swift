@@ -1,6 +1,6 @@
 import Foundation
 
-/// Live heart rate rules (iOS 26+ workout session readings). Pure and in-memory: no HealthKit.
+/// Live heart rate rules (the Apple Watch, or iOS 26+ workout session readings from a sensor). Pure and in-memory: no HealthKit.
 /// Readings are only ever the ones a sensor sent; gaps are never filled.
 enum LiveHeartRate {
     /// A reading older than this shows dimmed on the workout screen.
@@ -20,14 +20,49 @@ enum LiveHeartRate {
         return Int((0.85 * maximum).rounded())...Int((0.95 * maximum).rounded())
     }
 
-    enum Zone: Equatable { case below, within, above }
+    typealias Zone = HeartRateZone
 
     /// Compares the shown (whole) bpm with the target.
     static func zone(_ bpm: Double, target: ClosedRange<Int>) -> Zone {
-        let shown = Int(bpm.rounded())
-        if shown < target.lowerBound { return .below }
-        if shown > target.upperBound { return .above }
-        return .within
+        HeartRateZone(bpm, lower: target.lowerBound, upper: target.upperBound)
+    }
+
+    /// Where live heart rate comes from, best first. The after-the-run Apple Health lookup
+    /// fills in when no live source covered the workout.
+    enum Source: Equatable, Sendable { case watch, sensor, healthLookup }
+    static let sourceOrder: [Source] = [.watch, .sensor, .healthLookup]
+
+    /// The live source a workout or check uses: the Apple Watch while its session is connected,
+    /// then the iPhone workout session's sensor (iOS 26+), then the lookup after the run.
+    static func liveSource(watchConnected: Bool, sensorSession: Bool) -> Source {
+        sourceOrder.first {
+            switch $0 {
+            case .watch: watchConnected
+            case .sensor: sensorSession
+            case .healthLookup: true
+            }
+        } ?? .healthLookup
+    }
+
+    struct FinishReading: Equatable {
+        var reading: HeartReading
+        var source: Source
+        /// How the finish heart rate is labeled and recorded.
+        var sourceTitle: String { source == .watch ? "Apple Watch" : "Live heart rate" }
+    }
+
+    /// The finish heart rate from the best live source that has a reading within 15 seconds
+    /// of the finish: the Apple Watch, then a sensor.
+    static func finishReading(watch: [HeartReading], sensor: [HeartReading], finish: Date) -> FinishReading? {
+        for source in sourceOrder {
+            let readings: [HeartReading] = switch source {
+            case .watch: watch
+            case .sensor: sensor
+            case .healthLookup: []
+            }
+            if let reading = finishReading(readings, finish: finish) { return FinishReading(reading: reading, source: source) }
+        }
+        return nil
     }
 
     static func isStale(_ reading: HeartReading, at now: Date) -> Bool {
@@ -102,30 +137,13 @@ enum LiveHeartRate {
         return result
     }
 
-    /// The only steps EleRun takes with a live workout builder when a session ends. There is
-    /// no step that saves: the builder's workout is always discarded.
-    enum ClosingStep: Equatable { case endCollection, discard }
+    /// The steps EleRun takes with a live workout builder when a session ends (shared with the
+    /// watch app). There is no step that saves: the builder's workout is always discarded.
+    typealias ClosingStep = WorkoutBuilderClosing.Step
 
-    static func closingSteps(collecting: Bool) -> [ClosingStep] {
-        collecting ? [.endCollection, .discard] : [.discard]
-    }
+    static func closingSteps(collecting: Bool) -> [ClosingStep] { WorkoutBuilderClosing.steps(collecting: collecting) }
 
     static func close(_ builder: some DiscardOnlyWorkoutBuilder, collecting: Bool, at date: Date) async {
-        for step in closingSteps(collecting: collecting) {
-            switch step {
-            case .endCollection:
-                do { try await builder.endCollection(at: date) }
-                catch { NSLog("EleRun live heart rate collection did not end cleanly.") }
-            case .discard:
-                builder.discardWorkout()
-            }
-        }
+        await WorkoutBuilderClosing.close(builder, collecting: collecting, at: date)
     }
-}
-
-/// What EleRun may do with a live workout builder at the end. It has no finish call, so the
-/// builder's workout can't be saved; saving to Apple Health stays the person's export choice.
-protocol DiscardOnlyWorkoutBuilder: Sendable {
-    func endCollection(at endDate: Date) async throws
-    func discardWorkout()
 }

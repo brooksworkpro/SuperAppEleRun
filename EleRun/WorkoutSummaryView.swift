@@ -167,12 +167,20 @@ struct WorkoutSummaryView: View {
                 } else {
                     WorkoutIntervalPaceRows(paces: paces, units: units)
                 }
-                if #available(iOS 26, *), plan.isInterval, store.preferences.medicationAffectsHeartRate != true, let capture {
+                if plan.isInterval, store.preferences.medicationAffectsHeartRate != true, let capture,
+                   Self.showsEffortTime(capture) {
                     EffortHeartRateRows(capture: capture, phases: plan.phases,
                                         target: LiveHeartRate.target(age: store.profile.currentAge(at: workout.date)))
                 }
             }.emberCard()
         }
+    }
+
+    /// Time in the target per effort: on iOS 26+ (as before), and on earlier iOS when the
+    /// Apple Watch sent live readings.
+    private static func showsEffortTime(_ capture: WorkoutCapture) -> Bool {
+        if #available(iOS 26, *) { return true }
+        return capture.liveHeartRate == true
     }
 
     private func healthCard(_ workout: WorkoutRecord) -> some View {

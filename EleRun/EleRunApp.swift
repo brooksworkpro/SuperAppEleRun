@@ -8,6 +8,8 @@ struct EleRunApp: App {
     init() {
         // Once, after updating: remove what the retired cloud account left on this phone.
         LegacyCloudCleanup.runIfNeeded()
+        // Every launch: the Apple Watch app mirrors its workout session here.
+        WatchWorkoutLink.shared.configure(health: EleRunStore.shared.health.store)
         UIWindow.appearance().backgroundColor = .black
     }
     /// Saving runs in the background; ask iOS for time to finish it before suspending.

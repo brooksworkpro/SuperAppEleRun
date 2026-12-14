@@ -12,7 +12,7 @@ final class WorkoutRuntime {
     var distanceMeters: Double = 0
     var currentSpeed: Double?
     var currentHR: HeartReading?
-    /// iOS 26+: this workout has received live heart rate from its workout session.
+    /// This workout has received live heart rate (from the Apple Watch, or the iOS 26+ workout session).
     private(set) var liveHeartRate = false
     var status: String?
     var activityMessage: String? { activity.message }
@@ -24,6 +24,10 @@ final class WorkoutRuntime {
     @ObservationIgnored private let coach = VoiceCoach()
     @ObservationIgnored private let activity = WorkoutActivityController()
     @ObservationIgnored private var backgroundSession: Any?
+    /// The Apple Watch link for this workout, when a paired watch has EleRun.
+    @ObservationIgnored private var watchToken: UUID?
+    /// The watch didn't start or dropped: the iPhone's own sources run.
+    @ObservationIgnored private var watchFallback = false
     @ObservationIgnored private var lastPhase: Int?
     @ObservationIgnored private var lastCheckpoint = Date.distantPast
     @ObservationIgnored private var lastEncouragement: Double = 0
@@ -128,6 +132,17 @@ final class WorkoutRuntime {
             gps.start()
             if session.options?.autoPause == true { motion.start() }
         }
+        // Heart rate source order: the Apple Watch, then the iOS 26+ session's sensor, then the
+        // Apple Health lookup. While the watch runs, the iPhone's own session waits, prepared.
+        if watchToken == nil, journal?.preferences.healthRequested != false {
+            watchToken = WatchWorkoutLink.shared.begin(walking: session.kind == .walk,
+                                                       outdoor: session.options?.mode == .outdoor,
+                                                       handlers: watchHandlers(session.id))
+        }
+        if watchToken == nil || watchFallback { startPhoneSession(session) }
+    }
+
+    private func startPhoneSession(_ session: ActiveSession) {
         if #available(iOS 26, *), let journal {
             let mode = session.options?.mode ?? .indoor
             let background = (backgroundSession as? BackgroundWorkoutSession) ?? BackgroundWorkoutSession()
@@ -139,6 +154,62 @@ final class WorkoutRuntime {
             background.start(health: journal.health.store, setup: liveSetup(kind: session.kind, mode: mode))
             backgroundSession = background
         }
+    }
+
+    private func endPhoneSession() {
+        if #available(iOS 26, *), let background = backgroundSession as? BackgroundWorkoutSession { background.end() }
+        backgroundSession = nil
+    }
+
+    private func watchHandlers(_ id: UUID) -> WatchWorkoutLink.Handlers {
+        .init(
+            reading: { [weak self] in self?.receiveLiveHeartRate($0) },
+            useWatch: { [weak self] in
+                guard let self, sessionID == id else { return }
+                watchFallback = false
+                endPhoneSession()
+            },
+            useIPhoneSources: { [weak self] in
+                guard let self, sessionID == id else { return }
+                watchFallback = true
+                if let session = journal?.state.activeSession, session.id == id, !session.isPaused { startPhoneSession(session) }
+            },
+            setPaused: { [weak self] paused in
+                // Pause and resume from the watch, exactly like the iPhone's button.
+                guard let self, sessionID == id, !ended else { return }
+                journal?.setSessionPaused(paused, automatic: false)
+            })
+    }
+
+    private func endWatch() {
+        if let watchToken { WatchWorkoutLink.shared.end(watchToken) }
+        watchToken = nil
+        watchFallback = false
+    }
+
+    /// What the watch shows: the phase, its time left, active time, pause state and the
+    /// hard-effort target (only when the iPhone shows it too).
+    private func watchStatus(_ session: ActiveSession, at now: Date) -> WatchLink.Status {
+        let elapsed = session.elapsed(at: now)
+        let completed = elapsed >= session.totalSeconds
+        let (phase, into) = session.phase(at: now)
+        let kindStyle: WatchLink.Style = switch phase.resolvedKind {
+        case .warmUp: .warmUp
+        case .walk: .walk
+        case .jog: .jog
+        case .coolDown: .coolDown
+        }
+        let style: WatchLink.Style = completed ? .done : phase.isHard ? .hard : kindStyle
+        var target: WatchLink.Target?
+        if !completed, phase.isHard, let journal, journal.preferences.medicationAffectsHeartRate != true {
+            let range = LiveHeartRate.target(age: journal.profile.currentAge())
+            target = .init(lower: range.lowerBound, upper: range.upperBound)
+        }
+        return .init(phase: completed ? "Done" : phase.title, style: style, phaseNumber: completed ? -1 : phase.id,
+                     phaseSecondsLeft: completed ? nil : max(0, phase.seconds - into),
+                     elapsed: min(elapsed, session.totalSeconds), paused: session.isPaused && !completed,
+                     canPause: !completed, target: target,
+                     haptics: journal?.preferences.hapticsEnabled ?? true, sentAt: now)
     }
 
     func coachingChanged(_ session: ActiveSession) {
@@ -260,11 +331,13 @@ final class WorkoutRuntime {
                 }
             }
         }
+        if let watchToken { WatchWorkoutLink.shared.update(watchStatus(session, at: .now), token: watchToken) }
         persist(force: false)
         await updateActivity(force: false)
     }
 
-    /// A reading from the iOS 26 workout session. Only real readings while the workout runs.
+    /// A live reading from the Apple Watch or the iOS 26+ workout session. Only real readings
+    /// while the workout runs.
     func receiveLiveHeartRate(_ reading: HeartReading) {
         guard let session = journal?.state.activeSession, session.id == sessionID, !session.isPaused,
               session.elapsed(at: .now) < session.totalSeconds,
@@ -352,6 +425,7 @@ final class WorkoutRuntime {
         guard let journal, let session = journal.state.activeSession else { return nil }
         if !ended { ended = true; coach.finish() }
         journal.pauseSession()
+        endWatch()
         recorder?.finishElevation()
         persist(force: true)
         var capture = recorder?.capture ?? session.capture
@@ -375,8 +449,8 @@ final class WorkoutRuntime {
         motion.stop()
         lastLocation = nil
         coach.stop()
-        if #available(iOS 26, *), let background = backgroundSession as? BackgroundWorkoutSession { background.end() }
-        backgroundSession = nil
+        endPhoneSession()
+        endWatch()
         let oldSessionID = sessionID
         sessionID = nil
         recorder = nil

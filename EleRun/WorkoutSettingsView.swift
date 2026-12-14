@@ -18,7 +18,9 @@ struct WorkoutSettingsView: View {
                 }
             }.emberSection()
             CoachVoiceSection()
+            // Live heart rate: iOS 26+ sensors, or an Apple Watch with EleRun on any supported iOS.
             if #available(iOS 26, *) { heartRateSection.emberSection() }
+            else if WatchWorkoutLink.shared.watchAppInstalled { heartRateSection.emberSection() }
             trainingSection.emberSection()
             jogLevelSection.emberSection()
             Section {

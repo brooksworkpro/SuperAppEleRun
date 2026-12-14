@@ -127,6 +127,9 @@ struct FieldTestFlowView: View {
                 if runtime.lowerConfidence {
                     Text("Lower confidence · brief GPS gaps").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                 }
+                if let note = WatchWorkoutLink.shared.status {
+                    Text(note).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                }
             }
         }.padding(.top, 16)
     }

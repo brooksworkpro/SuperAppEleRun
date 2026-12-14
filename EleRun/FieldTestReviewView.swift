@@ -7,7 +7,7 @@ struct FieldTestReviewView: View {
     @State private var pulseValue = ""
     @State private var pulseSample: HealthReading?
     /// iOS 26+: the live reading closest to the finish, preferred over the Health lookup.
-    @State private var liveSample: HeartReading?
+    @State private var liveSample: LiveHeartRate.FinishReading?
     @State private var pulseEdited = false
     @State private var queryingPulse = false
     @State private var pulseNote: String?
@@ -79,7 +79,7 @@ struct FieldTestReviewView: View {
                 Text("bpm").foregroundStyle(.secondary)
             }
             if let liveSample {
-                Text("Live heart rate\(pulseEdited ? " suggestion" : "") · \(liveSample.date.formatted(date: .omitted, time: .standard))")
+                Text("\(liveSample.sourceTitle)\(pulseEdited ? " suggestion" : "") · \(liveSample.reading.date.formatted(date: .omitted, time: .standard))")
                     .font(.caption).foregroundStyle(.secondary)
             } else if let pulseSample {
                 Text("Health\(pulseEdited ? " suggestion" : "") · \(pulseSample.source) · \(pulseSample.date.formatted(date: .omitted, time: .standard))")
@@ -111,7 +111,7 @@ struct FieldTestReviewView: View {
         liveSample = reading
         pulseSample = nil
         pulseNote = nil
-        if !pulseEdited { pulseValue = String(Int(reading.bpm.rounded())) }
+        if !pulseEdited { pulseValue = String(Int(reading.reading.bpm.rounded())) }
         return true
     }
     private func loadPulse() async {
@@ -147,7 +147,7 @@ struct FieldTestReviewView: View {
         }
         let usesLivePulse = !pulseEdited && liveSample != nil
         let usesHealthPulse = !pulseEdited && !usesLivePulse && pulseSample != nil
-        let pulseMethod = usesLivePulse ? "Live heart rate · during the test"
+        let pulseMethod = usesLivePulse ? "\(liveSample?.sourceTitle ?? "Live heart rate") · during the test"
             : usesHealthPulse ? "Apple Health · \(pulseSample?.source ?? "")" : "Self-measured · bpm"
         let performance = FieldTestPerformance(kind: kind, version: 3, age: profile.age,
             maleStudyGroup: profile.referenceSex == .male, weightKG: profile.weightKG,
@@ -156,7 +156,7 @@ struct FieldTestReviewView: View {
             pulseMethod: kind.usesPulseInEquation ? pulseMethod : nil, gpsMeters: runtime.gpsMeters,
             lowerConfidence: runtime.lowerConfidence, gpsGapSeconds: runtime.gpsGapSeconds,
             pedometerMeters: runtime.pedometerMeters,
-            finishPulseDate: usesLivePulse ? liveSample?.date : usesHealthPulse ? pulseSample?.date : nil)
+            finishPulseDate: usesLivePulse ? liveSample?.reading.date : usesHealthPulse ? pulseSample?.date : nil)
         if let issue = performance.validationIssue(units: store.preferences.units) { validation = issue; return }
         guard let estimate = performance.estimate else { return }
         let result = FitnessResult(id: resultID, date: runtime.finishedAt ?? .now, vo2max: estimate,

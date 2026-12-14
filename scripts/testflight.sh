@@ -101,23 +101,35 @@ rm -rf "$OUT/inspect" && mkdir "$OUT/inspect"
 unzip -q "$IPA" -d "$OUT/inspect"
 APP="$OUT/inspect/Payload/EleRun.app"
 WIDGET="$APP/PlugIns/EleRunWidgets.appex"
+WATCH="$APP/Watch/EleRunWatch.app"
 plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist"; }
 
 [[ "$(plist "$APP" CFBundleIdentifier)" == "$APP_ID" ]] || fail "unexpected app bundle ID"
 [[ "$(plist "$WIDGET" CFBundleIdentifier)" == "$APP_ID.widgets" ]] || fail "unexpected widget bundle ID"
-for bundle in "$APP" "$WIDGET"; do
+# The Apple Watch app is embedded in the iPhone app and belongs to it.
+[[ -d "$WATCH" ]] || fail "exported app is missing the Apple Watch app (Watch/EleRunWatch.app)"
+[[ "$(plist "$WATCH" CFBundleIdentifier)" == "$APP_ID.watchkitapp" ]] || fail "unexpected watch app bundle ID"
+[[ "$(plist "$WATCH" WKCompanionAppBundleIdentifier)" == "$APP_ID" ]] || fail "watch app doesn't name the iPhone app as its companion"
+[[ "$(plist "$WATCH" WKApplication)" == "true" ]] || fail "watch app is not a watchOS app bundle"
+plist "$WATCH" WKBackgroundModes | grep -q "workout-processing" || fail "watch app is missing the workout background mode"
+plist "$WATCH" NSHealthShareUsageDescription >/dev/null || fail "watch app is missing its Health usage text"
+plist "$WATCH" NSHealthUpdateUsageDescription >/dev/null || fail "watch app is missing its Health usage text"
+for bundle in "$APP" "$WIDGET" "$WATCH"; do
   [[ "$(plist "$bundle" CFBundleShortVersionString)" == "$VERSION" ]] || fail "$(basename "$bundle") version is not $VERSION"
   [[ "$(plist "$bundle" CFBundleVersion)" == "$BUILD_NUMBER" ]] || fail "$(basename "$bundle") build number is not $BUILD_NUMBER"
 done
 
-ENTITLEMENTS="$(codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -convert xml1 -o - - )"
-grep -q "<key>com.apple.developer.healthkit</key>" <<<"$ENTITLEMENTS" || fail "exported app is missing the HealthKit entitlement"
-# EleRun is on-device only: Sign in with Apple was removed and must not come back.
-if grep -q "<key>com.apple.developer.applesignin</key>" <<<"$ENTITLEMENTS"; then
-  fail "exported app still has the Sign in with Apple entitlement"
-fi
-grep -q "<key>beta-reports-active</key>" <<<"$ENTITLEMENTS" || fail "exported app is not signed for App Store/TestFlight distribution"
-echo "OK: bundle IDs, version $VERSION ($BUILD_NUMBER), HealthKit entitlement, no Sign in with Apple"
+for bundle in "$APP" "$WATCH"; do
+  NAME="$(basename "$bundle")"
+  ENTITLEMENTS="$(codesign -d --entitlements - --xml "$bundle" 2>/dev/null | plutil -convert xml1 -o - - )"
+  grep -q "<key>com.apple.developer.healthkit</key>" <<<"$ENTITLEMENTS" || fail "$NAME is missing the HealthKit entitlement"
+  # EleRun is on-device only: Sign in with Apple was removed and must not come back.
+  if grep -q "<key>com.apple.developer.applesignin</key>" <<<"$ENTITLEMENTS"; then
+    fail "$NAME still has the Sign in with Apple entitlement"
+  fi
+  grep -q "<key>beta-reports-active</key>" <<<"$ENTITLEMENTS" || fail "$NAME is not signed for App Store/TestFlight distribution"
+done
+echo "OK: bundle IDs (app, widgets, watch), version $VERSION ($BUILD_NUMBER), HealthKit entitlement on the app and watch app, no Sign in with Apple"
 
 if [[ $UPLOAD -eq 0 ]]; then
   step "Skipping upload (--no-upload). IPA: $IPA"
