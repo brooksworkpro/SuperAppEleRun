@@ -9,24 +9,37 @@ struct RunnerAvatar: View {
     var pose: String? = nil
     var bodyChoice: RunnerBody = .male
     var accent: Color? = nil
+    /// How far a run has eased into the still pose (0 while running, 1 when settled).
+    var ending: Double = 0
     private var female: Bool { bodyChoice == .female }
-    private var motion: RunnerMotion { RunnerMotion.frame(phase, pose: pose ?? vault.currentPose) }
 
     var body: some View {
         Canvas { context, size in
             let scale = min(size.width / 200, size.height / 220)
             context.translateBy(x: (size.width - 200 * scale) / 2, y: (size.height - 220 * scale) / 2)
             context.scaleBy(x: scale, y: scale)
-            draw(in: &context)
+            // One pose per frame, shared by every part.
+            draw(in: &context, motion: RunnerMotion.frame(phase, pose: pose ?? vault.currentPose))
         }.accessibilityHidden(true)
     }
 
-    private func draw(in ctx: inout GraphicsContext) {
-        platform(&ctx)
+    private func draw(in ctx: inout GraphicsContext, motion: RunnerMotion) {
+        platform(&ctx, shadow: motion.shadow)
         ctx.translateBy(x: 0, y: motion.bob)
         var trails = ctx
         trails.translateBy(x: 6, y: -2) // Original effects' hip (94,120) → (100,118).
-        RunnerTrails.draw(&trails, size: 200, item: vault.selection(.effect), color: vault.color(.effect), phase: animated ? phase * RunnerMotion.duration(pose ?? vault.currentPose) : 0)
+        let effect = vault.selection(.effect), trailColor = vault.color(.effect)
+        if animated {
+            // At the end of a run the moving trail fades into the still one.
+            var moving = trails
+            moving.opacity = 1 - ending
+            RunnerTrails.draw(&moving, size: 200, item: effect, color: trailColor, phase: phase * RunnerMotion.duration(pose ?? vault.currentPose))
+            if ending > 0 {
+                var still = trails
+                still.opacity = ending
+                RunnerTrails.draw(&still, size: 200, item: effect, color: trailColor, phase: 0)
+            }
+        } else { RunnerTrails.draw(&trails, size: 200, item: effect, color: trailColor, phase: 0) }
         speedLines(&ctx)
         var upper = ctx
         upper.translateBy(x: 100, y: 118); upper.rotate(by: .degrees(motion.lean)); upper.translateBy(x: -100, y: -118)
@@ -94,12 +107,12 @@ struct RunnerAvatar: View {
         }
     }
 
-    private func platform(_ ctx: inout GraphicsContext) {
+    private func platform(_ ctx: inout GraphicsContext, shadow: Double) {
         var ellipse = ctx
         ellipse.translateBy(x: 100, y: 207); ellipse.scaleBy(x: 1, y: 12.0 / 80)
         ellipse.fill(Path(ellipseIn: CGRect(x: -80, y: -80, width: 160, height: 160)),
                      with: .radialGradient(Gradient(colors: [glow.opacity(0.5), .clear]), center: .zero, startRadius: 0, endRadius: 80))
-        let radius = (female ? 42.0 : 44) * motion.shadow
+        let radius = (female ? 42.0 : 44) * shadow
         ctx.fill(Path(ellipseIn: CGRect(x: 100-radius, y: 201, width: radius*2, height: 12)), with: .color(.black.opacity(0.55)))
     }
 
@@ -107,10 +120,12 @@ struct RunnerAvatar: View {
         guard animated, vault.selection(.effect).design == 0,
               !["victory", "wave"].contains(pose ?? vault.currentPose) else { return }
         let p = phase - floor(phase)
-        let fade = p < 0.3 ? p / 0.3 : (1 - p) / 0.7
+        let fade = (p < 0.3 ? p / 0.3 : (1 - p) / 0.7) * (1 - ending)
         let x = 8 - 22 * p
+        // The starter trail is these lines: they take the Trail color once one is picked.
+        let color = vault.chosenColorHex(.effect).map { Color(hex: $0) } ?? accent ?? RunStyle.accentText
         for (start, end, y) in [(30.0,50.0,96.0),(22,46,110),(32,46,124)] {
-            ctx.stroke(line(CGPoint(x: start+x, y: y), CGPoint(x: end+x, y: y)), with: .color((accent ?? RunStyle.accentText).opacity(0.4 * fade)),
+            ctx.stroke(line(CGPoint(x: start+x, y: y), CGPoint(x: end+x, y: y)), with: .color(color.opacity(0.4 * fade)),
                        style: StrokeStyle(lineWidth: 3, lineCap: .round))
         }
     }

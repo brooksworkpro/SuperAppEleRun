@@ -16,6 +16,8 @@ struct RunnerStage: View {
     @State private var visible = false
     @State private var started: Date?
     @State private var runID = UUID()
+    /// The look the last run played; scrolling back or unrelated saved changes don't replay it.
+    @State private var playedLook: RunnerLook?
 
     private var resolvedBody: RunnerBody { bodyChoice ?? store.runnerBody }
     private var loadout: RunnerVault {
@@ -32,57 +34,84 @@ struct RunnerStage: View {
         return vault
     }
     private var moving: Bool { started != nil && animated && visible && scenePhase == .active && !reduceMotion && !playbackPaused }
-    private var cycle: Double { RunnerMotion.duration(pose ?? loadout.currentPose) }
-    private var duration: Double { floor(5 / cycle) * cycle }
 
     var body: some View {
-        artwork
+        // One snapshot per update: frames draw from these values and never read the store.
+        let vault = loadout
+        let figure = resolvedBody
+        let look = RunnerLook(vault: vault, pose: pose ?? vault.currentPose, body: figure)
+        artwork(vault, figure: figure, pose: look.pose)
             .contentShape(Rectangle())
-            .onAppear { visible = true; play() }
+            // After the first layout, so a stage that appears off screen first plays when scrolled in.
+            .onAppear { visible = true; Task { playIfNew(look) } }
             .onDisappear { visible = false; started = nil }
             .onGeometryChange(for: Bool.self) { proxy in
                 guard let viewport = proxy.bounds(of: .scrollView) else { return true }
                 return viewport.intersects(CGRect(origin: .zero, size: proxy.size))
             } action: { showing in
                 visible = showing
-                if showing { play() } else { started = nil }
+                if showing { playIfNew(look) } else { started = nil }
             }
-            .onChange(of: loadout) { play() }
-            .onChange(of: pose) { play() }
-            .onChange(of: resolvedBody) { play() }
-            .onChange(of: scenePhase) { if scenePhase == .active { play() } else { started = nil } }
-            .onChange(of: reduceMotion) { play() }
-            .onChange(of: playbackPaused) { play() }
-            .gesture(TapGesture().onEnded { play() }, including: interactive ? .all : .none)
+            // Only a new look (gear, colors, pose or body) starts the run again.
+            .onChange(of: look) { play(look) }
+            .onChange(of: scenePhase) { if scenePhase == .active { playIfNew(look) } else { started = nil } }
+            .onChange(of: reduceMotion) { playIfNew(look) }
+            .onChange(of: playbackPaused) { play(look) }
+            .gesture(TapGesture().onEnded { play(look) }, including: interactive ? .all : .none)
             .allowsHitTesting(interactive)
             .task(id: runID) {
                 guard started != nil, !looping else { return }
-                do { try await Task.sleep(for: .seconds(duration)) } catch { return }
+                // A moment past the end, so the last frames show the settled pose.
+                do { try await Task.sleep(for: .seconds(RunnerMotion.runLength(look.pose) + 0.1)) } catch { return }
                 started = nil
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Your runner, \(resolvedBody.rawValue), wearing your selected gear.")
+            .accessibilityLabel("Your runner, \(figure.rawValue), wearing your selected gear.")
             .accessibilityValue(moving ? "Running illustration" : "Still illustration")
             .accessibilityActions {
-                if interactive { Button("Play animation") { play() } }
+                if interactive { Button("Play animation") { play(look) } }
             }
     }
 
-    @ViewBuilder private var artwork: some View {
+    @ViewBuilder private func artwork(_ vault: RunnerVault, figure: RunnerBody, pose current: String) -> some View {
         if moving, let started {
-            TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+            let looping = looping, cycle = RunnerMotion.duration(current)
+            // Runs at the display's rate.
+            TimelineView(.animation) { timeline in
                 let elapsed = max(0, timeline.date.timeIntervalSince(started))
-                let p = RunnerMotion.still + (looping ? elapsed : min(elapsed, duration)) / cycle
-                avatar(p, moving: true)
+                let run = looping ? (phase: RunnerMotion.still + elapsed / cycle, ending: 0.0) : RunnerMotion.run(elapsed, pose: current)
+                avatar(vault, figure: figure, phase: run.phase, ending: run.ending, moving: true)
             }
-        } else { avatar(RunnerMotion.still, moving: false) }
+        } else { avatar(vault, figure: figure, phase: RunnerMotion.still, ending: 0, moving: false) }
     }
-    private func avatar(_ p: Double, moving: Bool) -> some View {
-        RunnerAvatar(vault: loadout, phase: p, animated: moving, glow: accent ?? RunStyle.orange,
-                     pose: pose, bodyChoice: resolvedBody, accent: accent)
+    private func avatar(_ vault: RunnerVault, figure: RunnerBody, phase: Double, ending: Double, moving: Bool) -> some View {
+        RunnerAvatar(vault: vault, phase: phase, animated: moving, glow: accent ?? RunStyle.orange,
+                     pose: pose, bodyChoice: figure, accent: accent, ending: ending)
     }
-    private func play() {
+    /// Starts the run once for each look; a looping stage resumes whenever it is stopped.
+    private func playIfNew(_ look: RunnerLook) {
+        if looping ? started == nil : playedLook != look { play(look) }
+    }
+    private func play(_ look: RunnerLook) {
         guard animated, visible, scenePhase == .active, !reduceMotion, !playbackPaused else { started = nil; return }
-        started = Date(); runID = UUID()
+        started = Date(); runID = UUID(); playedLook = look
+    }
+}
+
+/// What a run shows: the gear and colors in every slot, the pose and the body.
+struct RunnerLook: Equatable {
+    let gear: [String]
+    let colors: [UInt32]
+    let picked: [UInt32?]
+    let pose: String
+    let body: RunnerBody
+
+    init(vault: RunnerVault, pose: String, body: RunnerBody) {
+        gear = RunnerSlot.allCases.map { vault.selection($0).id }
+        colors = RunnerSlot.allCases.map { vault.colorHex($0) }
+        // A picked color can equal the gear's own and still change the starter trail's lines.
+        picked = RunnerSlot.allCases.map { vault.chosenColorHex($0) }
+        self.pose = pose
+        self.body = body
     }
 }

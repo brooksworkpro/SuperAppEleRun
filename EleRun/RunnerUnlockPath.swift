@@ -35,7 +35,8 @@ enum RunnerUnlockPath {
         result.append(.init(id: wheelID, name: "Custom color wheel", kind: .wheel, number: result.count + 1))
         return result
     }()
-    static func step(_ id: String) -> RunnerUnlockStep? { all.first { $0.id == id } }
+    private static let byID = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+    static func step(_ id: String) -> RunnerUnlockStep? { byID[id] }
     static func next(in vault: RunnerVault) -> RunnerUnlockStep? { all.first { !vault.hasUnlocked($0.id) } }
     static func caption(_ id: String) -> String { step(id)?.caption ?? "Ready" }
 }

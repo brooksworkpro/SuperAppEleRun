@@ -9,6 +9,8 @@ final class EleRunStore {
     private(set) var state: SavedState
     private(set) var currentDate = Date.now
     func refreshCurrentDate() { currentDate = .now }
+    /// The runner vault and activity for the current state (`RunnerCache`); rebuilt on change.
+    @ObservationIgnored var runnerCache: RunnerCache?
     var errorMessage: String?
     var celebration: String?
     /// Increments after Erase all data so the root view can reopen the first-run welcome.

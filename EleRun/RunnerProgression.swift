@@ -118,9 +118,41 @@ struct RunnerVault: Codable, Equatable {
     }
 }
 
+/// `RunnerVault.synchronized` and `RunnerActivity` for one saved state. Building them walks every
+/// workout with many calendar calls, so the store keeps them until the workouts, saved vault,
+/// preferences or day change; reading them in views and tiles is then cheap.
+struct RunnerCache {
+    let workouts: [WorkoutRecord]
+    let saved: RunnerVault?
+    let preferences: RunnerPreferences?
+    let date: Date
+    let vault: RunnerVault
+    let activity: RunnerActivity
+
+    init(_ state: SavedState, date: Date) {
+        workouts = state.workouts
+        saved = state.runnerVault
+        preferences = state.preferences
+        self.date = date
+        vault = RunnerVault.synchronized(state)
+        activity = RunnerActivity(workouts: state.workouts)
+    }
+
+    /// Unchanged arrays share storage, so this is quick when nothing changed.
+    func matches(_ state: SavedState, date: Date) -> Bool {
+        date == self.date && state.workouts == workouts && state.runnerVault == saved && state.preferences == preferences
+    }
+}
+
 extension EleRunStore {
-    var runnerVault: RunnerVault { RunnerVault.synchronized(state) }
-    var runnerActivity: RunnerActivity { RunnerActivity(workouts: state.workouts) }
+    private var runner: RunnerCache {
+        if let cache = runnerCache, cache.matches(state, date: currentDate) { return cache }
+        let cache = RunnerCache(state, date: currentDate)
+        runnerCache = cache
+        return cache
+    }
+    var runnerVault: RunnerVault { runner.vault }
+    var runnerActivity: RunnerActivity { runner.activity }
     var nextRunnerUnlock: RunnerUnlockStep? { RunnerUnlockPath.next(in: runnerVault) }
     var nextRunnerReward: RunnerReward? {
         guard let step = nextRunnerUnlock, step.kind == .piece else { return nil }

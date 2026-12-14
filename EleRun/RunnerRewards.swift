@@ -226,14 +226,23 @@ enum RunnerCatalog {
         }
         return items
     }()
-    static func item(_ id: String) -> RunnerReward? {
-        all.first { $0.id == id } ?? archivedCatalog.first { $0.id == id }
-    }
-    static func base(_ slot: RunnerSlot) -> RunnerReward {
-        if slot == .headwear { return item("headwear-band")! }
-        return all.first { $0.slot == slot && $0.starter }
-            ?? archivedCatalog.first { $0.slot == slot && $0.starter }!
-    }
+    /// Lookups run for every part of every runner frame, so they are indexed once.
+    private static let byID: [String: RunnerReward] = {
+        var index: [String: RunnerReward] = [:]
+        // The first match wins, current catalog before archived, as a linear search would.
+        for item in (all + archivedCatalog).reversed() { index[item.id] = item }
+        return index
+    }()
+    private static let bases: [RunnerSlot: RunnerReward] = {
+        var index: [RunnerSlot: RunnerReward] = [:]
+        for slot in RunnerSlot.allCases {
+            index[slot] = slot == .headwear ? byID["headwear-band"]
+                : all.first { $0.slot == slot && $0.starter } ?? archivedCatalog.first { $0.slot == slot && $0.starter }
+        }
+        return index
+    }()
+    static func item(_ id: String) -> RunnerReward? { byID[id] }
+    static func base(_ slot: RunnerSlot) -> RunnerReward { bases[slot]! }
     static func savedPieces(in vault: RunnerVault) -> [RunnerReward] {
         archivedCatalog.filter { item in
             !item.starter && vault.owns(item) && !all.contains(where: { $0.id == item.id })

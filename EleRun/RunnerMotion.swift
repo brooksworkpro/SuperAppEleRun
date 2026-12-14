@@ -24,6 +24,23 @@ struct RunnerMotion {
         pose == "jog" ? 0.9 : pose == "sprint" ? 0.58 : 0.72
     }
 
+    /// A run lasts about five seconds: whole strides, then a last one that slows to a stop.
+    static func runLength(_ pose: String) -> Double {
+        let stride = duration(pose)
+        return (max(1, floor(5 / stride)) + 0.5) * stride
+    }
+
+    /// Where a run is after `elapsed` seconds: full speed, then the last stride eases out and
+    /// stops exactly on the still pose. `ending` goes from 0 to 1 over that last stride.
+    static func run(_ elapsed: Double, pose: String) -> (phase: Double, ending: Double) {
+        let stride = duration(pose), length = runLength(pose), cruise = length - stride
+        let t = min(max(0, elapsed), length)
+        guard t > cruise else { return (still + t / stride, 0) }
+        let u = (t - cruise) / stride
+        // Speed falls linearly to zero, covering half a stride; the run ends on a whole stride.
+        return (still + cruise / stride + u - u * u / 2, u)
+    }
+
     static func frame(_ phase: Double, pose: String) -> RunnerMotion {
         let p = phase - floor(phase)
         let twice = (1 - cos(p * 4 * .pi)) / 2

@@ -33,12 +33,15 @@ enum RunnerPalette {
 }
 
 extension RunnerVault {
+    /// The color picked for this slot under Colors, while it is still unlocked. Nil means the
+    /// gear's own color.
+    func chosenColorHex(_ slot: RunnerSlot) -> UInt32? {
+        guard let hex = gearColors?[slot.rawValue] else { return nil }
+        let solid = RunnerSolidColor.all.first { $0.hex == hex }
+        return ownsColorWheel || solid.map({ $0.id == "finish-stone" || hasUnlocked($0.id) }) == true ? hex : nil
+    }
     func colorHex(_ slot: RunnerSlot) -> UInt32 {
-        if let hex = gearColors?[slot.rawValue] {
-            let solid = RunnerSolidColor.all.first { $0.hex == hex }
-            if ownsColorWheel || solid.map({ $0.id == "finish-stone" || hasUnlocked($0.id) }) == true { return hex }
-        }
-        return RunnerPalette.hex(selection(slot).palette)
+        chosenColorHex(slot) ?? RunnerPalette.hex(selection(slot).palette)
     }
     func color(_ slot: RunnerSlot) -> Color { Color(hex: colorHex(slot)) }
 }
