@@ -7,7 +7,9 @@ import Foundation
 /// than the matching NHS Couch to 5K session. Every planned session must use the whole chosen
 /// time, put Couch to 5K walks between jogs (shortened evenly, never below a minute, only when
 /// the session is too short) and leftover walking at the end, and jog no more than 10% above
-/// the most jogging in one finished session in the past 30 days.
+/// the most jogging in one finished session in the past 30 days. No single jog may be longer
+/// than 1.5 times the longest single jog finished in the past 30 days; past that, jogging is
+/// split by 1-minute walks.
 @MainActor
 enum TrainingRegressionChecks {
     struct Result {
@@ -57,6 +59,7 @@ enum TrainingRegressionChecks {
         restartUsesTheStartingLimit(now: now)
         existingJournalKeepsPlan(now: now)
         easingRulesStillApply(now: now)
+        longJogStepIsSplit(now: now)
         savedDataStaysCompatible()
         return results
     }
@@ -83,6 +86,8 @@ enum TrainingRegressionChecks {
         let target = Double(minutes * 60 - 600)
         var continuous: (week: Int, session: Int)?
         var first = "", firstJog = 0.0
+        var previous: TrainingPlan?
+        var previousLimit: Double?
         for session in 0..<(weeks * 3) {
             let week = session / 3
             let date = start.addingTimeInterval(Double(week * 7 + [1, 3, 5][session % 3]) * 86_400 + 12 * 3600)
@@ -95,7 +100,15 @@ enum TrainingRegressionChecks {
             precondition(main.filter { $0.resolvedKind == .walk }.allSatisfy { $0.seconds >= TrainingEngine.minimumWalkBreak },
                          "Walk breaks of at least a minute: \(label)")
             precondition(main.filter { $0.resolvedKind == .jog }.count <= TrainingEngine.maximumBlocks, "At most 8 jogs: \(label)")
-            checkWalks(plan, label: label)
+            let limit = longestLimit(state, before: date)
+            if let limit {
+                precondition(main.filter { $0.resolvedKind == .jog }.allSatisfy { $0.seconds <= limit + 1e-6 },
+                             "No jog over 1.5 times the longest recent jog: \(label)")
+            }
+            // A repeated session keeps the shape it was planned with.
+            let repeated = plan.phases == previous?.phases && plan.adjustment == .hold
+            checkWalks(plan, limit: repeated ? previousLimit : limit, label: label)
+            if !repeated { previousLimit = limit }
             let windowStart = calendar.date(byAdding: .day, value: -TrainingHistory.capWindowDays, to: date) ?? date
             let most = state.workouts.filter { $0.date >= windowStart && $0.date < date }
                 .compactMap { $0.training?.plan?.jogSeconds }.max()
@@ -112,6 +125,16 @@ enum TrainingRegressionChecks {
                 precondition(plan.jogSeconds <= couchTo5K[level, default: 0], "No more than the Couch to 5K session: \(label)")
                 checkStart(plan, level: level, main: target, label: label)
             }
+            if let previous {
+                // Every session is finished and rated Just right: jogging never drops, and a
+                // step adds jogging or, held by the longest-jog rule, lengthens the longest jog.
+                let longest: (TrainingPlan) -> Double = { $0.phases.filter { $0.resolvedKind == .jog }.map(\.seconds).max() ?? 0 }
+                precondition(plan.jogSeconds >= previous.jogSeconds, "Jogging never drops: \(label)")
+                precondition(plan.adjustment != .increase || plan.jogSeconds > previous.jogSeconds
+                             || (longest(plan) > longest(previous) && plan.reason == "Longer jogs based on recent workouts."),
+                             "A step adds jogging or lengthens the jogs: \(label)")
+            }
+            previous = plan
             if continuous == nil, main.count == 1, main[0].resolvedKind == .jog {
                 continuous = (week + 1, session + 1)
             }
@@ -166,12 +189,29 @@ enum TrainingRegressionChecks {
                      "Walking left over at the end: \(label)")
     }
 
+    /// 1.5 times the longest single jog in one session finished in the past 30 days (every
+    /// simulated session is finished in full). Nil when there is none.
+    private static func longestLimit(_ state: SavedState, before date: Date) -> Double? {
+        let windowStart = Calendar.current.date(byAdding: .day, value: -TrainingHistory.capWindowDays, to: date) ?? date
+        let longest = state.workouts.filter { $0.date >= windowStart && $0.date < date }
+            .flatMap { $0.training?.plan?.phases ?? [] }.filter { $0.resolvedKind == .jog }.map(\.seconds).max()
+        return longest.map { $0 * 1.5 }
+    }
+
     /// Every session: a jog first, then (walk, jog) pairs, then at most one walk at the end.
-    /// Walks between jogs are the Couch to 5K walk for the jog before them, or, when the
-    /// session is too short for those, one shorter walk (at least a minute) repeated evenly
-    /// with nothing left over. Walking under a minute left over joins the cool-down.
-    private static func checkWalks(_ plan: TrainingPlan, label: String) {
+    /// No jog is longer than `limit`. Walks between jogs are the Couch to 5K walk for the jog
+    /// before them, or, when the session is too short for those, one shorter walk (at least a
+    /// minute) repeated evenly with nothing left over. Or, only when the jogging is longer
+    /// than `limit`, jogs as long as allowed (whole five seconds) split by 1-minute walks, the
+    /// rest jogged last: at least a minute and no longer than the others (those shorten only
+    /// so the last gets its minute). Walking under a minute left over joins the cool-down.
+    private static func checkWalks(_ plan: TrainingPlan, limit: Double?, label: String) {
         let main = Array(plan.phases.dropFirst().dropLast())
+        let jogs = main.filter { $0.resolvedKind == .jog }.map(\.seconds)
+        if let limit {
+            precondition(jogs.allSatisfy { $0 <= limit + 1e-6 },
+                         "Longest jog \(jogs.max() ?? 0) s over 1.5 times the longest recent jog: \(label)")
+        }
         let coolDown = plan.phases.last?.seconds ?? 0
         precondition(main.first?.resolvedKind == .jog && main.allSatisfy { $0.resolvedKind == .jog || $0.resolvedKind == .walk },
                      "Jogs and walks between warm-up and cool-down: \(label)")
@@ -186,6 +226,12 @@ enum TrainingRegressionChecks {
         precondition(coolDown >= 300 && coolDown < 360, "Under a minute left over joins the cool-down: \(label)")
         guard let walk = between.first?.walk else { return }
         precondition(between.allSatisfy { $0.walk == walk }, "Even walks between jogs: \(label)")
+        if let limit, let long = jogs.first, let last = jogs.last, plan.jogSeconds > limit, walk == 60,
+           jogs.dropLast().allSatisfy({ $0 == long }), last < long {
+            precondition(last >= 60 && (long > limit - 5 || last < 60 + 5 * Double(jogs.count - 1)),
+                         "Split into jogs as long as allowed, the rest last: \(label)")
+            return
+        }
         let full = between.allSatisfy { $0.walk == couchTo5KWalk(after: $0.jog) }
         let walking = between.reduce(0) { $0 + $1.walk } + (trailing ?? 0) + coolDown - 300
         let shortened = walk >= 60 && trailing == nil && between.allSatisfy { walk < couchTo5KWalk(after: $0.jog) }
@@ -252,7 +298,7 @@ enum TrainingRegressionChecks {
             } else {
                 precondition(plan.adjustment == .increase && plan.jogSeconds > saved.jogSeconds
                              && plan.jogSeconds <= saved.jogSeconds * TrainingEngine.sessionCeiling, "Then up to 10% more jogging")
-                checkWalks(plan, label: "Existing profile's first step")
+                checkWalks(plan, limit: longestLimit(state, before: date), label: "Existing profile's first step")
             }
         }
     }
@@ -281,14 +327,47 @@ enum TrainingRegressionChecks {
         finish(afterHard, 6, .tooMuch)
         let eased = next(8)
         precondition(eased.adjustment == .easier && eased.jogSeconds < increased.jogSeconds, "Too much eases the next session")
-        checkWalks(eased, label: "Eased session")
+        checkWalks(eased, limit: longestLimit(state, before: start.addingTimeInterval(8 * 86_400 + 12 * 3600)), label: "Eased session")
         finish(eased, 8, .justRight)
         let afterEased = next(10)
         precondition(afterEased.phases == increased.phases, "An eased session is a one-off")
         let returning = next(20)
         precondition(returning.adjustment == .returning && returning.jogSeconds < increased.jogSeconds
                      && returning.jogSeconds >= base.jogSeconds, "A break steps back, never below the start")
-        checkWalks(returning, label: "Session after a break")
+        checkWalks(returning, limit: longestLimit(state, before: start.addingTimeInterval(20 * 86_400 + 12 * 3600)),
+                   label: "Session after a break")
+    }
+
+    /// The step that would turn 2 × 16:55 jogs (a 70-second walk between) in a 45-minute
+    /// session into 35 minutes nonstop is split instead: 25:20 (1.5 times 16:55, whole five
+    /// seconds), a 1-minute walk, then 8:40. Two finished sessions later, 35 minutes nonstop.
+    private static func longJogStepIsSplit(now: Date) {
+        var state = profile(minutes: 45)
+        state.preferences?.startingJog = StartingJog(level: .fiveMinutes, setAt: now.addingTimeInterval(-20 * 86_400))
+        var saved = TrainingPlan(stage: 1, title: "Walk & jog", reason: "", phases: [],
+                                 configuration: TrainingConfiguration(kind: .walkRun, minutes: 45, days: [2, 4, 6]),
+                                 adjustment: .increase, progressionRules: TrainingEngine.progressionRules)
+        saved.phases = [WorkoutPhase(id: 0, title: "Warm up", seconds: 300, cue: "", kind: .warmUp),
+                        WorkoutPhase(id: 1, title: "Easy jog", seconds: 1015, cue: "", kind: .jog),
+                        WorkoutPhase(id: 2, title: "Walk", seconds: 70, cue: "", kind: .walk),
+                        WorkoutPhase(id: 3, title: "Easy jog", seconds: 1015, cue: "", kind: .jog),
+                        WorkoutPhase(id: 4, title: "Cool down", seconds: 300, cue: "", kind: .coolDown)]
+        for (day, adjustment) in [(6.0, TrainingAdjustment.increase), (4, .hold)] {
+            saved.adjustment = adjustment
+            state.workouts.append(finished(saved, at: now.addingTimeInterval(-day * 86_400), feeling: .justRight))
+        }
+        let pattern: (TrainingPlan) -> [Double] = { $0.phases.dropFirst().dropLast().map(\.seconds) }
+        let split = TrainingEngine.plan(state: state, at: now, kind: .walkRun)
+        precondition(split.adjustment == .increase && pattern(split) == [1520, 60, 520] && split.phases.last?.seconds == 300,
+                     "The step to 35 minutes nonstop is split: \(TodayPhaseSummary.text(split.phases))")
+        checkWalks(split, limit: longestLimit(state, before: now), label: "Split step")
+        var repeated = split
+        for hours in [-50.0, -26] {
+            state.workouts.append(finished(repeated, at: now.addingTimeInterval(hours * 3600), feeling: .justRight))
+            repeated.adjustment = .hold
+        }
+        let next = TrainingEngine.plan(state: state, at: now, kind: .walkRun)
+        precondition(next.adjustment == .increase && pattern(next) == [2100], "Then one continuous jog")
     }
 
     private static func savedDataStaysCompatible() {

@@ -84,6 +84,12 @@ struct TrainingHistory {
         let jogs = workouts.filter { $0.date >= start && completed($0) }.map(jogSeconds).filter { $0 > 0 }
         return jogs.max()
     }
+    /// The longest single jog in one finished session in the past 30 days (since a restart).
+    var longestRecentJog: Double? {
+        let start = max(day(-Self.capWindowDays), restart ?? .distantPast)
+        let jogs = workouts.filter { $0.date >= start && completed($0) }.map(longestJog).filter { $0 > 0 }
+        return jogs.max()
+    }
     var hasWarnings: Bool {
         guard let checkIn else { return false }
         return checkIn.warningSymptoms || checkIn.chestPain == true || checkIn.dizziness == true || checkIn.movementPain == true
@@ -153,6 +159,18 @@ struct TrainingHistory {
             remaining = max(0, remaining - phase.seconds)
         }
         return jog
+    }
+    /// The longest jog phase the saved time covered.
+    func longestJog(_ workout: WorkoutRecord) -> Double {
+        guard let plan = workout.training?.plan else { return 0 }
+        var remaining = max(0, min(workout.seconds, plan.totalSeconds))
+        var longest = 0.0
+        for phase in plan.phases {
+            let observed = min(remaining, phase.seconds)
+            if phase.resolvedKind == .jog { longest = max(longest, observed) }
+            remaining = max(0, remaining - phase.seconds)
+        }
+        return longest
     }
     private func day(_ offset: Int) -> Date {
         calendar.date(byAdding: .day, value: offset, to: date) ?? date

@@ -22,7 +22,7 @@ struct TrainingGuidanceView: View {
                 Text("This follows a 2025 study of 5,205 runners: single runs more than 10% longer than the longest in the past 30 days were linked to more overuse injuries; week-to-week changes weren’t. It’s an observational study, so it can’t promise fewer injuries.")
                 Text("A weekly 10% rule didn’t reduce injuries in a trial with 532 novice runners.")
                 Text("Walk breaks follow Couch to 5K: 90 seconds after jogs under 90 seconds, 2 minutes after jogs up to 5 minutes, 3 minutes after longer jogs. When a session is too short for them, they shorten evenly, never below a minute. Time left over is a walk before the cool-down.")
-                Text("As jogging grows, jogs get fewer and longer, then become one continuous jog.")
+                Text("As jogging grows, jogs get fewer and longer, then become one continuous jog. No jog is planned longer than 1.5 times your longest jog in the past 30 days; past that, a 1-minute walk splits it. This is a practical rule, not a research finding.")
                 Link("Frandsen et al. · Single-run spikes, BJSM 2025", destination: ResearchSources.sessionSpikes)
                 Link("Buist et al. · Weekly 10% rule trial, 2008", destination: ResearchSources.weeklyRuleTrial)
                 Link("Systematic review · Limits of the 10% rule", destination: ResearchSources.progressionReview)

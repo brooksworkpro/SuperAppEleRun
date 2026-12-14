@@ -14,6 +14,9 @@ import SwiftUI
 /// than 10% above the longest in 30 days were linked to more overuse injuries; week-to-week
 /// changes weren't). Jogging time stands in for the study's distance. It is an observational
 /// guide, not a guarantee; a weekly 10% rule didn't reduce injuries in novices (Buist 2008).
+/// A practical app rule, not a research finding, keeps the last step finishable: no single
+/// jog is planned longer than 1.5 times the longest single jog finished in the past 30 days;
+/// past that, 1-minute walks split the jogging.
 /// Ordinary life (a moved or missed session, an extra workout, a schedule change) never
 /// resets progress. See ResearchSources; no HR/VO2/fitness score is computed.
 enum TrainingEngine {
@@ -21,6 +24,9 @@ enum TrainingEngine {
     static let progressionRules = 2
     /// Most jogging in a planned session, relative to the most in one recent finished session.
     static let sessionCeiling = 1.10
+    /// Longest single jog in a planned session, relative to the longest single jog finished in
+    /// the past 30 days. A practical rule to keep the last step finishable, not a research finding.
+    static let longestJogCeiling = 1.5
     /// More distance or climbing than this, week over week, holds progression.
     static let volumeHoldRatio = 1.10
     /// Share of the current dose kept by an eased or returning session.
@@ -35,6 +41,8 @@ enum TrainingEngine {
         var jog: Double
         /// Jogs in the main block; they get fewer and longer as jogging grows.
         var blocks: Int
+        /// Set when jogging is split by 1-minute walks into jogs of at most this length.
+        var split: Double?
     }
 
     /// The Couch to 5K walk after a jog: 90 seconds after jogs under 90 seconds, 2 minutes
@@ -69,14 +77,25 @@ enum TrainingEngine {
             dose.jog = min(dose.jog, limit)
         }
         dose = settled(dose, cap: cap)
+        var longest = Double.infinity
+        if chosenKind == .walkRun, let reference = history.longestRecentJog {
+            // Practical rule for every planned session: no single jog longer than 1.5 times the
+            // longest one finished in the past 30 days (whole five seconds).
+            longest = max(minimumWalkBreak, floor(reference * longestJogCeiling / 5) * 5)
+            dose = withinLongest(dose, limit: longest)
+        }
         // An unchanged session keeps its saved intervals exactly.
         let phases = last.flatMap { plan in
-            dose == base && plan.mainSeconds > 0 && fullMain(plan) == dose.main && plan.jogSeconds == dose.jog ? plan.phases : nil
+            dose == base && plan.mainSeconds > 0 && fullMain(plan) == dose.main && plan.jogSeconds == dose.jog
+                && longestJog(plan.phases) <= longest ? plan.phases : nil
         } ?? phases(dose)
         let jogs = phases.contains { $0.resolvedKind == .jog }
+        // A step held to the same jogging by the longest-jog rule still lengthens the jogs.
+        let reason = decision.1 == .increase && jogs && dose.jog <= base.jog
+            ? "Longer jogs based on recent workouts." : decision.2
         return TrainingPlan(stage: jogs ? 1 : 0,
                             title: jogs ? "Walk & jog" : "Easy walk",
-                            reason: decision.2, phases: phases, configuration: config, adjustment: decision.1,
+                            reason: reason, phases: phases, configuration: config, adjustment: decision.1,
                             progressionRules: progressionRules)
     }
 
@@ -212,6 +231,38 @@ enum TrainingEngine {
         return dose
     }
 
+    /// Keeps every jog within `limit`. Jogs get fewer and longer only as far as that allows,
+    /// keeping Couch to 5K walks. When even the most jogs that fit would leave one too long
+    /// (the last steps to one continuous jog), jogs of `limit` are split by 1-minute walks and
+    /// the rest is jogged last: 25 + 10 minutes rather than 35 nonstop. A minute of walking
+    /// comes out of the jogging, so the session keeps its length.
+    private static func withinLongest(_ dose: Dose, limit: Double) -> Dose {
+        func fits(_ dose: Dose) -> Bool { longestJog(phases(dose)) <= limit }
+        guard dose.jog > 0, !fits(dose) else { return dose }
+        let most = min(maximumBlocks, Int(dose.jog / 60), Int((dose.main - dose.jog) / minimumWalkBreak) + 1)
+        for blocks in stride(from: dose.blocks + 1, through: most, by: 1) {
+            // Whole five-second jogs keep every interval in a session the same length.
+            let unit = Double(5 * blocks)
+            let more = Dose(main: dose.main, jog: floor(dose.jog / unit) * unit, blocks: blocks)
+            if fits(more) { return more }
+        }
+        // The most jogging that fits in jogs of at most `limit` with 1-minute walks between;
+        // the fewest jogs when two ways carry the same.
+        var best = Dose(main: dose.main, jog: min(dose.jog, limit), blocks: 1)
+        for pieces in 2...maximumBlocks {
+            let jog = min(dose.jog, limit * Double(pieces), dose.main - minimumWalkBreak * Double(pieces - 1))
+            let split = Dose(main: dose.main, jog: jog, blocks: pieces, split: limit)
+            if jog > best.jog, jog >= minimumWalkBreak * Double(pieces), fits(split) { best = split }
+        }
+        // Jogs that come out equal keep the usual Couch to 5K walks between them.
+        let even = Dose(main: best.main, jog: best.jog, blocks: best.blocks)
+        return best.split != nil && longestJog(phases(even)) == longestJog(phases(best)) ? even : best
+    }
+
+    private static func longestJog(_ phases: [WorkoutPhase]) -> Double {
+        phases.filter { $0.resolvedKind == .jog }.map(\.seconds).max() ?? 0
+    }
+
     /// Today only: at most 10% less main time and jogging than the current dose.
     private static func eased(_ base: Dose) -> Dose {
         let main = max(60, (base.main * stepBackShare).rounded(.up))
@@ -240,7 +291,24 @@ enum TrainingEngine {
             }
         }
         var coolDown = 300.0
-        if jog == 0 {
+        if let limit = dose.split, jog > limit, dose.blocks > 1 {
+            // Jogs as long as allowed, split by 1-minute walks; the rest, at least a minute,
+            // is jogged last.
+            let pieces = dose.blocks
+            let long = min(limit, floor((jog - minimumWalkBreak) / Double(pieces - 1) / 5) * 5)
+            for piece in 0..<pieces {
+                let last = piece == pieces - 1
+                add("Easy jog", last ? jog - long * Double(pieces - 1) : long,
+                    "Short steps, relaxed shoulders. Keep enough breath for a conversation.", .jog)
+                if !last { add("Walk", minimumWalkBreak, "Recover at your own pace. Walking is part of the plan.", .walk) }
+            }
+            let leftover = main - jog - minimumWalkBreak * Double(pieces - 1)
+            if leftover >= minimumWalkBreak {
+                add("Walk", leftover, "Recover at your own pace. Walking is part of the plan.", .walk)
+            } else {
+                coolDown += max(0, leftover)
+            }
+        } else if jog == 0 {
             add("Easy walk", main, "Choose a comfortable pace. You should still be able to talk.", .walk)
         } else if jog == main {
             add("Easy jog", main, "Keep enough breath for a conversation. You can walk whenever you need to.", .jog)
