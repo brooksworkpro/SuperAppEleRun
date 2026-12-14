@@ -367,6 +367,7 @@ enum CardioPlanChecks {
         let vo2 = vo2max(cardioAge: 50)
         state.fitnessResults = [check(vo2, at: start), check(vo2 + 1.4, at: start.addingTimeInterval(35 * 86_400))]
         precondition(FitnessChecks.reviews(state).last?.outcome == .same, "Within the margin: about the same")
+        movementWithinTheMarginIsNamed(start: start)
         state.fitnessResults.append(check(vo2 - 0.2, at: start.addingTimeInterval(70 * 86_400)))
         let review = FitnessChecks.reviews(state).last!
         precondition(review.outcome == .worse && review.hadBreak && !review.mostFinished, "Worse after no sessions")
@@ -380,6 +381,37 @@ enum CardioPlanChecks {
         var mixed = state
         mixed.fitnessResults[1] = cooperLikeOtherMethod(mixed.fitnessResults[1])
         precondition(FitnessChecks.reviews(mixed).filter { $0.outcome == .first }.count == 2, "Same method only")
+    }
+
+    /// About the same can still move the shown cardio age several years (the walk test's 1.5
+    /// margin spans about 10 years at 35–45 on the female scale): the message names the years
+    /// and direction; with no movement it stays as before.
+    private static func movementWithinTheMarginIsNamed(start: Date) {
+        let raise = CardioOutlook(phase: .raise, kind: .walkRun, baseMinutes: 20, weekly: 1, intervalsOff: false)
+        let build = CardioOutlook(phase: .build, kind: .walkRun, baseMinutes: 20, weekly: 0, intervalsOff: false)
+        func shown(_ age: Double) -> Int { CardioGoals.clamped(Int(age.rounded())) }
+        for (age, change) in [(50.0, 1.4), (40.0, 1.4), (50.0, -1.4), (60.0, -0.6)] {
+            var state = profile(start: start, level: .twentyMinutes)
+            let vo2 = vo2max(cardioAge: age)
+            state.fitnessResults = [check(vo2, at: start), check(vo2 + change, at: start.addingTimeInterval(35 * 86_400))]
+            let reviews = FitnessChecks.reviews(state)
+            let review = reviews.last!
+            let years = shown(review.cardioAge) - shown(FitnessScience.cardioAge(vo2max: vo2, sex: .female))
+            precondition(review.outcome == .same && years != 0 && FitnessCheckMessage.yearsMoved(review) == years,
+                         "Cardio age \(age) \(change): moved \(years) years within the margin")
+            let moved = "Your cardio age moved \(abs(years)) \(abs(years) == 1 ? "year" : "years") \(years < 0 ? "younger" : "older"), which is within normal day-to-day variation for this check, so the plan treats it as about the same."
+            let text = FitnessCheckMessage.text(review, reviews: reviews, outlook: raise, goals: nil)
+            precondition(text == moved, "Moved message: \(text)")
+            let building = FitnessCheckMessage.text(review, reviews: reviews, outlook: build, goals: nil)
+            precondition(building.hasPrefix(moved + " Build continues"), "Moved message in Build: \(building)")
+        }
+        var still = profile(start: start, level: .twentyMinutes)
+        let vo2 = vo2max(cardioAge: 50)
+        still.fitnessResults = [check(vo2, at: start), check(vo2 + 0.05, at: start.addingTimeInterval(35 * 86_400))]
+        let reviews = FitnessChecks.reviews(still)
+        precondition(FitnessCheckMessage.yearsMoved(reviews.last!) == 0
+                     && FitnessCheckMessage.text(reviews.last!, reviews: reviews, outlook: raise, goals: nil)
+                        == "About the same as your last one-mile walk check.", "No movement: the message stays as before")
     }
 
     private static func savedDataStaysCompatible() {

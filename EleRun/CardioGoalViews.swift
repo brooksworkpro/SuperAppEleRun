@@ -102,18 +102,35 @@ enum FitnessCheckMessage {
         case .same:
             let previous = reviews.dropLast().last { $0.outcome != .first }
             let twice = previous?.outcome == .same
+            // Within the margin the shown cardio age can still move several years: say so.
+            let moved = yearsMoved(review)
+            let lead = moved == 0 ? nil
+                : "Your cardio age moved \(abs(moved)) \(abs(moved) == 1 ? "year" : "years") \(moved < 0 ? "younger" : "older"), which is within normal day-to-day variation for this check, so the plan treats it as about the same."
+            func say(_ unmoved: String, then next: String? = nil) -> String {
+                guard let lead else { return unmoved }
+                return next.map { "\(lead) \($0)" } ?? lead
+            }
             if outlook.phase == .build {
                 let activity = outlook.kind == .walkRun ? "jog" : "walk"
-                return "About the same as your last \(method) check. Build continues until you can \(activity) \(outlook.baseMinutes) minutes without stopping; a steady base comes first."
+                let base = "Build continues until you can \(activity) \(outlook.baseMinutes) minutes without stopping; a steady base comes first."
+                return say("About the same as your last \(method) check. \(base)", then: base)
             }
-            guard twice else { return "About the same as your last \(method) check." }
-            if outlook.weekly >= 2 { return "About the same twice in a row: a second interval session each week." }
+            guard twice else { return say("About the same as your last \(method) check.") }
+            if outlook.weekly >= 2 {
+                return say("About the same twice in a row: a second interval session each week.",
+                           then: "Twice in a row now: a second interval session each week.")
+            }
             if !review.mostFinished || previous?.mostFinished == false {
-                return "About the same twice in a row, with planned sessions missed. Regular sessions come first."
+                return say("About the same twice in a row, with planned sessions missed. Regular sessions come first.",
+                           then: "Twice in a row now, with planned sessions missed. Regular sessions come first.")
             }
-            guard outlook.plateau else { return "About the same as your last \(method) check." }
-            if outlook.runDays < 3 { return "About the same twice in a row. A second interval session needs 3 or more run days a week." }
-            return "About the same twice in a row. A second interval session starts once interval sessions aren't rated Hard or Too much."
+            guard outlook.plateau else { return say("About the same as your last \(method) check.") }
+            if outlook.runDays < 3 {
+                return say("About the same twice in a row. A second interval session needs 3 or more run days a week.",
+                           then: "Twice in a row now. A second interval session needs 3 or more run days a week.")
+            }
+            return say("About the same twice in a row. A second interval session starts once interval sessions aren't rated Hard or Too much.",
+                       then: "Twice in a row now. A second interval session starts once interval sessions aren't rated Hard or Too much.")
         case .worse:
             let base = "Lower than your last \(method) check."
             if review.hadBreak { return "\(base) There was a break. Recheck after 2 more weeks of regular sessions." }
@@ -122,5 +139,13 @@ enum FitnessCheckMessage {
             }
             return "\(base) Results vary from day to day; the plan stays the same."
         }
+    }
+
+    /// Whole years the shown cardio age (25–75) moved from the previous check of the same
+    /// method; negative is younger.
+    static func yearsMoved(_ review: FitnessCheckReview) -> Int {
+        guard let previous = review.previousCardioAge else { return 0 }
+        func shown(_ age: Double) -> Int { CardioGoals.clamped(Int(age.rounded())) }
+        return shown(review.cardioAge) - shown(previous)
     }
 }
