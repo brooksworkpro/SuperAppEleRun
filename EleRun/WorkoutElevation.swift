@@ -113,6 +113,14 @@ struct WorkoutElevation {
             ascent = nil; descent = nil; coveredDistanceMeters = 0
             return
         }
+        // A workout file's summary, computed from the points as recorded when it was saved.
+        if let saved = capture.series?.elevation {
+            let values = forDisplay ? capture.series?.displayElevation ?? saved : saved
+            ascent = values.ascent
+            descent = values.descent
+            coveredDistanceMeters = values.covered
+            return
+        }
         // Repair only the presentation of affected old loops, never saved totals or training load.
         let savedGain = capture.elevationTotals?.ascentMeters ?? capture.ascentMeters
         let savedLoss = capture.elevationTotals?.descentMeters ?? 0

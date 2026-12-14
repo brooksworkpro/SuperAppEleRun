@@ -71,5 +71,25 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>EleRun Backup</string>
+			<key>UTTypeIdentifier</key>
+			<string>app.rork.7j5j2p2uu7hr0fcg8wx53.backup</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>elerun</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>

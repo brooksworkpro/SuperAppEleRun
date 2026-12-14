@@ -15,7 +15,7 @@ struct WorkoutHeartRateDetails: View {
         if !heartRate.hasFullCoverage {
             if let average = heartRate.average {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Heart rate · avg \(Int(average.rounded())) bpm · \(heartRate.readings.count) \(heartRate.readings.count == 1 ? "reading" : "readings")")
+                    Text("Heart rate · avg \(Int(average.rounded())) bpm · \(heartRate.count) \(heartRate.count == 1 ? "reading" : "readings")")
                         .accessibilityIdentifier("workout.partialHeartRate")
                     Text("Your Apple Watch checked your heart rate only a few times. Start a workout on your watch too for full heart rate.")
                         .font(RunType.caption).foregroundStyle(.secondary)

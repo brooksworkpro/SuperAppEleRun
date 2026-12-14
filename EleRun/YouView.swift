@@ -172,9 +172,11 @@ struct YouView: View {
         return "Last exported: \(date.formatted(date: .abbreviated, time: .omitted))"
     }
     private func erase() {
-        guard !store.eraseAllData() else { return }
-        eraseProblem = store.errorMessage ?? "EleRun couldn’t erase its data. Please try again."
-        store.errorMessage = nil
+        Task {
+            guard !(await store.eraseAllData()) else { return }
+            eraseProblem = store.errorMessage ?? "EleRun couldn’t erase its data. Please try again."
+            store.errorMessage = nil
+        }
     }
     private var support: some View {
         VStack(alignment: .leading, spacing: 8) {

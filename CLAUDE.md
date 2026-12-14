@@ -34,7 +34,13 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
 
 ## Rules that apply everywhere
 - Don't change behavior unless asked: preserve controls, layout, copy, calculations, unlocks, saved data formats and IDs. Visual work never changes training, rewards, units, Health, backup files/restore/erase, purchases or coach playback.
-- Data stays on the phone: no accounts, cloud sync or iCloud health data (Apple guideline 5.1.3(ii)). The journal lives at Application Support `EleRun/health-journal-v1.json` (active workout in `active-session.json`) and is part of the person's iPhone backup. You › Data has Export backup file, Restore from file (safety copy first) and Erase all data and start over. Atomic writes; never overwrite unreadable data without a copy; seed samples only when no journal exists. Details: `data.md`, `storage.md`.
+- Data stays on the phone: no accounts, cloud sync or iCloud health data (Apple guideline 5.1.3(ii)). Everything lives in Application Support `EleRun/` and is part of the person's iPhone backup:
+  - `health-journal-v1.json`: the journal, with each workout's summary;
+  - `workouts/<workout id>`: one compressed file per workout with its route points and heart rate readings;
+  - `active-session.json`: the workout in progress.
+- The plan, awards, Today and Progress read only the journal; only the workout summary screen, Health export and backups open workout files. Saving runs off the main thread.
+- You › Data has Export backup file (one `.elerun` archive), Restore from file (`.elerun` or older `.json`, safety copy first) and Erase all data and start over.
+- Atomic writes; never overwrite unreadable data without a copy; seed samples only when no journal exists. Details: `data.md`, `storage.md`.
 - Science honesty: cardio age is an estimate (HUNT3 interpolation), not biological age or clinical validation. No fake "Connected", Pro or medical claims; no workout-generated fitness gains. The owner's 10% progression ceiling is a conservative app rule, not a validated formula.
 - Copy: short and direct, no motivational filler or scattered disclaimers. Use "profile/progress/history/data", never "journal" in UI. Only the You tab carries "Consult your doctor prior to exercise. This app is not health advice."
 - Design: use `Theme.swift` tokens and `DesignSystem.swift` components; dark only; five tabs Today/Plan/Progress/Awards/You. Routine taps stay silent; haptics only for workout start/phase/finish, holds, milestones/rewards and test reveals, gated by the You haptics setting.

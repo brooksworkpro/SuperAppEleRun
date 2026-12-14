@@ -47,27 +47,39 @@ struct WorkoutHeartRateWindow: Equatable {
 
 /// Display-only coverage and a narrow merge. No pace, effort, credit or training inputs.
 struct WorkoutHeartRate {
+    /// Empty for a saved workout, whose summary comes from the journal.
     let readings: [HeartReading]
+    let count: Int
+    let average: Double?
+    let maximum: Double?
     let hasFullCoverage: Bool
     let source: String?
 
     init(capture: WorkoutCapture?) {
         source = capture?.heartRateSource
-        guard let capture else { readings = []; hasFullCoverage = false; return }
+        if let series = capture?.series {
+            readings = []
+            count = series.heartRate?.readings ?? 0
+            average = series.heartRate?.average
+            maximum = series.heartRate?.maximum
+            hasFullCoverage = series.heartRate?.fullCoverage ?? false
+            return
+        }
+        guard let capture else {
+            readings = []; count = 0; average = nil; maximum = nil; hasFullCoverage = false
+            return
+        }
         let window = WorkoutHeartRateWindow(capture)
         var seen: Set<Date> = []
         readings = capture.heartRate.filter {
             $0.bpm.isFinite && (30...240).contains($0.bpm)
                 && (window?.includes($0) ?? true) && seen.insert($0.date).inserted
         }.sorted { $0.date < $1.date }
+        count = readings.count
+        average = readings.isEmpty ? nil : readings.reduce(0) { $0 + $1.bpm } / Double(readings.count)
+        maximum = readings.map(\.bpm).max()
         hasFullCoverage = Self.coversActiveMinutes(readings, capture: capture, window: window)
     }
-
-    var average: Double? {
-        guard !readings.isEmpty else { return nil }
-        return readings.reduce(0) { $0 + $1.bpm } / Double(readings.count)
-    }
-    var maximum: Double? { readings.map(\.bpm).max() }
     var sourceCaption: String {
         guard let source, !source.isEmpty else { return "From Apple Health." }
         return "From \(source) via Apple Health."
@@ -104,13 +116,17 @@ struct WorkoutHeartRate {
         let eligible = samples.filter { window.includes(HeartReading(date: $0.date, bpm: $0.value)) }
         // Empty or failed reads never erase previously saved samples or attribution.
         guard !eligible.isEmpty else { return capture }
-        var byDate: [Date: HeartReading] = [:]
-        for reading in capture.heartRate where byDate[reading.date] == nil { byDate[reading.date] = reading }
-        for sample in eligible where byDate[sample.date] == nil {
-            byDate[sample.date] = HeartReading(date: sample.date, bpm: sample.value)
+        // Workout files keep reading times to 0.1 s, so a saved reading matches at that step.
+        func key(_ date: Date) -> Int64 {
+            Int64((date.timeIntervalSinceReferenceDate * SeriesPrecision.time).rounded())
+        }
+        var byTime: [Int64: HeartReading] = [:]
+        for reading in capture.heartRate where byTime[key(reading.date)] == nil { byTime[key(reading.date)] = reading }
+        for sample in eligible where byTime[key(sample.date)] == nil {
+            byTime[key(sample.date)] = HeartReading(date: sample.date, bpm: sample.value)
         }
         var merged = capture
-        merged.heartRate = byDate.values.sorted { $0.date < $1.date }
+        merged.heartRate = byTime.values.sorted { $0.date < $1.date }
         let names = Set(eligible.map(\.source).filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
         if !names.isEmpty { merged.heartRateSource = names.sorted().joined(separator: ", ") }
         return merged

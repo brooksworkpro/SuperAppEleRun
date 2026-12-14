@@ -22,9 +22,12 @@ struct WorkoutSummaryView: View {
     @State private var routePresented = false
     @State private var confirmed = false
     private var workout: WorkoutRecord? { store.state.workouts.first { $0.id == workoutID } }
+    /// With every point and reading from the workout file, for the route, splits and charts.
+    /// The journal's summary when the file can't be read.
+    private var capture: WorkoutCapture? { workout.flatMap { store.fullCapture(of: $0) ?? $0.capture } }
     private var justSaved: Bool { receipt != nil }
     private var units: RunUnits { store.preferences.units }
-    private var hasRoute: Bool { workout?.capture.map { $0.mode == .outdoor && $0.points.count > 1 } ?? false }
+    private var hasRoute: Bool { capture.map { $0.mode == .outdoor && $0.points.count > 1 } ?? false }
 
     var body: some View {
         Group {
@@ -42,7 +45,7 @@ struct WorkoutSummaryView: View {
         .sheet(item: $editing, onDismiss: closeIfDeleted) { WorkoutEditor(record: $0, units: units) }
         .sheet(item: $repeatRequest) { WorkoutFlowView(repeating: $0) }
         .fullScreenCover(isPresented: $routePresented) {
-            if let capture = workout?.capture { WorkoutRouteScreen(capture: capture) }
+            if let capture { WorkoutRouteScreen(capture: capture) }
         }
         .alert("Apple Health", isPresented: Binding(
             get: { store.health.exportMessage != nil }, set: { if !$0 { store.health.exportMessage = nil } }
@@ -57,7 +60,7 @@ struct WorkoutSummaryView: View {
     private func summary(_ workout: WorkoutRecord) -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                if hasRoute, let capture = workout.capture { routeHero(capture) }
+                if hasRoute, let capture { routeHero(capture) }
                 cards(workout).padding(20)
             }
             .background(alignment: .top) { if !hasRoute { AmbientGlow() } }
@@ -92,7 +95,7 @@ struct WorkoutSummaryView: View {
             WorkoutSummaryStats(workout: workout, units: units)
             feelingCard(workout)
             intervalsCard(workout)
-            if let capture = workout.capture {
+            if let capture {
                 WorkoutSplitsCard(capture: capture, units: units)
                 WorkoutElevationChart(capture: capture, units: units)
             }
@@ -158,10 +161,11 @@ struct WorkoutSummaryView: View {
                 Text("Intervals").font(RunType.headline)
                 IntervalBar(phases: plan.phases, height: 20)
                 Text(plan.reason).font(RunType.footnote).foregroundStyle(.secondary)
-                if workout.capture?.mode == .indoor || !RouteIntervalPaces(points: workout.capture?.points ?? []).hasUsablePoints {
+                let paces = RouteIntervalPaces(capture: workout.capture)
+                if workout.capture?.mode == .indoor || !paces.hasUsablePoints {
                     Text(TodayPhaseSummary.text(plan.phases)).font(RunType.subheadline).foregroundStyle(.secondary)
                 } else {
-                    WorkoutIntervalPaceRows(points: workout.capture?.points ?? [], units: units)
+                    WorkoutIntervalPaceRows(paces: paces, units: units)
                 }
             }.emberCard()
         }
@@ -171,7 +175,7 @@ struct WorkoutSummaryView: View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
                 guard let saved = store.state.workouts.first(where: { $0.id == workoutID }) else { return }
-                Task { await store.health.export(saved) }
+                Task { await store.health.export(store.recordWithSeries(saved)) }
             } label: {
                 HStack {
                     Label("Save workout to Apple Health", systemImage: "heart")

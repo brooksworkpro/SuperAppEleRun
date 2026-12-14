@@ -15,6 +15,7 @@ final class EleRunStore {
     private(set) var eraseCount = 0
     let exportRecord = DataExportRecord()
     private(set) var checkingWorkoutHeartRate: Set<UUID> = []
+    @ObservationIgnored private let disk: JournalDisk
     @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private let activeSessionURL: URL
     @ObservationIgnored private var preservesUnreadableFile = false
@@ -22,9 +23,35 @@ final class EleRunStore {
     @ObservationIgnored private var journalHasLegacySession = false
     var canSaveJournal: Bool { !preservesUnreadableFile }
 
+    // Background saving. Each journal change counts up; the newest state is written in order on
+    // the file queue, coalescing changes made while a write is running.
+    @ObservationIgnored private var changeCount = 0
+    @ObservationIgnored private var savedChangeCount = 0
+    @ObservationIgnored private var isWriting = false
+    @ObservationIgnored private var saveFailed = false
+    @ObservationIgnored private var retryScheduled = false
+    @ObservationIgnored private var removesSessionFileWhenSaved = false
+    @ObservationIgnored private var saveWaiters: [CheckedContinuation<Void, Never>] = []
+    /// True unless a journal from before workout files couldn't be moved over this launch. It
+    /// then keeps its old format, points and readings inside, and the next launch tries again.
+    @ObservationIgnored private var usesWorkoutFiles = true
+    @ObservationIgnored private var unwrittenSeries: [UUID: PendingSeries] = [:]
+    @ObservationIgnored private var unremovedSeries: [UUID: Int] = [:]
+    @ObservationIgnored private var openedSeries: [UUID: WorkoutSeries] = [:]
+    @ObservationIgnored private var openedOrder: [UUID] = []
+    @ObservationIgnored private var reportedUnreadableSeries: Set<UUID> = []
+    private struct PendingSeries {
+        var series: WorkoutSeries
+        var change: Int
+    }
+    /// True while a change hasn't reached the disk yet.
+    var hasUnsavedChanges: Bool { isWriting || savedChangeCount < changeCount }
+
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
-        fileURL = directory.appendingPathComponent("health-journal-v1.json")
+        let disk = JournalDisk(directory: directory)
+        self.disk = disk
+        fileURL = disk.journalURL
         activeSessionURL = directory.appendingPathComponent("active-session.json")
         state = SavedState(profile: .fresh)
         let hasJournal = FileManager.default.fileExists(atPath: fileURL.path)
@@ -41,6 +68,7 @@ final class EleRunStore {
         } else if !hasCheckpoint { state = Self.sampleState() }
         guard !preservesUnreadableFile else { return }
         restoreActiveSession()
+        if hasJournal { prepareWorkoutFiles() }
         if !hasJournal || journalHasLegacySession || state.runnerVault == nil || state.runnerVault?.celebratedThemes == nil || state.profile.ageSetAt == nil {
             commit(state)
         }
@@ -151,6 +179,8 @@ final class EleRunStore {
             .reduce(0) { $0 + $1.heartMinutes }
     }
 
+    /// Accepts a change and saves it in the background. A change that can't be stored (a value
+    /// JSON can't hold, an unreadable workout file it would replace) is refused here, as before.
     @discardableResult
     func commit(_ next: SavedState, forceWrite: Bool = false) -> Bool {
         guard canSaveJournal else {
@@ -158,43 +188,370 @@ final class EleRunStore {
             return false
         }
         do {
-            try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            var saved = next
-            // Also covers older backups restored after launch. Never replace old data.
-            if saved.profile.ageSetAt == nil { saved.profile.ageSetAt = .now }
-            saved.runnerVault = RunnerVault.synchronized(next)
-            if let name = saved.preferences?.appTheme,
-               let theme = AppColorway.all.first(where: { $0.id == name }),
-               saved.runnerVault?.owns(theme) != true {
-                saved.preferences?.appTheme = "Ember"
-            }
+            var saved = Self.normalized(next)
+            var newSeries: [UUID: WorkoutSeries] = [:]
+            try moveSeriesToFiles(&saved, newSeries: &newSeries)
             // Migrate legacy recovery data before removing its only journal copy.
             if journalHasLegacySession, let session = saved.activeSession { try writeSessionFile(session) }
             var diskState = saved
             diskState.activeSession = nil
             var previous = state
             previous.activeSession = nil
-            let changed = forceWrite || journalHasLegacySession || diskState != previous
+            let changed = forceWrite || journalHasLegacySession || !newSeries.isEmpty || diskState != previous
                 || !FileManager.default.fileExists(atPath: fileURL.path)
-            if changed {
-                let data = try JSONEncoder().encode(diskState)
-                try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            }
+            if changed { try Self.checkEncodable(diskState, comparedWith: previous) }
+            let removed = previous.linkedSeries.subtracting(diskState.linkedSeries)
             state = saved
             journalHasLegacySession = false
+            if changed {
+                changeCount += 1
+                for id in removed {
+                    unremovedSeries[id] = changeCount
+                    unwrittenSeries[id] = nil
+                    forgetSeries(id)
+                }
+                for (id, series) in newSeries {
+                    unwrittenSeries[id] = PendingSeries(series: series, change: changeCount)
+                    unremovedSeries[id] = nil
+                    rememberSeries(id, series)
+                }
+                startSaving()
+            }
             // A finished workout is durable before its recovery copy is removed.
             if saved.activeSession == nil {
-                do { try removeSessionFile() }
-                catch {
-                    errorMessage = "Your data is saved, but the old workout recovery file couldn’t be removed."
-                    NSLog("EleRun saved journal; workout checkpoint cleanup failed.")
-                }
+                if hasUnsavedChanges { removesSessionFileWhenSaved = true } else { removeSessionFileReporting() }
             }
             return true
         } catch {
             errorMessage = "Your changes could not be saved. Please try again; your previous data is unchanged."
             return false
         }
+    }
+
+    private static func normalized(_ next: SavedState) -> SavedState {
+        var saved = next
+        // Also covers older backups restored after launch. Never replace old data.
+        if saved.profile.ageSetAt == nil { saved.profile.ageSetAt = .now }
+        saved.runnerVault = RunnerVault.synchronized(next)
+        if let name = saved.preferences?.appTheme,
+           let theme = AppColorway.all.first(where: { $0.id == name }),
+           saved.runnerVault?.owns(theme) != true {
+            saved.preferences?.appTheme = "Ember"
+        }
+        return saved
+    }
+
+    /// The background write encodes the whole journal; encoding what changed here first keeps a
+    /// value JSON can't hold (such as a non-finite number) from being accepted at all.
+    private static func checkEncodable(_ next: SavedState, comparedWith previous: SavedState) throws {
+        let encoder = JSONEncoder()
+        func check<Item: Encodable & Identifiable & Equatable>(_ items: [Item], _ before: [Item]) throws where Item.ID == UUID {
+            let old = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for item in items where old[item.id] != item { _ = try encoder.encode(item) }
+        }
+        try check(next.workouts, previous.workouts)
+        try check(next.fitnessResults, previous.fitnessResults)
+        try check(next.checkIns, previous.checkIns)
+        if next.profile != previous.profile { _ = try encoder.encode(next.profile) }
+        if next.preferences != previous.preferences { _ = try encoder.encode(next.preferences) }
+        if next.runnerVault != previous.runnerVault { _ = try encoder.encode(next.runnerVault) }
+        if next.healthSnapshot != previous.healthSnapshot { _ = try encoder.encode(next.healthSnapshot) }
+        if next.fitnessJourney != previous.fitnessJourney { _ = try encoder.encode(next.fitnessJourney) }
+    }
+
+    // MARK: Background saving
+
+    private func startSaving() {
+        guard !isWriting else { return }
+        guard savedChangeCount < changeCount else { resumeSaveWaiters(); return }
+        isWriting = true
+        let change = changeCount
+        var journal = state
+        journal.activeSession = nil
+        let job = JournalWriteJob(journal: journal, series: unwrittenSeries.mapValues(\.series),
+                                  removals: Set(unremovedSeries.keys))
+        let written = unwrittenSeries.mapValues(\.change)
+        let removed = unremovedSeries
+        Task {
+            do {
+                try await disk.run { try $0.perform(job) }
+                finishSaving(change: change, written: written, removed: removed, failure: nil)
+            } catch {
+                finishSaving(change: change, written: written, removed: removed, failure: error)
+            }
+        }
+    }
+
+    private func finishSaving(change: Int, written: [UUID: Int], removed: [UUID: Int], failure: Error?) {
+        isWriting = false
+        if let failure {
+            NSLog("EleRun couldn’t save its journal: \(failure.localizedDescription)")
+            if !saveFailed {
+                saveFailed = true
+                errorMessage = "Your latest changes couldn’t be saved yet. EleRun will keep trying."
+            }
+            scheduleSaveRetry()
+            resumeSaveWaiters()
+            return
+        }
+        saveFailed = false
+        savedChangeCount = max(savedChangeCount, change)
+        for (id, change) in written where unwrittenSeries[id]?.change == change { unwrittenSeries[id] = nil }
+        for (id, change) in removed where unremovedSeries[id] == change { unremovedSeries[id] = nil }
+        if savedChangeCount < changeCount {
+            startSaving()
+            return
+        }
+        if removesSessionFileWhenSaved {
+            removesSessionFileWhenSaved = false
+            if state.activeSession == nil { removeSessionFileReporting() }
+        }
+        resumeSaveWaiters()
+    }
+
+    private func scheduleSaveRetry() {
+        guard !retryScheduled else { return }
+        retryScheduled = true
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            retryScheduled = false
+            startSaving()
+        }
+    }
+
+    private func resumeSaveWaiters() {
+        let waiters = saveWaiters
+        saveWaiters = []
+        waiters.forEach { $0.resume() }
+    }
+
+    /// Waits until every change so far is on disk. False if saving is failing.
+    @discardableResult
+    func waitUntilSaved() async -> Bool {
+        if !isWriting && savedChangeCount < changeCount { startSaving() }
+        while isWriting {
+            await withCheckedContinuation { saveWaiters.append($0) }
+        }
+        return savedChangeCount == changeCount
+    }
+
+    /// When EleRun returns to the foreground: try a failed save again now.
+    func retrySavingIfNeeded() {
+        if saveFailed { startSaving() }
+    }
+
+    private func removeSessionFileReporting() {
+        do { try removeSessionFile() }
+        catch {
+            errorMessage = "Your data is saved, but the old workout recovery file couldn’t be removed."
+            NSLog("EleRun saved journal; workout checkpoint cleanup failed.")
+        }
+    }
+
+    // MARK: Workout files
+
+    /// The workout's capture with every point and heart rate reading, opening its workout file
+    /// when needed. Nil when there's no capture or its workout file can't be read; screens then
+    /// show the journal's summary.
+    func fullCapture(of workout: WorkoutRecord) -> WorkoutCapture? {
+        guard var capture = workout.capture else { return nil }
+        guard capture.series != nil, !capture.hasInlineSeries else { return capture }
+        guard let series = openSeries(workout.id) else { return nil }
+        capture.points = series.points
+        capture.heartRate = series.heartRate
+        return capture
+    }
+
+    /// The record with its full capture, for Apple Health export.
+    func recordWithSeries(_ workout: WorkoutRecord) -> WorkoutRecord {
+        var record = workout
+        if let capture = fullCapture(of: workout) { record.capture = capture }
+        return record
+    }
+
+    private func openSeries(_ id: UUID) -> WorkoutSeries? {
+        if let pending = unwrittenSeries[id] { return pending.series }
+        if let opened = openedSeries[id] {
+            rememberSeries(id, opened)
+            return opened
+        }
+        do {
+            let series = try disk.readSeries(id)
+            rememberSeries(id, series)
+            return series
+        } catch {
+            if reportedUnreadableSeries.insert(id).inserted {
+                NSLog("EleRun couldn’t open a workout file; its summary is still shown.")
+            }
+            return nil
+        }
+    }
+
+    /// A few recently opened workout files stay in memory.
+    private func rememberSeries(_ id: UUID, _ series: WorkoutSeries) {
+        openedSeries[id] = series
+        openedOrder.removeAll { $0 == id }
+        openedOrder.append(id)
+        while openedOrder.count > 6 { openedSeries[openedOrder.removeFirst()] = nil }
+    }
+
+    private func forgetSeries(_ id: UUID) {
+        openedSeries[id] = nil
+        openedOrder.removeAll { $0 == id }
+    }
+
+    private func forgetAllSeries() {
+        openedSeries = [:]
+        openedOrder = []
+        unwrittenSeries = [:]
+        unremovedSeries = [:]
+        reportedUnreadableSeries = []
+    }
+
+    /// Moves points and readings held in workout records into workout files, leaving the summary
+    /// and link in the journal. New workouts get summaries from their points as recorded; a saved
+    /// workout whose points are unchanged keeps them, and only its heart rate summary follows new
+    /// readings. A saved workout file is replaced only after it was read, never while unreadable.
+    private func moveSeriesToFiles(_ saved: inout SavedState, newSeries: inout [UUID: WorkoutSeries]) throws {
+        let previous = Dictionary(state.workouts.map { ($0.id, $0.capture) }, uniquingKeysWith: { first, _ in first })
+        for index in saved.workouts.indices {
+            guard var capture = saved.workouts[index].capture else { continue }
+            let id = saved.workouts[index].id
+            if capture.series == nil, let prior = previous[id] ?? nil, let info = prior.series,
+               prior.startedAt == capture.startedAt, prior.mode == capture.mode {
+                // The same recording, passed back without its link: keep it.
+                capture.series = info
+            }
+            // While the old format is kept, only workouts that already have a file use one.
+            guard capture.hasInlineSeries, usesWorkoutFiles || capture.series != nil else {
+                saved.workouts[index].capture = capture
+                continue
+            }
+            let series = try WorkoutSeries(points: capture.points, heartRate: capture.heartRate).rounded()
+            if let info = capture.series {
+                guard let current = openSeries(id) else { throw WorkoutSeriesError.unreadable }
+                if current != series {
+                    capture.series = current.points == series.points
+                        ? info.withHeartRate(of: capture, series: series)
+                        : WorkoutSeriesInfo(recorded: capture, series: series)
+                    newSeries[id] = series
+                }
+            } else {
+                capture.series = WorkoutSeriesInfo(recorded: capture, series: series)
+                newSeries[id] = series
+            }
+            capture.points = []
+            capture.heartRate = []
+            saved.workouts[index].capture = capture
+        }
+    }
+
+    /// At launch, once the journal opened: move points and readings still inside it into workout
+    /// files; otherwise this launch opened the new journal, so the pre-update safety copy goes.
+    /// Then relink files an older EleRun unlinked, and remove files no workout uses.
+    private func prepareWorkoutFiles() {
+        if state.workouts.contains(where: { $0.capture?.hasInlineSeries == true }) {
+            migrateToWorkoutFiles()
+        } else {
+            disk.removeMigrationSafetyCopy()
+        }
+        let onDisk = disk.seriesOnDisk()
+        guard !onDisk.isEmpty else { return }
+        relinkWorkoutFiles(onDisk)
+        let leftovers = onDisk.subtracting(state.workouts.map(\.id))
+        if !leftovers.isEmpty { Task { [disk] in _ = try? await disk.run { $0.removeSeries(leftovers) } } }
+    }
+
+    /// Moves every workout's points and readings into its own workout file. Each file must decode
+    /// to the same counts and distances, and the plan for each of the past 30 days and every
+    /// workout's hill-adjusted load must come out the same from the new journal. Only then is the
+    /// old journal copied to Safety copies and replaced. If anything fails, the old format stays
+    /// for this launch and the next launch tries again.
+    private func migrateToWorkoutFiles() {
+        do {
+            let (migrated, files) = try Self.movedToWorkoutFiles(state)
+            for file in files {
+                try disk.write(file.data, to: disk.seriesURL(file.id))
+                guard try disk.readSeries(file.id) == file.series else { throw WorkoutSeriesError.unreadable }
+            }
+            try disk.saveMigrationSafetyCopy()
+            if journalHasLegacySession, let session = migrated.activeSession { try writeSessionFile(session) }
+            var journal = migrated
+            journal.activeSession = nil
+            try disk.write(JSONEncoder().encode(journal), to: fileURL)
+            journalHasLegacySession = false
+            state = migrated
+            NSLog("EleRun moved \(files.count) workouts’ points and heart rate readings into workout files.")
+        } catch {
+            usesWorkoutFiles = false
+            NSLog("EleRun kept its journal format this launch (\(error)); it will try again next launch.")
+        }
+    }
+
+    struct MovedSeries {
+        let id: UUID
+        let series: WorkoutSeries
+        let data: Data
+    }
+
+    /// The journal with its points and readings moved out, and the checked workout files.
+    static func movedToWorkoutFiles(_ original: SavedState) throws -> (SavedState, [MovedSeries]) {
+        var migrated = original
+        var files: [MovedSeries] = []
+        for index in migrated.workouts.indices {
+            guard var capture = migrated.workouts[index].capture, capture.hasInlineSeries else { continue }
+            let series = try WorkoutSeries(points: capture.points, heartRate: capture.heartRate).rounded()
+            let data = try series.fileData()
+            guard try WorkoutSeries(fileData: data) == series, series.matches(capture) else {
+                throw WorkoutSeriesError.unreadable
+            }
+            capture.series = WorkoutSeriesInfo(recorded: capture, series: series)
+            capture.points = []
+            capture.heartRate = []
+            migrated.workouts[index].capture = capture
+            files.append(MovedSeries(id: migrated.workouts[index].id, series: series, data: data))
+        }
+        guard sameTraining(original, migrated) else { throw WorkoutSeriesError.invalidValue }
+        return (migrated, files)
+    }
+
+    /// The plan (each workout kind, each of the past 30 days) and every workout's hill-adjusted
+    /// load, from the journal's summaries, must match what the recorded points give.
+    static func sameTraining(_ before: SavedState, _ after: SavedState) -> Bool {
+        guard before.workouts.map(\.terrainLoadKM) == after.workouts.map(\.terrainLoadKM) else { return false }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        for offset in 0..<30 {
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today),
+                  let midday = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) else { return false }
+            for kind in [nil, WorkoutKind.walkRun, .walk] {
+                guard TrainingEngine.plan(state: before, at: midday, kind: kind)
+                        == TrainingEngine.plan(state: after, at: midday, kind: kind) else { return false }
+            }
+        }
+        return true
+    }
+
+    /// An older EleRun (such as an earlier TestFlight build) may have saved the journal without
+    /// its workout file links. A file named by such a workout's ID is linked again.
+    private func relinkWorkoutFiles(_ onDisk: Set<UUID>) {
+        var next = state
+        var relinked = false
+        for index in next.workouts.indices {
+            let id = next.workouts[index].id
+            guard onDisk.contains(id), var capture = next.workouts[index].capture,
+                  capture.series == nil, !capture.hasInlineSeries,
+                  let series = try? disk.readSeries(id) else { continue }
+            capture.points = series.points
+            capture.heartRate = series.heartRate
+            capture.series = WorkoutSeriesInfo(recorded: capture, series: series)
+            capture.points = []
+            capture.heartRate = []
+            next.workouts[index].capture = capture
+            rememberSeries(id, series)
+            relinked = true
+        }
+        if relinked { commit(next) }
     }
 
     @discardableResult
@@ -328,9 +685,11 @@ final class EleRunStore {
               !Task.isCancelled, canSaveJournal, !state.isDemo, preferences.healthRequested == true,
               let index = state.workouts.firstIndex(where: { $0.id == id }),
               let latest = state.workouts[index].capture,
-              WorkoutHeartRateWindow(latest) == window else { return }
-        let merged = WorkoutHeartRate.merging(samples, into: latest)
-        guard merged.heartRate != latest.heartRate || merged.heartRateSource != latest.heartRateSource else { return }
+              WorkoutHeartRateWindow(latest) == window,
+              // Saved readings live in the workout file; skip if it can't be read.
+              let full = fullCapture(of: state.workouts[index]) else { return }
+        let merged = WorkoutHeartRate.merging(samples, into: full)
+        guard merged.heartRate != full.heartRate || merged.heartRateSource != full.heartRateSource else { return }
         var next = state
         next.workouts[index].capture = merged
         _ = commit(next)
@@ -595,20 +954,34 @@ final class EleRunStore {
         exportRecord.activityCompleted(firstActivity: first)
     }
 
-    /// Replaces this phone's data with a decoded backup after keeping a safety copy of the
-    /// current journal file (readable or not). Nothing changes if the copy can't be saved.
-    @discardableResult
-    func restoreJournal(_ backup: SavedState) -> Bool {
+    /// Writes “EleRun Backup yyyy-MM-dd.elerun” to a temporary folder for the share sheet: the
+    /// journal as saved plus every workout file, never an active workout.
+    func exportBackup() async throws -> URL {
+        guard let journal = exportableState else { throw BackupArchive.ExportProblem.unreadableJournal }
+        await waitUntilSaved()
+        // If saving is failing, files not yet written come from memory.
+        let pending = unwrittenSeries.mapValues(\.series)
+        let linked = journal.linkedSeries
+        return try await disk.run { disk in
+            var files: [UUID: Data] = [:]
+            for id in linked {
+                if let series = pending[id] { files[id] = try series.fileData() }
+                else if let data = try? Data(contentsOf: disk.seriesURL(id)) { files[id] = data }
+            }
+            let archive = try BackupArchive.data(journal: journal, workoutFiles: files)
+            return try JournalFile.writeTemporaryExport(archive, named: BackupArchive.name())
+        }
+    }
+
+    /// Replaces this phone's data with a checked backup after keeping a safety copy of the
+    /// current journal file (readable or not) and workout files. Nothing changes if the copy
+    /// can't be saved. A backup from EleRun 1.1 gets its workout files here.
+    func restoreBackup(_ backup: RestorableBackup) async -> Bool {
         guard state.activeSession == nil else {
             errorMessage = "Finish or discard your workout before restoring a backup. Nothing was changed."
             return false
         }
-        do { try saveSafetyCopy() } catch {
-            errorMessage = "EleRun couldn’t save a safety copy of this phone’s data, so nothing was changed."
-            NSLog("EleRun restore stopped: safety copy failed.")
-            return false
-        }
-        var next = backup
+        var next = backup.state
         next.activeSession = nil
         // Health permission requests belong to this phone, not to the backup.
         let phoneHealth = state.preferences?.healthRequested
@@ -617,55 +990,97 @@ final class EleRunStore {
             preferences.healthRequested = phoneHealth
             next.preferences = preferences
         }
-        let wasUnreadable = preservesUnreadableFile
-        // An unreadable original is now kept in the safety copy, so it may be replaced.
-        preservesUnreadableFile = false
-        guard commit(next, forceWrite: true) else {
-            preservesUnreadableFile = wasUnreadable
+        next = Self.normalized(next)
+        var newSeries: [UUID: WorkoutSeries] = [:]
+        do {
+            for index in next.workouts.indices {
+                guard var capture = next.workouts[index].capture, capture.hasInlineSeries else { continue }
+                let series = try WorkoutSeries(points: capture.points, heartRate: capture.heartRate).rounded()
+                capture.series = WorkoutSeriesInfo(recorded: capture, series: series)
+                capture.points = []
+                capture.heartRate = []
+                next.workouts[index].capture = capture
+                newSeries[next.workouts[index].id] = series
+            }
+        } catch {
+            errorMessage = JournalFile.ReadError.unreadable.localizedDescription
             return false
         }
+        await waitUntilSaved()
+        // Hold background saving until the restore is done.
+        isWriting = true
+        defer {
+            isWriting = false
+            startSaving()
+        }
+        var restored = next
+        restored.activeSession = nil
+        let journal = restored
+        let converted = newSeries
+        let files = backup.workoutFiles.filter { converted[$0.key] == nil }
+        let linked = journal.linkedSeries
+        do {
+            try await disk.run { disk in
+                do { try disk.saveRestoreSafetyCopy(at: .now) } catch { throw RestoreProblem.safetyCopy }
+                for (id, data) in files where linked.contains(id) { try disk.write(data, to: disk.seriesURL(id)) }
+                for (id, series) in converted { try disk.write(series.fileData(), to: disk.seriesURL(id)) }
+                try disk.write(JSONEncoder().encode(journal), to: disk.journalURL)
+                disk.removeSeries(disk.seriesOnDisk().subtracting(linked))
+            }
+        } catch RestoreProblem.safetyCopy {
+            errorMessage = "EleRun couldn’t save a safety copy of this phone’s data, so nothing was changed."
+            NSLog("EleRun restore stopped: safety copy failed.")
+            return false
+        } catch {
+            errorMessage = "Your backup couldn’t be restored. This phone’s data is unchanged."
+            NSLog("EleRun restore failed: \(error.localizedDescription)")
+            return false
+        }
+        let wasUnreadable = preservesUnreadableFile
+        // An unreadable original is now kept in the safety copy, so it has been replaced.
+        preservesUnreadableFile = false
+        usesWorkoutFiles = true
+        journalHasLegacySession = false
+        forgetAllSeries()
+        savedChangeCount = changeCount
+        saveFailed = false
+        state = next
+        removeSessionFileReporting()
         if wasUnreadable { errorMessage = nil }
         return true
     }
 
-    private func saveSafetyCopy() throws {
-        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
-        let folder = fileURL.deletingLastPathComponent().appendingPathComponent("Safety copies", isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = "journal-before-restore-" + Date.now.ISO8601Format().replacingOccurrences(of: ":", with: "-")
-        var destination = folder.appendingPathComponent("\(name).json")
-        var suffix = 0
-        while FileManager.default.fileExists(atPath: destination.path) {
-            suffix += 1
-            destination = folder.appendingPathComponent("\(name)-\(suffix).json")
-        }
-        let data = try Data(contentsOf: fileURL)
-        try data.write(to: destination, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-    }
+    private enum RestoreProblem: Error { case safetyCopy }
 
-    /// Removes everything EleRun keeps in Application Support (journal, workout recovery
-    /// and unreadable files, safety copies) and starts again from fresh sample data.
+    /// Removes everything EleRun keeps in Application Support (journal, workout files, workout
+    /// recovery and unreadable files, safety copies) and starts again from fresh sample data.
     /// Apple Health data is never touched.
     @discardableResult
-    func eraseAllData() -> Bool {
+    func eraseAllData() async -> Bool {
         guard state.activeSession == nil else {
             errorMessage = "Finish or discard your workout before erasing. Nothing was erased."
             return false
         }
-        let directory = fileURL.deletingLastPathComponent()
+        await waitUntilSaved()
+        isWriting = true
         do {
-            if FileManager.default.fileExists(atPath: directory.path) {
-                try FileManager.default.removeItem(at: directory)
-            }
+            try await disk.run { try $0.removeEverything() }
         } catch {
+            isWriting = false
             errorMessage = "EleRun couldn’t erase all of its data. Please try again."
             NSLog("EleRun erase failed.")
             return false
         }
+        isWriting = false
         runtime.stop()
         preservesUnreadableFile = false
         preservesUnreadableSessionFile = false
         journalHasLegacySession = false
+        usesWorkoutFiles = true
+        forgetAllSeries()
+        savedChangeCount = changeCount
+        saveFailed = false
+        removesSessionFileWhenSaved = false
         exportRecord.reset()
         celebration = nil
         errorMessage = nil
@@ -692,5 +1107,12 @@ final class EleRunStore {
                 vo2max: value, source: "Sample fitness result")
         }
         return result
+    }
+}
+
+private extension SavedState {
+    /// Workouts whose points and readings are in a workout file.
+    var linkedSeries: Set<UUID> {
+        Set(workouts.compactMap { $0.capture?.series == nil ? nil : $0.id })
     }
 }

@@ -79,7 +79,7 @@ struct WorkoutRouteScreen: View {
         VStack(alignment: .leading, spacing: 16) {
             if mode == .intervals {
                 WorkoutIntervalLegend(points: capture.points)
-                WorkoutIntervalPaceRows(points: capture.points, units: store.preferences.units)
+                WorkoutIntervalPaceRows(paces: RouteIntervalPaces(capture: capture), units: store.preferences.units)
             } else {
                 HStack(spacing: 20) {
                     ForEach([RouteSpeedBand.slower, .usual, .faster]) { band in
@@ -119,10 +119,9 @@ struct WorkoutIntervalLegend: View {
 }
 
 struct WorkoutIntervalPaceRows: View {
-    let points: [RoutePoint]
+    let paces: RouteIntervalPaces
     let units: RunUnits
     var body: some View {
-        let paces = RouteIntervalPaces(points: points)
         VStack(spacing: 12) {
             paceRow("Avg jog pace", value: paces.pace(jog: true, units: units), color: RunStyle.jog)
             paceRow("Avg walk pace", value: paces.pace(jog: false, units: units), color: RunStyle.walk)
@@ -144,7 +143,7 @@ struct WorkoutSplitsCard: View {
     let capture: WorkoutCapture
     let units: RunUnits
     var body: some View {
-        if units == .imperial, capture.points.count < 2, !capture.splits.isEmpty {
+        if units == .imperial, capture.routePointCount < 2, !capture.splits.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 Text("GPS checkpoints").font(RunType.headline)
                 ForEach(capture.splits) { split in

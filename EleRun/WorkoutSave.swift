@@ -80,6 +80,7 @@ struct WorkoutSaveDraft {
            WorkoutHeartRateWindow(capture) == WorkoutHeartRateWindow(latest) {
             capture.heartRate = latest.heartRate
             capture.heartRateSource = latest.heartRateSource
+            capture.series = latest.series
             record.capture = capture
         }
         let wasExisting = store.state.workouts.contains { $0.id == original.id }

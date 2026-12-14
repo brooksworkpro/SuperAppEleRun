@@ -3,14 +3,15 @@ import UIKit
 import UniformTypeIdentifiers
 
 extension View {
-    /// Shares the journal as “EleRun Backup yyyy-MM-dd.json”. `onFinish` runs after the
-    /// share sheet (or its error) has closed.
+    /// Shares “EleRun Backup yyyy-MM-dd.elerun”: the journal and every workout file. `onFinish`
+    /// runs after the share sheet (or its error) has closed.
     func journalExport(isPresented: Binding<Bool>, onFinish: (() -> Void)? = nil) -> some View {
         modifier(JournalExportModifier(isPresented: isPresented, onFinish: onFinish))
     }
 
-    /// Picks an exported file, checks that it decodes, confirms, keeps a safety copy of the
-    /// current data and then loads the backup. `onRestored` runs only after a successful restore.
+    /// Picks a backup file (.elerun, or a .json from EleRun 1.1), checks all of it, confirms,
+    /// keeps a safety copy of the current data and then loads the backup. `onRestored` runs only
+    /// after a successful restore.
     func journalRestore(isPresented: Binding<Bool>, confirmSuccess: Bool = true,
                         onRestored: (() -> Void)? = nil) -> some View {
         modifier(JournalRestoreModifier(isPresented: isPresented, confirmSuccess: confirmSuccess, onRestored: onRestored))
@@ -47,12 +48,12 @@ private struct JournalExportModifier: ViewModifier {
 
     private func prepare() {
         isPresented = false
-        guard let state = store.exportableState else {
-            problem = "The data saved on this phone couldn’t be opened, so it can’t be exported. The original file is preserved."
-            return
+        Task {
+            do { file = ExportFile(url: try await store.exportBackup()) }
+            catch BackupArchive.ExportProblem.unreadableJournal {
+                problem = "The data saved on this phone couldn’t be opened, so it can’t be exported. The original file is preserved."
+            } catch { problem = "EleRun couldn’t create the backup file. Please try again." }
         }
-        do { file = ExportFile(url: try JournalFile.writeExport(state)) }
-        catch { problem = "EleRun couldn’t create the backup file. Please try again." }
     }
 }
 
@@ -71,7 +72,7 @@ private struct ActivityShareSheet: UIViewControllerRepresentable {
 
 private struct PendingRestore: Identifiable {
     let id = UUID()
-    let state: SavedState
+    let backup: RestorableBackup
 }
 
 private struct JournalRestoreModifier: ViewModifier {
@@ -85,11 +86,15 @@ private struct JournalRestoreModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .fileImporter(isPresented: $isPresented, allowedContentTypes: [.json]) { result in
+            .fileImporter(isPresented: $isPresented, allowedContentTypes: [.eleRunBackup, .json]) { result in
                 switch result {
                 case .success(let url):
-                    do { pending = PendingRestore(state: try JournalFile.read(contentsOf: url)) }
-                    catch { problem = error.localizedDescription }
+                    Task {
+                        do {
+                            let backup = try await Task.detached { try JournalFile.readBackup(contentsOf: url) }.value
+                            pending = PendingRestore(backup: backup)
+                        } catch { problem = error.localizedDescription }
+                    }
                 case .failure:
                     problem = JournalFile.ReadError.inaccessible.localizedDescription
                 }
@@ -97,9 +102,9 @@ private struct JournalRestoreModifier: ViewModifier {
             .alert("Replace the data on this phone with this backup?",
                    isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
                    presenting: pending) { backup in
-                Button("Replace", role: .destructive) { restore(backup.state) }
+                Button("Replace", role: .destructive) { restore(backup.backup) }
                 Button("Cancel", role: .cancel) { }
-            } message: { backup in Text(summary(backup.state)) }
+            } message: { backup in Text(summary(backup.backup.state)) }
             .alert("Couldn’t restore", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK", role: .cancel) { }
             } message: { Text(problem ?? "") }
@@ -114,15 +119,17 @@ private struct JournalRestoreModifier: ViewModifier {
         return "This backup has \(workouts). EleRun keeps a safety copy of this phone’s current data first."
     }
 
-    private func restore(_ backup: SavedState) {
+    private func restore(_ backup: RestorableBackup) {
         pending = nil
-        if store.restoreJournal(backup) {
-            if confirmSuccess { restored = true }
-            onRestored?()
-        } else {
-            // Show the reason here rather than in the app-wide saved-data alert.
-            problem = store.errorMessage ?? "Your backup couldn’t be restored. Nothing on this phone was changed."
-            store.errorMessage = nil
+        Task {
+            if await store.restoreBackup(backup) {
+                if confirmSuccess { restored = true }
+                onRestored?()
+            } else {
+                // Show the reason here rather than in the app-wide saved-data alert.
+                problem = store.errorMessage ?? "Your backup couldn’t be restored. Nothing on this phone was changed."
+                store.errorMessage = nil
+            }
         }
     }
 }

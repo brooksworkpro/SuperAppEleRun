@@ -9,8 +9,7 @@ struct TodayRouteThumbnail: View {
     }
     var body: some View {
         let drawable = CGSize(width: max(0, size - 18), height: max(0, size - 18))
-        let geometry = TodayRoutePathCache.shared.paths(workoutID: workout.id,
-                                                       points: workout.capture?.points ?? [], size: drawable)
+        let geometry = TodayRoutePathCache.shared.paths(workoutID: workout.id, capture: workout.capture, size: drawable)
         return ZStack {
             if !geometry.runs.isEmpty {
                 LinearGradient(colors: [Color(hex: 0x1C2026), Color(hex: 0x121417)], startPoint: .topLeading, endPoint: .bottomTrailing)

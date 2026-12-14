@@ -207,7 +207,7 @@ struct RouteSpeedAnalysis {
 }
 
 /// Read-only pace totals from consecutive points of the same type and route segment.
-struct RouteIntervalPaces {
+struct RouteIntervalPaces: Codable, Equatable, Sendable {
     private var jogSeconds = 0.0
     private var jogMeters = 0.0
     private var walkSeconds = 0.0
@@ -230,6 +230,12 @@ struct RouteIntervalPaces {
             if jog { jogSeconds += seconds; jogMeters += meters }
             else { walkSeconds += seconds; walkMeters += meters }
         }
+    }
+
+    /// A saved workout's totals come from its journal summary.
+    init(capture: WorkoutCapture?) {
+        if let series = capture?.series { self = series.intervals ?? RouteIntervalPaces(points: []) }
+        else { self.init(points: capture?.points ?? []) }
     }
 
     var hasUsablePoints: Bool { jogMeters > 0 || walkMeters > 0 }

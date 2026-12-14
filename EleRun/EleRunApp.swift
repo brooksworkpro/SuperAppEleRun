@@ -10,6 +10,15 @@ struct EleRunApp: App {
         LegacyCloudCleanup.runIfNeeded()
         UIWindow.appearance().backgroundColor = .black
     }
+    /// Saving runs in the background; ask iOS for time to finish it before suspending.
+    private func finishSavingInBackground() {
+        guard store.hasUnsavedChanges else { return }
+        let task = BackgroundSaveTask()
+        Task {
+            await store.waitUntilSaved()
+            task.end()
+        }
+    }
     private var ownedColorway: String {
         let name = store.preferences.appTheme
         guard let colorway = AppColorway.all.first(where: { $0.name == name }), store.runnerVault.owns(colorway) else { return "Ember" }
@@ -31,7 +40,11 @@ struct EleRunApp: App {
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { store.refreshCurrentDate() }
+                    if phase == .active {
+                        store.refreshCurrentDate()
+                        store.retrySavingIfNeeded()
+                    }
+                    if phase == .background { finishSavingInBackground() }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
                     store.refreshCurrentDate()
@@ -40,6 +53,18 @@ struct EleRunApp: App {
                     store.refreshCurrentDate()
                 }
         }
+    }
+}
+
+@MainActor private final class BackgroundSaveTask {
+    private var identifier = UIBackgroundTaskIdentifier.invalid
+    init() {
+        identifier = UIApplication.shared.beginBackgroundTask(withName: "Save EleRun data") { [weak self] in self?.end() }
+    }
+    func end() {
+        guard identifier != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(identifier)
+        identifier = .invalid
     }
 }
 

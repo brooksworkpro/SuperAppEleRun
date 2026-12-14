@@ -82,6 +82,13 @@ struct WorkoutCapture: Codable, Equatable {
     // Optional for journals and backups created before post-run Health checks.
     var heartRateSource: String?
     var pauses: [WorkoutPause] = []
+    /// A saved workout's link to its workout file and the summaries read instead of it. While
+    /// set, `points` and `heartRate` stay empty in the journal; `EleRunStore.fullCapture(of:)`
+    /// fills them from the file for screens that draw the route or export it.
+    var series: WorkoutSeriesInfo?
+    /// Points or readings held here rather than in a workout file.
+    var hasInlineSeries: Bool { !points.isEmpty || !heartRate.isEmpty }
+    var routePointCount: Int { series?.points ?? points.count }
     var recordedDistanceKM: Double? {
         guard mode == .outdoor, distanceMeters.isFinite, distanceMeters > 0 else { return nil }
         return distanceMeters / 1000

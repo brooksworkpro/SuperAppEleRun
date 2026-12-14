@@ -100,6 +100,12 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: EleRun Workout
             CFBundleURLSchemes: [elerun]
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: app.rork.7j5j2p2uu7hr0fcg8wx53.backup
+            UTTypeDescription: EleRun Backup
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [elerun]
         LSRequiresIPhoneOS: true
         UIApplicationSupportsIndirectInputEvents: true
         UILaunchStoryboardName: LaunchScreen

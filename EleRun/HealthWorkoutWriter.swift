@@ -44,12 +44,20 @@ enum HealthWorkoutWriter {
         try await builder.endCollection(at: end)
         guard let workout = try await builder.finishWorkout() else { return .confirmationUnavailable }
         let points = captured?.points ?? []
-        // Never retime a real GPS route to fit an edited date/duration.
-        if originalTiming, points.count > 1, points.allSatisfy({ $0.date >= record.date && $0.date <= end }),
+        // Workout files keep point times to 0.1 s, so a point may sit up to 0.05 s outside the
+        // recorded interval; it is placed at that edge. Never retime a real GPS route to fit an
+        // edited date/duration.
+        let rounding = 0.5 / SeriesPrecision.time + 0.000_001
+        if originalTiming, points.count > 1,
+           points.allSatisfy({ $0.date >= record.date.addingTimeInterval(-rounding) && $0.date <= end.addingTimeInterval(rounding) }),
            store.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized {
             do {
                 let route = HKWorkoutRouteBuilder(healthStore: store, device: .local())
-                try await route.insertRouteData(points.map(\.location))
+                try await route.insertRouteData(points.map { point in
+                    var placed = point
+                    placed.date = min(max(point.date, record.date), end)
+                    return placed.location
+                })
                 _ = try await route.finishRoute(with: workout, metadata: nil)
             } catch {
                 // The workout is already saved even when its route cannot be attached.

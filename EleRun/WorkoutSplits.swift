@@ -5,6 +5,7 @@ extension WorkoutCapture {
     /// on the recorded route, never a conversion of a kilometer split's duration.
     func displaySplits(units: RunUnits) -> [WorkoutSplit] {
         if units == .metric { return splits }
+        if let series { return series.mileSplits ?? [] }
         var result: [WorkoutSplit] = []
         var distance: Double = 0
         var previous: RoutePoint?

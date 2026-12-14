@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// A backup file is the journal itself (as saved in Application Support, without any
-/// active workout), so every export restores exactly into this or a later app version.
+/// Backup files: Export writes a `BackupArchive` (“EleRun Backup yyyy-MM-dd.elerun”) with the
+/// journal and every workout file. Restore reads those, and also the plain journal .json files
+/// that EleRun 1.1 exported (their points and readings are inside the journal).
 enum JournalFile {
     /// The newest journal schema this version of EleRun can open.
     static let supportedSchema = 1
@@ -18,32 +19,14 @@ enum JournalFile {
         }
     }
 
-    /// For example “EleRun Backup 2026-12-10.json”, using the phone's own calendar date.
-    static func name(on date: Date = .now) -> String {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd"
-        return "EleRun Backup \(formatter.string(from: date)).json"
-    }
-
-    static func data(for state: SavedState) throws -> Data {
-        var saved = state
-        saved.activeSession = nil
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(saved)
-    }
-
     /// Writes a temporary file for the share sheet. Earlier temporary exports are removed
     /// first so copies of health data don't linger in the app's temporary folder.
-    static func writeExport(_ state: SavedState, on date: Date = .now) throws -> URL {
+    static func writeTemporaryExport(_ data: Data, named name: String) throws -> URL {
         let folder = exportFolder
         removeTemporaryExports()
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appendingPathComponent(name(on: date))
-        try data(for: state).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        let url = folder.appendingPathComponent(name)
+        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         return url
     }
 
@@ -66,12 +49,14 @@ enum JournalFile {
         return state
     }
 
-    /// Reads a file chosen in the Files picker, which may sit outside the app's sandbox.
-    static func read(contentsOf url: URL) throws -> SavedState {
+    /// Reads and checks a file chosen in the Files picker, which may sit outside the app's
+    /// sandbox: an .elerun archive, or an EleRun 1.1 .json backup.
+    static func readBackup(contentsOf url: URL) throws -> RestorableBackup {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: url) else { throw ReadError.inaccessible }
-        return try read(data)
+        if data.starts(with: BackupArchive.magic) { return try BackupArchive.read(data) }
+        return RestorableBackup(state: try read(data))
     }
 }
 
