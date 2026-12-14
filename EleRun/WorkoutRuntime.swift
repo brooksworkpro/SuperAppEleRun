@@ -278,6 +278,13 @@ final class WorkoutRuntime {
         else { status = "Couldn’t save the checkpoint. Keep EleRun open; resolve the save error." }
     }
 
+    /// A checkpoint the store accepted couldn't be written: try again on the next update.
+    func checkpointNotWritten(_ id: UUID) {
+        guard id == sessionID else { return }
+        lastCheckpoint = .distantPast
+        status = "Couldn’t save the checkpoint. Keep EleRun open; resolve the save error."
+    }
+
     private func updateActivity(force: Bool) async {
         guard let journal, let session = journal.state.activeSession, session.id == sessionID else { return }
         let distance = session.options?.mode == .outdoor ? journal.preferences.units.distance(distanceMeters / 1000) : "Indoor · manual distance"

@@ -38,7 +38,7 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
   - `health-journal-v1.json`: the journal, with each workout's summary;
   - `workouts/<workout id>`: one compressed file per workout with its route points and heart rate readings;
   - `active-session.json`: the workout in progress.
-- The plan, awards, Today and Progress read only the journal; only the workout summary screen, Health export and backups open workout files. Saving runs off the main thread.
+- The plan, awards, Today and Progress read only the journal; only the workout summary screen, Health export and backups open workout files. Saving, including the workout-in-progress checkpoints, runs off the main thread.
 - You › Data has Export backup file (one `.elerun` archive), Restore from file (`.elerun` or older `.json`, safety copy first) and Erase all data and start over.
 - Atomic writes; never overwrite unreadable data without a copy; seed samples only when no journal exists. Details: `data.md`, `storage.md`.
 - Science honesty: cardio age is an estimate (HUNT3 interpolation), not biological age or clinical validation. No fake "Connected", Pro or medical claims; no workout-generated fitness gains. The owner's 10% progression ceiling is a conservative app rule, not a validated formula.

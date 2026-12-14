@@ -32,6 +32,10 @@ final class EleRunStore {
     @ObservationIgnored private var retryScheduled = false
     @ObservationIgnored private var removesSessionFileWhenSaved = false
     @ObservationIgnored private var saveWaiters: [CheckedContinuation<Void, Never>] = []
+    // The workout in progress is written on the same file queue. A checkpoint made while one is
+    // being written waits, and a newer one replaces it, so only the latest is written next.
+    @ObservationIgnored private var isWritingCheckpoint = false
+    @ObservationIgnored private var unwrittenCheckpoint: ActiveSession?
     /// True unless a journal from before workout files couldn't be moved over this launch. It
     /// then keeps its old format, points and readings inside, and the next launch tries again.
     @ObservationIgnored private var usesWorkoutFiles = true
@@ -46,13 +50,15 @@ final class EleRunStore {
     }
     /// True while a change hasn't reached the disk yet.
     var hasUnsavedChanges: Bool { isWriting || savedChangeCount < changeCount }
+    /// True while a journal change or a workout checkpoint hasn't reached the disk yet.
+    var hasPendingWrites: Bool { hasUnsavedChanges || isWritingCheckpoint }
 
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
         let disk = JournalDisk(directory: directory)
         self.disk = disk
         fileURL = disk.journalURL
-        activeSessionURL = directory.appendingPathComponent("active-session.json")
+        activeSessionURL = disk.sessionURL
         state = SavedState(profile: .fresh)
         let hasJournal = FileManager.default.fileExists(atPath: fileURL.path)
         let hasCheckpoint = FileManager.default.fileExists(atPath: activeSessionURL.path)
@@ -192,7 +198,7 @@ final class EleRunStore {
             var newSeries: [UUID: WorkoutSeries] = [:]
             try moveSeriesToFiles(&saved, newSeries: &newSeries)
             // Migrate legacy recovery data before removing its only journal copy.
-            if journalHasLegacySession, let session = saved.activeSession { try writeSessionFile(session) }
+            if journalHasLegacySession, let session = saved.activeSession { try writeSessionFileNow(session) }
             var diskState = saved
             diskState.activeSession = nil
             var previous = state
@@ -325,11 +331,12 @@ final class EleRunStore {
         waiters.forEach { $0.resume() }
     }
 
-    /// Waits until every change so far is on disk. False if saving is failing.
+    /// Waits until every change and workout checkpoint so far is on disk. False if saving the
+    /// journal is failing.
     @discardableResult
     func waitUntilSaved() async -> Bool {
         if !isWriting && savedChangeCount < changeCount { startSaving() }
-        while isWriting {
+        while isWriting || isWritingCheckpoint {
             await withCheckedContinuation { saveWaiters.append($0) }
         }
         return savedChangeCount == changeCount
@@ -340,9 +347,13 @@ final class EleRunStore {
         if saveFailed { startSaving() }
     }
 
+    /// Queues removing the recovery file once no workout is in progress, after any checkpoint
+    /// already being written, and drops a checkpoint still waiting to be written.
     private func removeSessionFileReporting() {
-        do { try removeSessionFile() }
-        catch {
+        unwrittenCheckpoint = nil
+        guard !preservesUnreadableSessionFile else { return }
+        disk.enqueue({ try $0.removeSession() }) { [self] failure in
+            guard failure != nil else { return }
             errorMessage = "Your data is saved, but the old workout recovery file couldn’t be removed."
             NSLog("EleRun saved journal; workout checkpoint cleanup failed.")
         }
@@ -475,7 +486,7 @@ final class EleRunStore {
                 guard try disk.readSeries(file.id) == file.series else { throw WorkoutSeriesError.unreadable }
             }
             try disk.saveMigrationSafetyCopy()
-            if journalHasLegacySession, let session = migrated.activeSession { try writeSessionFile(session) }
+            if journalHasLegacySession, let session = migrated.activeSession { try writeSessionFileNow(session) }
             var journal = migrated
             journal.activeSession = nil
             try disk.write(JSONEncoder().encode(journal), to: fileURL)
@@ -563,12 +574,32 @@ final class EleRunStore {
         guard state.activeSession == nil || state.activeSession?.id == session.id,
               !state.workouts.contains(where: { $0.id == session.id }) else { return false }
         do {
-            try writeSessionFile(session)
-            state.activeSession = session
-            return true
+            try quarantineUnreadableSessionFile()
         } catch {
             errorMessage = "Your workout checkpoint could not be saved. Keep EleRun open and try again."
             return false
+        }
+        state.activeSession = session
+        unwrittenCheckpoint = session
+        writeCheckpoint()
+        return true
+    }
+
+    /// Encodes and writes the latest checkpoint on the file queue. A failed write is reported
+    /// to the workout screen, which checkpoints again on its next update.
+    private func writeCheckpoint() {
+        guard !isWritingCheckpoint, let session = unwrittenCheckpoint else { return }
+        unwrittenCheckpoint = nil
+        isWritingCheckpoint = true
+        disk.enqueue({ try $0.writeSession(session) }) { [self] failure in
+            isWritingCheckpoint = false
+            if let failure {
+                NSLog("EleRun couldn’t write a workout checkpoint: \(failure.localizedDescription)")
+                errorMessage = "Your workout checkpoint could not be saved. Keep EleRun open and try again."
+                runtime.checkpointNotWritten(session.id)
+            }
+            writeCheckpoint()
+            if !isWritingCheckpoint { resumeSaveWaiters() }
         }
     }
 
@@ -588,18 +619,18 @@ final class EleRunStore {
         preservesUnreadableSessionFile = false
     }
 
-    private func writeSessionFile(_ session: ActiveSession) throws {
+    /// Writes the recovery file before returning, after any checkpoint already queued. Only for
+    /// moving a workout in progress out of an older journal, before its journal copy is removed.
+    private func writeSessionFileNow(_ session: ActiveSession) throws {
         try quarantineUnreadableSessionFile()
-        try FileManager.default.createDirectory(at: activeSessionURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let data = try JSONEncoder().encode(session)
-        try data.write(to: activeSessionURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try disk.runNow { try $0.writeSession(session) }
     }
 
-    private func removeSessionFile() throws {
-        guard !preservesUnreadableSessionFile else { return }
-        if FileManager.default.fileExists(atPath: activeSessionURL.path) {
-            try FileManager.default.removeItem(at: activeSessionURL)
-        }
+    /// Removes the recovery file before returning, after any checkpoint already queued, then
+    /// drops a checkpoint still waiting to be written.
+    private func removeSessionFileNow() throws {
+        if !preservesUnreadableSessionFile { try disk.runNow { try $0.removeSession() } }
+        unwrittenCheckpoint = nil
     }
 
     @discardableResult
@@ -927,7 +958,7 @@ final class EleRunStore {
         // Clear a legacy journal copy before deleting the independent recovery file.
         if journalHasLegacySession, !commit(state) { return false }
         do {
-            try removeSessionFile()
+            try removeSessionFileNow()
             state.activeSession = nil
             runtime.stop()
             return true

@@ -1,12 +1,13 @@
 import Foundation
 
 /// EleRun's files in Application Support/EleRun: the journal (`health-journal-v1.json`), one
-/// workout file per saved workout (`workouts/<workout id>`), and safety copies. Store work runs
-/// in order on one background queue; every write is an atomic replacement with
-/// complete-until-first-unlock file protection.
+/// workout file per saved workout (`workouts/<workout id>`), the workout in progress
+/// (`active-session.json`) and safety copies. Store work runs in order on one background queue;
+/// every write is an atomic replacement with complete-until-first-unlock file protection.
 final class JournalDisk: Sendable {
     let directory: URL
     let journalURL: URL
+    let sessionURL: URL
     let workoutsDirectory: URL
     private let safetyCopies: URL
     private let queue = DispatchQueue(label: "app.elerun.files", qos: .userInitiated)
@@ -14,6 +15,7 @@ final class JournalDisk: Sendable {
     init(directory: URL) {
         self.directory = directory
         journalURL = directory.appendingPathComponent("health-journal-v1.json")
+        sessionURL = directory.appendingPathComponent("active-session.json")
         workoutsDirectory = directory.appendingPathComponent("workouts", isDirectory: true)
         safetyCopies = directory.appendingPathComponent("Safety copies", isDirectory: true)
     }
@@ -22,6 +24,36 @@ final class JournalDisk: Sendable {
     func run<T: Sendable>(_ work: @escaping @Sendable (JournalDisk) throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { continuation in
             queue.async { continuation.resume(with: Result { try work(self) }) }
+        }
+    }
+
+    /// Queues file work at once, after everything queued before it, and returns. `done` runs
+    /// on the main queue afterwards, in the order the work was queued.
+    func enqueue(_ work: @escaping @Sendable (JournalDisk) throws -> Void,
+                 done: @escaping @MainActor @Sendable (Error?) -> Void) {
+        queue.async {
+            let failure: Error?
+            do { try work(self); failure = nil } catch { failure = error }
+            DispatchQueue.main.async { MainActor.assumeIsolated { done(failure) } }
+        }
+    }
+
+    /// Runs file work after everything queued before it, while the caller waits. Only for rare
+    /// steps that must finish before they return (discarding a workout, a one-time migration).
+    func runNow<T>(_ work: (JournalDisk) throws -> T) throws -> T {
+        try queue.sync { try work(self) }
+    }
+
+    // MARK: Workout in progress
+
+    /// The recovery copy of the workout in progress, in the same JSON format as before.
+    func writeSession(_ session: ActiveSession) throws {
+        try write(JSONEncoder().encode(session), to: sessionURL)
+    }
+
+    func removeSession() throws {
+        if FileManager.default.fileExists(atPath: sessionURL.path) {
+            try FileManager.default.removeItem(at: sessionURL)
         }
     }
 

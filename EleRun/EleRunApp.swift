@@ -12,7 +12,7 @@ struct EleRunApp: App {
     }
     /// Saving runs in the background; ask iOS for time to finish it before suspending.
     private func finishSavingInBackground() {
-        guard store.hasUnsavedChanges else { return }
+        guard store.hasPendingWrites else { return }
         let task = BackgroundSaveTask()
         Task {
             await store.waitUntilSaved()

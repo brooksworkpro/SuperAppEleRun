@@ -30,6 +30,13 @@ Application Support `EleRun/` holds:
   - A failure reports once ("Your latest changes couldn’t be saved yet. EleRun will keep trying."), retries after 5 s and on returning to the foreground.
   - Going to the background asks iOS for time to finish (`BackgroundSaveTask`).
   - Export, restore and erase wait for saving first (`waitUntilSaved`).
+- Workout checkpoints are written on the same queue:
+  - `checkpointSession` updates `state.activeSession` on the main thread (a copy, under 1 ms however long the workout) and queues the JSON encode and write.
+  - Only one checkpoint write runs at a time. Checkpoints made during a write wait, and a newer one replaces an older one, so only the latest is written next.
+  - A failed write sets the same error message, and `WorkoutRuntime.checkpointNotWritten` shows the checkpoint status and checkpoints again on its next update. A disk error no longer blocks pausing or coaching changes in memory; the next write retries.
+  - Order on the queue is kept: removing the recovery file (finish, restore, start of a new workout) is queued after any checkpoint already being written and drops one still waiting. Discard waits for writes already queued (`runNow`), so it still reports a failed removal and keeps the workout visible.
+  - `waitUntilSaved` and the background task also wait for a checkpoint being written.
+  - Measured in the Simulator: 0.1–0.6 ms on the main thread per checkpoint; the write took 1–9 ms off the main thread for a short workout.
 - A saved workout's file is rewritten only when its points or readings change, after reading the current file; an unreadable one is never overwritten. A check-in, setting or other workout edit rewrites only the journal. New heart rate readings update only the heart rate summary; route summaries stay as recorded.
 
 ## One-time move from the old format (first launch after the update)
@@ -51,7 +58,7 @@ Application Support `EleRun/` holds:
 - An unreadable main journal stays preserved and blocks saving and export; only Restore from file may replace it, after keeping its bytes in a safety copy.
 - An unreadable sidecar is renamed to `active-session-unreadable-<date>.json`, retained and reported without blocking journal saves or export. If renaming fails, preserve the original, skip deletion and retry the rename before any new checkpoint write.
 - New samples require neither original file to exist.
-- `active-session.json` directly encodes `ActiveSession` (points inline while recording). Ten-second/forced runtime checkpoints and session pause/coaching/auto-pause changes write only this file, synchronously; they never rewrite saved workouts. Successful writes update in-memory active state; failures report without claiming success.
+- `active-session.json` directly encodes `ActiveSession` (points inline while recording), in the same JSON as before, so launch recovery reads old and new checkpoints alike. Ten-second/forced runtime checkpoints and session pause/coaching/auto-pause changes write only this file, off the main thread; they never rewrite saved workouts. A move out of a legacy journal still writes it before returning, before the journal copy is removed.
 - Launch accepts a legacy journal activeSession and the sidecar, ignores session IDs present in saved workouts, and uses the newest checkpoint if both remain. Restore paused at the last checkpoint; never infer unobserved elapsed movement. Migration writes recovery before stripping its legacy journal copy.
 - Finishing saves the workout first, then removes recovery; if cleanup fails, the saved ID prevents stale restoration. Discard reports failure and stays visible if the recovery file cannot be removed. It clears any legacy journal copy before deleting recovery.
 - RoutePoint identity is computed from its timestamp, never encoded. Unknown legacy UUID keys still decode. Elevation chart identity uses the same timestamp.
