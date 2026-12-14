@@ -12,7 +12,8 @@ struct FirstRunFlow: View {
     @State private var saveError: String?
     @State private var errorAttempt = 0
     @State private var revealed = false
-    private enum SetupPage: Hashable { case about, body, heart, activity, account }
+    @State private var restoring = false
+    private enum SetupPage: Hashable { case about, body, heart, activity }
     private enum ResultPage: Hashable { case plan }
 
     var body: some View {
@@ -37,7 +38,7 @@ struct FirstRunFlow: View {
         NavigationStack(path: $setupPath) {
             Group {
                 if entry == .welcome {
-                    FirstRunWelcome(start: { setupPath.append(.about) }, account: { setupPath.append(.account) }, close: close)
+                    FirstRunWelcome(start: { setupPath.append(.about) }, restore: { restoring = true }, close: close)
                 } else { about }
             }
             .navigationDestination(for: SetupPage.self) { page in
@@ -47,12 +48,11 @@ struct FirstRunFlow: View {
                 case .heart: FirstRunHeart(draft: draft, back: back, next: { setupPath.append(.activity) })
                 case .activity:
                     FirstRunActivity(draft: draft, error: saveError, errorAttempt: errorAttempt, back: back, save: save)
-                case .account:
-                    AccountBackupView().toolbar(.visible, for: .navigationBar)
-                        .toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton { back() } } }
                 }
             }
         }
+        // A completed restore closes setup to Today with the restored data.
+        .journalRestore(isPresented: $restoring, confirmSuccess: false, onRestored: close)
     }
     private var about: some View {
         FirstRunAbout(draft: draft, back: back, next: { setupPath.append(.body) })

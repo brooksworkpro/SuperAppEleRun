@@ -11,14 +11,16 @@ final class EleRunStore {
     func refreshCurrentDate() { currentDate = .now }
     var errorMessage: String?
     var celebration: String?
+    /// Increments after Erase all data so the root view can reopen the first-run welcome.
+    private(set) var eraseCount = 0
+    let exportRecord = DataExportRecord()
     private(set) var checkingWorkoutHeartRate: Set<UUID> = []
     @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private let activeSessionURL: URL
     @ObservationIgnored private var preservesUnreadableFile = false
     @ObservationIgnored private var preservesUnreadableSessionFile = false
     @ObservationIgnored private var journalHasLegacySession = false
-    @ObservationIgnored var journalDidSave: (() -> Void)?
-    var canBackUpJournal: Bool { !preservesUnreadableFile }
+    var canSaveJournal: Bool { !preservesUnreadableFile }
 
     init() {
         let directory = URL.applicationSupportDirectory.appendingPathComponent("EleRun", isDirectory: true)
@@ -40,7 +42,7 @@ final class EleRunStore {
         guard !preservesUnreadableFile else { return }
         restoreActiveSession()
         if !hasJournal || journalHasLegacySession || state.runnerVault == nil || state.runnerVault?.celebratedThemes == nil || state.profile.ageSetAt == nil {
-            if commit(state), !hasJournal, !hasCheckpoint { JournalRestoreGuard.markNewSample(state) }
+            commit(state)
         }
     }
 
@@ -150,8 +152,8 @@ final class EleRunStore {
     }
 
     @discardableResult
-    func commit(_ next: SavedState) -> Bool {
-        guard canBackUpJournal else {
+    func commit(_ next: SavedState, forceWrite: Bool = false) -> Bool {
+        guard canSaveJournal else {
             errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
             return false
         }
@@ -172,7 +174,7 @@ final class EleRunStore {
             diskState.activeSession = nil
             var previous = state
             previous.activeSession = nil
-            let changed = journalHasLegacySession || diskState != previous
+            let changed = forceWrite || journalHasLegacySession || diskState != previous
                 || !FileManager.default.fileExists(atPath: fileURL.path)
             if changed {
                 let data = try JSONEncoder().encode(diskState)
@@ -188,7 +190,6 @@ final class EleRunStore {
                     NSLog("EleRun saved journal; workout checkpoint cleanup failed.")
                 }
             }
-            if changed { journalDidSave?() }
             return true
         } catch {
             errorMessage = "Your changes could not be saved. Please try again; your previous data is unchanged."
@@ -198,7 +199,7 @@ final class EleRunStore {
 
     @discardableResult
     func checkpointSession(_ session: ActiveSession) -> Bool {
-        guard canBackUpJournal else {
+        guard canSaveJournal else {
             errorMessage = "Your original data is preserved. Saving is unavailable until it can be recovered."
             return false
         }
@@ -296,6 +297,7 @@ final class EleRunStore {
 
     @discardableResult
     func saveWorkout(_ workout: WorkoutRecord, endingSession: Bool = false) -> Bool {
+        let isNew = !state.workouts.contains { $0.id == workout.id }
         var next = state
         if let index = next.workouts.firstIndex(where: { $0.id == workout.id }) {
             next.workouts[index] = workout
@@ -307,6 +309,7 @@ final class EleRunStore {
         if level > oldLevel && !state.isDemo {
             celebration = "Level \(level) unlocked. Consistency is your superpower."
         }
+        if isNew { noteCompletedActivity() }
         Task { await refreshWorkoutHeartRate(workout.id) }
         return true
     }
@@ -314,7 +317,7 @@ final class EleRunStore {
     /// Re-read only the heart-rate fields on the latest record after the Health await.
     /// Never re-enter saveWorkout: this is not a new workout, edit or reward event.
     func refreshWorkoutHeartRate(_ id: UUID, recentOnly: Bool = true) async {
-        guard canBackUpJournal, !state.isDemo, preferences.healthRequested == true,
+        guard canSaveJournal, !state.isDemo, preferences.healthRequested == true,
               health.isAvailable, !checkingWorkoutHeartRate.contains(id),
               let capture = state.workouts.first(where: { $0.id == id })?.capture,
               let window = WorkoutHeartRateWindow(capture),
@@ -322,7 +325,7 @@ final class EleRunStore {
         checkingWorkoutHeartRate.insert(id)
         defer { checkingWorkoutHeartRate.remove(id) }
         guard let samples = await health.workoutHeartRate(start: window.start, end: window.end, pauses: window.pauses),
-              !Task.isCancelled, canBackUpJournal, !state.isDemo, preferences.healthRequested == true,
+              !Task.isCancelled, canSaveJournal, !state.isDemo, preferences.healthRequested == true,
               let index = state.workouts.firstIndex(where: { $0.id == id }),
               let latest = state.workouts[index].capture,
               WorkoutHeartRateWindow(latest) == window else { return }
@@ -348,6 +351,7 @@ final class EleRunStore {
                 return false
             }
         }
+        let isNewTest = result.fieldTest != nil && !state.fitnessResults.contains { $0.id == result.id }
         var next = state
         var journey = next.fitnessJourney ?? FitnessJourney()
         if !state.fitnessResults.contains(where: { $0.id == result.id }) {
@@ -358,7 +362,9 @@ final class EleRunStore {
         if let index = next.fitnessResults.firstIndex(where: { $0.id == result.id }) {
             next.fitnessResults[index] = result
         } else { next.fitnessResults.append(result) }
-        return commit(next)
+        guard commit(next) else { return false }
+        if isNewTest { noteCompletedActivity() }
+        return true
     }
 
     func deleteFitness(_ id: UUID) {
@@ -555,7 +561,7 @@ final class EleRunStore {
 
     @discardableResult
     func discardSession() -> Bool {
-        guard canBackUpJournal else {
+        guard canSaveJournal else {
             errorMessage = "Your original data is preserved. The workout could not be discarded."
             return false
         }
@@ -565,12 +571,108 @@ final class EleRunStore {
             try removeSessionFile()
             state.activeSession = nil
             runtime.stop()
-            journalDidSave?() // Retry any real edits whose backup waited for the workout.
             return true
         } catch {
             errorMessage = "Your workout could not be discarded. It is still here; please try again."
             return false
         }
+    }
+
+    // MARK: Backup files and starting over
+
+    /// What Export backup file shares: the journal itself, never an active workout.
+    /// Nil when the saved journal couldn't be opened, so a blank profile is never exported.
+    var exportableState: SavedState? {
+        guard canSaveJournal else { return nil }
+        var saved = state
+        saved.activeSession = nil
+        return saved
+    }
+
+    private func noteCompletedActivity() {
+        guard !state.isDemo else { return }
+        let first = (state.workouts.map(\.date) + state.fitnessResults.map(\.date)).min()
+        exportRecord.activityCompleted(firstActivity: first)
+    }
+
+    /// Replaces this phone's data with a decoded backup after keeping a safety copy of the
+    /// current journal file (readable or not). Nothing changes if the copy can't be saved.
+    @discardableResult
+    func restoreJournal(_ backup: SavedState) -> Bool {
+        guard state.activeSession == nil else {
+            errorMessage = "Finish or discard your workout before restoring a backup. Nothing was changed."
+            return false
+        }
+        do { try saveSafetyCopy() } catch {
+            errorMessage = "EleRun couldn’t save a safety copy of this phone’s data, so nothing was changed."
+            NSLog("EleRun restore stopped: safety copy failed.")
+            return false
+        }
+        var next = backup
+        next.activeSession = nil
+        // Health permission requests belong to this phone, not to the backup.
+        let phoneHealth = state.preferences?.healthRequested
+        if next.preferences != nil || phoneHealth != nil {
+            var preferences = next.preferences ?? RunnerPreferences()
+            preferences.healthRequested = phoneHealth
+            next.preferences = preferences
+        }
+        let wasUnreadable = preservesUnreadableFile
+        // An unreadable original is now kept in the safety copy, so it may be replaced.
+        preservesUnreadableFile = false
+        guard commit(next, forceWrite: true) else {
+            preservesUnreadableFile = wasUnreadable
+            return false
+        }
+        if wasUnreadable { errorMessage = nil }
+        return true
+    }
+
+    private func saveSafetyCopy() throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return }
+        let folder = fileURL.deletingLastPathComponent().appendingPathComponent("Safety copies", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let name = "journal-before-restore-" + Date.now.ISO8601Format().replacingOccurrences(of: ":", with: "-")
+        var destination = folder.appendingPathComponent("\(name).json")
+        var suffix = 0
+        while FileManager.default.fileExists(atPath: destination.path) {
+            suffix += 1
+            destination = folder.appendingPathComponent("\(name)-\(suffix).json")
+        }
+        let data = try Data(contentsOf: fileURL)
+        try data.write(to: destination, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// Removes everything EleRun keeps in Application Support (journal, workout recovery
+    /// and unreadable files, safety copies) and starts again from fresh sample data.
+    /// Apple Health data is never touched.
+    @discardableResult
+    func eraseAllData() -> Bool {
+        guard state.activeSession == nil else {
+            errorMessage = "Finish or discard your workout before erasing. Nothing was erased."
+            return false
+        }
+        let directory = fileURL.deletingLastPathComponent()
+        do {
+            if FileManager.default.fileExists(atPath: directory.path) {
+                try FileManager.default.removeItem(at: directory)
+            }
+        } catch {
+            errorMessage = "EleRun couldn’t erase all of its data. Please try again."
+            NSLog("EleRun erase failed.")
+            return false
+        }
+        runtime.stop()
+        preservesUnreadableFile = false
+        preservesUnreadableSessionFile = false
+        journalHasLegacySession = false
+        exportRecord.reset()
+        celebration = nil
+        errorMessage = nil
+        state = Self.sampleState()
+        _ = commit(state, forceWrite: true)
+        eraseCount += 1
+        return true
     }
 
     private static func sampleState() -> SavedState {

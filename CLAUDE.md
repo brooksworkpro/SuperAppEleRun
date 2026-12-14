@@ -2,7 +2,7 @@
 
 Native SwiftUI iPhone app for walk/jog training and heart fitness: adaptive offline walk & jog plans, GPS workouts with voice coaching and a Live Activity, guided fitness tests, a cardio-age estimate, awards and a customizable runner. Dark only, neon-orange "Ember" branding, every feature free (optional App Store tips only).
 
-This file is the short guide. The detailed, authoritative notes live in `.superapp/memory.md` and `.superapp/memory/*.md` (accounts, storage, training, fitness tests, coaching, payments, design). Read the relevant note before changing a feature, and update it when a decision changes.
+This file is the short guide. The detailed, authoritative notes live in `.superapp/memory.md` and `.superapp/memory/*.md` (data, storage, training, fitness tests, coaching, payments, design). Read the relevant note before changing a feature, and update it when a decision changes.
 
 ## Layout
 - `EleRun/` app target (SwiftUI, Swift 6, iOS 17+, iPhone only, portrait).
@@ -28,17 +28,17 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
 ## Signing and identity (do not change)
 - Automatic signing, team `DXUVM4ZPS6` (Travis Brooks), from Xcode › Settings › Accounts.
 - Bundle IDs: app `app.rork.7j5j2p2uu7hr0fcg8wx53`, widgets `app.rork.7j5j2p2uu7hr0fcg8wx53.widgets`.
-- `project.yml` must keep `com.apple.developer.healthkit: true` and `com.apple.developer.applesignin: [Default]` for every configuration, including Release/archive, plus both Health usage descriptions. Confirming entitlements needs a real signed archive/export inspection, not a simulator build.
+- `project.yml` must keep `com.apple.developer.healthkit: true` for every configuration, including Release/archive, plus both Health usage descriptions. Sign in with Apple was removed; the TestFlight script fails if it comes back. Confirming entitlements needs a real signed archive/export inspection, not a simulator build.
 - Never delete the app, reset the journal or permissions to repair signing.
 
 ## Rules that apply everywhere
-- Don't change behavior unless asked: preserve controls, layout, copy, calculations, unlocks, saved data formats and IDs. Visual work never changes training, rewards, units, Health, accounts/backup, purchases or coach playback.
-- Data safety: the journal lives at Application Support `EleRun/health-journal-v1.json` (active workout in `active-session.json`). Atomic writes; never overwrite or upload unreadable data; seed samples only when no journal exists. Details: `storage.md`.
+- Don't change behavior unless asked: preserve controls, layout, copy, calculations, unlocks, saved data formats and IDs. Visual work never changes training, rewards, units, Health, backup files/restore/erase, purchases or coach playback.
+- Data stays on the phone: no accounts, cloud sync or iCloud health data (Apple guideline 5.1.3(ii)). The journal lives at Application Support `EleRun/health-journal-v1.json` (active workout in `active-session.json`) and is part of the person's iPhone backup. You › Data has Export backup file, Restore from file (safety copy first) and Erase all data and start over. Atomic writes; never overwrite unreadable data without a copy; seed samples only when no journal exists. Details: `data.md`, `storage.md`.
 - Science honesty: cardio age is an estimate (HUNT3 interpolation), not biological age or clinical validation. No fake "Connected", Pro or medical claims; no workout-generated fitness gains. The owner's 10% progression ceiling is a conservative app rule, not a validated formula.
 - Copy: short and direct, no motivational filler or scattered disclaimers. Use "profile/progress/history/data", never "journal" in UI. Only the You tab carries "Consult your doctor prior to exercise. This app is not health advice."
 - Design: use `Theme.swift` tokens and `DesignSystem.swift` components; dark only; five tabs Today/Plan/Progress/Awards/You. Routine taps stay silent; haptics only for workout start/phase/finish, holds, milestones/rewards and test reveals, gated by the You haptics setting.
-- Apple Health is optional and read-private; never infer denial, never write silently. Accounts are optional Supabase backup (not iCloud). Tips go through RevenueCat; the external tip link is permanently removed.
+- Apple Health is optional and read-private; never infer denial, never write silently. Tips go through RevenueCat (the only thing that leaves the device); the external tip link is permanently removed.
 - Debug regression checks are explicit, in-memory and DEBUG-only; never run at startup. Remove preview/review fixtures before committing.
 
 ## Testing limits
-The Simulator cannot confirm real motion, locked-screen GPS, coaching audio/ducking, haptics, Health export, Apple sign-in or distribution entitlements. Say so rather than claiming them; those need a TestFlight build on the owner's iPhone.
+The Simulator cannot confirm real motion, locked-screen GPS, coaching audio/ducking, haptics, Health export or distribution entitlements. Say so rather than claiming them; those need a TestFlight build on the owner's iPhone.

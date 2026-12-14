@@ -4,6 +4,8 @@ import SwiftUI
 struct YouRow: View {
     let title: String
     var value: String? = nil
+    /// Secondary line under the title, for status that belongs to the action itself.
+    var subtitle: String? = nil
     let icon: String
     var tint: Color = RunStyle.orange
     var ink: Color = RunStyle.accentText
@@ -32,7 +34,10 @@ struct YouRow: View {
             .accessibilityElement(children: .combine)
     }
     private var titleText: some View {
-        Text(title).font(RunType.subheadline).foregroundStyle(RunStyle.primaryText)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(RunType.subheadline).foregroundStyle(RunStyle.primaryText)
+            if let subtitle { Text(subtitle).font(RunType.caption).foregroundStyle(RunStyle.secondaryText) }
+        }
     }
     @ViewBuilder private var valueText: some View {
         if let value { Text(value).font(RunType.caption).foregroundStyle(RunStyle.secondaryText) }
@@ -56,16 +61,15 @@ struct YouGroup<Content: View>: View {
 }
 
 struct YouControlsPage: View {
-    enum Content { case coach, backup }
+    enum Content { case coach }
     let content: Content
     var body: some View {
         List {
             switch content {
             case .coach: CoachVoiceSection()
-            case .backup: AccountBackupSection()
             }
         }.emberList().emberScreen()
-            .navigationTitle(content == .coach ? "Voice coach" : "Account & backup")
+            .navigationTitle("Voice coach")
             .navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
     }
 }

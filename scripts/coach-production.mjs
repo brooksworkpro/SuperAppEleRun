@@ -12,8 +12,10 @@ if (!existsSync(keyPath)) {
 }
 const privateKey = readFileSync(keyPath);
 const command = process.argv[2];
-const endpoint = 'https://jvfeufxbkhisfsnlqzmk.supabase.co/functions/v1/coach-production';
+// The production function (coach-production-service.ts) runs wherever the owner hosts it.
+const endpoint = process.env.COACH_PRODUCTION_ENDPOINT;
 async function request(payload) {
+  if (!endpoint) throw new Error('Set COACH_PRODUCTION_ENDPOINT to the coach production function URL');
   const body = JSON.stringify({ ...payload, timestamp: Date.now() });
   const signature = sign(null, Buffer.from(body), privateKey).toString('base64');
   const response = await fetch(endpoint, {

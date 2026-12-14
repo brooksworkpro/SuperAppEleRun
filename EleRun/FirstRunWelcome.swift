@@ -2,7 +2,8 @@ import SwiftUI
 
 struct FirstRunWelcome: View {
     let start: () -> Void
-    let account: () -> Void
+    /// “I already use EleRun” restores an exported backup file.
+    let restore: () -> Void
     let close: () -> Void
     @AppStorage("firstRunSampleChosen-v1") private var sampleChosen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -25,7 +26,7 @@ struct FirstRunWelcome: View {
         } actions: {
             VStack(spacing: 10) {
                 PrimaryButton(title: "Get started", action: start)
-                Button("I already use EleRun", action: account).buttonStyle(SecondaryButtonStyle())
+                Button("I already use EleRun", action: restore).buttonStyle(SecondaryButtonStyle())
                 Button("Look around with sample data") { sampleChosen = true; close() }
                     .font(.footnote).foregroundStyle(RunStyle.secondaryText).frame(minHeight: 44)
                     .buttonStyle(.plain)

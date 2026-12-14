@@ -1,0 +1,152 @@
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+extension View {
+    /// Shares the journal as “EleRun Backup yyyy-MM-dd.json”. `onFinish` runs after the
+    /// share sheet (or its error) has closed.
+    func journalExport(isPresented: Binding<Bool>, onFinish: (() -> Void)? = nil) -> some View {
+        modifier(JournalExportModifier(isPresented: isPresented, onFinish: onFinish))
+    }
+
+    /// Picks an exported file, checks that it decodes, confirms, keeps a safety copy of the
+    /// current data and then loads the backup. `onRestored` runs only after a successful restore.
+    func journalRestore(isPresented: Binding<Bool>, confirmSuccess: Bool = true,
+                        onRestored: (() -> Void)? = nil) -> some View {
+        modifier(JournalRestoreModifier(isPresented: isPresented, confirmSuccess: confirmSuccess, onRestored: onRestored))
+    }
+}
+
+private struct ExportFile: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+
+private struct JournalExportModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let onFinish: (() -> Void)?
+    @Environment(EleRunStore.self) private var store
+    @State private var file: ExportFile?
+    @State private var problem: String?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: isPresented) { _, presented in if presented { prepare() } }
+            .sheet(item: $file, onDismiss: { onFinish?() }) { file in
+                // The share sheet may close itself before it reports, so record the result here.
+                ActivityShareSheet(url: file.url) { done in
+                    if done { store.exportRecord.recordExport() }
+                    JournalFile.removeTemporaryExports()
+                    self.file = nil
+                }.ignoresSafeArea().presentationDetents([.medium, .large])
+            }
+            .alert("Couldn’t export", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("OK", role: .cancel) { onFinish?() }
+            } message: { Text(problem ?? "") }
+    }
+
+    private func prepare() {
+        isPresented = false
+        guard let state = store.exportableState else {
+            problem = "The data saved on this phone couldn’t be opened, so it can’t be exported. The original file is preserved."
+            return
+        }
+        do { file = ExportFile(url: try JournalFile.writeExport(state)) }
+        catch { problem = "EleRun couldn’t create the backup file. Please try again." }
+    }
+}
+
+/// The system share sheet, which reports whether the person actually saved or sent the file.
+private struct ActivityShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    let completion: (Bool) -> Void
+
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, completed, _, _ in completion(completed) }
+        return controller
+    }
+    func updateUIViewController(_ controller: UIActivityViewController, context: Context) { }
+}
+
+private struct PendingRestore: Identifiable {
+    let id = UUID()
+    let state: SavedState
+}
+
+private struct JournalRestoreModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let confirmSuccess: Bool
+    let onRestored: (() -> Void)?
+    @Environment(EleRunStore.self) private var store
+    @State private var pending: PendingRestore?
+    @State private var problem: String?
+    @State private var restored = false
+
+    func body(content: Content) -> some View {
+        content
+            .fileImporter(isPresented: $isPresented, allowedContentTypes: [.json]) { result in
+                switch result {
+                case .success(let url):
+                    do { pending = PendingRestore(state: try JournalFile.read(contentsOf: url)) }
+                    catch { problem = error.localizedDescription }
+                case .failure:
+                    problem = JournalFile.ReadError.inaccessible.localizedDescription
+                }
+            }
+            .alert("Replace the data on this phone with this backup?",
+                   isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
+                   presenting: pending) { backup in
+                Button("Replace", role: .destructive) { restore(backup.state) }
+                Button("Cancel", role: .cancel) { }
+            } message: { backup in Text(summary(backup.state)) }
+            .alert("Couldn’t restore", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("OK", role: .cancel) { }
+            } message: { Text(problem ?? "") }
+            .alert("Backup restored", isPresented: $restored) {
+                Button("OK", role: .cancel) { }
+            } message: { Text("This phone now has the data from your backup file.") }
+    }
+
+    private func summary(_ backup: SavedState) -> String {
+        let count = backup.workouts.count
+        let workouts = count == 1 ? "1 workout" : "\(count) workouts"
+        return "This backup has \(workouts). EleRun keeps a safety copy of this phone’s current data first."
+    }
+
+    private func restore(_ backup: SavedState) {
+        pending = nil
+        if store.restoreJournal(backup) {
+            if confirmSuccess { restored = true }
+            onRestored?()
+        } else {
+            // Show the reason here rather than in the app-wide saved-data alert.
+            problem = store.errorMessage ?? "Your backup couldn’t be restored. Nothing on this phone was changed."
+            store.errorMessage = nil
+        }
+    }
+}
+
+/// Today: shown at most once a month after a completed workout or fitness test, when the
+/// data hasn't been exported for over 30 days.
+struct ExportReminderCard: View {
+    @Environment(EleRunStore.self) private var store
+    @State private var exporting = false
+
+    var body: some View {
+        if store.exportRecord.reminderDue && !store.state.isDemo {
+            VStack(alignment: .leading, spacing: 12) {
+                Label("Save a backup file", systemImage: "square.and.arrow.up").font(RunType.headline)
+                Text(store.exportRecord.lastExported == nil
+                     ? "Keep a copy of your EleRun data in Files or another app."
+                     : "Your last export was over a month ago.")
+                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                Button("Export backup file") { exporting = true }.buttonStyle(SecondaryButtonStyle())
+                Button("Not now") { store.exportRecord.dismissReminder() }
+                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText).frame(minHeight: 44)
+            }.runCard()
+                .journalExport(isPresented: $exporting)
+                .accessibilityIdentifier("today.exportReminder")
+        }
+    }
+}

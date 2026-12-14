@@ -68,7 +68,7 @@ struct HomeView: View {
             todayCard
             WeekActivityCard(plannedMinutes: plannedMinutes)
             lastWorkout
-            HomeBackupCard()
+            ExportReminderCard()
             profilePrompt
         }
     }

@@ -1,13 +1,15 @@
-import AuthenticationServices
 import SwiftUI
 
 @main
 struct EleRunApp: App {
     @State private var store = EleRunStore.shared
     @State private var tips = TipJarStore()
-    @State private var backup = CloudBackupStore()
     @Environment(\.scenePhase) private var scenePhase
-    init() { UIWindow.appearance().backgroundColor = .black }
+    init() {
+        // Once, after updating: remove what the retired cloud account left on this phone.
+        LegacyCloudCleanup.runIfNeeded()
+        UIWindow.appearance().backgroundColor = .black
+    }
     private var ownedColorway: String {
         let name = store.preferences.appTheme
         guard let colorway = AppColorway.all.first(where: { $0.name == name }), store.runnerVault.owns(colorway) else { return "Ember" }
@@ -17,7 +19,7 @@ struct EleRunApp: App {
         WindowGroup {
             SprintLaunchGate(skip: store.state.activeSession != nil) { startupReady in
                 RootView(startupReady: startupReady)
-            }.environment(store).environment(tips).environment(backup)
+            }.environment(store).environment(tips)
                 .preferredColorScheme(.dark).tint(RunStyle.orange)
                 .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
                 .monospacedDigit()
@@ -27,13 +29,9 @@ struct EleRunApp: App {
                 }
                 .task {
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
-                    await backup.start(journal: store)
                 }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active {
-                        store.refreshCurrentDate()
-                        Task { await backup.foreground() }
-                    }
+                    if phase == .active { store.refreshCurrentDate() }
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
                     store.refreshCurrentDate()
@@ -41,22 +39,18 @@ struct EleRunApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
                     store.refreshCurrentDate()
                 }
-                .onReceive(NotificationCenter.default.publisher(for: ASAuthorizationAppleIDProvider.credentialRevokedNotification)) { _ in
-                    backup.appleAccessChanged()
-                }
         }
     }
 }
 
 private enum RootSheet: String, Identifiable {
-    case workout, setup, account
+    case workout, setup
     var id: String { rawValue }
 }
 
 struct RootView: View {
     var startupReady = true
     @Environment(EleRunStore.self) private var store
-    @Environment(CloudBackupStore.self) private var backup
     @AppStorage("firstRunSampleChosen-v1") private var sampleChosen = false
     @State private var selection = 0
     @State private var sheet: RootSheet?
@@ -85,6 +79,7 @@ struct RootView: View {
             message: { Text(store.errorMessage ?? "") }
             .environment(\.progressRequest, $progressRequest)
             .onChange(of: progressRequest) { _, _ in sheet = nil; selection = 2 }
+            .onChange(of: store.eraseCount) { _, _ in startOver() }
     }
     private var tabs: some View {
         TabView(selection: tabSelection) {
@@ -100,10 +95,6 @@ struct RootView: View {
         switch destination {
         case .workout: WorkoutFlowView()
         case .setup: ProfileSetupPrompt()
-        case .account:
-            NavigationStack {
-                AccountBackupView().toolbar { ToolbarItem(placement: .topBarLeading) { AppBackButton { sheet = nil } } }
-            }
         }
     }
     private func offerSetup() {
@@ -117,14 +108,12 @@ struct RootView: View {
     private func handleURL(_ url: URL) {
         guard url.scheme == "elerun" else { return }
         if url.host == "workout", firstRun.entry == nil { selection = 0; sheet = .workout }
-        if url.host == "auth" {
-            let duringFirstRun = firstRun.entry != nil
-            Task {
-                await backup.handleCallback(url)
-                guard !duringFirstRun, firstRun.entry == nil else { return }
-                selection = 4
-                if sheet != .workout { sheet = .account }
-            }
-        }
+    }
+    /// After Erase all data, the fresh sample journal opens the first-run welcome again.
+    private func startOver() {
+        sheet = nil
+        selection = 0
+        sampleChosen = false
+        firstRun.present(.welcome, store: store)
     }
 }

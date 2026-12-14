@@ -97,11 +97,13 @@ for bundle in "$APP" "$WIDGET"; do
 done
 
 ENTITLEMENTS="$(codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -convert xml1 -o - - )"
-for key in com.apple.developer.healthkit com.apple.developer.applesignin; do
-  grep -q "<key>$key</key>" <<<"$ENTITLEMENTS" || fail "exported app is missing $key"
-done
+grep -q "<key>com.apple.developer.healthkit</key>" <<<"$ENTITLEMENTS" || fail "exported app is missing the HealthKit entitlement"
+# EleRun is on-device only: Sign in with Apple was removed and must not come back.
+if grep -q "<key>com.apple.developer.applesignin</key>" <<<"$ENTITLEMENTS"; then
+  fail "exported app still has the Sign in with Apple entitlement"
+fi
 grep -q "<key>beta-reports-active</key>" <<<"$ENTITLEMENTS" || fail "exported app is not signed for App Store/TestFlight distribution"
-echo "OK: bundle IDs, version $EXPECTED_VERSION ($BUILD_NUMBER), HealthKit and Sign in with Apple entitlements"
+echo "OK: bundle IDs, version $EXPECTED_VERSION ($BUILD_NUMBER), HealthKit entitlement, no Sign in with Apple"
 
 if [[ $UPLOAD -eq 0 ]]; then
   step "Skipping upload (--no-upload). IPA: $IPA"

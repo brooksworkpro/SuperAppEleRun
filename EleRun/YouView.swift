@@ -6,11 +6,10 @@ private enum YouSheet: String, Identifiable {
     case profile, fresh, schedule
     var id: String { rawValue }
 }
-private enum YouPage { case fitness, science, faq, tips, voice, backup, measurements, health, workout, privacy }
+private enum YouPage { case fitness, science, faq, tips, voice, measurements, health, workout, privacy }
 
 struct YouView: View {
     @Environment(EleRunStore.self) private var store
-    @Environment(CloudBackupStore.self) private var backup
     @Environment(\.openURL) private var openURL
     @State private var sheet: YouSheet?
     @State private var page: YouPage?
@@ -18,6 +17,11 @@ struct YouView: View {
     @State private var requestCheckIn = false
     @State private var mailUnavailable = false
     @State private var feedbackMailUnavailable = false
+    @State private var exporting = false
+    @State private var restoring = false
+    @State private var confirmErase = false
+    @State private var exportingBeforeErase = false
+    @State private var eraseProblem: String?
     private let shareText = "EleRun is a free walking and running app with workout plans, recorded coaching and workout history. Thought you might enjoy it!"
 
     var body: some View {
@@ -44,6 +48,19 @@ struct YouView: View {
                 .alert("Mail isn't available", isPresented: $feedbackMailUnavailable) {
                     Button("OK", role: .cancel) { }
                 } message: { Text("Set up an email app, then try again.") }
+                .journalExport(isPresented: $exporting) {
+                    // Export first, then return to the erase question.
+                    if exportingBeforeErase { exportingBeforeErase = false; confirmErase = true }
+                }
+                .journalRestore(isPresented: $restoring)
+                .alert("Erase everything EleRun saved on this phone?", isPresented: $confirmErase) {
+                    Button("Export backup file") { exportingBeforeErase = true; exporting = true }
+                    Button("Erase", role: .destructive, action: erase)
+                    Button("Cancel", role: .cancel) { }
+                } message: { Text("Apple Health data isn't affected.") }
+                .alert("Couldn’t erase", isPresented: Binding(get: { eraseProblem != nil }, set: { if !$0 { eraseProblem = nil } })) {
+                    Button("OK", role: .cancel) { }
+                } message: { Text(eraseProblem ?? "") }
         }
     }
     private var header: some View {
@@ -128,17 +145,36 @@ struct YouView: View {
         }.buttonStyle(.plain)
     }
     private var data: some View {
-        YouGroup(title: "Data") {
+        YouGroup(title: "Data", footer: "Your EleRun data is included in your iPhone backup.") {
             Button { page = .health } label: {
                 goalRow("Apple Health", value: store.preferences.healthRequested == true ? "Manage shared readings" : "Optional sharing", icon: "heart")
             }
             divider
-            Button { page = .backup } label: {
-                goalRow("Account & backup", value: backup.signedIn ? backup.status : "Not backed up", icon: "cloud")
-            }
-            divider
             Button { page = .measurements } label: { goalRow("Measurements", value: "Edit anytime", icon: "ruler") }
+            divider
+            Button { exporting = true } label: {
+                YouRow(title: "Export backup file", subtitle: lastExported, icon: "square.and.arrow.up",
+                       tint: RunStyle.goal, ink: RunStyle.positiveText, chevron: false)
+            }.accessibilityIdentifier("you.exportBackup")
+            divider
+            Button { restoring = true } label: {
+                YouRow(title: "Restore from file", icon: "arrow.down.doc", tint: RunStyle.goal, ink: RunStyle.positiveText, chevron: false)
+            }.accessibilityIdentifier("you.restoreBackup")
+            divider
+            Button { confirmErase = true } label: {
+                YouRow(title: "Erase all data and start over", icon: "trash",
+                       tint: RunStyle.secondaryText, ink: RunStyle.secondaryText, chevron: false)
+            }.accessibilityIdentifier("you.eraseAllData")
         }.buttonStyle(.plain)
+    }
+    private var lastExported: String {
+        guard let date = store.exportRecord.lastExported else { return "Never exported" }
+        return "Last exported: \(date.formatted(date: .abbreviated, time: .omitted))"
+    }
+    private func erase() {
+        guard !store.eraseAllData() else { return }
+        eraseProblem = store.errorMessage ?? "EleRun couldn’t erase its data. Please try again."
+        store.errorMessage = nil
     }
     private var support: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -183,7 +219,7 @@ struct YouView: View {
     }
     private var footer: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Saved on this iPhone. Optional backup lets you restore on another phone.")
+            Text("Saved on this iPhone.")
             Text("Consult your doctor prior to exercise. This app is not health advice.")
             Text("EleRun \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                 .foregroundStyle(RunStyle.tertiaryText)
@@ -255,7 +291,6 @@ struct YouView: View {
         case .faq: FAQView()
         case .tips: TipJarView()
         case .voice: YouControlsPage(content: .coach)
-        case .backup: YouControlsPage(content: .backup)
         case .measurements: MeasurementsView()
         case .health: AppleHealthView()
         case .workout: WorkoutSettingsView()
