@@ -2,16 +2,18 @@
 import Foundation
 
 /// Explicit, in-memory checks of Walk & jog progression. Never run at startup and never
-/// touch the saved data. New profiles at every starting level and at 20, 30 and 45-minute
-/// sessions finish three sessions a week, rated Just right. Every planned session must use
-/// the whole chosen time, keep walk breaks of at least a minute, and jog no more than 10%
-/// above the most jogging in one finished session in the past 30 days.
+/// touch the saved data. New profiles at every starting level and at 20, 30, 45 and 60-minute
+/// sessions finish three sessions a week, rated Just right. The first session jogs no more
+/// than the matching NHS Couch to 5K session. Every planned session must use the whole chosen
+/// time, keep walk breaks of at least a minute, and jog no more than 10% above the most
+/// jogging in one finished session in the past 30 days.
 @MainActor
 enum TrainingRegressionChecks {
     struct Result {
         let level: JogLevel
         let minutes: Int
-        /// The week (1 = first) of the first session that is one continuous jog.
+        /// The week (1 = first) of the first session that is one continuous jog filling the
+        /// time between warm-up and cool-down.
         let continuousWeek: Int
         let continuousSession: Int
         let firstSession: String
@@ -20,20 +22,29 @@ enum TrainingRegressionChecks {
 
     /// Long enough for the slowest case to reach one continuous jog.
     static let weeks = 30
+    static let lengths = [20, 30, 45, 60]
+
+    /// Jogging in the matching NHS Couch to 5K session, written out apart from JogLevel:
+    /// week 1 (8 × 60 s), week 2 (6 × 90 s), week 5 run 1 (3 × 5 min), week 6 run 2
+    /// (2 × 10 min) and week 5 run 3 (20 minutes).
+    static let couchTo5K: [JogLevel: Double] = [.notYet: 8 * 60, .oneToTwoMinutes: 6 * 90,
+                                                .fiveMinutes: 3 * 300, .tenMinutes: 2 * 600,
+                                                .twentyMinutes: 20 * 60]
 
     @discardableResult
     static func run(now: Date = .now) -> [Result] {
         var results: [Result] = []
-        for minutes in [20, 30, 45] {
+        for minutes in lengths {
             for level in JogLevel.allCases {
                 results.append(progression(level: level, minutes: minutes, now: now))
             }
         }
-        for minutes in [20, 30, 45] {
+        for minutes in lengths {
             let starts = results.filter { $0.minutes == minutes }.map(\.firstJog)
             precondition(zip(starts, starts.dropFirst()).allSatisfy { $0 <= $1 },
                          "A higher answer never starts with less jogging (\(minutes) min)")
         }
+        restartUsesTheStartingLimit(now: now)
         existingJournalKeepsPlan(now: now)
         easingRulesStillApply(now: now)
         savedDataStaysCompatible()
@@ -41,9 +52,9 @@ enum TrainingRegressionChecks {
     }
 
     static func table(_ results: [Result]) -> String {
-        var lines = ["Starting level | 20 min | 30 min | 45 min"]
+        var lines = ["Starting level | " + lengths.map { "\($0) min" }.joined(separator: " | ")]
         for level in JogLevel.allCases {
-            let cells = [20, 30, 45].map { minutes in
+            let cells = lengths.map { minutes in
                 results.first { $0.level == level && $0.minutes == minutes }.map {
                     "week \($0.continuousWeek) (session \($0.continuousSession))"
                 } ?? "—"
@@ -87,14 +98,8 @@ enum TrainingRegressionChecks {
                 first = TodayPhaseSummary.text(plan.phases)
                 firstJog = plan.jogSeconds
                 precondition(plan.adjustment == .starting, "Starts at the level: \(label)")
-                let jogs = main.filter { $0.resolvedKind == .jog }, walks = main.filter { $0.resolvedKind == .walk }
-                if let start = expectedStart(level, main: target) {
-                    precondition(jogs.count == start.blocks && jogs.allSatisfy { $0.seconds == start.jog }, "Level pattern: \(label)")
-                    precondition(walks.dropLast().allSatisfy { $0.seconds >= start.walk } && (walks.last?.seconds ?? 0) >= 60,
-                                 "The pattern's walks between jogs, walking fills the rest: \(label)")
-                } else {
-                    precondition(main.count == 1 && plan.jogSeconds == target, "One continuous jog: \(label)")
-                }
+                precondition(plan.jogSeconds <= couchTo5K[level, default: 0], "No more than the Couch to 5K session: \(label)")
+                checkStart(plan, level: level, main: target, label: label)
             }
             if continuous == nil, main.count == 1, main[0].resolvedKind == .jog {
                 continuous = (week + 1, session + 1)
@@ -107,21 +112,60 @@ enum TrainingRegressionChecks {
     }
 
     /// The starting rule, stated separately from the engine: each answer's jogs with its walk
-    /// between them, as many as fit (at most 8) leaving at least a minute of walking after the
-    /// last; the answer, or a lower one, with the most jogging. Nil for one continuous jog.
-    private static func expectedStart(_ level: JogLevel, main: Double) -> (jog: Double, walk: Double, blocks: Int)? {
-        var best: (total: Double, start: (jog: Double, walk: Double, blocks: Int)?) = (-1, nil)
+    /// between them, as many as fit leaving at least a minute of walking after the last, and
+    /// no more jogging than its Couch to 5K session; the answer, or a lower one, with the most
+    /// jogging. A pattern too long for the session, or 20 minutes or more, is one jog (walk 0).
+    private static func expectedStart(_ level: JogLevel, main: Double) -> (jog: Double, walk: Double, blocks: Int) {
+        var best: (jog: Double, walk: Double, blocks: Int) = (0, 0, 0)
         for candidate in JogLevel.allCases {
-            var option: (total: Double, start: (jog: Double, walk: Double, blocks: Int)?) = (main, nil)
+            let limit = couchTo5K[candidate, default: 0]
+            var option = (jog: min(main, limit), walk: 0.0, blocks: 1)
             if let pattern = candidate.pattern, pattern.jog + 60 <= main {
                 var blocks = 1
-                while blocks < 8, Double(blocks + 1) * pattern.jog + Double(blocks) * pattern.walk + 60 <= main { blocks += 1 }
-                option = (Double(blocks) * pattern.jog, (pattern.jog, pattern.walk, blocks))
+                while blocks < 8, Double(blocks + 1) * pattern.jog <= limit,
+                      Double(blocks + 1) * pattern.jog + Double(blocks) * pattern.walk + 60 <= main { blocks += 1 }
+                option = (pattern.jog, pattern.walk, blocks)
             }
-            if option.total >= best.total { best = option }
+            if option.jog * Double(option.blocks) >= best.jog * Double(best.blocks) { best = option }
             if candidate == level { break }
         }
-        return best.start
+        return best
+    }
+
+    /// The first session matches the expected start: its jogs, at least its walk between
+    /// them, and walking filling the rest of the session.
+    private static func checkStart(_ plan: TrainingPlan, level: JogLevel, main target: Double, label: String) {
+        let main = Array(plan.phases.dropFirst().dropLast())
+        let jogs = main.filter { $0.resolvedKind == .jog }, walks = main.filter { $0.resolvedKind == .walk }
+        let start = expectedStart(level, main: target)
+        precondition(jogs.count == start.blocks && jogs.allSatisfy { $0.seconds == start.jog }, "Level pattern: \(label)")
+        precondition(walks.dropLast().allSatisfy { $0.seconds >= start.walk } && walks.allSatisfy { $0.seconds >= 60 },
+                     "The pattern's walks between jogs: \(label)")
+        precondition(abs(main.reduce(0) { $0 + $1.seconds } - target) < 0.5 && main.first?.resolvedKind == .jog,
+                     "Walking fills the rest of the session: \(label)")
+    }
+
+    /// Changing the answer in Workout settings starts Walk & jog again at that answer's
+    /// Couch to 5K session, whatever the person jogged before.
+    private static func restartUsesTheStartingLimit(now: Date) {
+        let start = Calendar.current.startOfDay(for: now.addingTimeInterval(-70 * 86_400))
+        for minutes in lengths {
+            var state = profile(minutes: minutes)
+            state.preferences?.startingJog = StartingJog(level: .twentyMinutes, setAt: start)
+            for day in stride(from: 0, to: 70, by: 2) {
+                let date = start.addingTimeInterval(Double(day) * 86_400 + 12 * 3600)
+                state.workouts.append(finished(TrainingEngine.plan(state: state, at: date, kind: .walkRun), at: date, feeling: .justRight))
+            }
+            let before = TrainingEngine.plan(state: state, at: now, kind: .walkRun)
+            precondition(before.adjustment != .starting, "The earlier start is behind them (\(minutes) min)")
+            for level in JogLevel.allCases {
+                state.preferences?.startingJog = StartingJog(level: level, setAt: now.addingTimeInterval(-60))
+                let plan = TrainingEngine.plan(state: state, at: now, kind: .walkRun)
+                let label = "Restart at \(level.title), \(minutes) min"
+                precondition(plan.adjustment == .starting && plan.jogSeconds <= couchTo5K[level, default: 0], label)
+                checkStart(plan, level: level, main: Double(minutes * 60 - 600), label: label)
+            }
+        }
     }
 
     /// A profile saved by an earlier EleRun: no starting level, plans without a rules version.

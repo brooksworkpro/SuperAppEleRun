@@ -60,7 +60,7 @@ struct WorkoutSettingsView: View {
                 ForEach(JogLevel.allCases) { Text($0.title).tag(Optional($0)) }
             } label: { EmptyView() }
             .pickerStyle(.inline).labelsHidden()
-            Text(current.map { "Walk & jog started at \($0.patternSummary). Changing this starts Walk & jog again at that level." }
+            Text(current.map { "Walk & jog started with \($0.patternSummary). Changing this starts Walk & jog again at that level." }
                  ?? "Not set: Walk & jog builds on your recent sessions. Choosing an answer starts Walk & jog again at that level.")
                 .font(.caption).foregroundStyle(.secondary)
         } header: {
@@ -71,7 +71,7 @@ struct WorkoutSettingsView: View {
             Button("Start again") { journal.setStartingJog(level); pendingLevel = nil }
             Button("Cancel", role: .cancel) { pendingLevel = nil }
         } message: { level in
-            Text("Your next Walk & jog starts at \(level.patternSummary), fitted to your session time. Your history stays.")
+            Text("Your next Walk & jog starts with \(level.patternSummary), fitted to your session time. Your history stays.")
         }
     }
     private func option<Value>(_ keyPath: WritableKeyPath<WorkoutOptions, Value>) -> Binding<Value> {

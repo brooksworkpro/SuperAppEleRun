@@ -3,10 +3,10 @@ import SwiftUI
 
 /// WHO/AHA: start small, increase gradually, and return gradually after a break.
 /// ACSM (Garber 2011): individualize frequency, duration and intensity to responses.
-/// Walk & jog starts at the person's JogLevel pattern (Not yet is NHS Couch to 5K week 1),
-/// using the whole chosen session; walking fills whatever isn't jogging. Only jogging time
-/// progresses: after every two finished sessions that weren't rated Hard or Too much, the next
-/// session adds jogging. No planned session jogs more than 10% above the most jogging in one
+/// Walk & jog starts at the person's JogLevel pattern, jogging no more than the matching NHS
+/// Couch to 5K session (Not yet is week 1), using the whole chosen session; walking fills
+/// whatever isn't jogging. Only jogging time progresses: after every two finished sessions
+/// that weren't rated Hard or Too much, the next session adds jogging. No planned session jogs more than 10% above the most jogging in one
 /// finished session in the past 30 days (Frandsen et al., BJSM 2025: single sessions more
 /// than 10% above the longest in 30 days were linked to more overuse injuries; week-to-week
 /// changes weren't). Jogging time stands in for the study's distance. It is an observational
@@ -147,10 +147,10 @@ enum TrainingEngine {
         return (Dose(main: targetMain, jog: jog, blocks: blocks), .increase, "More jogging based on recent workouts.")
     }
 
-    /// The starting pattern fitted to the session: as many of its jogs as fit (at most eight)
-    /// with its walk between them, walking filling the rest. A higher answer never starts with
-    /// less jogging than a lower one: when its longer jogs fit worse, it starts at that
-    /// lower answer's pattern.
+    /// The starting pattern fitted to the session: as many of its jogs as fit, no more jogging
+    /// than the matching Couch to 5K session (JogLevel.startingJogLimit), with its walk between
+    /// them and walking filling the rest. A higher answer never starts with less jogging than a
+    /// lower one: when its longer jogs fit worse, it starts at that lower answer's pattern.
     private static func starter(_ level: JogLevel, main: Double) -> Dose {
         var best = fitted(.notYet, main: main)
         for lower in JogLevel.allCases.prefix(while: { $0 != level }) + [level] {
@@ -161,13 +161,15 @@ enum TrainingEngine {
     }
 
     /// The walk after the last jog may be shorter than the pattern's (at least a minute):
-    /// the cool-down walk follows it. A pattern as long as the session becomes one continuous jog.
+    /// the cool-down walk follows it. A pattern as long as the session becomes one continuous
+    /// jog, up to the level's limit; walking follows a shorter one.
     private static func fitted(_ level: JogLevel, main: Double) -> Dose {
         guard let pattern = level.pattern, pattern.jog + minimumWalkBreak <= main else {
-            return Dose(main: main, jog: main, blocks: 1)
+            return Dose(main: main, jog: min(main, level.startingJogLimit), blocks: 1)
         }
         let rounds = Int((main - minimumWalkBreak + pattern.walk) / (pattern.jog + pattern.walk))
-        let blocks = max(1, min(maximumBlocks, rounds))
+        let limit = Int(level.startingJogLimit / pattern.jog)
+        let blocks = max(1, min(maximumBlocks, limit, rounds))
         return Dose(main: main, jog: Double(blocks) * pattern.jog, blocks: blocks, walkBreak: pattern.walk)
     }
 

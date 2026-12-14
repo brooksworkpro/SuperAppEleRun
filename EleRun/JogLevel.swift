@@ -29,14 +29,28 @@ enum JogLevel: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// How the starting pattern reads in settings, such as "1-minute jogs, 90-second walks".
+    /// Most jogging in the first session, however long the session is: the matching NHS
+    /// Couch to 5K session. Not yet is week 1 (8 × 1 min), 1–2 minutes week 2 (6 × 90 s),
+    /// About 5 minutes week 5 run 1 (3 × 5 min), About 10 minutes week 6 run 2 (2 × 10 min),
+    /// and 20 minutes or more week 5 run 3 (one 20-minute jog). Walking fills the rest.
+    var startingJogLimit: Double {
+        switch self {
+        case .notYet: 480
+        case .oneToTwoMinutes: 540
+        case .fiveMinutes: 900
+        case .tenMinutes, .twentyMinutes: 1200
+        }
+    }
+
+    /// How the starting session reads in settings, such as "up to eight 1-minute jogs and walks
+    /// of at least 90 seconds".
     var patternSummary: String {
         switch self {
-        case .notYet: "1-minute jogs with 90-second walks"
-        case .oneToTwoMinutes: "90-second jogs with 2-minute walks"
-        case .fiveMinutes: "5-minute jogs with 2-minute walks"
-        case .tenMinutes: "10-minute jogs with 2-minute walks"
-        case .twentyMinutes: "one continuous easy jog"
+        case .notYet: "up to eight 1-minute jogs and walks of at least 90 seconds"
+        case .oneToTwoMinutes: "up to six 90-second jogs and walks of at least 2 minutes"
+        case .fiveMinutes: "up to three 5-minute jogs and walks of at least 2 minutes"
+        case .tenMinutes: "up to two 10-minute jogs and walks of at least 2 minutes"
+        case .twentyMinutes: "one easy jog of up to 20 minutes"
         }
     }
 }

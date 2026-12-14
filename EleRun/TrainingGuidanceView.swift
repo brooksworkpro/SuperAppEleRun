@@ -11,7 +11,8 @@ struct TrainingGuidanceView: View {
             }.emberSection()
             Section("Where you start") {
                 Text("Every session uses your whole chosen time: five-minute warm-up and cool-down walks, with walking filling whatever isn’t jogging. Choose Easy walk or Walk & jog for each workout.")
-                Text("Walk & jog starts from how long you can jog without stopping. Not yet starts with one-minute jogs and 90-second walks, week 1 of the NHS Couch to 5K. Longer answers start with longer jogs.")
+                Text("Walk & jog starts from how long you can jog without stopping. However long your session is, the first one jogs no more than the matching NHS Couch to 5K session. Walking fills the rest, and shorter sessions fit fewer jogs.")
+                Text("Not yet: eight 1-minute jogs (week 1).\n1–2 minutes: six 90-second jogs (week 2).\nAbout 5 minutes: three 5-minute jogs (week 5).\nAbout 10 minutes: two 10-minute jogs (week 6).\n20 minutes or more: one 20-minute jog (week 5).")
                 Text("Cardio age doesn’t set your start: heart fitness doesn’t show whether your legs are used to running.")
                 Link("NHS · Couch to 5K running plan", destination: ResearchSources.nhsStarting)
             }.emberSection()

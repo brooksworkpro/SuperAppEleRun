@@ -60,7 +60,7 @@ private struct FAQItem: Identifiable {
         FAQItem(id: "plan", category: "Getting started", title: "How do I choose my plan and schedule?",
             answer: "You → My profile. Choose your days and session length. Set how long you can jog in You → Workout & coaching."),
         FAQItem(id: "jogging", category: "Getting started", title: "How does Walk & jog add jogging?",
-            answer: "It starts from how long you can jog now; Not yet starts like week 1 of Couch to 5K. Every two finished sessions not rated Hard or Too much add jogging, up to 10% above your most in one session in the past 30 days. That guide comes from an observational study of 5,205 runners, not a guarantee. A weekly 10% rule didn’t reduce injuries in a trial with novice runners."),
+            answer: "It starts from how long you can jog now, with no more jogging than the matching Couch to 5K session: Not yet starts like week 1, and 20 minutes or more with one 20-minute jog. Every two finished sessions not rated Hard or Too much add jogging, up to 10% above your most in one session in the past 30 days. That guide comes from an observational study of 5,205 runners, not a guarantee. A weekly 10% rule didn’t reduce injuries in a trial with novice runners."),
         FAQItem(id: "gps", category: "Workouts & coaching", title: "How do outdoor workouts record my route?",
             answer: "Choose Outdoor and allow location access. Carry your phone."),
         FAQItem(id: "pause", category: "Workouts & coaching", title: "How does automatic pause and resume work?",
