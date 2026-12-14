@@ -16,7 +16,8 @@ struct RunnerStage: View {
     @State private var visible = false
     @State private var started: Date?
     @State private var runID = UUID()
-    /// The look the last run played; scrolling back or unrelated saved changes don't replay it.
+    /// The look the last run played since the screen opened; scrolling back or unrelated saved
+    /// changes don't replay it.
     @State private var playedLook: RunnerLook?
 
     private var resolvedBody: RunnerBody { bodyChoice ?? store.runnerBody }
@@ -42,8 +43,9 @@ struct RunnerStage: View {
         let look = RunnerLook(vault: vault, pose: pose ?? vault.currentPose, body: figure)
         artwork(vault, figure: figure, pose: look.pose)
             .contentShape(Rectangle())
-            // After the first layout, so a stage that appears off screen first plays when scrolled in.
-            .onAppear { visible = true; Task { playIfNew(look) } }
+            // Opening the screen plays the runner once: now, or when first scrolled into view if it
+            // appears off screen (hence after the first layout).
+            .onAppear { visible = true; playedLook = nil; Task { playIfNew(look) } }
             .onDisappear { visible = false; started = nil }
             .onGeometryChange(for: Bool.self) { proxy in
                 guard let viewport = proxy.bounds(of: .scrollView) else { return true }
@@ -82,11 +84,11 @@ struct RunnerStage: View {
                 let run = looping ? (phase: RunnerMotion.still + elapsed / cycle, ending: 0.0) : RunnerMotion.run(elapsed, pose: current)
                 avatar(vault, figure: figure, phase: run.phase, ending: run.ending, moving: true)
             }
-        } else { avatar(vault, figure: figure, phase: RunnerMotion.still, ending: 0, moving: false) }
+        } else { avatar(vault, figure: figure, phase: RunnerMotion.still, ending: 0, moving: false, stillLines: animated && reduceMotion) }
     }
-    private func avatar(_ vault: RunnerVault, figure: RunnerBody, phase: Double, ending: Double, moving: Bool) -> some View {
+    private func avatar(_ vault: RunnerVault, figure: RunnerBody, phase: Double, ending: Double, moving: Bool, stillLines: Bool = false) -> some View {
         RunnerAvatar(vault: vault, phase: phase, animated: moving, glow: accent ?? RunStyle.orange,
-                     pose: pose, bodyChoice: figure, accent: accent, ending: ending)
+                     pose: pose, bodyChoice: figure, accent: accent, ending: ending, stillLines: stillLines)
     }
     /// Starts the run once for each look; a looping stage resumes whenever it is stopped.
     private func playIfNew(_ look: RunnerLook) {

@@ -91,7 +91,7 @@ struct ColorwayMoment: View {
     private var artwork: some View {
         ZStack {
             if !reduceMotion { ColorwayMomentRings(color: palette.light) }
-            RunnerStage(animated: !reduceMotion, accent: palette.accent).frame(height: 240)
+            RunnerStage(accent: palette.accent).frame(height: 240)
         }.frame(height: 240).accessibilityHidden(true)
     }
 

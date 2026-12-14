@@ -11,6 +11,8 @@ struct RunnerAvatar: View {
     var accent: Color? = nil
     /// How far a run has eased into the still pose (0 while running, 1 when settled).
     var ending: Double = 0
+    /// Reduce Motion: the starter trail's lines show as a still frame, like other trails.
+    var stillLines = false
     private var female: Bool { bodyChoice == .female }
 
     var body: some View {
@@ -117,10 +119,11 @@ struct RunnerAvatar: View {
     }
 
     private func speedLines(_ ctx: inout GraphicsContext) {
-        guard animated, vault.selection(.effect).design == 0,
+        guard animated || stillLines, vault.selection(.effect).design == 0,
               !["victory", "wave"].contains(pose ?? vault.currentPose) else { return }
-        let p = phase - floor(phase)
-        let fade = (p < 0.3 ? p / 0.3 : (1 - p) / 0.7) * (1 - ending)
+        // The still frame is where the moving lines are brightest.
+        let p = animated ? phase - floor(phase) : 0.3
+        let fade = animated ? (p < 0.3 ? p / 0.3 : (1 - p) / 0.7) * (1 - ending) : 1
         let x = 8 - 22 * p
         // The starter trail is these lines: they take the Trail color once one is picked.
         let color = vault.chosenColorHex(.effect).map { Color(hex: $0) } ?? accent ?? RunStyle.accentText
