@@ -73,6 +73,9 @@ struct WorkoutHeartRate {
         return "From \(source) via Apple Health."
     }
 
+    /// Whole minutes of active time only: a plan that ends on its own stops a fraction of a
+    /// second into its last minute, which can't hold a reading. A reading in at least 90%
+    /// of the whole minutes counts as full coverage.
     private static func coversActiveMinutes(_ readings: [HeartReading], capture: WorkoutCapture,
                                            window: WorkoutHeartRateWindow?) -> Bool {
         guard let window, !readings.isEmpty else { return false }
@@ -80,18 +83,20 @@ struct WorkoutHeartRate {
         let wallActive = intervals.reduce(0) { $0 + $1.duration }
         let recorded = capture.recordedSeconds.flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         let duration = min(recorded ?? wallActive, wallActive)
-        let minutes = ceil(duration / 60)
-        guard minutes > 0, minutes <= Double(readings.count) else { return false }
-        let required = Int(minutes)
+        guard duration.isFinite, duration >= 60 else { return false }
+        let wholeMinutes = Int(duration / 60)
+        let required = (wholeMinutes * 9 + 9) / 10 // 90%, rounded up
+        guard required <= readings.count else { return false }
         var buckets: Set<Int> = []
         for reading in readings {
             let offset = intervals.reduce(0.0) { elapsed, interval in
                 elapsed + max(0, min(reading.date, interval.end).timeIntervalSince(interval.start))
             }
-            guard offset <= duration else { continue }
-            buckets.insert(min(required - 1, Int(offset / 60)))
+            let minute = Int(offset / 60)
+            guard offset <= duration, minute < wholeMinutes else { continue }
+            buckets.insert(minute)
         }
-        return buckets.count == required
+        return buckets.count >= required
     }
 
     static func merging(_ samples: [HealthReading], into capture: WorkoutCapture) -> WorkoutCapture {

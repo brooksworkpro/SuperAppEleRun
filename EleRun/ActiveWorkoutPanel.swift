@@ -70,8 +70,11 @@ struct ActiveWorkoutPanel: View {
                     .accessibilityLabel("Distance")
                     .accessibilityValue(stats.outdoor
                         ? spokenMetricValue(distanceValue, unit: missingDistance ? "" : reading.unit) : "add after")
-                metricDivider
-                metric(stats.pace)
+                // Indoors there is no GPS, so a Pace column could never have a value.
+                if stats.outdoor {
+                    metricDivider
+                    metric(stats.pace)
+                }
                 metricDivider
                 metric(stats.third)
             }

@@ -22,6 +22,12 @@ struct WorkoutLiveStats {
     let speedDate: Date?
     let currentHR: HeartReading?
     let units: RunUnits
+    /// When this view was drawn. GPS fixes redraw the panel between timeline ticks,
+    /// so evidence can be newer than `date`.
+    var now = Date.now
+
+    /// Freshness checks for route points, GPS speed and heart rate. Session clocks keep `date`.
+    private var evidenceDate: Date { max(date, now) }
 
     var completed: Bool { session.elapsed(at: date) >= session.totalSeconds }
     var outdoor: Bool { session.options?.mode == .outdoor }
@@ -37,7 +43,7 @@ struct WorkoutLiveStats {
         if completed {
             if !readings.isEmpty {
                 let average = readings.reduce(0) { $0 + $1.bpm } / Double(readings.count)
-                return WorkoutLiveStat(value: "\(Int(average))", unit: "bpm", label: "Avg heart rate")
+                return WorkoutLiveStat(value: "\(Int(average.rounded()))", unit: "bpm", label: "Avg heart rate")
             }
             return activeTime(label: "Active time")
         }
@@ -45,7 +51,7 @@ struct WorkoutLiveStats {
         // rather than switching the column back to pace or elapsed time.
         if !readings.isEmpty || currentHR.map(isWorkoutReading) == true {
             let recent = currentHR.flatMap { reading -> String? in
-                guard isWorkoutReading(reading), date.timeIntervalSince(reading.date) <= 60 else { return nil }
+                guard isWorkoutReading(reading), evidenceDate.timeIntervalSince(reading.date) <= 60 else { return nil }
                 return "\(Int(reading.bpm))"
             }
             return WorkoutLiveStat(value: recent ?? "—", unit: "bpm", label: "Heart rate")
@@ -54,7 +60,7 @@ struct WorkoutLiveStats {
     }
 
     private func isWorkoutReading(_ reading: HeartReading) -> Bool {
-        reading.date >= session.startedAt && reading.date <= date && reading.bpm.isFinite && (30...240).contains(reading.bpm)
+        reading.date >= session.startedAt && reading.date <= evidenceDate && reading.bpm.isFinite && (30...240).contains(reading.bpm)
     }
 
     private func activeTime(label: String) -> WorkoutLiveStat {
@@ -74,14 +80,15 @@ struct WorkoutLiveStats {
     /// Trailing 15-second accepted-route speed. Clip boundary pairs, never
     /// bridge pauses/quality gaps, and ignore pre-resume or expired evidence.
     private var rollingSpeed: Double? {
+        let latestAllowed = evidenceDate
         guard !session.isPaused, session.autoPaused != true,
               let points = capture?.points, let latest = points.last,
               let resumedAt = session.resumedAt,
-              latest.date >= resumedAt, latest.date <= date,
-              date.timeIntervalSince(latest.date) <= 15 else { return nil }
-        let cutoff = max(date.addingTimeInterval(-15), resumedAt)
+              latest.date >= resumedAt, latest.date <= latestAllowed,
+              latestAllowed.timeIntervalSince(latest.date) <= 15 else { return nil }
+        let cutoff = max(latestAllowed.addingTimeInterval(-15), resumedAt)
         let freshSpeed: Double? = {
-            guard let speedDate, speedDate >= cutoff, speedDate <= date,
+            guard let speedDate, speedDate >= cutoff, speedDate <= latestAllowed,
                   let currentSpeed, currentSpeed.isFinite, currentSpeed >= 0 else { return nil }
             return currentSpeed
         }()
@@ -94,7 +101,7 @@ struct WorkoutLiveStats {
             let start = points[index - 1]
             let wallSeconds = end.date.timeIntervalSince(start.date)
             let activeSeconds = end.elapsed - start.elapsed
-            guard start.date >= resumedAt, end.date <= date,
+            guard start.date >= resumedAt, end.date <= latestAllowed,
                   start.segment == end.segment, wallSeconds > 0, wallSeconds <= 15,
                   activeSeconds.isFinite, activeSeconds > 0, activeSeconds <= 15 else { continue }
             let distance: Double
