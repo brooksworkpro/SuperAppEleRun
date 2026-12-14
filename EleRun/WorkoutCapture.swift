@@ -141,8 +141,13 @@ struct TrainingPlan: Codable, Equatable {
     /// Which progression rules planned this session: 2 = jogging steps after every two finished
     /// sessions (December 2026). Missing in earlier plans, which never count toward a step.
     var progressionRules: Int?
+    /// The cardio-age phase that planned this session (Build, Raise or Keep). Missing in
+    /// plans saved before phases existed.
+    var cardioPhase: CardioPhase?
     var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
     var minutes: Int { Int((totalSeconds / 60).rounded()) }
     var mainSeconds: Double { phases.dropFirst().dropLast().reduce(0) { $0 + $1.seconds } }
     var jogSeconds: Double { phases.filter { $0.resolvedKind == .jog }.reduce(0) { $0 + $1.seconds } }
+    /// An interval session: hard efforts with easy recoveries between them.
+    var isInterval: Bool { phases.contains(where: \.isHard) }
 }

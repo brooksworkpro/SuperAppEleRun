@@ -13,8 +13,11 @@ struct WorkoutFlowView: View {
     @State private var touchLocked = false
     @State private var optionsPresented = false
     @State private var discardAfterOptions = false
+    @State private var keepScreening = false
     private var matchingRepeatPlan: TrainingPlan? {
         guard let plan = repeatSource?.repeatPlan, plan.workoutKind == kind else { return nil }
+        // A readiness concern stops interval sessions, repeats included.
+        if plan.isInterval && store.preferences.intervalScreening?.concern == true { return nil }
         return plan
     }
     private var plan: TrainingPlan { matchingRepeatPlan ?? store.trainingPlan(at: .now, kind: kind) }
@@ -110,6 +113,7 @@ struct WorkoutFlowView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             planOverview
+            if showsScreening { intervalScreening }
             recordingOptions
             if store.safetyHold {
                 Text("Your check-in includes warning symptoms. Pause exercise and seek medical advice before starting. If severe symptoms are happening now, call local emergency services.").foregroundStyle(RunStyle.orange)
@@ -166,6 +170,32 @@ struct WorkoutFlowView: View {
                 .font(.caption).foregroundStyle(.secondary)
         }.runCard()
     }
+    /// The Cooper test's optional questions, before the first interval session, and while an
+    /// answer has stopped interval sessions (so it can be changed after medical advice).
+    private var showsScreening: Bool {
+        guard matchingRepeatPlan == nil else { return false }
+        let screening = store.preferences.intervalScreening
+        return keepScreening || (plan.isInterval && screening == nil)
+            || (screening?.concern == true && plan.cardioPhase.map { $0 != .build } == true)
+    }
+    private var intervalScreening: some View {
+        FieldTestReadinessView(chestConcern: screeningAnswer(\.chest), faintingConcern: screeningAnswer(\.fainting),
+                               medicalConcern: screeningAnswer(\.medical),
+                               concernText: "Interval sessions are off. Get medical advice before hard exercise; for severe symptoms now, seek urgent help.",
+                               expanded: store.preferences.intervalScreening?.concern == true)
+    }
+    private func screeningAnswer(_ answer: WritableKeyPath<IntervalScreening, Bool>) -> Binding<Bool> {
+        Binding(get: { store.preferences.intervalScreening?[keyPath: answer] ?? false }, set: { value in
+            keepScreening = true
+            var preferences = store.preferences
+            var screening = preferences.intervalScreening ?? IntervalScreening(date: .now)
+            screening[keyPath: answer] = value
+            screening.date = .now
+            preferences.intervalScreening = screening
+            store.setPreferences(preferences)
+        })
+    }
+
     private func prepareRepeat(_ workout: WorkoutRecord) {
         repeatSource = workout
         kind = workout.repeatPlan?.workoutKind ?? store.preferredWorkout
@@ -181,6 +211,12 @@ struct WorkoutFlowView: View {
         if let source = repeatSource, matchingRepeatPlan != nil {
             started = store.repeatSession(source)
         } else {
+            if plan.isInterval && store.preferences.intervalScreening == nil {
+                // Shown once, before the first interval session; unanswered counts as no.
+                var preferences = store.preferences
+                preferences.intervalScreening = IntervalScreening(date: .now)
+                store.setPreferences(preferences)
+            }
             started = store.beginSession(kind)
         }
         if started { repeatSource = nil }

@@ -74,6 +74,11 @@ struct RunnerPreferences: Codable, Equatable {
     var tipAskShown: Bool? // Optional for older journals and backups; only true suppresses the ask.
     /// How long the person could jog when they set it; missing in older journals (see JogLevel).
     var startingJog: StartingJog?
+    /// The cardio age the person chose to aim for; missing means their real age (CardioGoals).
+    var cardioGoal: Int?
+    /// Answers to the short health questions before the first interval session; missing
+    /// until answered. A concern stops interval sessions.
+    var intervalScreening: IntervalScreening?
 }
 
 extension WorkoutKind {

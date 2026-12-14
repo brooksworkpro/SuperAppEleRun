@@ -19,6 +19,10 @@ import SwiftUI
 /// past that, 1-minute walks split the jogging.
 /// Ordinary life (a moved or missed session, an extra workout, a schedule change) never
 /// resets progress. See ResearchSources; no HR/VO2/fitness score is computed.
+/// Cardio-age phases (CardioPlanner): Build is this progression until a 20-minute base;
+/// Raise and Keep make one session a week (two after a plateau) an NTNU 4×4 interval session
+/// (Helgerud 2007). Interval sessions never become the progression base; ratings, easing,
+/// breaks, warning symptoms and the 10% cap apply to them too.
 enum TrainingEngine {
     /// Rules version saved with each plan (TrainingPlan.progressionRules).
     static let progressionRules = 2
@@ -51,7 +55,8 @@ enum TrainingEngine {
         jog < 90 ? 90 : jog < 300 ? 120 : 180
     }
 
-    static func plan(state: SavedState, at requestedDate: Date, kind: WorkoutKind? = nil) -> TrainingPlan {
+    static func plan(state: SavedState, at requestedDate: Date, kind: WorkoutKind? = nil,
+                     cardio: CardioStatus? = nil) -> TrainingPlan {
         let calendar = Calendar.current
         // Future cards are previews of today's evidence, not assumed future completions.
         let now = Date()
@@ -93,10 +98,65 @@ enum TrainingEngine {
         // A step held to the same jogging by the longest-jog rule still lengthens the jogs.
         let reason = decision.1 == .increase && jogs && dose.jog <= base.jog
             ? "Longer jogs based on recent workouts." : decision.2
+        let cardioPhase = CardioPlanner.phase(history, kind: chosenKind, targetMain: targetMain,
+                                              cardio: cardio ?? CardioStatus(state: state, at: date))
+        if let interval = intervalPlan(state: state, requested: requestedDate, now: date, history: history,
+                                       phase: cardioPhase, decision: decision.1, kind: chosenKind,
+                                       targetMain: targetMain, cap: cap, config: config) {
+            return interval
+        }
         return TrainingPlan(stage: jogs ? 1 : 0,
                             title: jogs ? "Walk & jog" : "Easy walk",
                             reason: reason, phases: phases, configuration: config, adjustment: decision.1,
-                            progressionRules: progressionRules)
+                            progressionRules: progressionRules, cardioPhase: cardioPhase.phase)
+    }
+
+    /// The requested day's interval session, when the phase, safety answers, today's evidence
+    /// and the week's placement all allow one. Otherwise the regular session stands, and the
+    /// interval session moves to the next scheduled day that allows it.
+    private static func intervalPlan(state: SavedState, requested: Date, now: Date, history: TrainingHistory,
+                                     phase: CardioPlanner.Phase, decision: TrainingAdjustment, kind: WorkoutKind,
+                                     targetMain: Double, cap: Double?, config: TrainingConfiguration) -> TrainingPlan? {
+        // A concern in the health questions stops interval sessions until answered again.
+        guard state.preferences?.intervalScreening?.concern != true,
+              !history.hasWarnings, !history.lastHard, !history.repeatedHard,
+              ![.returning, .easier, .symptoms, .recoveryWalk].contains(decision),
+              // Hard efforts need a recent finished session to cap the jogging against.
+              kind == .walk || cap != nil else { return nil }
+        let weekly = CardioPlanner.weeklyIntervals(state, history: history, phase: phase)
+        let calendar = Calendar.current
+        let savedToday = history.workouts.contains {
+            calendar.isDate($0.date, inSameDayAs: now) && $0.training?.plan != nil
+        }
+        guard CardioPlanner.isIntervalDay(requested, now: now, runDays: Set(config.days), weekly: weekly,
+                                          history: history, savedToday: savedToday),
+              let phases = CardioPlanner.intervalPhases(kind: kind, main: targetMain, jogCap: cap) else { return nil }
+        let week = CardioPlanner.mondayWeek(containing: max(requested, now), calendar: calendar)
+        let earlier = CardioPlanner.intervalSessions(history).contains { week.contains($0.date) }
+        let reason = weekly > 1 && earlier ? "Second interval session this week."
+            : weekly > 1 ? "Interval session: two this week." : "Interval session: one a week."
+        return TrainingPlan(stage: kind == .walkRun ? 1 : 0, title: kind == .walkRun ? "Walk & jog" : "Easy walk",
+                            reason: reason, phases: phases, configuration: config, adjustment: .hold,
+                            progressionRules: progressionRules, cardioPhase: phase.phase)
+    }
+
+    /// The current cardio-age phase for display: its base, weekly interval sessions, and
+    /// whether a readiness answer has stopped interval sessions.
+    static func outlook(state: SavedState, kind: WorkoutKind? = nil, cardio: CardioStatus? = nil) -> CardioOutlook {
+        let preferences = state.preferences ?? RunnerPreferences()
+        let chosenKind = kind ?? preferences.preferredWorkout ?? .walkRun
+        let minutes = min(60, max(20, state.profile.sessionMinutes ?? 20))
+        let days = Array(Set((state.profile.runDays ?? [2, 4, 6]).filter { (1...7).contains($0) })).sorted()
+        let config = TrainingConfiguration(kind: chosenKind, minutes: minutes, days: days)
+        let history = TrainingHistory(state: state, at: .now, configuration: config, calendar: .current)
+        let targetMain = Double(minutes * 60) - bookends
+        let phase = CardioPlanner.phase(history, kind: chosenKind, targetMain: targetMain,
+                                        cardio: cardio ?? CardioStatus(state: state))
+        let weekly = CardioPlanner.weekly(state, history: history, phase: phase)
+        return CardioOutlook(phase: phase.phase, kind: chosenKind,
+                             baseMinutes: Int((min(CardioPlanner.baseSeconds, targetMain) / 60).rounded()),
+                             weekly: weekly.count, plateau: weekly.plateau, comfortable: weekly.comfortable,
+                             runDays: weekly.runDays, intervalsOff: preferences.intervalScreening?.concern == true)
     }
 
     static func hasWarningSymptoms(state: SavedState, at date: Date) -> Bool {
@@ -350,6 +410,20 @@ extension EleRunStore {
     var todayPlan: TrainingPlan { state.activeSession?.plan ?? trainingPlan(at: .now) }
     var workoutOptions: WorkoutOptions { preferences.workoutOptions ?? WorkoutOptions() }
     func trainingPlan(at date: Date, kind: WorkoutKind? = nil) -> TrainingPlan {
-        TrainingEngine.plan(state: state, at: date, kind: kind)
+        TrainingEngine.plan(state: state, at: date, kind: kind, cardio: cardioStatus)
+    }
+    /// The latest cardio age (Apple Health readings included), real age and chosen goal.
+    var cardioStatus: CardioStatus {
+        CardioStatus(cardioAge: cardioAge, realAge: profile.age, chosenGoal: preferences.cardioGoal)
+    }
+    var cardioGoals: CardioGoals? { cardioStatus.goals }
+    var cardioOutlook: CardioOutlook { TrainingEngine.outlook(state: state, cardio: cardioStatus) }
+    /// Guided fitness checks, each compared with the previous check of the same method.
+    var fitnessReviews: [FitnessCheckReview] { FitnessChecks.reviews(state) }
+    /// Nil follows the person's age.
+    func setCardioGoal(_ goal: Int?) {
+        var preferences = preferences
+        preferences.cardioGoal = goal.map(CardioGoals.clamped)
+        setPreferences(preferences)
     }
 }

@@ -165,6 +165,10 @@ struct WorkoutFinishFlow: View {
             Text("How did the session feel?").font(RunType.largeTitle)
             Text("Your answer fine-tunes your next session.").font(RunType.body)
                 .foregroundStyle(RunStyle.isSignature ? RunStyle.secondaryText : RunStyle.primaryText)
+            if draft.original.training?.plan?.isInterval == true {
+                Text("The efforts are meant to feel hard. Choose Hard or Too much only if the session felt harder than that.")
+                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            }
             SettingsGroup {
                 ForEach(WorkoutFeeling.allCases) { feeling in
                     Button { save(feeling: feeling) } label: {

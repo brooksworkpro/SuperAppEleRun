@@ -26,6 +26,8 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private var interrupted = false
     private var routeBlocked = false
     private var hasJogged = false
+    /// After an interval session's first hard effort, walks are recoveries, not the start.
+    private var afterEffort = false
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     private let history = CoachPlaybackHistory()
     private var quietUntil = Date.distantPast
@@ -72,6 +74,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         interrupted = false
         routeBlocked = false
         hasJogged = false
+        afterEffort = false
     }
 
     func pause(automatic: Bool) {
@@ -85,6 +88,16 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     }
 
     func transition(_ phase: WorkoutPhase) {
+        if phase.isHard {
+            // Every recorded jog and walk line asks for an easy pace, so a hard effort gets
+            // the transition tone and haptic only, with or without voice.
+            afterEffort = true
+            if phase.resolvedKind == .jog { hasJogged = true }
+            alerts.vibrate()
+            guard !interrupted, !routeBlocked else { return }
+            playTransitionTone()
+            return
+        }
         let cue: CoachCue
         switch phase.title {
         case "Warm up":
@@ -96,7 +109,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
             cue = hasJogged ? .jogAgain : .jog
             hasJogged = true
         case "Cool down": cue = .cooldown
-        default: cue = hasJogged ? ([CoachCue.walk, .walkEarned].randomElement() ?? .walk) : .startEasy
+        default: cue = hasJogged || afterEffort ? ([CoachCue.walk, .walkEarned].randomElement() ?? .walk) : .startEasy
         }
         play(cue, vibrate: true, priority: true, toneWhenVoiceOff: true)
     }

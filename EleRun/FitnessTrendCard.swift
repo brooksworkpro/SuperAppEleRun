@@ -11,7 +11,8 @@ struct FitnessTrendCard: View {
         guard let latest, let previous = store.fitnessResults.last(where: { $0.date < latest.date && $0.source == latest.source }) else { return nil }
         return latest.vo2max - previous.vo2max
     }
-    private var nextCheck: Date? { latest.flatMap { Calendar.current.date(byAdding: .weekOfYear, value: 5, to: $0.date) } }
+    /// 5 weeks after the latest result; 2 weeks after a lower check with missed sessions or a break.
+    private var nextCheck: Date? { FitnessChecks.nextCheck(latest: latest, reviews: store.fitnessReviews) }
     private var actionTitle: String {
         guard let nextCheck else { return "Take the 1-mile walk test" }
         if nextCheck <= .now { return "Next walk test · Due now" }
@@ -29,6 +30,7 @@ struct FitnessTrendCard: View {
                     legend
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityHint("Open Fitness")
+            CardioGoalRow(showsCheck: true)
             if store.cardioAge == nil {
                 Button(action: profileAction) { Text("Complete your profile for an estimate").minimumTapTarget() }
                     .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)

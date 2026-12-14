@@ -7,8 +7,17 @@ enum TodayPhaseSummary {
         var index = 0
         while index < phases.count {
             let phase = phases[index]
-            if index + 1 < phases.count, phase.resolvedKind == .jog,
-               phases[index + 1].resolvedKind == .walk {
+            if PlanPhasePresentation.effortPair(phases, at: index) {
+                // Interval efforts and their recoveries; the last effort stands alone.
+                let recovery = phases[index + 1]
+                var count = 1
+                while PlanPhasePresentation.effortPair(phases, at: index + count * 2),
+                      matches(phases[index + count * 2], phase), matches(phases[index + count * 2 + 1], recovery) { count += 1 }
+                descriptions.append("\(count) × (\(duration(phase.seconds)) \(name(phase)), \(duration(recovery.seconds)) \(name(recovery, interval: true)))")
+                index += count * 2
+                continue
+            }
+            if index + 1 < phases.count, PlanPhasePresentation.pairs(phase, phases[index + 1]) {
                 let walk = phases[index + 1]
                 var count = 1
                 while index + count * 2 + 1 < phases.count,
@@ -20,7 +29,7 @@ enum TodayPhaseSummary {
                     continue
                 }
             }
-            descriptions.append("\(duration(phase.seconds)) \(name(phase.resolvedKind))")
+            descriptions.append("\(duration(phase.seconds)) \(name(phase))")
             index += 1
         }
         return descriptions.joined(separator: " · ")
@@ -29,7 +38,7 @@ enum TodayPhaseSummary {
     /// Add color to the existing phrases without changing the phase description or grouping.
     @MainActor static func coloredText(_ phases: [WorkoutPhase]) -> AttributedString {
         let source = text(phases)
-        guard let pattern = try? NSRegularExpression(pattern: "(?:—|[0-9½]+ (?:min(?: [0-9]+ sec)?|sec)) (warm-up|cool-down|jog|walk)") else {
+        guard let pattern = try? NSRegularExpression(pattern: "(?:—|[0-9½]+ (?:min(?: [0-9]+ sec)?|sec)) (warm-up|cool-down|hard effort|brisk walk|easy jog|jog|walk)") else {
             return AttributedString(source)
         }
         let string = source as NSString
@@ -37,7 +46,8 @@ enum TodayPhaseSummary {
         for match in pattern.matches(in: source, range: NSRange(location: 0, length: string.length)) {
             value.append(AttributedString(string.substring(with: NSRange(location: cursor, length: match.range.location - cursor))))
             let name = string.substring(with: match.range(at: 1))
-            let kind: PhaseKind = name == "jog" ? .jog : name == "walk" ? .walk : name == "warm-up" ? .warmUp : .coolDown
+            let kind: PhaseKind = name.hasSuffix("jog") || name == "hard effort" ? .jog
+                : name.hasSuffix("walk") ? .walk : name == "warm-up" ? .warmUp : .coolDown
             var phrase = AttributedString(string.substring(with: match.range))
             phrase.foregroundColor = RunStyle.phaseText(kind)
             value.append(phrase)
@@ -48,7 +58,12 @@ enum TodayPhaseSummary {
     }
 
     private static func matches(_ left: WorkoutPhase, _ right: WorkoutPhase) -> Bool {
-        left.resolvedKind == right.resolvedKind && abs(left.seconds - right.seconds) < 0.001
+        left.resolvedKind == right.resolvedKind && left.isHard == right.isHard && abs(left.seconds - right.seconds) < 0.001
+    }
+
+    private static func name(_ phase: WorkoutPhase, interval: Bool = false) -> String {
+        if phase.isHard { return phase.resolvedKind == .jog ? "hard effort" : "brisk walk" }
+        return interval && phase.resolvedKind == .jog ? "easy jog" : name(phase.resolvedKind)
     }
 
     private static func duration(_ seconds: Double) -> String {

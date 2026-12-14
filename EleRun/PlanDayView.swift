@@ -91,8 +91,8 @@ private struct PlanPhasesCard: View {
     }
     private func phaseGroup(_ group: PlanPhaseGroup) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if group.isPair && group.rounds > 1 {
-                Text("\(group.rounds) rounds").font(.footnote.weight(.semibold))
+            if group.isPair && (group.rounds > 1 || group.isEffortPair) {
+                Text("\(group.rounds) \(group.rounds == 1 ? "round" : "rounds")").font(.footnote.weight(.semibold))
                     .foregroundStyle(RunStyle.secondaryText).padding(.top, 14).padding(.bottom, 2)
             }
             if group.isPair {

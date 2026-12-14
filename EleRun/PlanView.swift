@@ -44,6 +44,8 @@ struct PlanView: View {
                 Text(sessionCount + AttributedString(" · about \(plannedMinutes) minutes in the next 7 days"))
                     .foregroundStyle(RunStyle.secondaryText)
             }
+            Label(store.cardioOutlook.summary, systemImage: "heart").foregroundStyle(RunStyle.primaryText)
+                .accessibilityIdentifier("plan.phase")
             if store.preferences.planPaused { pausedLine }
         }.font(.subheadline)
     }

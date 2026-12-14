@@ -235,9 +235,9 @@ struct WorkoutLiveTitle: View {
         guard session.elapsed(at: date) < session.totalSeconds else { return "Complete" }
         let phase = session.phase(at: date).0
         let kind = phase.resolvedKind
-        let matching = session.phases.filter { $0.resolvedKind == kind }
+        let matching = session.phases.filter { $0.resolvedKind == kind && $0.isHard == phase.isHard }
         guard kind == .walk || kind == .jog, matching.count >= 2,
               let index = matching.firstIndex(where: { $0.id == phase.id }) else { return phase.title }
-        return "\(kind == .jog ? "Jog" : "Walk") \(index + 1) of \(matching.count)"
+        return "\(phase.isHard ? "Effort" : kind == .jog ? "Jog" : "Walk") \(index + 1) of \(matching.count)"
     }
 }

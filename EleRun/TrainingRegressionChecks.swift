@@ -9,7 +9,9 @@ import Foundation
 /// the session is too short) and leftover walking at the end, and jog no more than 10% above
 /// the most jogging in one finished session in the past 30 days. No single jog may be longer
 /// than 1.5 times the longest single jog finished in the past 30 days; past that, jogging is
-/// split by 1-minute walks.
+/// split by 1-minute walks. Sessions fall on the profile's run days, so interval sessions
+/// (CardioPlanChecks) take one session a week once the base is reached; the progression rules
+/// compare regular sessions only.
 @MainActor
 enum TrainingRegressionChecks {
     struct Result {
@@ -79,8 +81,10 @@ enum TrainingRegressionChecks {
 
     private static func progression(level: JogLevel, minutes: Int, now: Date) -> Result {
         let calendar = Calendar.current
-        // The whole run lies in the past: the engine never plans beyond today.
-        let start = calendar.startOfDay(for: now.addingTimeInterval(-Double(weeks * 7 + 7) * 86_400))
+        // The whole run lies in the past: the engine never plans beyond today. It starts on a
+        // Sunday, so sessions fall on the Monday, Wednesday and Friday run days.
+        let day = calendar.startOfDay(for: now.addingTimeInterval(-Double(weeks * 7 + 7) * 86_400))
+        let start = calendar.date(byAdding: .day, value: 1 - calendar.component(.weekday, from: day), to: day) ?? day
         var state = profile(minutes: minutes)
         state.preferences?.startingJog = StartingJog(level: level, setAt: start)
         let target = Double(minutes * 60 - 600)
@@ -95,6 +99,16 @@ enum TrainingRegressionChecks {
             let main = Array(plan.phases.dropFirst().dropLast())
             let label = "\(level.title), \(minutes) min, session \(session + 1)"
             precondition(abs(plan.totalSeconds - Double(minutes * 60)) < 0.5, "Whole chosen time: \(label)")
+            if plan.isInterval {
+                // Checked in CardioPlanChecks; here only the 10% guide, then the next regular
+                // session must carry on from the previous one.
+                let windowStart = calendar.date(byAdding: .day, value: -TrainingHistory.capWindowDays, to: date) ?? date
+                let most = state.workouts.filter { $0.date >= windowStart && $0.date < date }
+                    .compactMap { $0.training?.plan?.jogSeconds }.max() ?? 0
+                precondition(session > 0 && plan.jogSeconds <= most * TrainingEngine.sessionCeiling + 1e-6, "Interval cap: \(label)")
+                state.workouts.append(finished(plan, at: date, feeling: .justRight))
+                continue
+            }
             precondition(plan.progressionRules == TrainingEngine.progressionRules, "Rules version: \(label)")
             precondition(main.contains { $0.resolvedKind == .jog }, "Walk & jog jogs: \(label)")
             precondition(main.filter { $0.resolvedKind == .walk }.allSatisfy { $0.seconds >= TrainingEngine.minimumWalkBreak },
@@ -344,6 +358,8 @@ enum TrainingRegressionChecks {
     private static func longJogStepIsSplit(now: Date) {
         var state = profile(minutes: 45)
         state.preferences?.startingJog = StartingJog(level: .fiveMinutes, setAt: now.addingTimeInterval(-20 * 86_400))
+        // Regular progression only: on a run day the 25-minute jogs would reach the interval base.
+        state.preferences?.intervalScreening = IntervalScreening(date: now, medical: true)
         var saved = TrainingPlan(stage: 1, title: "Walk & jog", reason: "", phases: [],
                                  configuration: TrainingConfiguration(kind: .walkRun, minutes: 45, days: [2, 4, 6]),
                                  adjustment: .increase, progressionRules: TrainingEngine.progressionRules)

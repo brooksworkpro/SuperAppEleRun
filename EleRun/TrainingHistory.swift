@@ -51,11 +51,11 @@ struct TrainingHistory {
 
     var recent: [WorkoutRecord] { workouts.filter { $0.date >= day(-14) } }
     /// The latest saved plan of this type that progression builds on.
-    /// Eased sessions are one-offs, and old forced walks or symptom holds never seed
-    /// a future plan. The original records stay unchanged.
+    /// Eased sessions and interval sessions are one-offs, and old forced walks or symptom
+    /// holds never seed a future plan. The original records stay unchanged.
     var lastPlan: TrainingPlan? {
         plans.compactMap { $0.training?.plan }.first { plan in
-            guard plan.adjustment != .recoveryWalk, plan.adjustment != .symptoms, plan.adjustment != .easier,
+            guard !plan.isInterval, plan.adjustment != .recoveryWalk, plan.adjustment != .symptoms, plan.adjustment != .easier,
                   plan.mainSeconds.isFinite, plan.mainSeconds > 0,
                   plan.jogSeconds.isFinite else { return false }
             return configuration.kind == .walk || plan.jogSeconds > 0
@@ -63,14 +63,15 @@ struct TrainingHistory {
     }
     /// Finished sessions at the current dose that weren't rated Hard or Too much (a missing
     /// rating counts as Just right). The dose starts at the latest step up, step back or start;
-    /// one-off eased sessions don't count. Plans from the earlier weekly rules never count,
+    /// one-off eased sessions and interval sessions don't count. Plans from the earlier weekly rules never count,
     /// so an existing journal keeps its current session until two new sessions are finished.
     var comfortableAtDose: Int {
         let changes: Set<TrainingAdjustment> = [.increase, .returning, .starting]
         let start = plans.first { $0.training?.plan?.adjustment.map(changes.contains) == true }?.date
         let oneOffs: Set<TrainingAdjustment> = [.easier, .symptoms, .recoveryWalk]
         return plans.filter { workout in
-            guard let plan = workout.training?.plan, (plan.progressionRules ?? 0) >= TrainingEngine.progressionRules,
+            guard let plan = workout.training?.plan, !plan.isInterval,
+                  (plan.progressionRules ?? 0) >= TrainingEngine.progressionRules,
                   start.map({ workout.date >= $0 }) != false,
                   plan.adjustment.map(oneOffs.contains) != true else { return false }
             let feeling = workout.training?.feeling ?? .justRight
@@ -101,13 +102,15 @@ struct TrainingHistory {
     }
 
     /// Share of the planned main block (warm-up and cool-down excluded) the saved active time covered.
-    func mainShare(_ workout: WorkoutRecord) -> Double? {
+    func mainShare(_ workout: WorkoutRecord) -> Double? { Self.mainShare(workout) }
+    static func mainShare(_ workout: WorkoutRecord) -> Double? {
         guard let plan = workout.training?.plan, plan.mainSeconds > 0, let warmUp = plan.phases.first else { return nil }
         let covered = min(max(0, workout.seconds - warmUp.seconds), plan.mainSeconds)
         return covered / plan.mainSeconds
     }
     /// Stopping during the cool-down, or a few seconds early, still counts as finished.
-    func completed(_ workout: WorkoutRecord) -> Bool {
+    func completed(_ workout: WorkoutRecord) -> Bool { Self.isFinished(workout) }
+    static func isFinished(_ workout: WorkoutRecord) -> Bool {
         if let share = mainShare(workout) { return share >= Self.completionShare }
         guard let planned = workout.training?.plannedSeconds, planned > 0 else { return true }
         return workout.seconds >= planned * Self.completionShare
@@ -161,13 +164,15 @@ struct TrainingHistory {
         return jog
     }
     /// The longest jog phase the saved time covered.
-    func longestJog(_ workout: WorkoutRecord) -> Double {
+    func longestJog(_ workout: WorkoutRecord) -> Double { longestPhase(workout, kind: .jog) }
+    /// The longest phase of this kind the saved time covered.
+    func longestPhase(_ workout: WorkoutRecord, kind: PhaseKind) -> Double {
         guard let plan = workout.training?.plan else { return 0 }
         var remaining = max(0, min(workout.seconds, plan.totalSeconds))
         var longest = 0.0
         for phase in plan.phases {
             let observed = min(remaining, phase.seconds)
-            if phase.resolvedKind == .jog { longest = max(longest, observed) }
+            if phase.resolvedKind == kind { longest = max(longest, observed) }
             remaining = max(0, remaining - phase.seconds)
         }
         return longest

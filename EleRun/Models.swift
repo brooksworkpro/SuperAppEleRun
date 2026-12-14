@@ -181,6 +181,13 @@ struct WorkoutPhase: Codable, Equatable, Identifiable, Sendable {
     let cue: String
     /// Optional so plans saved before phase kinds existed still decode.
     var kind: PhaseKind? = nil
+    /// Hard interval efforts (jogging, or brisk or uphill walking). Missing means easy.
+    var intensity: PhaseIntensity? = nil
+    var isHard: Bool { intensity == .hard }
+}
+
+enum PhaseIntensity: String, Codable, Sendable {
+    case hard
 }
 
 enum PhaseKind: String, Codable, Sendable {
@@ -195,7 +202,7 @@ extension WorkoutPhase {
         switch title {
         case "Warm up": return .warmUp
         case "Cool down": return .coolDown
-        case "Easy jog": return .jog
+        case "Easy jog", "Hard effort": return .jog
         default: return .walk
         }
     }

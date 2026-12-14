@@ -254,7 +254,8 @@ final class WorkoutRuntime {
                 if left < 55 { announcedLastMinute = true }
                 else if coach.progress(.oneMinute) { announcedLastMinute = true; lastEncouragement = elapsed }
             }
-            if elapsed - lastEncouragement >= 180 {
+            // Recorded encouragement asks for an easy pace: never during a hard effort.
+            if elapsed - lastEncouragement >= 180 && !phase.0.isHard {
                 lastEncouragement = elapsed
                 coach.encourage(phase: phase.0.title, uphill: isClimbing)
             }

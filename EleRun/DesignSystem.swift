@@ -200,7 +200,12 @@ struct IntervalBar: View {
             .accessibilityElement(children: .ignore).accessibilityLabel("Workout phases")
             .accessibilityValue(phases.map { "\($0.title), \(WorkoutRecord.clock($0.seconds))" }.joined(separator: "; "))
     }
-    private func color(_ phase: WorkoutPhase) -> Color { RunStyle.phase(phase.resolvedKind) }
+    private func color(_ phase: WorkoutPhase) -> Color {
+        // In an interval session the easy parts are lighter, so the hard efforts stand out.
+        let color = RunStyle.phase(phase.resolvedKind)
+        let easy = !phase.isHard && (phase.resolvedKind == .jog || phase.resolvedKind == .walk)
+        return easy && phases.contains(where: \.isHard) ? color.opacity(0.45) : color
+    }
     private func opacity(_ phase: WorkoutPhase, total: Double) -> Double {
         guard let progress, let index = phases.firstIndex(where: { $0.id == phase.id }) else { return 1 }
         let start = phases.prefix(index).reduce(0) { $0 + max(0, $1.seconds) } / total

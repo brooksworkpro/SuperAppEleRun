@@ -13,6 +13,7 @@ struct CardioAgeCard: View {
                                restingHeartRate: Double(store.profile.restingHR))
                     .frame(maxWidth: .infinity)
             }.buttonStyle(.plain).accessibilityHint("View fitness details")
+            CardioGoalRow()
             source
             if !store.state.isDemo, let milestone = store.state.fitnessJourney?.pending {
                 Button { milestoneAction(milestone) } label: {
