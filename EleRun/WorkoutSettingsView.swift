@@ -39,7 +39,7 @@ struct WorkoutSettingsView: View {
             }).selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }
-            Text("Sessions use your whole chosen time; walking fills what isn’t jogging. Choose Easy walk or Walk & jog each time.")
+            Text("Sessions use your whole chosen time: Couch to 5K walks between jogs, then any time left as a walk before the cool-down. Choose Easy walk or Walk & jog each time.")
                 .font(.caption).foregroundStyle(.secondary)
             Text("Every two finished sessions add up to 10% more jogging. Check-ins and recent workouts can hold or ease it.")
                 .font(.caption).foregroundStyle(.secondary)

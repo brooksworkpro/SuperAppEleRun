@@ -17,14 +17,15 @@ enum JogLevel: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// Jog and walk block lengths of the starting pattern, repeated to fit the session.
-    /// Nil means one continuous easy jog. Not yet is week 1 of the NHS Couch to 5K.
-    var pattern: (jog: Double, walk: Double)? {
+    /// Length of each jog in the starting pattern; Couch to 5K walks go between them
+    /// (TrainingEngine.walkBreak). Nil means one continuous easy jog. Not yet is week 1 of the
+    /// NHS Couch to 5K.
+    var jogLength: Double? {
         switch self {
-        case .notYet: (60, 90)
-        case .oneToTwoMinutes: (90, 120)
-        case .fiveMinutes: (300, 120)
-        case .tenMinutes: (600, 120)
+        case .notYet: 60
+        case .oneToTwoMinutes: 90
+        case .fiveMinutes: 300
+        case .tenMinutes: 600
         case .twentyMinutes: nil
         }
     }
@@ -42,14 +43,14 @@ enum JogLevel: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// How the starting session reads in settings, such as "up to eight 1-minute jogs and walks
-    /// of at least 90 seconds".
+    /// How the starting session reads in settings, such as "up to eight 1-minute jogs and
+    /// 90-second walks".
     var patternSummary: String {
         switch self {
-        case .notYet: "up to eight 1-minute jogs and walks of at least 90 seconds"
-        case .oneToTwoMinutes: "up to six 90-second jogs and walks of at least 2 minutes"
-        case .fiveMinutes: "up to three 5-minute jogs and walks of at least 2 minutes"
-        case .tenMinutes: "up to two 10-minute jogs and walks of at least 2 minutes"
+        case .notYet: "up to eight 1-minute jogs and 90-second walks"
+        case .oneToTwoMinutes: "up to six 90-second jogs and 2-minute walks"
+        case .fiveMinutes: "up to three 5-minute jogs and 3-minute walks"
+        case .tenMinutes: "up to two 10-minute jogs and a 3-minute walk"
         case .twentyMinutes: "one easy jog of up to 20 minutes"
         }
     }

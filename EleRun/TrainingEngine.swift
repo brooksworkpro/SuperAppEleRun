@@ -5,9 +5,12 @@ import SwiftUI
 /// ACSM (Garber 2011): individualize frequency, duration and intensity to responses.
 /// Walk & jog starts at the person's JogLevel pattern, jogging no more than the matching NHS
 /// Couch to 5K session (Not yet is week 1), using the whole chosen session; walking fills
-/// whatever isn't jogging. Only jogging time progresses: after every two finished sessions
-/// that weren't rated Hard or Too much, the next session adds jogging. No planned session jogs more than 10% above the most jogging in one
-/// finished session in the past 30 days (Frandsen et al., BJSM 2025: single sessions more
+/// whatever isn't jogging. Walk breaks follow Couch to 5K (90 s after jogs under 90 s, 2 min
+/// after jogs up to 5 min, 3 min after longer ones), shortened evenly to no less than a minute
+/// when the session is too short; time left over is one walk before the cool-down. Only
+/// jogging time progresses: after every two finished sessions that weren't rated Hard or Too
+/// much, the next session adds jogging. No planned session jogs more than 10% above the most
+/// jogging in one finished session in the past 30 days (Frandsen et al., BJSM 2025: single sessions more
 /// than 10% above the longest in 30 days were linked to more overuse injuries; week-to-week
 /// changes weren't). Jogging time stands in for the study's distance. It is an observational
 /// guide, not a guarantee; a weekly 10% rule didn't reduce injuries in novices (Buist 2008).
@@ -32,8 +35,12 @@ enum TrainingEngine {
         var jog: Double
         /// Jogs in the main block; they get fewer and longer as jogging grows.
         var blocks: Int
-        /// Shortest walk between two jogs: the starting pattern's walk, otherwise a minute.
-        var walkBreak = TrainingEngine.minimumWalkBreak
+    }
+
+    /// The Couch to 5K walk after a jog: 90 seconds after jogs under 90 seconds, 2 minutes
+    /// after jogs from 90 seconds up to 5 minutes, 3 minutes after jogs of 5 minutes or more.
+    static func walkBreak(after jog: Double) -> Double {
+        jog < 90 ? 90 : jog < 300 ? 120 : 180
     }
 
     static func plan(state: SavedState, at requestedDate: Date, kind: WorkoutKind? = nil) -> TrainingPlan {
@@ -138,7 +145,8 @@ enum TrainingEngine {
                 let curve = max(2, Int((8 - (share - 0.5) / 0.3 * 6).rounded(.down)))
                 if curve < blocks { blocks = max(curve, blocks - 1) }
             }
-            blocks = max(1, min(blocks, maximumBlocks, Int((targetMain - jog) / minimumWalkBreak)))
+            // Walks go only between jogs, each at least a minute.
+            blocks = max(1, min(blocks, maximumBlocks, Int((targetMain - jog) / minimumWalkBreak) + 1))
             // Whole five-second jogs keep every interval in a session the same length.
             let unit = Double(5 * blocks)
             jog = floor(jog / unit) * unit
@@ -147,10 +155,9 @@ enum TrainingEngine {
         return (Dose(main: targetMain, jog: jog, blocks: blocks), .increase, "More jogging based on recent workouts.")
     }
 
-    /// The starting pattern fitted to the session: as many of its jogs as fit, no more jogging
-    /// than the matching Couch to 5K session (JogLevel.startingJogLimit), with its walk between
-    /// them and walking filling the rest. A higher answer never starts with less jogging than a
-    /// lower one: when its longer jogs fit worse, it starts at that lower answer's pattern.
+    /// The answer's Couch to 5K session fitted to the session time (see fitted), walking
+    /// filling the rest. A higher answer never starts with less jogging than a lower one: when
+    /// its longer jogs fit worse, it starts at that lower answer's pattern.
     private static func starter(_ level: JogLevel, main: Double) -> Dose {
         var best = fitted(.notYet, main: main)
         for lower in JogLevel.allCases.prefix(while: { $0 != level }) + [level] {
@@ -160,17 +167,21 @@ enum TrainingEngine {
         return best
     }
 
-    /// The walk after the last jog may be shorter than the pattern's (at least a minute):
-    /// the cool-down walk follows it. A pattern as long as the session becomes one continuous
-    /// jog, up to the level's limit; walking follows a shorter one.
+    /// All of the answer's Couch to 5K jogs when they fit with walks of at least a minute
+    /// between them (phases shortens the walks evenly); a session too short even for that gets
+    /// as many jogs as fit with full Couch to 5K walks. A pattern as long as the session
+    /// becomes one continuous jog, up to the level's limit; walking follows a shorter one.
     private static func fitted(_ level: JogLevel, main: Double) -> Dose {
-        guard let pattern = level.pattern, pattern.jog + minimumWalkBreak <= main else {
+        guard let jog = level.jogLength, jog + minimumWalkBreak <= main else {
             return Dose(main: main, jog: min(main, level.startingJogLimit), blocks: 1)
         }
-        let rounds = Int((main - minimumWalkBreak + pattern.walk) / (pattern.jog + pattern.walk))
-        let limit = Int(level.startingJogLimit / pattern.jog)
-        let blocks = max(1, min(maximumBlocks, limit, rounds))
-        return Dose(main: main, jog: Double(blocks) * pattern.jog, blocks: blocks, walkBreak: pattern.walk)
+        let all = max(1, min(maximumBlocks, Int(level.startingJogLimit / jog)))
+        var blocks = all
+        if Double(all) * jog + Double(all - 1) * minimumWalkBreak > main {
+            let walk = walkBreak(after: jog)
+            blocks = max(1, min(all, Int((main + walk) / (jog + walk))))
+        }
+        return Dose(main: main, jog: Double(blocks) * jog, blocks: blocks)
     }
 
     /// The latest full plan of this type, fitted to the current session length. Plans that
@@ -241,18 +252,25 @@ enum TrainingEngine {
             // Partition a time budget only. No pace, intensity or fitness is inferred.
             // Jogs and walk breaks each last at least a minute.
             let walkTotal = main - jog
-            let rounds = max(1, min(dose.blocks, maximumBlocks, Int(jog / 60), Int(walkTotal / minimumWalkBreak)))
+            let rounds = max(1, min(dose.blocks, maximumBlocks, Int(jog / 60), Int(walkTotal / minimumWalkBreak) + 1))
             let run = floor(jog / Double(rounds))
-            // Walking is spread evenly, never under the pattern's walk between jogs.
-            let walk = max(minimumWalkBreak, min(dose.walkBreak, floor((walkTotal - minimumWalkBreak) / Double(max(1, rounds - 1)))),
-                           floor(walkTotal / Double(rounds) / 5) * 5)
+            // The Couch to 5K walk after each jog; a session too short for those walks shortens
+            // them evenly (whole five seconds), never below a minute.
+            let walk = rounds > 1
+                ? max(minimumWalkBreak, min(walkBreak(after: run), floor(walkTotal / Double(rounds - 1) / 5) * 5)) : 0
             for round in 0..<rounds {
                 let last = round == rounds - 1
-                // Any leftover seconds go to the final jog and walk.
+                // Any leftover seconds go to the final jog.
                 add("Easy jog", last ? jog - run * Double(rounds - 1) : run,
                     "Short steps, relaxed shoulders. Keep enough breath for a conversation.", .jog)
-                add("Walk", last ? walkTotal - walk * Double(rounds - 1) : walk,
-                    "Recover at your own pace. Walking is part of the plan.", .walk)
+                if !last { add("Walk", walk, "Recover at your own pace. Walking is part of the plan.", .walk) }
+            }
+            // Walking left over is one walk before the cool-down; under a minute joins the cool-down.
+            let leftover = walkTotal - walk * Double(rounds - 1)
+            if leftover >= minimumWalkBreak {
+                add("Walk", leftover, "Recover at your own pace. Walking is part of the plan.", .walk)
+            } else {
+                coolDown += leftover
             }
         }
         add("Cool down", coolDown, "Slow your steps gradually and let your breathing settle.", .coolDown)
