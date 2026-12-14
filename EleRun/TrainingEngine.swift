@@ -3,21 +3,37 @@ import SwiftUI
 
 /// WHO/AHA: start small, increase gradually, and return gradually after a break.
 /// ACSM (Garber 2011): individualize frequency, duration and intensity to responses.
-/// NHS C25K supplies the beginner 60-second jog / 90-second walk example.
-/// 1.10 is the owner's requested planning ceiling, NOT a validated safety formula.
-/// Finished sessions drive progression; ratings and check-ins only adjust it. Ordinary
-/// life (a moved or missed session, an extra workout, a schedule change) never resets it.
-/// See ResearchSources and the in-app evidence notes; no HR/VO2/fitness score is computed.
+/// Walk & jog starts at the person's JogLevel pattern (Not yet is NHS Couch to 5K week 1),
+/// using the whole chosen session; walking fills whatever isn't jogging. Only jogging time
+/// progresses: after every two finished sessions that weren't rated Hard or Too much, the next
+/// session adds jogging. No planned session jogs more than 10% above the most jogging in one
+/// finished session in the past 30 days (Frandsen et al., BJSM 2025: single sessions more
+/// than 10% above the longest in 30 days were linked to more overuse injuries; week-to-week
+/// changes weren't). Jogging time stands in for the study's distance. It is an observational
+/// guide, not a guarantee; a weekly 10% rule didn't reduce injuries in novices (Buist 2008).
+/// Ordinary life (a moved or missed session, an extra workout, a schedule change) never
+/// resets progress. See ResearchSources; no HR/VO2/fitness score is computed.
 enum TrainingEngine {
-    static let weeklyCeiling = 1.10
+    /// Rules version saved with each plan (TrainingPlan.progressionRules).
+    static let progressionRules = 2
+    /// Most jogging in a planned session, relative to the most in one recent finished session.
+    static let sessionCeiling = 1.10
+    /// More distance or climbing than this, week over week, holds progression.
+    static let volumeHoldRatio = 1.10
     /// Share of the current dose kept by an eased or returning session.
     static let stepBackShare = 0.90
     /// Shortest walk break inside a walk-and-jog session.
     static let minimumWalkBreak = 60.0
+    /// Most jogs in one session; extra time is walking.
+    static let maximumBlocks = 8
     private static let bookends = 600.0
-    private struct Dose {
+    private struct Dose: Equatable {
         var main: Double
         var jog: Double
+        /// Jogs in the main block; they get fewer and longer as jogging grows.
+        var blocks: Int
+        /// Shortest walk between two jogs: the starting pattern's walk, otherwise a minute.
+        var walkBreak = TrainingEngine.minimumWalkBreak
     }
 
     static func plan(state: SavedState, at requestedDate: Date, kind: WorkoutKind? = nil) -> TrainingPlan {
@@ -32,20 +48,29 @@ enum TrainingEngine {
         let config = TrainingConfiguration(kind: chosenKind, minutes: minutes, days: days)
         let history = TrainingHistory(state: state, at: date, configuration: config, calendar: calendar)
         let targetMain = Double(minutes * 60) - bookends
-        // Leave five minutes of room below the chosen upper limit before building duration.
-        let startingMain = max(300, targetMain - 300)
-        let rounds = min(8, Int(startingMain / 150))
-        let starter = Dose(main: startingMain, jog: chosenKind == .walk ? 0 : Double(rounds * 60))
-        // The latest full plan of this type carries over, fitted to the current session length.
+        let starter = chosenKind == .walk ? Dose(main: targetMain, jog: 0, blocks: 0)
+            : starter(preferences.startingJog?.level ?? .notYet, main: targetMain)
         let last = history.lastPlan
-        let main = min(targetMain, max(60, last?.mainSeconds ?? starter.main))
-        let base = Dose(main: main,
-                        jog: chosenKind == .walk ? 0 : min(main, last?.jogSeconds ?? starter.jog))
-        let decision = decide(history, base: base, starter: starter, targetMain: targetMain)
-        let phases = phases(main: decision.0.main, jog: decision.0.jog)
-        return TrainingPlan(stage: decision.0.jog > 0 ? 1 : 0,
-                            title: decision.0.jog > 0 ? "Walk & jog" : "Easy walk",
-                            reason: decision.2, phases: phases, configuration: config, adjustment: decision.1)
+        let base = last.map { carried($0, kind: chosenKind, targetMain: targetMain) } ?? starter
+        let decision = decide(history, base: base, starter: starter, targetMain: targetMain, hasBase: last != nil)
+        var dose = decision.0
+        var cap: Double?
+        if chosenKind == .walkRun, let most = history.mostRecentJog {
+            // Every planned session, not only a step up, stays within the per-session guide.
+            let limit = floor(most * sessionCeiling)
+            cap = limit
+            dose.jog = min(dose.jog, limit)
+        }
+        dose = settled(dose, cap: cap)
+        // An unchanged session keeps its saved intervals exactly.
+        let phases = last.flatMap { plan in
+            dose == base && plan.mainSeconds > 0 && fullMain(plan) == dose.main && plan.jogSeconds == dose.jog ? plan.phases : nil
+        } ?? phases(dose)
+        let jogs = phases.contains { $0.resolvedKind == .jog }
+        return TrainingPlan(stage: jogs ? 1 : 0,
+                            title: jogs ? "Walk & jog" : "Easy walk",
+                            reason: decision.2, phases: phases, configuration: config, adjustment: decision.1,
+                            progressionRules: progressionRules)
     }
 
     static func hasWarningSymptoms(state: SavedState, at date: Date) -> Bool {
@@ -55,14 +80,16 @@ enum TrainingEngine {
     }
 
     private static func decide(_ history: TrainingHistory, base: Dose, starter: Dose,
-                               targetMain: Double) -> (Dose, TrainingAdjustment, String) {
+                               targetMain: Double, hasBase: Bool) -> (Dose, TrainingAdjustment, String) {
+        let jogging = history.configuration.kind == .walkRun
         if history.hasWarnings {
             // Starting/resuming is blocked separately. Do not silently change the chosen type.
             return (base, .symptoms,
                     "Your check-in includes warning symptoms. Hold off on exercise and seek medical advice.")
         }
-        if history.returning {
-            // One step back from the current dose, never all the way to the starter.
+        if hasBase, history.returning {
+            // One step back from the current dose, never all the way to the starter. A new
+            // starting level already says where to begin.
             return (steppedBack(base, keeping: starter), .returning, "Easier session after your break.")
         }
         // Eased sessions are one-offs: they never become the base for later plans.
@@ -75,68 +102,123 @@ enum TrainingEngine {
         if history.lastIncomplete {
             return (eased(base), .easier, "A little shorter after your last unfinished session.")
         }
-        if history.introducing {
-            return (base, .starting,
-                    "Start easy for the first two weeks.")
+        if !hasBase {
+            return (base, .starting, jogging ? "Your starting point, from how long you can jog now."
+                                             : "An easy walk for your whole session.")
         }
         if history.lastHard || history.repeatedHard {
             return (base, .hold, "Same session today. Your last session felt hard.")
         }
-        if history.increasedThisWeek {
-            return (base, .hold, "Keeping this week’s increase.")
-        }
-        if !history.consistentPriorWeek {
-            return (base, .hold, "Same session today. Finish a full week of sessions to move up.")
-        }
+        // Walking fills the whole session; only jogging grows (or a shorter session regains its length).
+        let room = jogging ? base.jog < targetMain : base.main < targetMain
+        guard room else { return (base, .hold, "Repeat your current session.") }
         if history.distanceAlreadyIncreased {
             return (base, .hold, "More distance recently. Same time and jog intervals today.")
         }
         if history.terrainAlreadyIncreased {
             return (base, .hold, "More climbing recently. Same time and jog intervals today.")
         }
-        let days = Double(max(1, history.configuration.days.count))
-        let weeklyTime = history.priorWeek.reduce(0) { $0 + $1.seconds }
-        let mainCeiling = max(0, floor(weeklyTime * weeklyCeiling / days) - bookends)
-        if base.main < targetMain {
-            // Change duration alone, at most once per completed training week.
-            let main = min(targetMain, mainCeiling, floor((base.main + bookends) * weeklyCeiling) - bookends)
-            if main > base.main {
-                return (Dose(main: main, jog: min(base.jog, main)), .increase,
-                        "More time based on recent workouts.")
-            }
-        } else if history.configuration.kind == .walkRun {
-            let weeklyJog = history.priorWeek.reduce(0) { $0 + history.jogSeconds($1) }
-            let jog = min(base.main, floor(base.jog * weeklyCeiling), floor(weeklyJog * weeklyCeiling / days))
-            if jog > base.jog && mainCeiling >= base.main {
-                return (Dose(main: base.main, jog: jog), .increase,
-                        "More jogging based on recent workouts.")
-            }
+        let finished = history.comfortableAtDose
+        if finished < TrainingHistory.sessionsPerStep {
+            let what = jogging ? "jogging" : "time"
+            return (base, .hold, finished == 0 ? "Same session today. Two finished sessions add \(what)."
+                                               : "Same session today. One more finished session adds \(what).")
         }
-        return (base, .hold, "Repeat your current session.")
+        guard jogging else {
+            return (Dose(main: targetMain, jog: 0, blocks: 0), .increase, "More time based on recent workouts.")
+        }
+        let reference = history.mostRecentJog ?? base.jog
+        var jog = min(targetMain, floor(reference * sessionCeiling))
+        var blocks = max(1, base.blocks)
+        if targetMain - jog >= minimumWalkBreak {
+            // Past half the main block, jogs get fewer and longer (8 down to 2 at 80%), one
+            // fewer per step so no single jog jumps far beyond the last.
+            let share = jog / targetMain
+            if share > 0.5 {
+                let curve = max(2, Int((8 - (share - 0.5) / 0.3 * 6).rounded(.down)))
+                if curve < blocks { blocks = max(curve, blocks - 1) }
+            }
+            blocks = max(1, min(blocks, maximumBlocks, Int((targetMain - jog) / minimumWalkBreak)))
+            // Whole five-second jogs keep every interval in a session the same length.
+            let unit = Double(5 * blocks)
+            jog = floor(jog / unit) * unit
+        }
+        guard jog > base.jog else { return (base, .hold, "Repeat your current session.") }
+        return (Dose(main: targetMain, jog: jog, blocks: blocks), .increase, "More jogging based on recent workouts.")
+    }
+
+    /// The starting pattern fitted to the session: as many of its jogs as fit (at most eight)
+    /// with its walk between them, walking filling the rest. A higher answer never starts with
+    /// less jogging than a lower one: when its longer jogs fit worse, it starts at that
+    /// lower answer's pattern.
+    private static func starter(_ level: JogLevel, main: Double) -> Dose {
+        var best = fitted(.notYet, main: main)
+        for lower in JogLevel.allCases.prefix(while: { $0 != level }) + [level] {
+            let dose = fitted(lower, main: main)
+            if dose.jog >= best.jog { best = dose }
+        }
+        return best
+    }
+
+    /// The walk after the last jog may be shorter than the pattern's (at least a minute):
+    /// the cool-down walk follows it. A pattern as long as the session becomes one continuous jog.
+    private static func fitted(_ level: JogLevel, main: Double) -> Dose {
+        guard let pattern = level.pattern, pattern.jog + minimumWalkBreak <= main else {
+            return Dose(main: main, jog: main, blocks: 1)
+        }
+        let rounds = Int((main - minimumWalkBreak + pattern.walk) / (pattern.jog + pattern.walk))
+        let blocks = max(1, min(maximumBlocks, rounds))
+        return Dose(main: main, jog: Double(blocks) * pattern.jog, blocks: blocks, walkBreak: pattern.walk)
+    }
+
+    /// The latest full plan of this type, fitted to the current session length. Plans that
+    /// used the whole session follow it to the new length; a shorter one (from the earlier
+    /// introduction, or a walk after a break) keeps its length until the next step.
+    private static func carried(_ plan: TrainingPlan, kind: WorkoutKind, targetMain: Double) -> Dose {
+        let whole = plan.configuration.map { plan.totalSeconds >= Double($0.minutes * 60) - 0.5 } ?? false
+        let main = whole ? targetMain : min(targetMain, max(60, plan.mainSeconds))
+        guard kind == .walkRun else { return Dose(main: main, jog: 0, blocks: 0) }
+        let jogs = plan.phases.dropFirst().dropLast().filter { $0.resolvedKind == .jog }.count
+        return Dose(main: main, jog: min(main, plan.jogSeconds), blocks: max(1, jogs))
+    }
+
+    /// Main block of a plan as the session length saw it: a short walk folded into the
+    /// cool-down still belongs to it.
+    private static func fullMain(_ plan: TrainingPlan) -> Double {
+        plan.totalSeconds - bookends
+    }
+
+    /// Less than a minute of walking left becomes jogging when that stays within the cap;
+    /// otherwise it joins the cool-down walk, so the session keeps its length.
+    private static func settled(_ dose: Dose, cap: Double?) -> Dose {
+        var dose = dose
+        dose.jog = max(0, min(dose.main, dose.jog))
+        if dose.jog > 0, dose.main - dose.jog < minimumWalkBreak, cap.map({ dose.main <= $0 }) != false {
+            dose.jog = dose.main
+        }
+        return dose
     }
 
     /// Today only: at most 10% less main time and jogging than the current dose.
     private static func eased(_ base: Dose) -> Dose {
         let main = max(60, (base.main * stepBackShare).rounded(.up))
         let jog = base.jog > 0 ? max(1, min(main, (base.jog * stepBackShare).rounded(.up))) : 0
-        return Dose(main: main, jog: jog)
+        return Dose(main: main, jog: jog, blocks: base.blocks)
     }
 
-    /// After a real break: at most 10% less jogging (or walking), never below the starter dose.
+    /// After a real break: 10% less jogging (never below the starting pattern), or 10% less
+    /// walking for Easy walk.
     private static func steppedBack(_ base: Dose, keeping starter: Dose) -> Dose {
         if base.jog > 0 {
             let jog = max((base.jog * stepBackShare).rounded(.up), min(base.jog, starter.jog))
-            return Dose(main: base.main, jog: min(base.main, jog))
+            return Dose(main: base.main, jog: min(base.main, jog), blocks: base.blocks)
         }
-        let main = max((base.main * stepBackShare).rounded(.up), min(base.main, starter.main))
-        return Dose(main: max(60, main), jog: 0)
+        return Dose(main: max(60, (base.main * stepBackShare).rounded(.up)), jog: 0, blocks: 0)
     }
 
-    private static func phases(main: Double, jog: Double) -> [WorkoutPhase] {
-        let main = max(60, floor(main))
-        var jog = max(0, min(main, floor(jog)))
-        // Never leave a walk break shorter than a minute: the last bit becomes jogging.
-        if jog > 0, main - jog < minimumWalkBreak { jog = main }
+    private static func phases(_ dose: Dose) -> [WorkoutPhase] {
+        let main = max(60, floor(dose.main))
+        let jog = max(0, min(main, floor(dose.jog)))
         var result = [WorkoutPhase(id: 0, title: "Warm up", seconds: 300,
                                    cue: "Walk gently. Let your breathing find its rhythm.", kind: .warmUp)]
         func add(_ title: String, _ seconds: Double, _ cue: String, _ kind: PhaseKind) {
@@ -144,34 +226,34 @@ enum TrainingEngine {
                 result.append(WorkoutPhase(id: result.count, title: title, seconds: seconds, cue: cue, kind: kind))
             }
         }
+        var coolDown = 300.0
         if jog == 0 {
             add("Easy walk", main, "Choose a comfortable pace. You should still be able to talk.", .walk)
         } else if jog == main {
             add("Easy jog", main, "Keep enough breath for a conversation. You can walk whenever you need to.", .jog)
+        } else if main - jog < minimumWalkBreak {
+            // One continuous jog; the few seconds of walking left join the cool-down.
+            add("Easy jog", jog, "Keep enough breath for a conversation. You can walk whenever you need to.", .jog)
+            coolDown += main - jog
         } else {
             // Partition a time budget only. No pace, intensity or fitness is inferred.
-            // Every walk break lasts at least a minute, and as jogging passes half the main
-            // block the jogs get steadily fewer and longer (8 blocks down to 2 at 80%).
+            // Jogs and walk breaks each last at least a minute.
             let walkTotal = main - jog
-            var rounds = min(8, max(1, Int(jog / 60)), max(1, Int(walkTotal / minimumWalkBreak)))
-            let share = jog / main
-            if share > 0.5 {
-                let cap = max(2, Int((8 - (share - 0.5) / 0.3 * 6).rounded(.down)))
-                rounds = min(rounds, cap)
-            }
-            var jogLeft = jog
-            var walkLeft = walkTotal
+            let rounds = max(1, min(dose.blocks, maximumBlocks, Int(jog / 60), Int(walkTotal / minimumWalkBreak)))
+            let run = floor(jog / Double(rounds))
+            // Walking is spread evenly, never under the pattern's walk between jogs.
+            let walk = max(minimumWalkBreak, min(dose.walkBreak, floor((walkTotal - minimumWalkBreak) / Double(max(1, rounds - 1)))),
+                           floor(walkTotal / Double(rounds) / 5) * 5)
             for round in 0..<rounds {
-                let remaining = Double(rounds - round)
-                let run = floor(jogLeft / remaining)
-                let walk = floor(walkLeft / remaining)
-                add("Easy jog", run, "Short steps, relaxed shoulders. Keep enough breath for a conversation.", .jog)
-                add("Walk", walk, "Recover at your own pace. Walking is part of the plan.", .walk)
-                jogLeft -= run
-                walkLeft -= walk
+                let last = round == rounds - 1
+                // Any leftover seconds go to the final jog and walk.
+                add("Easy jog", last ? jog - run * Double(rounds - 1) : run,
+                    "Short steps, relaxed shoulders. Keep enough breath for a conversation.", .jog)
+                add("Walk", last ? walkTotal - walk * Double(rounds - 1) : walk,
+                    "Recover at your own pace. Walking is part of the plan.", .walk)
             }
         }
-        add("Cool down", 300, "Slow your steps gradually and let your breathing settle.", .coolDown)
+        add("Cool down", coolDown, "Slow your steps gradually and let your breathing settle.", .coolDown)
         return result
     }
 }

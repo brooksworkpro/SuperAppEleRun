@@ -138,6 +138,9 @@ struct TrainingPlan: Codable, Equatable {
     var phases: [WorkoutPhase]
     var configuration: TrainingConfiguration?
     var adjustment: TrainingAdjustment?
+    /// Which progression rules planned this session: 2 = jogging steps after every two finished
+    /// sessions (December 2026). Missing in earlier plans, which never count toward a step.
+    var progressionRules: Int?
     var totalSeconds: Double { phases.reduce(0) { $0 + $1.seconds } }
     var minutes: Int { Int((totalSeconds / 60).rounded()) }
     var mainSeconds: Double { phases.dropFirst().dropLast().reduce(0) { $0 + $1.seconds } }

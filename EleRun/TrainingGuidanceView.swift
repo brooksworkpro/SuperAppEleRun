@@ -9,15 +9,20 @@ struct TrainingGuidanceView: View {
                 Link("AHA · Getting started and returning", destination: ResearchSources.ahaStarting)
                 Link("ACSM · Exercise prescription position stand, 2011", destination: ResearchSources.acsmExercise)
             }.emberSection()
-            Section("Your first two weeks") {
-                Text("Sessions start five minutes below your time limit. Warm-up and cool-down walks are five minutes each. Walk & jog starts with up to eight one-minute jogs. Extra time is walking.")
-                Text("Short jogs follow an adapted NHS example. Choose Easy walk or Walk & jog for each workout.")
-                Link("NHS · Beginner running and recovery days", destination: ResearchSources.nhsStarting)
+            Section("Where you start") {
+                Text("Every session uses your whole chosen time: five-minute warm-up and cool-down walks, with walking filling whatever isn’t jogging. Choose Easy walk or Walk & jog for each workout.")
+                Text("Walk & jog starts from how long you can jog without stopping. Not yet starts with one-minute jogs and 90-second walks, week 1 of the NHS Couch to 5K. Longer answers start with longer jogs.")
+                Text("Cardio age doesn’t set your start: heart fitness doesn’t show whether your legs are used to running.")
+                Link("NHS · Couch to 5K running plan", destination: ResearchSources.nhsStarting)
             }.emberSection()
             Section("What changes next") {
-                Text("A finished week of sessions allows a small increase. Time increases first, then jogging. Easy walk stays walking.")
-                Text("Walk breaks always last at least a minute. As jogging grows, jogs get fewer and longer.")
-                Text("One increase per week, capped at 10% for sessions and totals. This app limit isn’t a proven safety rule.")
+                Text("After every two finished sessions not rated Hard or Too much, the next one adds jogging. A missing rating counts as Just right. Easy walk stays walking.")
+                Text("No session plans more than 10% above the most jogging you finished in one session in the past 30 days. EleRun counts jogging time in place of distance.")
+                Text("This follows a 2025 study of 5,205 runners: single runs more than 10% longer than the longest in the past 30 days were linked to more overuse injuries; week-to-week changes weren’t. It’s an observational study, so it can’t promise fewer injuries.")
+                Text("A weekly 10% rule didn’t reduce injuries in a trial with 532 novice runners.")
+                Text("Walk breaks always last at least a minute. As jogging grows, jogs get fewer and longer, then become one continuous jog.")
+                Link("Frandsen et al. · Single-run spikes, BJSM 2025", destination: ResearchSources.sessionSpikes)
+                Link("Buist et al. · Weekly 10% rule trial, 2008", destination: ResearchSources.weeklyRuleTrial)
                 Link("Systematic review · Limits of the 10% rule", destination: ResearchSources.progressionReview)
             }.emberSection()
             Section("Comfort and recovery come first") {

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct WorkoutSettingsView: View {
     @Environment(EleRunStore.self) private var journal
+    @State private var pendingLevel: JogLevel?
     var body: some View {
         Form {
             Section("Recording") {
@@ -18,6 +19,7 @@ struct WorkoutSettingsView: View {
             }.emberSection()
             CoachVoiceSection()
             trainingSection.emberSection()
+            jogLevelSection.emberSection()
             Section {
                 NavigationLink { AppleHealthView() } label: { Label("Apple Health", systemImage: "heart") }
                 Text("Outdoor cues can continue while locked. Indoor cues need iOS 26+ workout access; otherwise keep EleRun open. iOS may interrupt recording.")
@@ -37,15 +39,39 @@ struct WorkoutSettingsView: View {
             }).selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }
-            Text("Your chosen time is a limit. The first two weeks start shorter. Choose Easy walk or Walk & jog each time.")
+            Text("Sessions use your whole chosen time; walking fills what isn’t jogging. Choose Easy walk or Walk & jog each time.")
                 .font(.caption).foregroundStyle(.secondary)
-            Text("Recent workouts and check-ins guide small plan changes.")
+            Text("Every two finished sessions add up to 10% more jogging. Check-ins and recent workouts can hold or ease it.")
                 .font(.caption).foregroundStyle(.secondary)
             Text("Works offline. No account needed.")
                 .font(.caption).foregroundStyle(.secondary)
             NavigationLink { TrainingGuidanceView() } label: {
                 SettingsRow(title: "Guidance behind your plan", icon: "book", chevron: false)
             }
+        }
+    }
+    private var jogLevelSection: some View {
+        let current = journal.preferences.startingJog?.level
+        return Section {
+            Picker(selection: Binding<JogLevel?>(get: { current }, set: { level in
+                // Changing the level starts Walk & jog again, so it asks first.
+                if let level, level != current { pendingLevel = level }
+            })) {
+                ForEach(JogLevel.allCases) { Text($0.title).tag(Optional($0)) }
+            } label: { EmptyView() }
+            .pickerStyle(.inline).labelsHidden()
+            Text(current.map { "Walk & jog started at \($0.patternSummary). Changing this starts Walk & jog again at that level." }
+                 ?? "Not set: Walk & jog builds on your recent sessions. Choosing an answer starts Walk & jog again at that level.")
+                .font(.caption).foregroundStyle(.secondary)
+        } header: {
+            Text("Right now, how long can you jog without stopping?").textCase(nil)
+        }
+        .alert("Start Walk & jog again?", isPresented: Binding(get: { pendingLevel != nil }, set: { if !$0 { pendingLevel = nil } }),
+               presenting: pendingLevel) { level in
+            Button("Start again") { journal.setStartingJog(level); pendingLevel = nil }
+            Button("Cancel", role: .cancel) { pendingLevel = nil }
+        } message: { level in
+            Text("Your next Walk & jog starts at \(level.patternSummary), fitted to your session time. Your history stays.")
         }
     }
     private func option<Value>(_ keyPath: WritableKeyPath<WorkoutOptions, Value>) -> Binding<Value> {

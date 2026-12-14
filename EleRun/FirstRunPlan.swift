@@ -9,6 +9,7 @@ struct FirstRunPlan: View {
     @State private var days: Set<Int> = [2, 4, 6]
     @State private var minutes = 20
     @State private var kind = WorkoutKind.walkRun
+    @State private var level = JogLevel.notYet
     @State private var loaded = false
     @State private var error: String?
     @AccessibilityFocusState private var errorFocused: Bool
@@ -25,10 +26,11 @@ struct FirstRunPlan: View {
         state.profile.sessionMinutes = minutes
         var preferences = state.preferences ?? RunnerPreferences()
         preferences.preferredWorkout = kind
+        preferences.startingJog = StartingJog(level: level, setAt: .now)
         state.preferences = preferences
         return TrainingEngine.plan(state: state, at: nextDay, kind: kind)
     }
-    private var previewKey: String { "\(days.sorted())|\(minutes)|\(kind.rawValue)" }
+    private var previewKey: String { "\(days.sorted())|\(minutes)|\(kind.rawValue)|\(level.rawValue)" }
     private var dayLabel: String {
         let calendar = Calendar.current
         if calendar.isDateInToday(nextDay) { return "Today · Your first session" }
@@ -109,6 +111,13 @@ struct FirstRunPlan: View {
                     Text("Easy walk").tag(WorkoutKind.walk)
                 }.pickerStyle(.segmented).frame(minHeight: 44)
             }
+            Text("Right now, how long can you jog without stopping?").font(.headline).padding(.top, 12)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 8) {
+                ForEach(JogLevel.allCases) { option in
+                    FirstRunPill(title: option.title, selected: level == option) { level = option }
+                }
+            }
         }
     }
     private var previewCard: some View {
@@ -131,10 +140,11 @@ struct FirstRunPlan: View {
     private func load() {
         guard !loaded else { return }
         days = Set(store.runDays); minutes = store.sessionMinutes; kind = store.preferredWorkout
+        level = store.preferences.startingJog?.level ?? .notYet
         loaded = true
     }
     private func save() {
-        if store.saveFirstRunPlan(days: days.sorted(), minutes: minutes, kind: kind) { finish() }
+        if store.saveFirstRunPlan(days: days.sorted(), minutes: minutes, kind: kind, level: level) { finish() }
         else { error = store.errorMessage ?? "Your plan couldn’t be saved. Please try again."; errorFocused = true }
     }
 }

@@ -13,6 +13,13 @@ enum ResearchSources {
     static let ahaStarting = URL(string: "https://www.heart.org/en/healthy-living/exercise-and-physical-activity/getting-active/getting-started---tips-for-long-term-exercise-success")!
     static let nhsStarting = URL(string: "https://www.nhs.uk/better-health/get-active/get-running-with-couch-to-5k/couch-to-5k-running-plan/")!
     static let progressionReview = URL(string: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9528699/")!
+    /// Frandsen et al., Br J Sports Med 2025;59(17):1203–1210. Observational cohort of 5,205
+    /// runners: single sessions more than 10% longer than the longest in 30 days were linked
+    /// to more overuse injuries; week-to-week changes weren't.
+    static let sessionSpikes = URL(string: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/")!
+    /// Buist et al., Am J Sports Med 2008;36(1):33–39 (GRONORUN). Randomized trial, 532 novice
+    /// runners: a graded program using a weekly 10% rule didn't reduce injuries (20.8% vs 20.3%).
+    static let weeklyRuleTrial = URL(string: "https://pubmed.ncbi.nlm.nih.gov/17940147/")!
     static let terrainEffort = URL(string: "https://itra.run/About/DiscoverTrailRunning")!
     static let huntEstimate = URL(string: "https://pubmed.ncbi.nlm.nih.gov/21502897/")!
     static let huntReference = URL(string: "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0064319")!

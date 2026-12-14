@@ -18,6 +18,10 @@ struct TrainingHistory {
     static let breakDays = 7
     /// Days since the last session of this workout type before the plan steps back.
     static let typeBreakDays = 14
+    /// Finished, comfortable sessions at the current dose before the next one adds jogging.
+    static let sessionsPerStep = 2
+    /// Days of finished sessions whose most jogging caps the next planned session.
+    static let capWindowDays = 30
 
     let calendar: Calendar
     let date: Date
@@ -25,8 +29,8 @@ struct TrainingHistory {
     let workouts: [WorkoutRecord]
     let checkIn: WeeklyCheckIn?
     let plans: [WorkoutRecord]
-    let anchor: Date
-    let weekStart: Date
+    /// When the starting level was last set: Walk & jog starts again from there.
+    let restart: Date?
 
     init(state: SavedState, at date: Date, configuration: TrainingConfiguration, calendar: Calendar) {
         self.calendar = calendar
@@ -36,18 +40,16 @@ struct TrainingHistory {
             .sorted { $0.date > $1.date }
         checkIn = state.checkIns.filter { $0.date <= date }.max { $0.date < $1.date }
         // Progress belongs to the workout type. Other workout types, extra sessions and
-        // changes to run days or session length never restart it. Old data stays intact.
-        plans = workouts.filter { $0.training?.plan?.configuration?.kind == configuration.kind }
-        anchor = calendar.startOfDay(for: plans.last?.date ?? date)
-        let days = max(0, calendar.dateComponents([.day], from: anchor, to: calendar.startOfDay(for: date)).day ?? 0)
-        weekStart = calendar.date(byAdding: .day, value: (days / 7) * 7, to: anchor) ?? anchor
+        // changes to run days or session length never restart it; only setting the starting
+        // level restarts Walk & jog. Old data stays intact.
+        let restart = configuration.kind == .walkRun ? state.preferences?.startingJog?.setAt : nil
+        self.restart = restart
+        plans = workouts.filter { workout in
+            workout.training?.plan?.configuration?.kind == configuration.kind && restart.map { workout.date >= $0 } != false
+        }
     }
 
     var recent: [WorkoutRecord] { workouts.filter { $0.date >= day(-14) } }
-    var priorWeek: [WorkoutRecord] {
-        let start = calendar.date(byAdding: .day, value: -7, to: weekStart) ?? weekStart
-        return workouts.filter { $0.date >= start && $0.date < weekStart }
-    }
     /// The latest saved plan of this type that progression builds on.
     /// Eased sessions are one-offs, and old forced walks or symptom holds never seed
     /// a future plan. The original records stay unchanged.
@@ -59,8 +61,28 @@ struct TrainingHistory {
             return configuration.kind == .walk || plan.jogSeconds > 0
         }
     }
-    var introducing: Bool {
-        (calendar.dateComponents([.day], from: anchor, to: date).day ?? 0) < 14
+    /// Finished sessions at the current dose that weren't rated Hard or Too much (a missing
+    /// rating counts as Just right). The dose starts at the latest step up, step back or start;
+    /// one-off eased sessions don't count. Plans from the earlier weekly rules never count,
+    /// so an existing journal keeps its current session until two new sessions are finished.
+    var comfortableAtDose: Int {
+        let changes: Set<TrainingAdjustment> = [.increase, .returning, .starting]
+        let start = plans.first { $0.training?.plan?.adjustment.map(changes.contains) == true }?.date
+        let oneOffs: Set<TrainingAdjustment> = [.easier, .symptoms, .recoveryWalk]
+        return plans.filter { workout in
+            guard let plan = workout.training?.plan, (plan.progressionRules ?? 0) >= TrainingEngine.progressionRules,
+                  start.map({ workout.date >= $0 }) != false,
+                  plan.adjustment.map(oneOffs.contains) != true else { return false }
+            let feeling = workout.training?.feeling ?? .justRight
+            return feeling.rawValue <= WorkoutFeeling.justRight.rawValue && completed(workout)
+        }.count
+    }
+    /// The most jogging in one finished session in the past 30 days (since the starting level
+    /// was set). Nil when there is none, as for a new profile.
+    var mostRecentJog: Double? {
+        let start = max(day(-Self.capWindowDays), restart ?? .distantPast)
+        let jogs = workouts.filter { $0.date >= start && completed($0) }.map(jogSeconds).filter { $0 > 0 }
+        return jogs.max()
     }
     var hasWarnings: Bool {
         guard let checkIn else { return false }
@@ -100,22 +122,6 @@ struct TrainingHistory {
         guard let lastOfType = plans.first else { return false }
         return daysSince(lastOfType.date) >= Self.typeBreakDays
     }
-    /// Consistency is judged by finished sessions per week, not exact weekdays, so a
-    /// session moved by a day still counts. A missing rating counts as "Just right".
-    var consistentPriorWeek: Bool {
-        let start = calendar.date(byAdding: .day, value: -7, to: weekStart) ?? weekStart
-        let expected = scheduledDates(from: start, to: weekStart).count
-        guard expected > 0 else { return false }
-        let comfortable = priorWeek.filter { workout in
-            guard workout.training?.plan?.configuration?.kind == configuration.kind else { return false }
-            let feeling = workout.training?.feeling ?? .justRight
-            return feeling.rawValue <= WorkoutFeeling.justRight.rawValue && completed(workout)
-        }
-        return Set(comfortable.map { calendar.startOfDay(for: $0.date) }).count >= expected
-    }
-    var increasedThisWeek: Bool {
-        plans.contains { $0.date >= weekStart && $0.training?.plan?.adjustment == .increase }
-    }
     var distanceAlreadyIncreased: Bool {
         volumeAlreadyIncreased(terrainAdjusted: false)
     }
@@ -134,7 +140,7 @@ struct TrainingHistory {
               earlier.allSatisfy({ (load($0) ?? 0) > 0 }) else { return false }
         let before = earlier.reduce(0) { $0 + (load($1) ?? 0) }
         let after = latest.reduce(0) { $0 + (load($1) ?? 0) }
-        return after > before * TrainingEngine.weeklyCeiling
+        return after > before * TrainingEngine.volumeHoldRatio
     }
 
     func jogSeconds(_ workout: WorkoutRecord) -> Double {
@@ -153,16 +159,5 @@ struct TrainingHistory {
     }
     private func daysSince(_ earlier: Date) -> Int {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: earlier), to: calendar.startOfDay(for: date)).day ?? 0
-    }
-    private func scheduledDates(from start: Date, to end: Date) -> [Date] {
-        var day = calendar.startOfDay(for: start)
-        let end = calendar.startOfDay(for: end)
-        var result: [Date] = []
-        while day < end {
-            if configuration.days.contains(calendar.component(.weekday, from: day)) { result.append(day) }
-            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
-            day = next
-        }
-        return result
     }
 }
