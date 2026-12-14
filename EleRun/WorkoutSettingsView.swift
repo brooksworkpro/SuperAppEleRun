@@ -18,6 +18,7 @@ struct WorkoutSettingsView: View {
                 }
             }.emberSection()
             CoachVoiceSection()
+            if #available(iOS 26, *) { heartRateSection.emberSection() }
             trainingSection.emberSection()
             jogLevelSection.emberSection()
             Section {
@@ -29,6 +30,19 @@ struct WorkoutSettingsView: View {
             }.emberSection()
         }.emberList().navigationTitle("Workout & coaching").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
+    }
+    private var heartRateSection: some View {
+        Section("Heart rate") {
+            Toggle("My medication affects my heart rate", isOn: Binding(
+                get: { journal.preferences.medicationAffectsHeartRate == true },
+                set: { on in
+                    var preferences = journal.preferences
+                    preferences.medicationAffectsHeartRate = on ? true : nil
+                    journal.setPreferences(preferences)
+                }))
+            Text("Hides the heart rate target during interval efforts. The breathing cue stays.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
     }
     private var trainingSection: some View {
         Section("Adaptive plan") {

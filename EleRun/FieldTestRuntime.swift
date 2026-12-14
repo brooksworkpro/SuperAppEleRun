@@ -1,6 +1,7 @@
 import AVFoundation
 import CoreLocation
 import Foundation
+import HealthKit
 import Observation
 
 /// Continuous field tests use the same background location session as workouts.
@@ -21,6 +22,10 @@ final class FieldTestRuntime {
     private(set) var lowerConfidence = false
     private(set) var gpsGapSeconds: Double = 0
     private(set) var pedometerMeters: Double = 0
+    /// iOS 26+: live heart rate readings from the workout session, start to 15 s past the finish.
+    private(set) var liveReadings: [HeartReading] = []
+    /// The live reading closest to the finish, within 15 seconds.
+    var finishReading: HeartReading? { finishedAt.flatMap { LiveHeartRate.finishReading(liveReadings, finish: $0) } }
     let kind: FieldTestKind
     let gps = WorkoutGPS()
     private let motion = FieldTestPedometer()
@@ -41,6 +46,10 @@ final class FieldTestRuntime {
     private var unmeasuredSeconds: Double = 0
     private var generation = UUID()
     private var finishSignaled = false
+    private var live: Any?
+    private var liveHealth: HKHealthStore?
+    private var liveHeartRate = false
+    private var liveEnd: Task<Void, Never>?
 
     init(kind: FieldTestKind) {
         self.kind = kind
@@ -52,9 +61,19 @@ final class FieldTestRuntime {
     var elapsedLabel: String { Self.clock(elapsed) }
     var timeLabel: String { Self.clock(kind == .cooper ? max(0, 720 - elapsed).rounded(.up) : elapsed) }
 
-    func start() {
+    /// `health` and `heartRate` start the iOS 26+ workout session for live heart rate.
+    func start(health: HKHealthStore? = nil, heartRate: Bool = false) {
         guard phase == .ready || phase == .aborted else { return }
         cleanup()
+        liveReadings = []
+        liveHealth = health
+        liveHeartRate = heartRate
+        if #available(iOS 26, *), let health {
+            // Prepared while GPS is found, so a sensor can connect before the start.
+            let session = BackgroundWorkoutSession()
+            session.onHeartRate = { [weak self] in self?.receiveLiveHeartRate($0) }
+            if session.prepare(health: health, setup: liveSetup) { live = session }
+        }
         generation = UUID()
         elapsed = 0
         gpsMeters = 0
@@ -167,7 +186,22 @@ final class FieldTestRuntime {
         pending.append(location)
         processLocations()
     }
+    @available(iOS 26, *)
+    private var liveSetup: BackgroundWorkoutSession.Setup {
+        .init(mode: .outdoor, walking: kind == .rockport, heartRate: liveHeartRate)
+    }
+
+    private func receiveLiveHeartRate(_ reading: HeartReading) {
+        guard let startedAt, reading.date >= startedAt, reading.bpm.isFinite, (30...240).contains(reading.bpm),
+              reading.date <= (finishedAt ?? .distantFuture).addingTimeInterval(LiveHeartRate.finishWindow),
+              !LiveHeartRate.contains(liveReadings, reading) else { return }
+        liveReadings.append(reading)
+    }
+
     private func begin(at location: CLLocation) {
+        if #available(iOS 26, *), let session = live as? BackgroundWorkoutSession, let liveHealth {
+            session.start(health: liveHealth, setup: liveSetup, at: location.timestamp)
+        }
         startedAt = location.timestamp
         let fixAge = max(0, Date.now.timeIntervalSince(location.timestamp))
         startInstant = testClock.now.advanced(by: .seconds(-fixAge))
@@ -306,7 +340,8 @@ final class FieldTestRuntime {
         finalizingDistance = false
         phase = .finished
         signalFinish()
-        cleanup()
+        // Readings just after the finish can be the closest one.
+        cleanup(heartRateFor: LiveHeartRate.finishWindow)
     }
     private func signalFinish() {
         guard !finishSignaled else { return }
@@ -335,7 +370,10 @@ final class FieldTestRuntime {
         phase = .aborted
         cleanup()
     }
-    func cleanup() {
+    func cleanup() { cleanup(heartRateFor: 0) }
+
+    private func cleanup(heartRateFor seconds: Double) {
+        endLive(after: seconds)
         generation = UUID()
         timer?.cancel()
         timer = nil
@@ -345,6 +383,23 @@ final class FieldTestRuntime {
         gps.stop()
         motion.stop()
     }
+    private func endLive(after seconds: Double) {
+        liveEnd?.cancel()
+        liveEnd = nil
+        guard live != nil else { return }
+        guard seconds > 0 else { stopLive(); return }
+        liveEnd = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            self?.stopLive()
+        }
+    }
+
+    private func stopLive() {
+        if #available(iOS 26, *), let session = live as? BackgroundWorkoutSession { session.end() }
+        live = nil
+    }
+
     private static func seconds(_ duration: Duration) -> Double {
         let components = duration.components
         return Double(components.seconds) + Double(components.attoseconds) / 1e18

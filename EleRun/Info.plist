@@ -42,7 +42,7 @@
 	<key>NSHealthShareUsageDescription</key>
 	<string>EleRun uses the measurements and heart-rate readings you share. You can keep individual fields manual.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Workout access supports locked-screen coaching. Workouts, distance and routes are saved to Health only when you export.</string>
+	<string>Workout access supports locked-screen coaching and live heart rate. EleRun saves workouts, distance, routes and heart rate to Health only when you export.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>EleRun records outdoor routes and distance, even while locked. Fitness tests record GPS distance and live timing, even while locked.</string>
 	<key>NSMotionUsageDescription</key>

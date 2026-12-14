@@ -5,6 +5,8 @@ struct WorkoutLiveStat {
     let value: String
     var unit = ""
     let label: String
+    /// iOS 26+ live heart rate older than 30 seconds: still the real reading, shown dimmed.
+    var dimmed = false
 
     static func pace(_ formatted: String, label: String) -> Self {
         let parts = formatted.split(separator: " ", maxSplits: 1)
@@ -22,6 +24,8 @@ struct WorkoutLiveStats {
     let speedDate: Date?
     let currentHR: HeartReading?
     let units: RunUnits
+    /// Live heart rate (iOS 26+) dims a reading older than 30 seconds. Off: unchanged display.
+    var dimsStaleHeartRate = false
     /// When this view was drawn. GPS fixes redraw the panel between timeline ticks,
     /// so evidence can be newer than `date`.
     var now = Date.now
@@ -50,11 +54,12 @@ struct WorkoutLiveStats {
         // Once this workout has received HR, stale readings stay unavailable
         // rather than switching the column back to pace or elapsed time.
         if !readings.isEmpty || currentHR.map(isWorkoutReading) == true {
-            let recent = currentHR.flatMap { reading -> String? in
+            let recent = currentHR.flatMap { reading -> HeartReading? in
                 guard isWorkoutReading(reading), evidenceDate.timeIntervalSince(reading.date) <= 60 else { return nil }
-                return "\(Int(reading.bpm))"
+                return reading
             }
-            return WorkoutLiveStat(value: recent ?? "—", unit: "bpm", label: "Heart rate")
+            return WorkoutLiveStat(value: recent.map { "\(Int($0.bpm))" } ?? "—", unit: "bpm", label: "Heart rate",
+                                   dimmed: dimsStaleHeartRate && recent.map { LiveHeartRate.isStale($0, at: evidenceDate) } == true)
         }
         return outdoor ? averagePace(completed: false) : activeTime(label: "Elapsed")
     }

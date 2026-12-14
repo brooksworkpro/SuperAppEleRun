@@ -17,7 +17,9 @@ struct WorkoutHeartRateDetails: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Heart rate · avg \(Int(average.rounded())) bpm · \(heartRate.count) \(heartRate.count == 1 ? "reading" : "readings")")
                         .accessibilityIdentifier("workout.partialHeartRate")
-                    Text("Your Apple Watch checked your heart rate only a few times. Start a workout on your watch too for full heart rate.")
+                    Text(heartRate.live
+                         ? "Your heart rate sensor sent readings for only part of this workout."
+                         : "Your Apple Watch checked your heart rate only a few times. Start a workout on your watch too for full heart rate.")
                         .font(RunType.caption).foregroundStyle(.secondary)
                     if canCheck { checkButton }
                 }

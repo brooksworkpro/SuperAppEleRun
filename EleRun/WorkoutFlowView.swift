@@ -58,7 +58,15 @@ struct WorkoutFlowView: View {
                         initializedChoice = true
                     }
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
+                    else { store.runtime.prepareLiveSession(kind: kind) }
                 }
+                .onChange(of: kind) { _, kind in
+                    if store.state.activeSession == nil { store.runtime.prepareLiveSession(kind: kind) }
+                }
+                .onChange(of: store.workoutOptions.mode) { _, _ in
+                    if store.state.activeSession == nil { store.runtime.prepareLiveSession(kind: kind) }
+                }
+                .onDisappear { if store.state.activeSession == nil { store.runtime.endPreparedLiveSession() } }
                 .onChange(of: store.state.activeSession?.id) { _, _ in touchLocked = false }
         }.emberScreen()
     }
@@ -148,7 +156,9 @@ struct WorkoutFlowView: View {
                  ? "GPS tracks distance. Auto-pause when you stop."
                  : "Timer only. Enter distance at the end.")
                 .font(.caption).foregroundStyle(.secondary)
-            if store.workoutOptions.mode == .indoor {
+            if #available(iOS 26, *) {
+                LiveWorkoutAccessPrompt(mode: store.workoutOptions.mode)
+            } else if store.workoutOptions.mode == .indoor {
                 Button("Allow locked-screen coaching (optional)") {
                     Task { await store.runtime.prepareBackgroundCoaching() }
                 }.font(.subheadline)

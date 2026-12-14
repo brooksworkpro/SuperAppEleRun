@@ -79,6 +79,8 @@ struct RunnerPreferences: Codable, Equatable {
     /// Answers to the short health questions before the first interval session; missing
     /// until answered. A concern stops interval sessions.
     var intervalScreening: IntervalScreening?
+    /// Hides the heart rate target in interval efforts; missing means off.
+    var medicationAffectsHeartRate: Bool?
 }
 
 extension WorkoutKind {

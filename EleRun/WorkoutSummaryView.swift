@@ -167,6 +167,10 @@ struct WorkoutSummaryView: View {
                 } else {
                     WorkoutIntervalPaceRows(paces: paces, units: units)
                 }
+                if #available(iOS 26, *), plan.isInterval, store.preferences.medicationAffectsHeartRate != true, let capture {
+                    EffortHeartRateRows(capture: capture, phases: plan.phases,
+                                        target: LiveHeartRate.target(age: store.profile.currentAge(at: workout.date)))
+                }
             }.emberCard()
         }
     }

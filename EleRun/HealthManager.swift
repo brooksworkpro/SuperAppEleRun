@@ -189,18 +189,38 @@ final class HealthManager {
         } catch { return nil }
     }
 
+    /// The workout's recorded readings that Apple Health doesn't already have (HealthKit saves a
+    /// sensor's samples during the session itself, and an earlier export may have added them).
+    /// Matched to 0.1 s, as workout files keep reading times.
+    @available(iOS 26, *)
+    private func exportableHeartRate(_ workout: WorkoutRecord) async -> [HeartReading] {
+        guard let capture = workout.capture, let window = WorkoutHeartRateWindow(capture) else { return [] }
+        let readings = capture.heartRate.filter(window.includes)
+        guard !readings.isEmpty else { return [] }
+        func key(_ date: Date) -> Int64 { Int64((date.timeIntervalSinceReferenceDate * SeriesPrecision.time).rounded()) }
+        let existing = await workoutHeartRate(start: window.start, end: window.end, pauses: window.pauses) ?? []
+        let saved = Set(existing.map { key($0.date) })
+        var seen: Set<Int64> = []
+        return readings.filter { !saved.contains(key($0.date)) && seen.insert(key($0.date)).inserted }
+    }
+
     func export(_ workout: WorkoutRecord) async {
         guard isAvailable, !busy else { return }
         busy = true
         defer { busy = false }
         do {
-            let types: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.distanceWalkingRunning), HKSeriesType.workoutRoute()]
+            var types: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.distanceWalkingRunning), HKSeriesType.workoutRoute()]
+            var heartRate: [HeartReading] = []
+            if #available(iOS 26, *) {
+                heartRate = await exportableHeartRate(workout)
+                if !heartRate.isEmpty { types.insert(HKQuantityType(.heartRate)) }
+            }
             try await store.requestAuthorization(toShare: types, read: [])
             guard store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else {
                 exportMessage = "Workout export isn’t allowed. Review Health → profile → Apps → EleRun."
                 return
             }
-            switch try await HealthWorkoutWriter.save(workout, to: store) {
+            switch try await HealthWorkoutWriter.save(workout, to: store, heartRate: heartRate) {
             case .saved:
                 exportMessage = "Saved to Apple Health. Re-exporting updates the same workout."
             case .confirmationUnavailable:

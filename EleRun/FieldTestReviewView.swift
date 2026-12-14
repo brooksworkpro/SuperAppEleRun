@@ -6,6 +6,8 @@ struct FieldTestReviewView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var pulseValue = ""
     @State private var pulseSample: HealthReading?
+    /// iOS 26+: the live reading closest to the finish, preferred over the Health lookup.
+    @State private var liveSample: HeartReading?
     @State private var pulseEdited = false
     @State private var queryingPulse = false
     @State private var pulseNote: String?
@@ -39,6 +41,7 @@ struct FieldTestReviewView: View {
             if scenePhase == .active { await loadPulse() }
         }
         .onChange(of: pulseValue) { _, _ in validation = nil }
+        .onChange(of: runtime.finishReading) { _, _ in _ = useLiveReading() }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -75,7 +78,10 @@ struct FieldTestReviewView: View {
                     .onSubmit(applyResult)
                 Text("bpm").foregroundStyle(.secondary)
             }
-            if let pulseSample {
+            if let liveSample {
+                Text("Live heart rate\(pulseEdited ? " suggestion" : "") · \(liveSample.date.formatted(date: .omitted, time: .standard))")
+                    .font(.caption).foregroundStyle(.secondary)
+            } else if let pulseSample {
                 Text("Health\(pulseEdited ? " suggestion" : "") · \(pulseSample.source) · \(pulseSample.date.formatted(date: .omitted, time: .standard))")
                     .font(.caption).foregroundStyle(.secondary)
             }
@@ -99,14 +105,24 @@ struct FieldTestReviewView: View {
             if let validation { FormErrorMessage(message: validation, attempt: validationAttempt, font: .footnote) }
         }
     }
+    /// Prefills the live reading closest to the finish (within 15 seconds); still editable.
+    private func useLiveReading() -> Bool {
+        guard kind.usesPulseInEquation, !resultApplied, let reading = runtime.finishReading else { return false }
+        liveSample = reading
+        pulseSample = nil
+        pulseNote = nil
+        if !pulseEdited { pulseValue = String(Int(reading.bpm.rounded())) }
+        return true
+    }
     private func loadPulse() async {
+        if useLiveReading() { return }
         guard kind.usesPulseInEquation, !resultApplied, !queryingPulse,
               store.preferences.healthRequested != false, let finish = runtime.finishedAt else { return }
         queryingPulse = true
         pulseNote = nil
         defer { queryingPulse = false }
         let sample = await store.health.finishHeartRate(near: finish)
-        guard !Task.isCancelled, !resultApplied else { return }
+        guard !Task.isCancelled, !resultApplied, liveSample == nil else { return }
         guard let sample else {
             pulseNote = "No shared sample within 60 seconds; enter your finish heart rate."
             return
@@ -129,15 +145,18 @@ struct FieldTestReviewView: View {
             validation = "Enter your heart rate at the finish (40–220 bpm)."
             return
         }
-        let usesHealthPulse = !pulseEdited && pulseSample != nil
-        let pulseMethod = usesHealthPulse ? "Apple Health · \(pulseSample?.source ?? "")" : "Self-measured · bpm"
+        let usesLivePulse = !pulseEdited && liveSample != nil
+        let usesHealthPulse = !pulseEdited && !usesLivePulse && pulseSample != nil
+        let pulseMethod = usesLivePulse ? "Live heart rate · during the test"
+            : usesHealthPulse ? "Apple Health · \(pulseSample?.source ?? "")" : "Self-measured · bpm"
         let performance = FieldTestPerformance(kind: kind, version: 3, age: profile.age,
             maleStudyGroup: profile.referenceSex == .male, weightKG: profile.weightKG,
             elapsedSeconds: runtime.elapsed, measuredMeters: runtime.gpsMeters,
             finishPulse: kind.usesPulseInEquation ? pulse : nil,
             pulseMethod: kind.usesPulseInEquation ? pulseMethod : nil, gpsMeters: runtime.gpsMeters,
             lowerConfidence: runtime.lowerConfidence, gpsGapSeconds: runtime.gpsGapSeconds,
-            pedometerMeters: runtime.pedometerMeters, finishPulseDate: usesHealthPulse ? pulseSample?.date : nil)
+            pedometerMeters: runtime.pedometerMeters,
+            finishPulseDate: usesLivePulse ? liveSample?.date : usesHealthPulse ? pulseSample?.date : nil)
         if let issue = performance.validationIssue(units: store.preferences.units) { validation = issue; return }
         guard let estimate = performance.estimate else { return }
         let result = FitnessResult(id: resultID, date: runtime.finishedAt ?? .now, vo2max: estimate,

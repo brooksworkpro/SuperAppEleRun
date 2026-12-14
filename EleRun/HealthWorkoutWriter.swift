@@ -9,7 +9,8 @@ enum HealthWorkoutWriter {
         case routeNotSaved
     }
 
-    static func save(_ record: WorkoutRecord, to store: HKHealthStore) async throws -> ExportResult {
+    static func save(_ record: WorkoutRecord, to store: HKHealthStore,
+                     heartRate: [HeartReading] = []) async throws -> ExportResult {
         let config = HKWorkoutConfiguration()
         config.activityType = record.training?.stage == 0 || record.title.lowercased().contains("walk") && record.training == nil ? .walking : .running
         config.locationType = record.capture?.mode == .outdoor ? .outdoor : .indoor
@@ -40,6 +41,15 @@ enum HealthWorkoutWriter {
             let sample = HKQuantitySample(type: distanceType, quantity: HKQuantity(unit: .meter(), doubleValue: km * 1000),
                                           start: record.date, end: end)
             try await builder.addSamples([sample])
+        }
+        // iOS 26+: recorded readings Health doesn't already have, at their real times only.
+        let heartType = HKQuantityType(.heartRate)
+        if originalTiming, !heartRate.isEmpty, store.authorizationStatus(for: heartType) == .sharingAuthorized {
+            let unit = HKUnit.count().unitDivided(by: .minute())
+            let samples = heartRate.filter { $0.date >= record.date && $0.date <= end }.map {
+                HKQuantitySample(type: heartType, quantity: HKQuantity(unit: unit, doubleValue: $0.bpm), start: $0.date, end: $0.date)
+            }
+            if !samples.isEmpty { try await builder.addSamples(samples) }
         }
         try await builder.endCollection(at: end)
         guard let workout = try await builder.finishWorkout() else { return .confirmationUnavailable }

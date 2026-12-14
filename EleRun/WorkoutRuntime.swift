@@ -12,6 +12,8 @@ final class WorkoutRuntime {
     var distanceMeters: Double = 0
     var currentSpeed: Double?
     var currentHR: HeartReading?
+    /// iOS 26+: this workout has received live heart rate from its workout session.
+    private(set) var liveHeartRate = false
     var status: String?
     var activityMessage: String? { activity.message }
     var capture: WorkoutCapture? { recorder?.capture }
@@ -63,10 +65,15 @@ final class WorkoutRuntime {
 
     func attach(to session: ActiveSession) {
         guard sessionID != session.id else { return }
+        // A session prepared on the setup screen carries into the workout it starts.
+        let prepared = sessionID == nil ? backgroundSession : nil
+        backgroundSession = nil
         stop()
+        backgroundSession = prepared
         sessionID = session.id
         recorder = RouteRecorder(capture: session.capture ?? WorkoutCapture(mode: session.options?.mode ?? .indoor))
         distanceMeters = recorder?.capture.distanceMeters ?? 0
+        liveHeartRate = recorder?.capture.liveHeartRate == true
         coach.begin(session.options ?? WorkoutOptions(mode: .indoor, voice: false, autoPause: false), plan: session.plan)
         lastPhase = nil
         lastEncouragement = session.elapsed(at: .now)
@@ -90,7 +97,30 @@ final class WorkoutRuntime {
 
     func prepareBackgroundCoaching() async {
         guard let journal, journal.workoutOptions.mode == .indoor else { return }
-        if #available(iOS 26, *) { await BackgroundWorkoutSession.requestAccess(health: journal.health.store) }
+        if #available(iOS 26, *) {
+            await BackgroundWorkoutSession.requestAccess(health: journal.health.store,
+                                                         heartRate: journal.preferences.healthRequested != false)
+        }
+    }
+
+    /// iOS 26+: prepares the workout session while the setup screen is open, so a heart rate
+    /// sensor can connect before Start. Ended if the screen closes without a workout.
+    func prepareLiveSession(kind: WorkoutKind) {
+        guard #available(iOS 26, *), let journal, journal.state.activeSession == nil, sessionID == nil else { return }
+        let background = (backgroundSession as? BackgroundWorkoutSession) ?? BackgroundWorkoutSession()
+        background.prepare(health: journal.health.store, setup: liveSetup(kind: kind, mode: journal.workoutOptions.mode))
+        backgroundSession = background
+    }
+
+    func endPreparedLiveSession() {
+        guard sessionID == nil else { return }
+        if #available(iOS 26, *), let background = backgroundSession as? BackgroundWorkoutSession { background.end() }
+        backgroundSession = nil
+    }
+
+    @available(iOS 26, *)
+    private func liveSetup(kind: WorkoutKind, mode: RecordingMode) -> BackgroundWorkoutSession.Setup {
+        .init(mode: mode, walking: kind == .walk, heartRate: journal?.preferences.healthRequested != false)
     }
 
     private func startSensors(_ session: ActiveSession) {
@@ -98,10 +128,15 @@ final class WorkoutRuntime {
             gps.start()
             if session.options?.autoPause == true { motion.start() }
         }
-        if #available(iOS 26, *), let journal, session.options?.mode != .outdoor {
+        if #available(iOS 26, *), let journal {
+            let mode = session.options?.mode ?? .indoor
             let background = (backgroundSession as? BackgroundWorkoutSession) ?? BackgroundWorkoutSession()
-            background.onFailure = { [weak self] in self?.status = "Indoor background access unavailable. Keep EleRun open for cues." }
-            background.start(health: journal.health.store, mode: .indoor, walking: session.kind == .walk)
+            background.onFailure = { [weak self] in
+                // Outdoors, GPS keeps cues going; only indoor coaching needs this session.
+                if mode == .indoor { self?.status = "Indoor background access unavailable. Keep EleRun open for cues." }
+            }
+            background.onHeartRate = { [weak self] in self?.receiveLiveHeartRate($0) }
+            background.start(health: journal.health.store, setup: liveSetup(kind: session.kind, mode: mode))
             backgroundSession = background
         }
     }
@@ -218,13 +253,34 @@ final class WorkoutRuntime {
                 lastHeartQuery = .now
                 if let reading = await journal.health.currentHeartRate(), journal.state.activeSession?.id == sessionID,
                    journal.state.activeSession?.isPaused == false {
-                    currentHR = reading
-                    if recorder?.capture.heartRate.last?.date != reading.date { recorder?.capture.heartRate.append(reading) }
+                    if liveHeartRate { record(reading) } else {
+                        currentHR = reading
+                        if recorder?.capture.heartRate.last?.date != reading.date { recorder?.capture.heartRate.append(reading) }
+                    }
                 }
             }
         }
         persist(force: false)
         await updateActivity(force: false)
+    }
+
+    /// A reading from the iOS 26 workout session. Only real readings while the workout runs.
+    func receiveLiveHeartRate(_ reading: HeartReading) {
+        guard let session = journal?.state.activeSession, session.id == sessionID, !session.isPaused,
+              session.elapsed(at: .now) < session.totalSeconds,
+              reading.date >= session.startedAt, reading.date <= Date.now.addingTimeInterval(1),
+              reading.bpm.isFinite, (30...240).contains(reading.bpm) else { return }
+        liveHeartRate = true
+        recorder?.capture.liveHeartRate = true
+        record(reading)
+    }
+
+    /// Keeps each sample once (it can arrive live and from Apple Health) and shows the newest.
+    private func record(_ reading: HeartReading) {
+        if currentHR.map({ reading.date > $0.date }) ?? true { currentHR = reading }
+        guard let readings = recorder?.capture.heartRate, !LiveHeartRate.contains(readings, reading) else { return }
+        recorder?.capture.heartRate.append(reading)
+        if let last = readings.last, last.date > reading.date { recorder?.capture.heartRate.sort { $0.date < $1.date } }
     }
 
     private func cue(_ session: ActiveSession) {
@@ -325,6 +381,7 @@ final class WorkoutRuntime {
         sessionID = nil
         recorder = nil
         currentHR = nil
+        liveHeartRate = false
         currentSpeed = nil
         stationarySince = nil
         movingSince = nil

@@ -710,6 +710,8 @@ final class EleRunStore {
         guard canSaveJournal, !state.isDemo, preferences.healthRequested == true,
               health.isAvailable, !checkingWorkoutHeartRate.contains(id),
               let capture = state.workouts.first(where: { $0.id == id })?.capture,
+              // Live readings that cover the workout need no lookup.
+              LiveHeartRate.needsHealthLookup(capture),
               let window = WorkoutHeartRateWindow(capture),
               !recentOnly || window.isRecent() else { return }
         checkingWorkoutHeartRate.insert(id)

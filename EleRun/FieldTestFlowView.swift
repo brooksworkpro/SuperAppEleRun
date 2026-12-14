@@ -68,6 +68,9 @@ struct FieldTestFlowView: View {
                         faintingConcern: $faintingConcern, medicalConcern: $medicalConcern)
                 }
                 PrimaryButton(title: "Start", action: start).accessibilityIdentifier("fitnessTest.start")
+                if #available(iOS 26, *), kind.usesPulseInEquation {
+                    LiveWorkoutAccessPrompt().frame(maxWidth: .infinity, alignment: .leading)
+                }
             }.padding(24).padding(.top, 36)
         }
         .emberScreen()
@@ -176,7 +179,8 @@ struct FieldTestFlowView: View {
         }
         validation = nil
         testProfile = store.profile
-        runtime.start()
+        runtime.start(health: store.health.isAvailable ? store.health.store : nil,
+                      heartRate: store.preferences.healthRequested != false)
     }
     private func close() {
         if !resultApplied && runtime.phase != .ready && runtime.phase != .aborted { confirmDiscard = true }

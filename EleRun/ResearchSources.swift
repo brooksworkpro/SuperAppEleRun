@@ -13,6 +13,9 @@ enum ResearchSources {
     /// NTNU 4×4: 4-minute hard efforts with 3-minute recoveries raised VO2max more than steady
     /// running at the same total work (Helgerud et al., Med Sci Sports Exerc 2007;39:665–671).
     static let helgerudIntervals = URL(string: "https://pubmed.ncbi.nlm.nih.gov/17414804/")!
+    /// Estimated maximum heart rate 211 − 0.64 × age from 3,320 healthy adults, standard error
+    /// 10.8 bpm (Nes et al., HUNT Fitness Study, Scand J Med Sci Sports 2013;23:697–704).
+    static let nesMaxHeartRate = URL(string: "https://pubmed.ncbi.nlm.nih.gov/22376273/")!
     static let ahaStarting = URL(string: "https://www.heart.org/en/healthy-living/exercise-and-physical-activity/getting-active/getting-started---tips-for-long-term-exercise-success")!
     static let nhsStarting = URL(string: "https://www.nhs.uk/better-health/get-active/get-running-with-couch-to-5k/couch-to-5k-running-plan/")!
     static let progressionReview = URL(string: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9528699/")!

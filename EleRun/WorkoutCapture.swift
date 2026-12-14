@@ -81,6 +81,8 @@ struct WorkoutCapture: Codable, Equatable {
     var heartRate: [HeartReading] = []
     // Optional for journals and backups created before post-run Health checks.
     var heartRateSource: String?
+    /// True when the iOS 26+ workout session sent live heart rate; missing in older captures.
+    var liveHeartRate: Bool?
     var pauses: [WorkoutPause] = []
     /// A saved workout's link to its workout file and the summaries read instead of it. While
     /// set, `points` and `heartRate` stay empty in the journal; `EleRunStore.fullCapture(of:)`

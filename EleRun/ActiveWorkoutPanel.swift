@@ -21,6 +21,7 @@ struct ActiveWorkoutPanel: View {
                     Spacer(minLength: Space.x8)
                     metrics
                     coachLine.padding(.top, Space.x16)
+                    effortTarget
                 }
                 .frame(minHeight: max(0, geometry.size.height - 40))
                 .padding(20)
@@ -55,7 +56,8 @@ struct ActiveWorkoutPanel: View {
     private var metrics: some View {
         let stats = WorkoutLiveStats(session: session, date: date, capture: runtime.capture ?? session.capture,
             distanceMeters: runtime.distanceMeters, currentSpeed: runtime.currentSpeed,
-            speedDate: runtime.currentSpeedDate, currentHR: runtime.currentHR, units: journal.preferences.units)
+            speedDate: runtime.currentSpeedDate, currentHR: runtime.currentHR, units: journal.preferences.units,
+            dimsStaleHeartRate: runtime.liveHeartRate)
         let reading = WorkoutDistanceReading(kilometers: stats.outdoor ? runtime.distanceMeters / 1000 : nil,
                                              units: journal.preferences.units)
         let missingDistance = stats.completed && reading.value == "—"
@@ -84,17 +86,48 @@ struct ActiveWorkoutPanel: View {
     }
 
     private func metric(_ reading: WorkoutLiveStat) -> some View {
-        metric(value: reading.value, unit: reading.unit, label: reading.label)
+        metric(value: reading.value, unit: reading.unit, label: reading.label, dimmed: reading.dimmed)
     }
 
-    private func metric(value: String, unit: String, label: String) -> some View {
+    private func metric(value: String, unit: String, label: String, dimmed: Bool = false) -> some View {
         VStack(spacing: Space.x4) {
             NumberWithUnit(value: value, unit: unit).lineLimit(1).minimumScaleFactor(0.6)
+                .opacity(dimmed ? 0.4 : 1)
             Text(label).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
         }
         .frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(spokenMetricValue(value, unit: unit))
+        .accessibilityValue(spokenMetricValue(value, unit: unit) + (dimmed ? ", over 30 seconds old" : ""))
+    }
+
+    /// iOS 26+ hard efforts with live heart rate: the target and where the current reading is.
+    /// The breathing cue above stays the main guide; hidden when medication affects heart rate.
+    @ViewBuilder private var effortTarget: some View {
+        let phase = session.phase(at: date).0
+        if runtime.liveHeartRate, phase.isHard, !session.isPaused,
+           session.elapsed(at: date) < session.totalSeconds,
+           journal.preferences.medicationAffectsHeartRate != true {
+            let target = LiveHeartRate.target(age: journal.profile.currentAge())
+            let reading = runtime.currentHR.flatMap { $0.date >= session.startedAt && !LiveHeartRate.isStale($0, at: max(date, .now)) ? $0 : nil }
+            let zone = reading.map { LiveHeartRate.zone($0.bpm, target: target) }
+            let state: String = switch zone {
+            case .below: "Below range"
+            case .within: "In range"
+            case .above: "Above range"
+            case nil: "Waiting for a reading"
+            }
+            HStack(spacing: Space.x8) {
+                Image(systemName: "heart").accessibilityHidden(true)
+                (Text("Target \(target.lowerBound)–\(target.upperBound) bpm · ")
+                    + Text(state).foregroundColor(zone == .within ? RunStyle.positiveText : RunStyle.primaryText))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            .padding(.top, Space.x8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Heart rate target")
+            .accessibilityValue("\(target.lowerBound) to \(target.upperBound) beats per minute, \(state.lowercased())")
+        }
     }
 
     private func spokenMetricValue(_ value: String, unit: String) -> String {

@@ -54,9 +54,11 @@ struct WorkoutHeartRate {
     let maximum: Double?
     let hasFullCoverage: Bool
     let source: String?
+    let live: Bool
 
     init(capture: WorkoutCapture?) {
         source = capture?.heartRateSource
+        live = capture?.liveHeartRate == true
         if let series = capture?.series {
             readings = []
             count = series.heartRate?.readings ?? 0
@@ -81,8 +83,10 @@ struct WorkoutHeartRate {
         hasFullCoverage = Self.coversActiveMinutes(readings, capture: capture, window: window)
     }
     var sourceCaption: String {
-        guard let source, !source.isEmpty else { return "From Apple Health." }
-        return "From \(source) via Apple Health."
+        let named = source.flatMap { $0.isEmpty ? nil : $0 }
+        if live { return named.map { "Live readings during the workout, plus \($0) via Apple Health." } ?? "Live readings during the workout." }
+        guard let named else { return "From Apple Health." }
+        return "From \(named) via Apple Health."
     }
 
     /// Whole minutes of active time only: a plan that ends on its own stops a fraction of a
