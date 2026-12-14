@@ -49,6 +49,7 @@
 - Audio: all coaches/previews unfiltered, one constant gain≤1.26×/−0.3dBFS headroom; no Olivia shelves. Elevation edge flushing/reanchoring and display-only zero-loss repair preserve saved/training data. Regression checks are in-memory DEBUG-only, never startup. Details: `.superapp/memory/coaching-and-summary.md`.
 
 ### Privacy and release safeguards
+- Releases: version 1.2.0 with counting build numbers from 20, both set once in `project.yml` and shared by the app and widgets. `scripts/testflight.sh` reads them, uploads, then raises CURRENT_PROJECT_VERSION by 1, regenerates and commits "Next build number: N" (not pushed); a failed build/upload keeps the number. 1.1.0 builds used timestamps (e.g. 202612140031), which is why the count starts fresh in 1.2.0.
 - Privacy/portrait/on-device data: data.md. Nil/empty ActiveSession plans use kind.phases(goalMinutes ??20), no migration. First-run gap arc/glow only above real age; younger marker/countdown stays teal.
 
 ### Apple Health

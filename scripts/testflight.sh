@@ -5,9 +5,10 @@
 #   scripts/testflight.sh --no-upload  archive and verify only
 #
 # Signing is automatic with the team signed in under Xcode > Settings > Accounts.
-# The build number is a UTC timestamp (YYYYMMDDHHMM), so each upload is higher
-# than every earlier one. Override with BUILD_NUMBER=... if ever needed.
-# The marketing version comes from project.yml (1.1.0).
+# The version (MARKETING_VERSION) and build number (CURRENT_PROJECT_VERSION) come
+# from project.yml. After a successful upload the script raises the build number
+# by 1, regenerates the project and commits it as "Next build number: N" (not
+# pushed). If the archive or upload fails, the number stays so the next try reuses it.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -15,17 +16,33 @@ cd "$ROOT"
 
 TEAM_ID="DXUVM4ZPS6"
 APP_ID="app.rork.7j5j2p2uu7hr0fcg8wx53"
-EXPECTED_VERSION="1.1.0"
-BUILD_NUMBER="${BUILD_NUMBER:-$(date -u +%Y%m%d%H%M)}"
 UPLOAD=1
 [[ "${1:-}" == "--no-upload" ]] && UPLOAD=0
 
-OUT="$ROOT/build/testflight/$BUILD_NUMBER"
-ARCHIVE="$OUT/EleRun.xcarchive"
-mkdir -p "$OUT"
-
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+# The value of a build setting that project.yml sets exactly once.
+setting() {
+  local values
+  values="$(sed -nE "s/^[[:space:]]+$1:[[:space:]]*['\"]?([^'\"#[:space:]]+)['\"]?[[:space:]]*(#.*)?$/\1/p" project.yml)"
+  [[ -n "$values" && "$(wc -l <<<"$values" | tr -d ' ')" == 1 ]] || fail "project.yml must set $1 exactly once"
+  printf '%s' "$values"
+}
+VERSION="$(setting MARKETING_VERSION)"
+BUILD_NUMBER="$(setting CURRENT_PROJECT_VERSION)"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "MARKETING_VERSION in project.yml is not like 1.2.0: $VERSION"
+[[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail "CURRENT_PROJECT_VERSION in project.yml is not a whole number: $BUILD_NUMBER"
+
+# The next build number is committed to these files, so they must hold nothing else uncommitted.
+if [[ $UPLOAD -eq 1 ]] && ! git diff --quiet HEAD -- project.yml EleRun.xcodeproj; then
+  fail "project.yml or EleRun.xcodeproj has uncommitted changes; commit them before uploading"
+fi
+
+# A retry reuses the build number, so clear what an earlier attempt left behind.
+OUT="$ROOT/build/testflight/$VERSION-$BUILD_NUMBER"
+ARCHIVE="$OUT/EleRun.xcarchive"
+rm -rf "$OUT" && mkdir -p "$OUT"
 
 # Archiving needs full Xcode, not the Command Line Tools (Homebrew's installer can
 # switch xcode-select to those). Use Xcode.app unless DEVELOPER_DIR is already set.
@@ -33,17 +50,15 @@ if [[ -z "${DEVELOPER_DIR:-}" && "$(xcode-select -p)" != *.app/Contents/Develope
   export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
 fi
 
-# project.yml is the source of truth: regenerate so the archive matches it.
+# project.yml is the source of truth: regenerate so the archive matches it, and
+# again after the upload to record the next build number.
 XCODEGEN="$(command -v xcodegen || true)"
 [[ -z "$XCODEGEN" && -x /opt/homebrew/bin/xcodegen ]] && XCODEGEN=/opt/homebrew/bin/xcodegen
-if [[ -n "$XCODEGEN" ]]; then
-  step "Regenerating EleRun.xcodeproj from project.yml"
-  "$XCODEGEN" generate --spec project.yml --quiet
-else
-  echo "warning: xcodegen not installed; using the committed EleRun.xcodeproj" >&2
-fi
+[[ -n "$XCODEGEN" ]] || fail "xcodegen is not installed (brew install xcodegen)"
+step "Regenerating EleRun.xcodeproj from project.yml"
+"$XCODEGEN" generate --spec project.yml --quiet
 
-step "Archiving EleRun $EXPECTED_VERSION ($BUILD_NUMBER)"
+step "Archiving EleRun $VERSION ($BUILD_NUMBER)"
 xcodebuild \
   -project EleRun.xcodeproj \
   -scheme EleRun \
@@ -51,7 +66,6 @@ xcodebuild \
   -destination 'generic/platform=iOS' \
   -archivePath "$ARCHIVE" \
   -allowProvisioningUpdates \
-  CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
   archive 2>&1 | tee "$OUT/archive.log" | grep -E 'error:|\*\* ' || true
 [[ -d "$ARCHIVE" ]] || fail "archive failed; see $OUT/archive.log"
 
@@ -92,7 +106,7 @@ plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist"; }
 [[ "$(plist "$APP" CFBundleIdentifier)" == "$APP_ID" ]] || fail "unexpected app bundle ID"
 [[ "$(plist "$WIDGET" CFBundleIdentifier)" == "$APP_ID.widgets" ]] || fail "unexpected widget bundle ID"
 for bundle in "$APP" "$WIDGET"; do
-  [[ "$(plist "$bundle" CFBundleShortVersionString)" == "$EXPECTED_VERSION" ]] || fail "$(basename "$bundle") version is not $EXPECTED_VERSION"
+  [[ "$(plist "$bundle" CFBundleShortVersionString)" == "$VERSION" ]] || fail "$(basename "$bundle") version is not $VERSION"
   [[ "$(plist "$bundle" CFBundleVersion)" == "$BUILD_NUMBER" ]] || fail "$(basename "$bundle") build number is not $BUILD_NUMBER"
 done
 
@@ -103,7 +117,7 @@ if grep -q "<key>com.apple.developer.applesignin</key>" <<<"$ENTITLEMENTS"; then
   fail "exported app still has the Sign in with Apple entitlement"
 fi
 grep -q "<key>beta-reports-active</key>" <<<"$ENTITLEMENTS" || fail "exported app is not signed for App Store/TestFlight distribution"
-echo "OK: bundle IDs, version $EXPECTED_VERSION ($BUILD_NUMBER), HealthKit entitlement, no Sign in with Apple"
+echo "OK: bundle IDs, version $VERSION ($BUILD_NUMBER), HealthKit entitlement, no Sign in with Apple"
 
 if [[ $UPLOAD -eq 0 ]]; then
   step "Skipping upload (--no-upload). IPA: $IPA"
@@ -117,6 +131,15 @@ xcodebuild -exportArchive \
   -exportOptionsPlist "$OUT/ExportOptions-upload.plist" \
   -exportPath "$OUT/upload" \
   -allowProvisioningUpdates 2>&1 | tee "$OUT/upload.log" | grep -E 'error:|\*\* |Upload succeeded' || true
-grep -q "EXPORT SUCCEEDED" "$OUT/upload.log" || fail "upload failed; see $OUT/upload.log"
+grep -q "EXPORT SUCCEEDED" "$OUT/upload.log" || fail "upload failed; see $OUT/upload.log (build number $BUILD_NUMBER unchanged)"
+step "Uploaded EleRun $VERSION ($BUILD_NUMBER). It appears in TestFlight after App Store Connect finishes processing."
 
-step "Uploaded EleRun $EXPECTED_VERSION ($BUILD_NUMBER). It appears in TestFlight after App Store Connect finishes processing."
+# This number is now used in App Store Connect: the next upload gets the next one.
+NEXT=$((BUILD_NUMBER + 1))
+step "Next build number: $NEXT"
+sed -i '' -E "s/^([[:space:]]+CURRENT_PROJECT_VERSION:[[:space:]]*)$BUILD_NUMBER([[:space:]]*)$/\1$NEXT\2/" project.yml
+[[ "$(setting CURRENT_PROJECT_VERSION)" == "$NEXT" ]] || fail "uploaded $BUILD_NUMBER, but couldn't set CURRENT_PROJECT_VERSION to $NEXT in project.yml; set it by hand"
+"$XCODEGEN" generate --spec project.yml --quiet || fail "uploaded $BUILD_NUMBER and set project.yml to $NEXT, but regenerating failed; run xcodegen generate and commit"
+git commit --quiet -m "Next build number: $NEXT" -- project.yml EleRun.xcodeproj \
+  || fail "uploaded $BUILD_NUMBER and set project.yml to $NEXT, but the commit failed; commit project.yml and EleRun.xcodeproj"
+echo "Committed \"Next build number: $NEXT\" (not pushed)."

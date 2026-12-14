@@ -23,7 +23,8 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
   ```bash
   xcodebuild -project EleRun.xcodeproj -scheme EleRun -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/DerivedData build
   ```
-- TestFlight: `scripts/testflight.sh` archives Release, sets `CURRENT_PROJECT_VERSION` to a UTC timestamp (`YYYYMMDDHHMM`, always higher than earlier builds) and uploads to App Store Connect. The marketing version stays `1.1.0` unless the owner says otherwise. The owner tests only through TestFlight.
+- TestFlight: `scripts/testflight.sh` reads the version (`MARKETING_VERSION`) and build number (`CURRENT_PROJECT_VERSION`) from `project.yml`, archives Release, verifies and uploads to App Store Connect (`--no-upload` stops before the upload). After a successful upload it raises the build number by 1, regenerates and commits "Next build number: N" locally; push it with the task's other commits. A failed build or upload leaves the number unchanged, so the next try reuses it. Commit `project.yml` changes before uploading: the script refuses if it or `EleRun.xcodeproj` has uncommitted changes. The owner tests only through TestFlight.
+- Version `1.2.0` stays unless the owner says otherwise. Its builds count up from 20 (20, 21, 22…). Version 1.1.0 used timestamp build numbers (such as 202612140031), and App Store Connect needs a higher build number within a version, so don't go back to it. If App Store Connect ever rejects a build number as already used, raise `CURRENT_PROJECT_VERSION` by 1 by hand.
 
 ## Signing and identity (do not change)
 - Automatic signing, team `DXUVM4ZPS6` (Travis Brooks), from Xcode › Settings › Accounts.
