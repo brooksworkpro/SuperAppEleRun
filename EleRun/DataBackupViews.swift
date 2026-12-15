@@ -136,23 +136,27 @@ private struct JournalRestoreModifier: ViewModifier {
 
 /// Today: shown at most once a month after a completed workout or fitness test, when the
 /// data hasn't been exported for over 30 days.
-struct ExportReminderCard: View {
+struct ExportReminderRow: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var exporting = false
 
     var body: some View {
         if store.exportRecord.reminderDue && !store.state.isDemo {
-            VStack(alignment: .leading, spacing: 12) {
-                Label("Save a backup file", systemImage: "square.and.arrow.up").font(RunType.headline)
-                Text(store.exportRecord.lastExported == nil
-                     ? "Keep a copy of your EleRun data in Files or another app."
-                     : "Your last export was over a month ago.")
-                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
-                Button("Export backup file") { exporting = true }.buttonStyle(SecondaryButtonStyle())
-                Button("Not now") { store.exportRecord.dismissReminder() }
-                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText).frame(minHeight: 44)
-            }.runCard()
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+                : AnyLayout(HStackLayout(spacing: Space.x16))
+            layout {
+                Button { exporting = true } label: {
+                    Label("Save a backup", systemImage: "square.and.arrow.up").stackedTapTarget(typeSize.isAccessibilitySize)
+                }.foregroundStyle(RunStyle.accentText)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                Button { store.exportRecord.dismissReminder() } label: { Text("Not now").stackedTapTarget(typeSize.isAccessibilitySize) }
+                    .foregroundStyle(RunStyle.secondaryText)
+            }.font(RunType.subheadline).buttonStyle(.plain)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .journalExport(isPresented: $exporting)
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("today.exportReminder")
         }
     }

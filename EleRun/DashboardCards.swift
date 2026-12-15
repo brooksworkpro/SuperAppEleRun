@@ -1,7 +1,11 @@
 import SwiftUI
 
-struct CardioAgeCard: View {
+/// The cardio age dial straight on the background, its goals, its source and what moves it.
+struct CardioAgeDial: View {
     @Environment(EleRunStore.self) private var store
+    var width: CGFloat = .infinity
+    /// Off while the header already offers profile setup.
+    var offersSetup = true
     let action: () -> Void
     let profileAction: () -> Void
     let milestoneAction: (FitnessMilestone) -> Void
@@ -11,10 +15,20 @@ struct CardioAgeCard: View {
             Button(action: action) {
                 CardioAgeGauge(cardioAge: store.cardioAge, realAge: store.profile.age,
                                restingHeartRate: Double(store.profile.restingHR))
+                    .frame(maxWidth: width)
                     .frame(maxWidth: .infinity)
+                    // Larger text would overlap inside the dial; VoiceOver reads it in full.
+                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
             }.buttonStyle(.plain).accessibilityHint("View fitness details")
-            CardioGoalRow()
-            source
+            CardioGoalRow().dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            VStack(spacing: Space.x4) {
+                source
+                if let moves = store.movesCardioAge {
+                    Text(moves).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity).accessibilityIdentifier("today.movesCardioAge")
+                }
+            }
             if !store.state.isDemo, let milestone = store.state.fitnessJourney?.pending {
                 Button { milestoneAction(milestone) } label: {
                     Chip(title: "A milestone to celebrate", symbol: "party.popper").minimumTapTarget()
@@ -31,21 +45,21 @@ struct CardioAgeCard: View {
                         .foregroundStyle(RunStyle.measuredNumber)
                         .frame(width: 30, height: 30)
                         .background(RunStyle.measuredNumber.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.icon))
+                        .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.x4) {
                         Text("Get your measured number").font(RunType.headline).foregroundStyle(RunStyle.primaryText)
                         Text("\(store.cardioAge.map(FitnessScience.ageLabel) ?? "—") is a profile estimate · 1-mile walk test")
                             .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                     }.frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.right").font(RunType.caption).foregroundStyle(RunStyle.tertiaryText)
-                }.emberCard()
-                    .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
-                        .strokeBorder(RunStyle.measuredNumber.opacity(0.22), lineWidth: 1))
-            }.buttonStyle(.plain).accessibilityIdentifier("today.measuredNumber")
-        } else if let date = store.fitnessReadingDate {
-            Text("\(store.fitnessSourceLabel) · \(date.formatted(date: .abbreviated, time: .omitted))")
+                        .accessibilityHidden(true)
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }.buttonStyle(.plain).padding(.bottom, Space.x4).accessibilityIdentifier("today.measuredNumber")
+        } else if let result = store.fitnessResults.last {
+            Text(TodayReading.source(result))
                 .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                 .multilineTextAlignment(.center)
-        } else {
+        } else if offersSetup {
             Button("Set up profile", action: profileAction).buttonStyle(SecondaryButtonStyle())
         }
     }
@@ -73,47 +87,27 @@ struct WeekActivityCard: View {
                     WeekActivityDay(date: day, active: store.dayActiveMinutes(day), light: store.dayLightMinutes(day),
                                     maximum: maximum, planned: Calendar.current.isDateInToday(day) ? plannedMinutes : nil)
                 }
-            }
-            guideline
-        }.emberCard().accessibilityIdentifier("today.weekActivity")
+            }.dynamicTypeSize(...DynamicTypeSize.accessibility1) // seven columns
+            Text("\(Int(store.weekMinutes)) of 150 guideline minutes. Light minutes (faded) don't count.")
+                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }.emberCard().accessibilityElement(children: .contain).accessibilityIdentifier("today.weekActivity")
     }
 
     private var header: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x4))
             : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.x8))
+        let sessions = store.weekSessions
         return layout {
-            Text("This week").font(RunType.headline).frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: Space.x4) {
+                Text("This week").font(RunType.headline)
+                if !store.preferences.planPaused, sessions.planned > 0 {
+                    Text(sessions.text).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
             Text(summary).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var guideline: some View {
-        VStack(alignment: .leading, spacing: Space.x12) {
-            Text("Guideline minutes · \(Int(store.weekMinutes)) of 150")
-                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(RunStyle.elevated)
-                    Capsule().fill(RunStyle.orange).frame(width: geometry.size.width * min(1, max(0, store.weekMinutes / 150)))
-                }
-            }.frame(height: 4).accessibilityHidden(true)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Space.x16) { legend }
-                VStack(alignment: .leading, spacing: Space.x8) { legend }
-            }
-        }
-    }
-
-    @ViewBuilder private var legend: some View {
-        legendItem("Moderate or harder", opacity: 1)
-        legendItem("Light, not counted", opacity: 0.38)
-    }
-    private func legendItem(_ title: String, opacity: Double) -> some View {
-        HStack(spacing: Space.x4) {
-            Circle().fill(RunStyle.orange.opacity(opacity)).frame(width: 6, height: 6).accessibilityHidden(true)
-            Text(title).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
         }
     }
 }

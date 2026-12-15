@@ -21,4 +21,9 @@ extension View {
     /// Enlarge the label's hit shape to 44×44 without changing its layout or artwork.
     /// Apply after visible styling, inside the tappable control.
     func minimumTapTarget() -> some View { modifier(MinimumTapTarget()) }
+    /// The same, for text buttons that stack at accessibility sizes: each then takes 44 points
+    /// of its own, so neighboring tap areas never overlap.
+    func stackedTapTarget(_ stacked: Bool) -> some View {
+        frame(minHeight: stacked ? 44 : nil, alignment: .leading).minimumTapTarget()
+    }
 }

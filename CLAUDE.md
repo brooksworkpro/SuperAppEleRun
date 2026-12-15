@@ -12,7 +12,7 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
 - `WorkoutShared/` sources compiled into the app and widgets (ActivityKit attributes, pause intent).
 - `EleRunWatch/` Apple Watch app (watchOS 10+, bundle `app.rork.7j5j2p2uu7hr0fcg8wx53.watchkitapp`), embedded in the iPhone app: live heart rate, wrist taps and an at-a-glance screen for workouts and checks started on iPhone. The iPhone stays in charge of the plan, GPS, coaching and saving.
 - `WatchShared/` sources compiled into the app and the watch app (message format, heart rate zone, discard-only builder closing).
-- `EleRunTests/` unit tests (Swift Testing): the regression checks for training, cardio-age phases, awards, elevation, live heart rate, the watch link and workout files.
+- `EleRunTests/` unit tests (Swift Testing): the regression checks for training, cardio-age phases, weeks, Today's wording, awards, elevation, live heart rate, the watch link and workout files.
 - `scripts/` voice-line scripts and coach-audio production tools, plus `test.sh` and `testflight.sh`.
 - `Branding/` source artwork. The app icon in `Assets.xcassets` is used verbatim.
 - Dependency: RevenueCat (Swift Package, pinned `exactVersion` in `project.yml`).

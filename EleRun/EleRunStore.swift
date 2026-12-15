@@ -16,6 +16,7 @@ final class EleRunStore {
     /// Increments after Erase all data so the root view can reopen the first-run welcome.
     private(set) var eraseCount = 0
     let exportRecord = DataExportRecord()
+    let checkSkips = CheckSkipRecord()
     private(set) var checkingWorkoutHeartRate: Set<UUID> = []
     @ObservationIgnored private let disk: JournalDisk
     @ObservationIgnored private let fileURL: URL
@@ -1112,6 +1113,7 @@ final class EleRunStore {
         saveFailed = false
         removesSessionFileWhenSaved = false
         exportRecord.reset()
+        checkSkips.reset()
         celebration = nil
         errorMessage = nil
         state = Self.sampleState()
