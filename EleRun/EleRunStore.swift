@@ -18,8 +18,9 @@ final class EleRunStore {
     let exportRecord = DataExportRecord()
     let checkSkips = CheckSkipRecord()
     let reminders = ReminderSettings()
+    @ObservationIgnored let widgetFile = WidgetFile()
     /// Counts changes to the saved data and starting or ending a workout, never the
-    /// checkpoints of a workout in progress; reminders follow it (`refreshUpcoming`).
+    /// checkpoints of a workout in progress; reminders and the widget follow it (`refreshUpcoming`).
     private(set) var planVersion = 0
     private(set) var checkingWorkoutHeartRate: Set<UUID> = []
     @ObservationIgnored private let disk: JournalDisk
@@ -1124,6 +1125,7 @@ final class EleRunStore {
         exportRecord.reset()
         checkSkips.reset()
         reminders.reset()
+        widgetFile.update(nil)
         celebration = nil
         errorMessage = nil
         state = Self.sampleState()

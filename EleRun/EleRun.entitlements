@@ -4,5 +4,9 @@
 <dict>
 	<key>com.apple.developer.healthkit</key>
 	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.app.rork.7j5j2p2uu7hr0fcg8wx53</string>
+	</array>
 </dict>
 </plist>

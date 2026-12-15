@@ -53,10 +53,13 @@ enum UpcomingDays {
 extension EleRunStore {
     var upcomingDays: [UpcomingDay] { UpcomingDays.list(state, cardio: cardioStatus, nextCheck: nextCheck) }
 
-    /// The one place that brings reminders in line with the plan: at launch, on return to the
-    /// app, on a new day and whenever the saved data or the workout in progress changes.
+    /// The one place that brings reminders and the widget in line with the plan: at launch, on
+    /// return to the app, on a new day and whenever the saved data or the workout in progress
+    /// changes. Saved data that can't be read leaves both as they were.
     func refreshUpcoming() {
-        guard reminders.isOn else { return }
-        reminders.rebuild(for: upcomingDays)
+        guard canSaveJournal else { return }
+        let days = upcomingDays
+        reminders.rebuild(for: days)
+        widgetFile.update(widgetSnapshot(days))
     }
 }

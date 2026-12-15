@@ -33,6 +33,7 @@ struct SprintLaunchGate<Content: View>: View {
             if phase == .background { finishImmediately() }
         }
         .onOpenURL { _ in finishImmediately() }
+        .onChange(of: StartRequest.shared.count, initial: true) { _, count in if count > 0 { finishImmediately() } }
     }
 
     private func revealApp() {

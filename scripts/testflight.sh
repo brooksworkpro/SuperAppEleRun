@@ -18,6 +18,7 @@ cd "$ROOT"
 
 TEAM_ID="DXUVM4ZPS6"
 APP_ID="app.rork.7j5j2p2uu7hr0fcg8wx53"
+APP_GROUP="group.$APP_ID"  # the widget's file, shared by the app and the widget extension
 
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -145,7 +146,15 @@ for bundle in "$APP" "$WATCH"; do
   fi
   grep -q "<key>beta-reports-active</key>" <<<"$ENTITLEMENTS" || fail "$NAME is not signed for App Store/TestFlight distribution"
 done
-echo "OK: bundle IDs (app, widgets, watch), version $VERSION ($BUILD_NUMBER), HealthKit entitlement on the app and watch app, no Sign in with Apple"
+# The app writes the widget's file into this shared folder; without it on both sides the
+# widget can only say "Open EleRun".
+for bundle in "$APP" "$WIDGET"; do
+  GROUPS_FOUND="$(codesign -d --entitlements - --xml "$bundle" 2>/dev/null \
+    | plutil -extract 'com\.apple\.security\.application-groups' json -o - - 2>/dev/null || true)"
+  [[ "$GROUPS_FOUND" == "[\"$APP_GROUP\"]" ]] \
+    || fail "$(basename "$bundle") must have exactly the App Group $APP_GROUP; it has: ${GROUPS_FOUND:-none}"
+done
+echo "OK: bundle IDs (app, widgets, watch), version $VERSION ($BUILD_NUMBER), HealthKit entitlement on the app and watch app, App Group on the app and widget, no Sign in with Apple"
 
 if [[ $UPLOAD -eq 0 ]]; then
   step "Skipping upload (--no-upload). IPA: $IPA"

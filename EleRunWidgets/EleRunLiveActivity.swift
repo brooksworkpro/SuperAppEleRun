@@ -4,7 +4,10 @@ import WidgetKit
 
 @main
 struct EleRunWidgets: WidgetBundle {
-    var body: some Widget { EleRunLiveActivity() }
+    var body: some Widget {
+        TodayWidget()
+        EleRunLiveActivity()
+    }
 }
 
 struct EleRunLiveActivity: Widget {

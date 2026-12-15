@@ -21,11 +21,6 @@ struct EleRunApp: App {
             task.end()
         }
     }
-    private var ownedColorway: String {
-        let name = store.preferences.appTheme
-        guard let colorway = AppColorway.all.first(where: { $0.name == name }), store.runnerVault.owns(colorway) else { return "Ember" }
-        return name
-    }
     var body: some Scene {
         WindowGroup {
             SprintLaunchGate(skip: store.state.activeSession != nil) { startupReady in
@@ -35,7 +30,7 @@ struct EleRunApp: App {
                 .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
                 .monospacedDigit()
                 .background(Color.black.ignoresSafeArea())
-                .onChange(of: ownedColorway, initial: true) { _, name in
+                .onChange(of: store.ownedColorway, initial: true) { _, name in
                     BrandPalette.shared.name = name
                 }
                 .task {
@@ -106,6 +101,9 @@ struct RootView: View {
                 if tab == 2 { Task { await store.health.prepare(journal: store) } }
             }
             .onOpenURL(perform: handleURL)
+            .onChange(of: StartRequest.shared.count, initial: true) { _, _ in
+                if StartRequest.shared.take() { openWorkout() }
+            }
             .alert("Saved data", isPresented: Binding(
                 get: { store.errorMessage != nil && firstRun.entry == nil },
                 set: { if !$0 && firstRun.entry == nil { store.errorMessage = nil } }
@@ -141,7 +139,18 @@ struct RootView: View {
     }
     private func handleURL(_ url: URL) {
         guard url.scheme == "elerun" else { return }
-        if url.host == "workout", firstRun.entry == nil { selection = 0; sheet = .workout }
+        switch url.host {
+        case "workout": openWorkout()
+        case "today": if firstRun.entry == nil { selection = 0 }
+        default: break
+        }
+    }
+    /// From the Live Activity, the widget or the shortcut.
+    private func openWorkout() {
+        // Until someone sets up EleRun or chooses the sample, the welcome comes first.
+        guard firstRun.entry == nil, sampleChosen || !store.state.isDemo else { return }
+        selection = 0
+        sheet = .workout
     }
     /// After Erase all data, the fresh sample journal opens the first-run welcome again.
     private func startOver() {
