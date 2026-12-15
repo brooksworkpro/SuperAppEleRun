@@ -95,7 +95,7 @@ for (const { voice, line } of tasks) {
     for (let attempt = 0; attempt < 8; attempt++) {
       const filter = `aresample=192000,volume=${gain}dB,alimiter=limit=0.794328:attack=5:release=60:level=false:latency=true`;
       run(['-y', '-xerror', '-i', source, '-map_metadata', '-1', '-af', filter,
-        '-ar', '44100', '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '128k', output]);
+        '-ar', '44100', '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '64k', output]);
       final = measure(output);
       if (Math.abs(Number(final.input_i) + 18) <= 1.2 && Number(final.input_tp) <= -1) break;
       // Re-measure the encoded delivery copy, compensating from raw if needed.
