@@ -1,9 +1,11 @@
 #!/bin/bash
-# Archive the EleRun Release build and upload it to App Store Connect (TestFlight).
+# Test, archive the EleRun Release build and upload it to App Store Connect (TestFlight).
 #
-#   scripts/testflight.sh              archive, verify, upload
-#   scripts/testflight.sh --no-upload  archive and verify only
+#   scripts/testflight.sh               test, archive, verify, upload
+#   scripts/testflight.sh --no-upload   test, archive and verify only
+#   scripts/testflight.sh --skip-tests  don't run scripts/test.sh first (only when the owner asks)
 #
+# The tests run before anything is archived; if one fails, nothing is archived or uploaded.
 # Signing is automatic with the team signed in under Xcode > Settings > Accounts.
 # The version (MARKETING_VERSION) and build number (CURRENT_PROJECT_VERSION) come
 # from project.yml. After a successful upload the script raises the build number
@@ -16,11 +18,18 @@ cd "$ROOT"
 
 TEAM_ID="DXUVM4ZPS6"
 APP_ID="app.rork.7j5j2p2uu7hr0fcg8wx53"
-UPLOAD=1
-[[ "${1:-}" == "--no-upload" ]] && UPLOAD=0
 
 step() { printf '\n==> %s\n' "$*"; }
 fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
+
+UPLOAD=1 TESTS=1
+for option in "$@"; do
+  case "$option" in
+    --no-upload) UPLOAD=0 ;;
+    --skip-tests) TESTS=0 ;;
+    *) fail "unknown option: $option (use --no-upload or --skip-tests)" ;;
+  esac
+done
 
 # The value of a build setting that project.yml sets exactly once.
 setting() {
@@ -57,6 +66,13 @@ XCODEGEN="$(command -v xcodegen || true)"
 [[ -n "$XCODEGEN" ]] || fail "xcodegen is not installed (brew install xcodegen)"
 step "Regenerating EleRun.xcodeproj from project.yml"
 "$XCODEGEN" generate --spec project.yml --quiet
+
+if [[ $TESTS -eq 1 ]]; then
+  step "Running the tests"
+  scripts/test.sh || fail "the tests failed, so nothing was archived or uploaded"
+else
+  step "Skipping the tests (--skip-tests)"
+fi
 
 step "Archiving EleRun $VERSION ($BUILD_NUMBER)"
 xcodebuild \

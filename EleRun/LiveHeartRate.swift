@@ -137,12 +137,8 @@ enum LiveHeartRate {
         return result
     }
 
-    /// The steps EleRun takes with a live workout builder when a session ends (shared with the
-    /// watch app). There is no step that saves: the builder's workout is always discarded.
-    typealias ClosingStep = WorkoutBuilderClosing.Step
-
-    static func closingSteps(collecting: Bool) -> [ClosingStep] { WorkoutBuilderClosing.steps(collecting: collecting) }
-
+    /// Ends a live workout builder when a session ends (shared with the watch app). There is no
+    /// step that saves: the builder's workout is always discarded.
     static func close(_ builder: some DiscardOnlyWorkoutBuilder, collecting: Bool, at date: Date) async {
         await WorkoutBuilderClosing.close(builder, collecting: collecting, at: date)
     }

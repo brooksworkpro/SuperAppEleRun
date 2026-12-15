@@ -1,9 +1,11 @@
-#if DEBUG
 import Foundation
+import Testing
+@testable import EleRun
 
-/// In-memory only. Invoke explicitly from a disposable preview, never normal app startup.
+/// In-memory tests that the running XP timeline matches RewardJourney.
+@Suite("Award XP")
 enum AwardXPRegressionChecks {
-    static func run() {
+    @Test static func timelineMatchesRewardJourney() {
         let base = Date(timeIntervalSince1970: 1_700_000_000)
         let calendar = Calendar.current
         func day(_ n: Int) -> Date { calendar.date(byAdding: .day, value: n, to: base) ?? base }
@@ -32,7 +34,6 @@ enum AwardXPRegressionChecks {
             let runs = (0..<80).map { workout(start.addingTimeInterval(Double($0) * 3600), 601, .vigorous) }
             verify(runs, runs.map { check($0.date) }, now: start.addingTimeInterval(300_000))
         }
-        NSLog("Award XP regression checks passed: empty, invalid, future, fractional, cap, daily bonus, check weeks, ties, long histories and calendar boundaries")
     }
 
     private static func verify(_ workouts: [WorkoutRecord], _ checkIns: [WeeklyCheckIn], now: Date) {
@@ -43,13 +44,12 @@ enum AwardXPRegressionChecks {
         for date in dates {
             let reference = RewardJourney.xp(workouts: runs, checkIns: checks, now: date)
             let replay = AwardXPTimeline(workouts: runs, checkIns: checks, now: date)
-            precondition(replay.xp == reference, "Running XP must match RewardJourney at every event date")
+            #expect(replay.xp == reference, "Running XP must match RewardJourney at every event date")
             for level in 1...RewardJourney.level(reference) where expectedDates[level] == nil { expectedDates[level] = date }
-            precondition(replay.levelDates == expectedDates, "First level dates must match the original replay, including ties")
+            #expect(replay.levelDates == expectedDates, "First level dates must match the original replay, including ties")
         }
         let replay = AwardXPTimeline(workouts: runs, checkIns: checks, now: now)
-        precondition(replay.xp == RewardJourney.xp(workouts: runs, checkIns: checks, now: now))
-        precondition(replay.levelDates == expectedDates)
+        #expect(replay.xp == RewardJourney.xp(workouts: runs, checkIns: checks, now: now))
+        #expect(replay.levelDates == expectedDates)
     }
 }
-#endif

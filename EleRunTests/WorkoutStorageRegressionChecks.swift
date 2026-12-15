@@ -1,58 +1,59 @@
-#if DEBUG
 import CoreLocation
 import Foundation
+import Testing
+@testable import EleRun
 
-/// Pure in-memory regression checks for workout files. No journal on disk, preferences,
-/// permissions or sensors: a year of generated workouts goes through the same migration,
+/// In-memory tests for workout files. No journal on disk, preferences, permissions or
+/// sensors: a year of generated workouts goes through the same migration,
 /// summaries, file format and backup archive code the app uses.
 @MainActor
+@Suite("Workout storage")
 enum WorkoutStorageRegressionChecks {
-    static func run() {
+    @Test static func aYearMovesToWorkoutFiles() throws {
         let legacy = year()
         let pointCount = legacy.workouts.reduce(0) { $0 + ($1.capture?.points.count ?? 0) }
         let routes = legacy.workouts.filter { $0.capture?.mode == .outdoor }
-        precondition(routes.count == 180 && routes.allSatisfy { $0.capture?.points.count == 1000 }, "180 routes of 1,000 points")
-        guard let (migrated, files) = try? EleRunStore.movedToWorkoutFiles(legacy) else {
-            preconditionFailure("Migration must succeed, including plan parity for 30 days")
-        }
-        precondition(EleRunStore.sameTraining(legacy, migrated), "Plan for the past 30 days must not change")
+        #expect(routes.count == 180 && routes.allSatisfy { $0.capture?.points.count == 1000 }, "180 routes of 1,000 points")
+        // Throws when the migration fails, including plan parity for 30 days.
+        let (migrated, files) = try EleRunStore.movedToWorkoutFiles(legacy)
+        #expect(EleRunStore.sameTraining(legacy, migrated), "Plan for the past 30 days must not change")
         let decoded = Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0.series) })
         var bandChanges = 0, bands = 0
         for (before, after) in zip(legacy.workouts, migrated.workouts) {
-            precondition(before.id == after.id && before.date == after.date && before.seconds == after.seconds)
-            precondition(before.completedDistanceKM == after.completedDistanceKM, "Distance")
-            precondition(before.terrainEffortKM == after.terrainEffortKM && before.terrainLoadKM == after.terrainLoadKM, "Hill load")
+            #expect(before.id == after.id && before.date == after.date && before.seconds == after.seconds)
+            #expect(before.completedDistanceKM == after.completedDistanceKM, "Distance")
+            #expect(before.terrainEffortKM == after.terrainEffortKM && before.terrainLoadKM == after.terrainLoadKM, "Hill load")
             guard let recorded = before.capture, let saved = after.capture else { continue }
-            precondition(saved.points.isEmpty && saved.heartRate.isEmpty, "The journal must not keep points or readings")
-            precondition(saved.splits == recorded.splits && saved.pauses == recorded.pauses)
+            #expect(saved.points.isEmpty && saved.heartRate.isEmpty, "The journal must not keep points or readings")
+            #expect(saved.splits == recorded.splits && saved.pauses == recorded.pauses)
             // Older routes without cumulative distances measure miles with CLLocation too: allow
             // the few milliseconds its varying results can move a mile boundary.
             for units in [RunUnits.metric, .imperial] {
                 let old = recorded.displaySplits(units: units), new = saved.displaySplits(units: units)
-                precondition(old.count == new.count && zip(old, new).allSatisfy { $0.id == $1.id && abs($0.seconds - $1.seconds) <= 0.05 }, "Splits")
+                #expect(old.count == new.count && zip(old, new).allSatisfy { $0.id == $1.id && abs($0.seconds - $1.seconds) <= 0.05 }, "Splits")
             }
             for display in [false, true] {
                 let old = WorkoutElevation(capture: recorded, forDisplay: display)
                 let new = WorkoutElevation(capture: saved, forDisplay: display)
                 // Older routes without cumulative distances measure coverage with CLLocation, whose
                 // results differ by millimetres depending on what it measured just before.
-                precondition(old.ascent == new.ascent && old.descent == new.descent
+                #expect(old.ascent == new.ascent && old.descent == new.descent
                              && abs(old.coveredDistanceMeters - new.coveredDistanceMeters) <= 0.1, "Elevation")
             }
             let oldHeart = WorkoutHeartRate(capture: recorded), newHeart = WorkoutHeartRate(capture: saved)
-            precondition(oldHeart.average == newHeart.average && oldHeart.maximum == newHeart.maximum
+            #expect(oldHeart.average == newHeart.average && oldHeart.maximum == newHeart.maximum
                          && oldHeart.count == newHeart.count && oldHeart.hasFullCoverage == newHeart.hasFullCoverage, "Heart rate")
-            precondition(RouteIntervalPaces(capture: recorded) == RouteIntervalPaces(capture: saved), "Interval paces")
-            precondition(RouteOutline(points: recorded.points) == saved.series?.outline, "Thumbnail outline")
+            #expect(RouteIntervalPaces(capture: recorded) == RouteIntervalPaces(capture: saved), "Interval paces")
+            #expect(RouteOutline(points: recorded.points) == saved.series?.outline, "Thumbnail outline")
             guard let series = decoded[after.id] else {
-                precondition(!recorded.hasInlineSeries)
+                #expect(!recorded.hasInlineSeries)
                 continue
             }
-            precondition(series.points.count == recorded.points.count && series.heartRate.count == recorded.heartRate.count)
-            precondition(series.points.map(\.segment) == recorded.points.map(\.segment)
+            #expect(series.points.count == recorded.points.count && series.heartRate.count == recorded.heartRate.count)
+            #expect(series.points.map(\.segment) == recorded.points.map(\.segment)
                          && series.points.map(\.phase) == recorded.points.map(\.phase), "Segments and phases")
             for (file, point) in zip(series.points, recorded.points) {
-                precondition(abs(file.latitude - point.latitude) <= 0.5e-5 + 1e-12
+                #expect(abs(file.latitude - point.latitude) <= 0.5e-5 + 1e-12
                              && abs(file.longitude - point.longitude) <= 0.5e-5 + 1e-12
                              && abs(file.elapsed - point.elapsed) <= 0.05 + 1e-9
                              && abs(file.date.timeIntervalSince(point.date)) <= 0.05 + 1e-6, "Point precision")
@@ -66,60 +67,58 @@ enum WorkoutStorageRegressionChecks {
             }
             let intervalsOld = RouteSpeedAnalysis(points: recorded.points, paceMode: false).segments
             let intervalsNew = RouteSpeedAnalysis(points: series.points, paceMode: false).segments
-            precondition(intervalsOld.map(\.kind) == intervalsNew.map(\.kind)
+            #expect(intervalsOld.map(\.kind) == intervalsNew.map(\.kind)
                          && intervalsOld.map(\.coordinates.count) == intervalsNew.map(\.coordinates.count), "Interval map")
         }
         let journal = (try? JSONEncoder().encode(migrated))?.count ?? .max
         let legacySize = (try? JSONEncoder().encode(legacy))?.count ?? 0
         let fileBytes = files.reduce(0) { $0 + $1.data.count }
-        precondition(journal < 1_000_000, "Journal \(journal) bytes")
-        precondition(fileBytes < 5_000_000, "Workout files \(fileBytes) bytes")
-        checkArchive(migrated, files: files, legacy: legacy)
-        checkDamage(files[0].data)
-        checkHeartRateMerge(migrated, decoded)
-        NSLog("Workout storage checks passed: %d workouts, %d points; journal %d bytes (was %d), workout files %d bytes; pace map bands changed in %d of %d workouts (%d segments)",
-              legacy.workouts.count, pointCount, journal, legacySize, fileBytes, bandChanges, files.count, bands)
+        #expect(journal < 1_000_000, "Journal \(journal) bytes")
+        #expect(fileBytes < 5_000_000, "Workout files \(fileBytes) bytes")
+        try checkArchive(migrated, files: files, legacy: legacy)
+        try checkDamage(#require(files.first).data)
+        try checkHeartRateMerge(migrated, decoded)
+        print("\(legacy.workouts.count) workouts, \(pointCount) points; journal \(journal) bytes (was \(legacySize)), workout files \(fileBytes) bytes; pace map bands changed in \(bandChanges) of \(files.count) workouts (\(bands) segments)")
     }
 
-    private static func checkArchive(_ migrated: SavedState, files: [EleRunStore.MovedSeries], legacy: SavedState) {
+    private static func checkArchive(_ migrated: SavedState, files: [EleRunStore.MovedSeries], legacy: SavedState) throws {
         let workoutFiles = Dictionary(uniqueKeysWithValues: files.map { ($0.id, $0.data) })
-        guard let archive = try? BackupArchive.data(journal: migrated, workoutFiles: workoutFiles),
-              let restored = try? BackupArchive.read(archive) else { preconditionFailure("Archive round trip") }
-        precondition(restored.state == migrated && restored.workoutFiles == workoutFiles, "Archive round trip")
+        let archive = try BackupArchive.data(journal: migrated, workoutFiles: workoutFiles)
+        let restored = try BackupArchive.read(archive)
+        #expect(restored.state == migrated && restored.workoutFiles == workoutFiles, "Archive round trip")
         // An EleRun 1.1 .json backup still opens, with its points and readings inside.
-        guard let json = try? JSONEncoder().encode(legacy), let old = try? JournalFile.read(json) else {
-            preconditionFailure("Old .json backup")
-        }
-        precondition(old == legacy, "Old .json backup")
+        let old = try JournalFile.read(JSONEncoder().encode(legacy))
+        #expect(old == legacy, "Old .json backup")
         var damaged = archive
         damaged[damaged.count / 2] ^= 0xFF
-        precondition((try? BackupArchive.read(damaged)) == nil, "A damaged archive must be refused")
-        precondition((try? BackupArchive.read(archive.prefix(archive.count - 9))) == nil, "A cut-off archive must be refused")
+        #expect((try? BackupArchive.read(damaged)) == nil, "A damaged archive must be refused")
+        #expect((try? BackupArchive.read(archive.prefix(archive.count - 9))) == nil, "A cut-off archive must be refused")
     }
 
-    private static func checkDamage(_ file: Data) {
+    private static func checkDamage(_ file: Data) throws {
         var damaged = file
         damaged[damaged.count - 3] ^= 0x10
-        precondition((try? WorkoutSeries(fileData: damaged)) == nil, "A damaged workout file must be refused")
+        #expect((try? WorkoutSeries(fileData: damaged)) == nil, "A damaged workout file must be refused")
         var newer = file
         newer[4] = 2
-        do {
-            _ = try WorkoutSeries(fileData: newer)
-            preconditionFailure("A newer workout file must be refused")
-        } catch WorkoutSeriesError.newerFormat {
-        } catch { preconditionFailure("A newer workout file must say so") }
-        precondition((try? WorkoutSeries(fileData: Data())) == nil)
+        #expect("A newer workout file must be refused and say so") {
+            try WorkoutSeries(fileData: newer)
+        } throws: { error in
+            if case WorkoutSeriesError.newerFormat = error { true } else { false }
+        }
+        #expect((try? WorkoutSeries(fileData: Data())) == nil)
     }
 
     /// Readings already in a workout file match Health samples at 0.1 s: no duplicates.
-    private static func checkHeartRateMerge(_ migrated: SavedState, _ decoded: [UUID: WorkoutSeries]) {
-        guard let workout = migrated.workouts.first(where: { (decoded[$0.id]?.heartRate.count ?? 0) > 10 }),
-              var capture = workout.capture, let series = decoded[workout.id] else { preconditionFailure("No heart rate") }
+    private static func checkHeartRateMerge(_ migrated: SavedState, _ decoded: [UUID: WorkoutSeries]) throws {
+        let workout = try #require(migrated.workouts.first { (decoded[$0.id]?.heartRate.count ?? 0) > 10 }, "No heart rate")
+        var capture = try #require(workout.capture)
+        let series = try #require(decoded[workout.id])
         capture.points = series.points
         capture.heartRate = series.heartRate
         let again = series.heartRate.map { HealthReading(id: UUID(), value: $0.bpm, date: $0.date.addingTimeInterval(0.03), source: "Apple Watch") }
         let merged = WorkoutHeartRate.merging(again, into: capture)
-        precondition(merged.heartRate == capture.heartRate, "Saved readings must not be added twice")
+        #expect(merged.heartRate == capture.heartRate, "Saved readings must not be added twice")
     }
 
     // MARK: A year of workouts
@@ -254,4 +253,3 @@ enum WorkoutStorageRegressionChecks {
         }
     }
 }
-#endif

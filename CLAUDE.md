@@ -12,7 +12,8 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
 - `WorkoutShared/` sources compiled into the app and widgets (ActivityKit attributes, pause intent).
 - `EleRunWatch/` Apple Watch app (watchOS 10+, bundle `app.rork.7j5j2p2uu7hr0fcg8wx53.watchkitapp`), embedded in the iPhone app: live heart rate, wrist taps and an at-a-glance screen for workouts and checks started on iPhone. The iPhone stays in charge of the plan, GPS, coaching and saving.
 - `WatchShared/` sources compiled into the app and the watch app (message format, heart rate zone, discard-only builder closing).
-- `scripts/` voice-line scripts and coach-audio production tools, plus `testflight.sh`.
+- `EleRunTests/` unit tests (Swift Testing): the regression checks for training, cardio-age phases, awards, elevation, live heart rate, the watch link and workout files.
+- `scripts/` voice-line scripts and coach-audio production tools, plus `test.sh` and `testflight.sh`.
 - `Branding/` source artwork. The app icon in `Assets.xcassets` is used verbatim.
 - Dependency: RevenueCat (Swift Package, pinned `exactVersion` in `project.yml`).
 
@@ -23,7 +24,7 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
   ```
   Keep `settingPresets: none` in `project.yml`: XcodeGen's default presets would add settings the project never had, including making the app universal (iPad). The project-level `SDKROOT: iphoneos` stays set by hand: with the watch target the project is multi-platform and XcodeGen would leave it out; the watch target overrides it.
 - The Homebrew installer switched `xcode-select` to the Command Line Tools. Command-line builds need full Xcode, so prefix them with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (the TestFlight script does this itself), or switch back with `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
-- Simulator build (the only local check; the owner has no Developer Mode device):
+- Simulator build (the owner has no Developer Mode device, so the Simulator and the tests are the only local checks):
   ```bash
   xcodebuild -project EleRun.xcodeproj -scheme EleRun -configuration Debug -destination 'platform=iOS Simulator,name=iPhone 18 Pro' -derivedDataPath build/DerivedData build
   ```
@@ -31,7 +32,12 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
   ```bash
   xcodebuild -project EleRun.xcodeproj -scheme EleRunWatch -configuration Debug -destination 'platform=watchOS Simulator,name=Apple Watch Series 12 (46mm)' -derivedDataPath build/DerivedDataWatch build
   ```
-- TestFlight: `scripts/testflight.sh` reads the version (`MARKETING_VERSION`) and build number (`CURRENT_PROJECT_VERSION`) from `project.yml`, archives Release, verifies and uploads to App Store Connect (`--no-upload` stops before the upload). After a successful upload it raises the build number by 1, regenerates and commits "Next build number: N" locally; push it with the task's other commits. A failed build or upload leaves the number unchanged, so the next try reuses it. The script also checks the embedded watch app: its bundle ID, companion ID, version, workout background mode, Health usage text and its HealthKit entitlement. Commit `project.yml` changes before uploading: the script refuses if it or `EleRun.xcodeproj` has uncommitted changes. The owner tests only through TestFlight.
+- Tests: run them after every change. They run in the iPhone Simulator, in memory, inside the app:
+  ```bash
+  scripts/test.sh
+  ```
+  Pass suite names to run only those (`scripts/test.sh CardioPlanChecks`). The tests write the training numbers out themselves (`EleRunTests/TrainingNumbers.swift`), so a changed number fails. If a test fails on existing behavior, report it; don't change the app just to make it pass.
+- TestFlight: `scripts/testflight.sh` runs the tests first and stops if any fail (`--skip-tests` only when the owner asks). It reads the version (`MARKETING_VERSION`) and build number (`CURRENT_PROJECT_VERSION`) from `project.yml`, archives Release, verifies and uploads to App Store Connect (`--no-upload` stops before the upload). After a successful upload it raises the build number by 1, regenerates and commits "Next build number: N" locally; push it with the task's other commits. A failed build or upload leaves the number unchanged, so the next try reuses it. The script also checks the embedded watch app: its bundle ID, companion ID, version, workout background mode, Health usage text and its HealthKit entitlement. Commit `project.yml` changes before uploading: the script refuses if it or `EleRun.xcodeproj` has uncommitted changes. The owner tests only through TestFlight.
 - Version `1.2.0` stays unless the owner says otherwise. Its builds count up from 20 (20, 21, 22…). Version 1.1.0 used timestamp build numbers (such as 202612140031), and App Store Connect needs a higher build number within a version, so don't go back to it. If App Store Connect ever rejects a build number as already used, raise `CURRENT_PROJECT_VERSION` by 1 by hand.
 
 ## Signing and identity (do not change)
@@ -53,7 +59,7 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
 - Copy: short and direct, no motivational filler or scattered disclaimers. Use "profile/progress/history/data", never "journal" in UI. Only the You tab carries "Consult your doctor prior to exercise. This app is not health advice."
 - Design: use `Theme.swift` tokens and `DesignSystem.swift` components; dark only; five tabs Today/Plan/Progress/Awards/You. Routine taps stay silent; haptics only for workout start/phase/finish, holds, milestones/rewards and test reveals, gated by the You haptics setting.
 - Apple Health is optional and read-private; never infer denial, never write silently. On iOS 26+ every workout and fitness check runs an iPhone workout session for live heart rate; its builder's workout is always discarded, never saved (`LiveHeartRate.close`). HealthKit itself saves a sensor's heart rate samples during the session. iOS 17–25 behave as before (`coaching-and-summary.md`). When the paired Apple Watch has EleRun, the watch runs the workout session instead and mirrors it to the iPhone (messages go only between the paired devices); it discards its builder's workout too. Heart rate source order: Apple Watch, then a sensor, then the after-the-run Health lookup. The watch never costs the iPhone workout anything: if it doesn't start in 10 s or drops, the iPhone carries on with its own sources. Tips go through RevenueCat (the only thing that leaves the device); the external tip link is permanently removed.
-- Debug regression checks are explicit, in-memory and DEBUG-only; never run at startup. Remove preview/review fixtures before committing.
+- Regression checks belong in `EleRunTests`, in memory; keep check code out of the app target. Remove preview/review fixtures before committing.
 
 ## Testing limits
 The Simulator cannot confirm real motion, locked-screen GPS, coaching audio/ducking, haptics, live heart rate from a sensor or Apple Watch, workout mirroring between iPhone and watch, wrist taps, Health export or distribution entitlements. Say so rather than claiming them; those need a TestFlight build on the owner's iPhone.

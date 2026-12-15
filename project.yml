@@ -196,6 +196,27 @@ targets:
         NSHealthUpdateUsageDescription: EleRun runs a workout session on your watch for live heart
           rate. It never saves that workout; saving to Health stays your choice on iPhone.
 
+  # The regression checks as Swift Testing tests (scripts/test.sh). They run inside the app in
+  # the Simulator, in memory, and are never part of the app or the archive.
+  EleRunTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: '17.0'
+    sources:
+      - path: EleRunTests
+    dependencies:
+      - target: EleRun
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.rork.7j5j2p2uu7hr0fcg8wx53.tests
+        PRODUCT_NAME: EleRunTests
+        PRODUCT_MODULE_NAME: EleRunTests
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: ''
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/EleRun.app/EleRun
+        BUNDLE_LOADER: $(TEST_HOST)
+        LD_RUNPATH_SEARCH_PATHS: ['$(inherited)', '@executable_path/Frameworks', '@loader_path/Frameworks']
+
 schemes:
   EleRunWatch:
     build:
@@ -211,5 +232,9 @@ schemes:
         EleRun: all
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - EleRunTests
     archive:
       config: Release

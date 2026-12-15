@@ -63,4 +63,4 @@ Application Support `EleRun/` holds:
 - Finishing saves the workout first, then removes recovery; if cleanup fails, the saved ID prevents stale restoration. Discard reports failure and stays visible if the recovery file cannot be removed. It clears any legacy journal copy before deleting recovery.
 - RoutePoint identity is computed from its timestamp, never encoded. Unknown legacy UUID keys still decode. Elevation chart identity uses the same timestamp.
 - There is no cloud sync. Backup files, Restore from file (with its safety copy), Erase all data and the one-time removal of the old cloud account's leftovers: `data.md`.
-- `WorkoutStorageRegressionChecks` (DEBUG, in-memory, explicit only, never at startup) covers the migration, plan parity, sizes, file and archive round trips, damaged/newer files and heart rate dedupe on a generated year.
+- `WorkoutStorageRegressionChecks` (in `EleRunTests`, in memory) covers the migration, plan parity, sizes, file and archive round trips, damaged/newer files and heart rate dedupe on a generated year.
