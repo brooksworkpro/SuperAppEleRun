@@ -49,6 +49,8 @@ struct FirstRunPlan: View {
                 ZStack(alignment: .topLeading) {
                     previewCard.id(previewKey).transition(.opacity)
                 }.animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: previewKey)
+                VStack(spacing: 0) { ReminderRows() }
+                    .padding(.horizontal, 16).emberCard(padding: 0)
                 Text("New to exercise, or have a heart condition? Check with your doctor first.")
                     .font(.footnote).foregroundStyle(RunStyle.tertiaryText)
                 if let error { Text(error).foregroundStyle(.red).accessibilityFocused($errorFocused) }

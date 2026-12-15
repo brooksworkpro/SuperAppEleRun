@@ -112,6 +112,8 @@ struct YouView: View {
                 YouRow(title: "Schedule", value: "\(store.runDays.count) days · \(store.sessionMinutes) min", icon: "calendar")
             }
             divider
+            ReminderRows()
+            divider
             Button { page = .fitness } label: {
                 YouRow(title: "Fitness check", value: store.fitnessResults.last?.date.formatted(date: .abbreviated, time: .omitted) ?? "Not taken yet", icon: "gauge.with.dots.needle.67percent")
             }

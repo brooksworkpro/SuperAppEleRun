@@ -41,18 +41,25 @@ struct EleRunApp: App {
                 .task {
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
                 }
+                .onChange(of: store.planVersion, initial: true) { store.refreshUpcoming() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         store.refreshCurrentDate()
                         store.retrySavingIfNeeded()
+                        Task {
+                            await store.reminders.checkPermission()
+                            store.refreshUpcoming()
+                        }
                     }
                     if phase == .background { finishSavingInBackground() }
                 }
-                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: DispatchQueue.main)) { _ in
                     store.refreshCurrentDate()
+                    store.refreshUpcoming()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
                     store.refreshCurrentDate()
+                    store.refreshUpcoming()
                 }
         }
     }

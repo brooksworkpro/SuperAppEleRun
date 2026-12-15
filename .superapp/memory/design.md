@@ -65,6 +65,7 @@
 - PlanScheduleRow has no leading 3pt capsule; today remains identified by its Raised background and Today label.
 - Ember PageHeader omits the EleRun line and places any action at the trailing end of the date row; legacy headers remain unchanged.
 - ExportReminderRow: one plain line under Today's Workouts button, “Save a backup” (accent) and “Not now” (secondary), stacked at accessibility sizes. Rules: data.md.
+- `ReminderRows` (You › Training under Schedule, and its own card on the last first-run step): toggle “Reminders” / “On planned days”, then either Reminder time (compact picker) or the one blocked line with Open settings; the time and button stack at accessibility sizes. Rules: data.md.
 - ProfileEditor failed Save scrolls with ScrollViewReader to its inline message: missing name under the name field, measurement or waist/pulse errors above measurement cards, unanswered Make it yours exercise under Your usual exercise as Answer the exercise questions above to save., and save errors at the top under any introduction; all checks, their order and Save behavior remain unchanged.
 - MeasurementStepper omits the repeated Tap a number to type caption; inputs, validation, units and editing behavior are unchanged.
 - ProfileEstimatePreview inside ProfileEditor uses Answer the exercise questions above to see your estimate. when exercise answers are missing; other screens retain their existing wording and calculations.

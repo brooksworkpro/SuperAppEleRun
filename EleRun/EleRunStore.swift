@@ -17,6 +17,10 @@ final class EleRunStore {
     private(set) var eraseCount = 0
     let exportRecord = DataExportRecord()
     let checkSkips = CheckSkipRecord()
+    let reminders = ReminderSettings()
+    /// Counts changes to the saved data and starting or ending a workout, never the
+    /// checkpoints of a workout in progress; reminders follow it (`refreshUpcoming`).
+    private(set) var planVersion = 0
     private(set) var checkingWorkoutHeartRate: Set<UUID> = []
     @ObservationIgnored private let disk: JournalDisk
     @ObservationIgnored private let fileURL: URL
@@ -208,6 +212,7 @@ final class EleRunStore {
             let removed = previous.linkedSeries.subtracting(diskState.linkedSeries)
             state = saved
             journalHasLegacySession = false
+            planVersion += 1
             if changed {
                 changeCount += 1
                 for id in removed {
@@ -578,7 +583,9 @@ final class EleRunStore {
             errorMessage = "Your workout checkpoint could not be saved. Keep EleRun open and try again."
             return false
         }
+        let begins = state.activeSession == nil
         state.activeSession = session
+        if begins { planVersion += 1 }
         unwrittenCheckpoint = session
         writeCheckpoint()
         return true
@@ -960,6 +967,7 @@ final class EleRunStore {
         do {
             try removeSessionFileNow()
             state.activeSession = nil
+            planVersion += 1
             runtime.stop()
             return true
         } catch {
@@ -1076,6 +1084,7 @@ final class EleRunStore {
         savedChangeCount = changeCount
         saveFailed = false
         state = next
+        planVersion += 1
         removeSessionFileReporting()
         if wasUnreadable { errorMessage = nil }
         return true
@@ -1114,6 +1123,7 @@ final class EleRunStore {
         removesSessionFileWhenSaved = false
         exportRecord.reset()
         checkSkips.reset()
+        reminders.reset()
         celebration = nil
         errorMessage = nil
         state = Self.sampleState()
