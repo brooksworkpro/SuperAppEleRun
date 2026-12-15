@@ -71,6 +71,8 @@ enum TodayReading {
         var planned: Int
         var done: Int { min(days, planned) }
         var text: String { "\(done) of \(planned) \(planned == 1 ? "session" : "sessions")" }
+        /// The top of Today, beside one small bar per planned session.
+        var week: String { "\(done) of \(planned) this week" }
     }
 
     static func weekSessions(_ state: SavedState, now: Date = .now, calendar: Calendar = .current) -> WeekSessions {
@@ -129,7 +131,36 @@ enum TodayReading {
             .first { runDays.contains(calendar.component(.weekday, from: $0)) }
     }
 
-    // MARK: The dial
+    // MARK: The top of Today
+
+    /// The top-left spot goes to the first that applies.
+    enum Corner: Equatable { case sample, setUp, checkIn, date }
+
+    static func corner(isDemo: Bool, needsSetup: Bool, checkInDone: Bool) -> Corner {
+        if isDemo { return .sample }
+        if needsSetup { return .setUp }
+        return checkInDone ? .date : .checkIn
+    }
+
+    static func goal(_ goals: CardioGoals) -> String { goals.allReached ? "Goal reached" : "Goal \(goals.main)" }
+
+    /// The scene in one sentence: "Cardio age 54, 12 years above your age. Goal 42."
+    static func spokenAge(_ age: Double?, comparison: CardioComparison?, isEstimate: Bool, goal: String?) -> String {
+        guard let age, let comparison else { return "Cardio age unavailable. Complete your profile for an estimate." }
+        let words = comparison.text.prefix(1).lowercased() + comparison.text.dropFirst()
+        return "Cardio age \(FitnessScience.ageLabel(age))\(isEstimate ? ", profile estimate" : ""), \(words)."
+            + (goal.map { " \($0)." } ?? "")
+    }
+
+    // MARK: Rest day
+
+    /// "Next: Walk & jog, Friday"
+    static func next(_ day: UpcomingDay?) -> String {
+        guard let day else { return "No workout planned today." }
+        return "Next: \(day.name), \(day.date.formatted(.dateTime.weekday(.wide)))"
+    }
+
+    // MARK: The cardio age
 
     /// The result behind the number in plain words: "One-mile walk · Dec 10".
     static func source(_ result: FitnessResult, now: Date = .now) -> String {
@@ -215,6 +246,9 @@ extension EleRunStore {
     }
     var nextCheck: Date? { FitnessChecks.nextCheck(latest: fitnessResults.last, reviews: fitnessReviews) }
     var weekSessions: TodayReading.WeekSessions { TodayReading.weekSessions(state) }
+    var todayCorner: TodayReading.Corner {
+        TodayReading.corner(isDemo: state.isDemo, needsSetup: needsProfileSetup, checkInDone: currentCheckIn != nil)
+    }
     /// What moves the cardio age, or nil without one.
     var movesCardioAge: String? {
         guard cardioAge != nil else { return nil }

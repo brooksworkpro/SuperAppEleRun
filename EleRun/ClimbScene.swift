@@ -1,0 +1,358 @@
+import Observation
+import SwiftUI
+
+/// How far Today is scrolled, up to 260 points. Its own object, so scrolling redraws only the
+/// number and the dimming, never the page.
+@MainActor @Observable
+final class ClimbScroll {
+    static let distance: CGFloat = 260
+    private(set) var offset: CGFloat = 0
+    var progress: Double { offset / Self.distance }
+    func moved(to offset: CGFloat) {
+        let offset = min(Self.distance, max(0, offset))
+        if offset != self.offset { self.offset = offset }
+    }
+}
+
+/// Once per finished workout the trail fills with light, the first time Today shows after it's saved.
+enum ClimbFill: Equatable {
+    case none, waiting, running
+    struct Key: Equatable {
+        var workout: UUID?
+        var isShowing: Bool
+    }
+}
+
+/// The workouts whose light already filled in. In memory only: workouts that were saved before
+/// EleRun opened are simply lit.
+@MainActor
+final class ClimbFills {
+    static let shared = ClimbFills()
+    private var seen: Set<UUID>?
+
+    func next(_ key: ClimbFill.Key, still: Bool) -> ClimbFill {
+        guard let workout = key.workout else {
+            seen = seen ?? []
+            return .none
+        }
+        guard let known = seen, !still else {
+            seen = (seen ?? []).union([workout])
+            return .none
+        }
+        guard !known.contains(workout) else { return .none }
+        guard key.isShowing else { return .waiting }
+        seen = known.union([workout])
+        return .running
+    }
+}
+
+/// The cards under the panel would show around the tab bar, so they come in as the page moves.
+struct ClimbCardsFade: ViewModifier {
+    let scroll: ClimbScroll
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    func body(content: Content) -> some View {
+        // Never quite zero: hidden views would leave Voice Control and Switch Control too.
+        content.opacity(voiceOver ? 1 : max(0.02, min(1, scroll.offset / 48)))
+    }
+}
+
+/// The cardio age rising behind a mountain, with the trail to the goal on its summit. Shared by
+/// Today, the welcome and the result screens; it knows only what it's given.
+///
+/// Everything is placed in the pictures' 402 × 874 space and scaled by the screen's width. It
+/// starts at the very top of the screen and runs behind the bars.
+struct ClimbScene: View {
+    var time: ClimbTime
+    /// Nil shows a question mark.
+    var age: Double?
+    var lighting = ClimbLighting.unlit
+    /// "Goal 42", on Today only.
+    var goal: String? = nil
+    var palette = BrandPalette.shared
+    /// A small light runs up the lit part three times, then stops.
+    var runs = false
+    /// The trail fills with light from the panel up, then `filled` is called.
+    var fill = ClimbFill.none
+    var filled: () -> Void = { }
+    /// Points the scene moves up to make room on a short screen.
+    var lift: CGFloat = 0
+    /// Points the number waits below its place, behind the mountain.
+    var numberDrop: CGFloat = 0
+    var scroll: ClimbScroll? = nil
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pictures: ClimbPictures.Pair?
+    /// Only while the next sky fades in over it.
+    @State private var earlier: ClimbPictures.Pair?
+    @State private var light: CGImage?
+    @State private var unfilled: CGImage?
+    @State private var blurred: CGImage?
+
+    private var isReady: Bool { pictures != nil && light != nil }
+    private struct Blur: Equatable {
+        let pictures: ClimbPictures.Pair?
+        let light: CGImage?
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let scale = geometry.size.width / ClimbTrail.shared.space[0]
+            ZStack(alignment: .topLeading) {
+                Color.black
+                layers(scale: scale).frame(width: geometry.size.width, height: ClimbTrail.shared.space[1] * scale, alignment: .topLeading)
+                    .compositingGroup()
+                    .overlay(alignment: .bottom) {
+                        // Moved up, the picture ends above the bottom of the screen: no hard edge there.
+                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                            .frame(height: lift * 2)
+                    }
+                    .offset(y: -lift)
+                    // Never half drawn: the scene shows once its pictures and its light are ready.
+                    .opacity(isReady ? 1 : 0).animation(.easeOut(duration: 0.25), value: isReady)
+                if let scroll { ClimbDimming(scroll: scroll, blurred: reduceMotion ? nil : blurred, lift: lift, scale: scale) }
+            }
+            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading).clipped()
+        }
+        .allowsHitTesting(false).accessibilityHidden(true)
+        .task(id: time) {
+            guard let pair = await ClimbPictures.shared.load(time), !Task.isCancelled else { return }
+            withAnimation(pictures == nil ? nil : .easeInOut(duration: 0.8)) {
+                earlier = pictures
+                pictures = pair
+            } completion: {
+                earlier = nil
+            }
+        }
+        .task(id: recipe(lighting)) {
+            let image = await ClimbLight.image(recipe(lighting))
+            if !Task.isCancelled { light = image }
+        }
+        .task(id: fill != .none) {
+            unfilled = fill != .none ? await ClimbLight.image(recipe(.unfilled)) : nil
+        }
+        .task(id: Blur(pictures: pictures, light: light)) {
+            guard scroll != nil, let pictures, let light else { return }
+            let image = await ClimbLight.blurred(sky: pictures.sky, mountain: pictures.mountain, light: light)
+            if !Task.isCancelled { blurred = image }
+        }
+    }
+
+    /// The trail's light is soft and lands through a picture 880 pixels wide, so it's drawn at that size.
+    private func recipe(_ lighting: ClimbLighting) -> ClimbLight.Recipe {
+        var lit = lighting
+        lit.marker = nil
+        return ClimbLight.Recipe(lighting: lit, warmUp: palette.warmUp.hex, walk: palette.walk.hex, jog: palette.hex, width: 880)
+    }
+
+    /// The new sky fades in over the old one, which stays solid underneath. Two half-transparent
+    /// pictures would let the sky show through the mountain.
+    private func crossfade(@ViewBuilder _ layer: (ClimbPictures.Pair) -> some View) -> some View {
+        ZStack(alignment: .topLeading) {
+            if let earlier { layer(earlier).transition(.identity) }
+            if let pictures {
+                layer(pictures).id(pictures.time).transition(.asymmetric(insertion: .opacity, removal: .identity))
+            }
+        }
+    }
+
+    private func layers(scale: CGFloat) -> some View {
+        let trail = ClimbTrail.shared
+        let width = trail.space[0] * scale
+        return ZStack(alignment: .topLeading) {
+            crossfade { Image(uiImage: $0.sky).resizable().scaledToFit().frame(width: width) }
+            crossfade {
+                ClimbNumberLayer(value: age, time: $0.time, scale: scale, drop: numberDrop, scroll: reduceMotion ? nil : scroll)
+            }
+            crossfade { Image(uiImage: $0.mountain).resizable().frame(width: width, height: trail.space[1] * scale) }
+            ClimbTrailLight(light: light, unfilled: unfilled, fill: fill, lighting: lighting, scale: scale, filled: filled)
+            ClimbSummit(color: palette.goal, lit: lighting.stretches.last { $0.tint != .white }?.to ?? 0, runs: runs, scale: scale)
+            if let goal {
+                ClimbCapsule { HStack(spacing: 6) {
+                    Circle().fill(palette.goal).frame(width: 7, height: 7)
+                    Text(goal)
+                } }
+                .dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .position(x: 289 * scale, y: 365 * scale)
+            }
+        }
+    }
+}
+
+/// Reads the scroll itself, so the rest of the scene stays as it is while the page moves.
+private struct ClimbNumberLayer: View {
+    let value: Double?
+    let time: ClimbTime
+    let scale: CGFloat
+    let drop: CGFloat
+    let scroll: ClimbScroll?
+    var body: some View {
+        ClimbNumber(value: value, time: time, scale: scale)
+            .offset(y: drop * scale - (scroll?.offset ?? 0) / 2)
+            .opacity(1 - (scroll?.progress ?? 0))
+    }
+}
+
+/// Over the first 260 points of scrolling the scene blurs and darkens to 62%.
+private struct ClimbDimming: View {
+    let scroll: ClimbScroll
+    /// Nil with Reduce Motion, which only darkens.
+    let blurred: CGImage?
+    let lift: CGFloat
+    let scale: CGFloat
+    var body: some View {
+        if let blurred {
+            Image(decorative: blurred, scale: 1).resizable()
+                .frame(width: ClimbTrail.shared.space[0] * scale, height: ClimbTrail.shared.space[1] * scale)
+                .offset(y: -lift).opacity(scroll.progress)
+        }
+        Color.black.opacity(0.62 * scroll.progress)
+    }
+}
+
+private struct ClimbTrailLight: View {
+    let light: CGImage?
+    let unfilled: CGImage?
+    let fill: ClimbFill
+    let lighting: ClimbLighting
+    let scale: CGFloat
+    let filled: () -> Void
+    @State private var progress = 1.0
+    @State private var landed = true
+
+    var body: some View {
+        let size = CGSize(width: ClimbTrail.shared.space[0] * scale, height: ClimbTrail.shared.space[1] * scale)
+        ZStack(alignment: .topLeading) {
+            if let light {
+                if progress >= 1 {
+                    Image(decorative: light, scale: 1).resizable().frame(width: size.width, height: size.height)
+                        .blendMode(.screen)
+                } else {
+                    if let unfilled {
+                        Image(decorative: unfilled, scale: 1).resizable().frame(width: size.width, height: size.height)
+                            .blendMode(.screen)
+                    }
+                    Image(decorative: light, scale: 1).resizable().frame(width: size.width, height: size.height)
+                        .mask { ClimbReveal(progress: progress, scale: scale) }
+                        .blendMode(.screen)
+                }
+            }
+            if let marker = lighting.marker {
+                let point = ClimbTrail.shared.point(at: marker)
+                ClimbDot(size: 8, glow: 24, color: .white)
+                    .scaleEffect(scale * (landed ? 1 : 2.2)).opacity(landed ? 1 : 0)
+                    .position(x: point.x * scale, y: point.y * scale)
+            }
+        }
+        .onChange(of: fill, initial: true) { _, fill in
+            // The trail waits in white until Today is open.
+            if fill != .none, landed { (progress, landed) = (0, false) }
+            if fill == .none, !landed { (progress, landed) = (1, true) }
+        }
+        .onChange(of: fill == .running && light != nil && unfilled != nil, initial: true) { _, ready in if ready { run() } }
+    }
+
+    private func run() {
+        withAnimation(.easeInOut(duration: 1.6).delay(0.35)) { progress = 1 } completion: {
+            guard fill == .running else { return }
+            withAnimation(.spring(duration: 0.35, bounce: 0.3)) { landed = true }
+            filled()
+        }
+    }
+}
+
+/// The part of the trail already filled with light, from the bottom of the screen up.
+private struct ClimbReveal: View, Animatable {
+    nonisolated var progress: Double
+    let scale: CGFloat
+    nonisolated init(progress: Double, scale: CGFloat) {
+        self.progress = progress
+        self.scale = scale
+    }
+    nonisolated var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+    var body: some View {
+        Canvas { context, _ in
+            let trail = ClimbTrail.shared
+            let points = trail.lead + trail.trail.prefix(trail.doneDotPoint + 3)
+            context.addFilter(.blur(radius: 5 * scale))
+            context.scaleBy(x: scale, y: scale)
+            for (start, end) in zip(points, points.dropFirst()).prefix(Int(Double(points.count) * progress)) {
+                var line = Path()
+                line.move(to: start)
+                line.addLine(to: end)
+                context.stroke(line, with: .color(.white), style: StrokeStyle(
+                    lineWidth: 14 + trail.lightWidth(at: (start.y + end.y) / 2) * 0.9, lineCap: .round))
+            }
+        }
+    }
+}
+
+/// The goal on the summit, and the light that runs up to it.
+private struct ClimbSummit: View {
+    let color: Color
+    /// How far up the trail is lit.
+    let lit: Double
+    let runs: Bool
+    let scale: CGFloat
+    private static let run = 7.0, count = 3.0
+    @State private var start: Date?
+
+    var body: some View {
+        let summit = ClimbTrail.shared.summit
+        ZStack(alignment: .topLeading) {
+            TimelineView(.animation(paused: start == nil)) { context in ZStack(alignment: .topLeading) {
+                let elapsed = start.map { max(0, context.date.timeIntervalSince($0)) } ?? 0
+                // The glow breathes twice a run and ends where it started.
+                let breath = start == nil ? 0 : 0.5 - 0.5 * cos(elapsed / Self.run * 4 * .pi)
+                ClimbDot(size: 9, glow: 26, color: color).scaleEffect(scale)
+                    .background { Circle().fill(RadialGradient(colors: [color.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: 24 * scale))
+                        .frame(width: 48 * scale, height: 48 * scale).opacity(breath) }
+                    .position(x: summit.x * scale, y: summit.y * scale)
+                if start != nil, lit > 0 {
+                    let along = (elapsed / Self.run).truncatingRemainder(dividingBy: 1)
+                    let point = ClimbTrail.shared.point(at: along * lit)
+                    ClimbDot(size: 8, glow: 22, color: .white).scaleEffect(scale * (22 - 17 * along) / 22)
+                        .opacity(min(1, along / 0.06, (1 - along) / 0.08))
+                        .position(x: point.x * scale, y: point.y * scale)
+                }
+            } }
+        }
+        .task(id: runs) {
+            start = runs ? .now : nil
+            guard runs else { return }
+            try? await Task.sleep(for: .seconds(Self.run * Self.count))
+            if !Task.isCancelled { start = nil }
+        }
+    }
+}
+
+/// A dot with a soft glow around it.
+private struct ClimbDot: View {
+    let size: CGFloat
+    let glow: CGFloat
+    let color: Color
+    var body: some View {
+        Circle().fill(color).frame(width: size, height: size)
+            .background {
+                // Solid near the dot, gone a little past the glow's width.
+                Circle().fill(RadialGradient(stops: [.init(color: color.opacity(0.6), location: 0),
+                                                     .init(color: color.opacity(0.45), location: 0.35),
+                                                     .init(color: color.opacity(0.18), location: 0.7),
+                                                     .init(color: .clear, location: 1)],
+                                             center: .center, startRadius: 0, endRadius: glow * 0.6))
+                    .frame(width: glow * 1.2, height: glow * 1.2)
+            }
+    }
+}
+
+extension Color {
+    /// The sRGB value, without opacity.
+    var hex: UInt32 {
+        var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0
+        UIColor(self).getRed(&red, green: &green, blue: &blue, alpha: nil)
+        func byte(_ value: CGFloat) -> UInt32 { UInt32((min(1, max(0, value)) * 255).rounded()) }
+        return byte(red) << 16 | byte(green) << 8 | byte(blue)
+    }
+}

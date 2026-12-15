@@ -115,7 +115,8 @@ struct RootView: View {
     }
     private var tabs: some View {
         TabView(selection: tabSelection) {
-            HomeView().tabItem { Label("Today", systemImage: "circle.circle") }.tag(0)
+            HomeView(isCovered: !startupReady || sheet != nil || firstRun.entry != nil)
+                .tabItem { Label("Today", systemImage: "mountain.2") }.tag(0)
             PlanView().tabItem { Label("Plan", systemImage: "calendar") }.tag(1)
             HealthView().tabItem { Label("Progress", systemImage: "chart.line.uptrend.xyaxis") }.tag(2)
             AwardsView().tabItem { Label("Awards", systemImage: "medal") }.tag(3)

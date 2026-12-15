@@ -1,67 +1,38 @@
 import SwiftUI
 
-/// The cardio age dial straight on the background, its goals, its source and what moves it.
-struct CardioAgeDial: View {
+/// Under Today's panel: the goals, where the number comes from and what moves it.
+struct CardioAgeCard: View {
     @Environment(EleRunStore.self) private var store
-    var width: CGFloat = .infinity
-    /// Off while the header already offers profile setup.
-    var offersSetup = true
-    let action: () -> Void
-    let profileAction: () -> Void
-    let milestoneAction: (FitnessMilestone) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// An estimate or a milestone takes the comparison's place over the number. At accessibility
+    /// text sizes it's here too, because the lines over the number only grow so far.
+    private var showsComparison: Bool {
+        typeSize.isAccessibilitySize || store.isProfileEstimate || (!store.state.isDemo && store.state.fitnessJourney?.pending != nil)
+    }
 
     var body: some View {
-        VStack(spacing: Space.x12) {
-            Button(action: action) {
-                CardioAgeGauge(cardioAge: store.cardioAge, realAge: store.profile.age,
-                               restingHeartRate: Double(store.profile.restingHR))
-                    .frame(maxWidth: width)
-                    .frame(maxWidth: .infinity)
-                    // Larger text would overlap inside the dial; VoiceOver reads it in full.
-                    .dynamicTypeSize(...DynamicTypeSize.xLarge)
-            }.buttonStyle(.plain).accessibilityHint("View fitness details")
-            CardioGoalRow().dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            VStack(spacing: Space.x4) {
-                source
-                if let moves = store.movesCardioAge {
-                    Text(moves).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
-                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity).accessibilityIdentifier("today.movesCardioAge")
+        if store.cardioAge != nil {
+            VStack(alignment: .leading, spacing: Space.x12) {
+                VStack(alignment: .leading, spacing: Space.x4) {
+                    Text("Cardio age").font(RunType.headline)
+                    if showsComparison, let comparison = store.cardioComparison {
+                        Text(comparison.text).font(RunType.subheadline).foregroundStyle(RunStyle.climbText)
+                    }
                 }
-            }
-            if !store.state.isDemo, let milestone = store.state.fitnessJourney?.pending {
-                Button { milestoneAction(milestone) } label: {
-                    Chip(title: "A milestone to celebrate", symbol: "party.popper").minimumTapTarget()
-                }.buttonStyle(.plain)
-            }
+                CardioGoalRow().dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                VStack(alignment: .leading, spacing: Space.x4) {
+                    if let source { Text(source).foregroundStyle(RunStyle.primaryText) }
+                    if let moves = store.movesCardioAge {
+                        Text(moves).foregroundStyle(RunStyle.climbText).accessibilityIdentifier("today.movesCardioAge")
+                    }
+                }.font(RunType.footnote).fixedSize(horizontal: false, vertical: true)
+            }.climbPanel().accessibilityElement(children: .contain)
         }
     }
 
-    @ViewBuilder private var source: some View {
-        if store.isProfileEstimate {
-            Button(action: action) {
-                HStack(spacing: Space.x12) {
-                    Image(systemName: "stopwatch").font(RunType.body)
-                        .foregroundStyle(RunStyle.measuredNumber)
-                        .frame(width: 30, height: 30)
-                        .background(RunStyle.measuredNumber.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.icon))
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: Space.x4) {
-                        Text("Get your measured number").font(RunType.headline).foregroundStyle(RunStyle.primaryText)
-                        Text("\(store.cardioAge.map(FitnessScience.ageLabel) ?? "—") is a profile estimate · 1-mile walk test")
-                            .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right").font(RunType.caption).foregroundStyle(RunStyle.tertiaryText)
-                        .accessibilityHidden(true)
-                }.frame(minHeight: 44).contentShape(Rectangle())
-            }.buttonStyle(.plain).padding(.bottom, Space.x4).accessibilityIdentifier("today.measuredNumber")
-        } else if let result = store.fitnessResults.last {
-            Text(TodayReading.source(result))
-                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
-                .multilineTextAlignment(.center)
-        } else if offersSetup {
-            Button("Set up profile", action: profileAction).buttonStyle(SecondaryButtonStyle())
-        }
+    private var source: String? {
+        store.isProfileEstimate ? "Profile estimate" : store.fitnessResults.last.map { TodayReading.source($0) }
     }
 }
 
@@ -89,9 +60,9 @@ struct WeekActivityCard: View {
                 }
             }.dynamicTypeSize(...DynamicTypeSize.accessibility1) // seven columns
             Text("\(Int(store.weekMinutes)) of 150 guideline minutes. Light minutes (faded) don't count.")
-                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                .font(RunType.footnote).foregroundStyle(RunStyle.climbText)
                 .fixedSize(horizontal: false, vertical: true)
-        }.emberCard().accessibilityElement(children: .contain).accessibilityIdentifier("today.weekActivity")
+        }.climbPanel().accessibilityElement(children: .contain).accessibilityIdentifier("today.weekActivity")
     }
 
     private var header: some View {
@@ -103,10 +74,10 @@ struct WeekActivityCard: View {
             VStack(alignment: .leading, spacing: Space.x4) {
                 Text("This week").font(RunType.headline)
                 if !store.preferences.planPaused, sessions.planned > 0 {
-                    Text(sessions.text).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                    Text(sessions.text).font(RunType.subheadline).foregroundStyle(RunStyle.climbText)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
-            Text(summary).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+            Text(summary).font(RunType.subheadline).foregroundStyle(RunStyle.climbText)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -126,11 +97,11 @@ private struct WeekActivityDay: View {
 
     var body: some View {
         VStack(spacing: Space.x8) {
-            Text(topLabel).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+            Text(topLabel).font(RunType.caption).foregroundStyle(RunStyle.climbText)
                 .lineLimit(1).minimumScaleFactor(0.7).frame(minHeight: 18)
             track
             Text(weekday).font(.caption.weight(today ? .semibold : .medium))
-                .foregroundStyle(today ? RunStyle.primaryText : RunStyle.secondaryText)
+                .foregroundStyle(today ? RunStyle.primaryText : RunStyle.climbText)
         }.frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide)))\(today ? ", today" : ""), \(Int(active)) active minutes, \(Int(light)) light minutes\(planned.map { ", \(Int($0)) minutes planned" } ?? "")")
@@ -138,7 +109,7 @@ private struct WeekActivityDay: View {
 
     private var track: some View {
         ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(RunStyle.elevated)
+            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.white.opacity(0.1))
             if active > 0 {
                 VStack(spacing: 0) {
                     Rectangle().fill(RunStyle.orange).frame(height: height * (1 - lightFraction))
@@ -147,7 +118,7 @@ private struct WeekActivityDay: View {
             }
             if let planned {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(RunStyle.secondaryText, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .strokeBorder(RunStyle.climbText, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .frame(height: max(3, 72 * min(1, planned / maximum)))
             }
         }.frame(height: 72)

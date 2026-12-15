@@ -50,12 +50,8 @@ struct CardioAgeGauge: View {
     private var prior: Double? { previousAge.flatMap { $0.isFinite ? $0 : nil } }
     private var ageLabel: String { age.map(FitnessScience.ageLabel) ?? "—" }
     private var difference: Int { Int((age ?? Double(realAge)).rounded()) - realAge }
-    private var years: String { "\(abs(difference)) \(abs(difference) == 1 ? "year" : "years")" }
     private var comparison: String {
-        guard age != nil else { return "Complete your profile for an estimate" }
-        if difference > 0 { return "\(years) above your age" }
-        if difference < 0 { return "\(years) younger than your age" }
-        return "Right at your age"
+        age.map { CardioComparison(cardioAge: $0, realAge: realAge).text } ?? "Complete your profile for an estimate"
     }
     private var heartbeat: Double {
         guard let restingHeartRate, restingHeartRate.isFinite, restingHeartRate > 0 else { return 1 }
@@ -197,8 +193,8 @@ struct CardioAgeGauge: View {
         guard age != nil else { return Text(comparison).foregroundColor(RunStyle.secondaryText) }
         if difference == 0 { return Text(comparison).foregroundColor(RunStyle.positiveText) }
         let color = difference > 0 ? RunStyle.accentText : RunStyle.positiveText
-        let suffix = difference > 0 ? " above your age" : " younger than your age"
-        var value = AttributedString(years + suffix)
+        var value = AttributedString(comparison)
+        let years = comparison.components(separatedBy: " ").prefix(2).joined(separator: " ")
         if let range = value.range(of: years) { value[range].foregroundColor = color }
         return Text(value)
     }

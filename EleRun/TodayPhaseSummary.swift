@@ -36,7 +36,7 @@ enum TodayPhaseSummary {
     }
 
     /// Add color to the existing phrases without changing the phase description or grouping.
-    @MainActor static func coloredText(_ phases: [WorkoutPhase]) -> AttributedString {
+    @MainActor static func coloredText(_ phases: [WorkoutPhase], onGlass: Bool = false) -> AttributedString {
         let source = text(phases)
         guard let pattern = try? NSRegularExpression(pattern: "(?:—|[0-9½]+ (?:min(?: [0-9]+ sec)?|sec)) (warm-up|cool-down|hard effort|brisk walk|easy jog|jog|walk)") else {
             return AttributedString(source)
@@ -49,7 +49,8 @@ enum TodayPhaseSummary {
             let kind: PhaseKind = name.hasSuffix("jog") || name == "hard effort" ? .jog
                 : name.hasSuffix("walk") ? .walk : name == "warm-up" ? .warmUp : .coolDown
             var phrase = AttributedString(string.substring(with: match.range))
-            phrase.foregroundColor = RunStyle.phaseText(kind)
+            let color = RunStyle.phaseText(kind)
+            phrase.foregroundColor = onGlass ? RunStyle.onGlass(color) : color
             value.append(phrase)
             cursor = NSMaxRange(match.range)
         }

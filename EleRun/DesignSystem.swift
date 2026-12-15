@@ -166,6 +166,8 @@ struct SettingsRow: View {
 
 /// A view of supplied phases only. Progress is a normalized fraction of elapsed time.
 struct IntervalBar: View {
+    /// The easy jogs and walks of an interval session, here and on Today's trail.
+    static let easyOpacity = 0.45
     let phases: [WorkoutPhase]
     var height: CGFloat = 16
     var progress: Double? = nil
@@ -204,7 +206,7 @@ struct IntervalBar: View {
         // In an interval session the easy parts are lighter, so the hard efforts stand out.
         let color = RunStyle.phase(phase.resolvedKind)
         let easy = !phase.isHard && (phase.resolvedKind == .jog || phase.resolvedKind == .walk)
-        return easy && phases.contains(where: \.isHard) ? color.opacity(0.45) : color
+        return easy && phases.contains(where: \.isHard) ? color.opacity(Self.easyOpacity) : color
     }
     private func opacity(_ phase: WorkoutPhase, total: Double) -> Double {
         guard let progress, let index = phases.firstIndex(where: { $0.id == phase.id }) else { return 1 }

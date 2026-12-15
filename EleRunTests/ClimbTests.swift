@@ -1,0 +1,156 @@
+import Foundation
+import Testing
+@testable import EleRun
+
+/// Today's climb: the sky by the clock, how the trail is lit, and what the top of Today says.
+/// The shares and strengths are written out here, so a changed number fails.
+@MainActor @Suite enum ClimbTests {
+    // MARK: The sky
+
+    @Test static func timeOfDayByHour() {
+        let expected: [ClimbTime] = Array(repeating: .night, count: 5) + Array(repeating: .morning, count: 6)
+            + Array(repeating: .day, count: 6) + Array(repeating: .evening, count: 4) + Array(repeating: .night, count: 3)
+        for hour in 0..<24 {
+            #expect(ClimbTime.at(TodayTests.day(0, hour: hour)) == expected[hour], "\(hour):00")
+            #expect(ClimbTime.at(TodayTests.day(0, hour: hour).addingTimeInterval(3_599)) == expected[hour], "\(hour):59")
+        }
+    }
+
+    @Test static func nextSkyChange() {
+        func next(_ hour: Int) -> Date { ClimbTime.nextChange(after: TodayTests.day(0, hour: hour).addingTimeInterval(60)) }
+        #expect(next(3) == TodayTests.day(0, hour: 5))
+        #expect(next(5) == TodayTests.day(0, hour: 11))
+        #expect(next(12) == TodayTests.day(0, hour: 17))
+        #expect(next(17) == TodayTests.day(0, hour: 21))
+        #expect(next(22) == TodayTests.day(1, hour: 5))
+    }
+
+    // MARK: The trail
+
+    @Test static func trailLoads() {
+        let trail = ClimbTrail.shared
+        #expect(trail.lead.count == 24 && trail.trail.count == 241)
+        #expect(trail.space == [402, 874] && trail.litShare == 0.6 && trail.doneDotPoint == 142)
+        #expect(trail.passes.map(\.width) == [7, 3, 1] && trail.passes.map(\.blur) == [22, 10, 3] && trail.passes.map(\.opacity) == [0.5, 0.75, 1])
+        // It runs up from under the panel and ends on the summit.
+        #expect(trail.lead.last == trail.trail.first && trail.trail.last == trail.summit)
+        #expect(trail.point(at: 0) == trail.trail[0] && trail.point(at: 1) == trail.summit && trail.point(at: 0.5) == trail.trail[120])
+        #expect(trail.lightWidth(at: 874) == 90 && trail.lightWidth(at: 300) == 5)
+        #expect(abs(trail.lightWidth(at: 874 * 0.7) - 45) < 0.001)
+    }
+
+    private static func phase(_ id: Int, _ kind: PhaseKind, _ minutes: Double, hard: Bool = false) -> WorkoutPhase {
+        WorkoutPhase(id: id, title: "", seconds: minutes * 60, cue: "", kind: kind, intensity: hard ? .hard : nil)
+    }
+    /// 5 warm-up, 4 × (1 jog, 1.5 walk), 5 cool-down.
+    private static let session = [phase(0, .warmUp, 5)]
+        + (0..<4).flatMap { [phase($0 * 2 + 1, .jog, 1), phase($0 * 2 + 2, .walk, 1.5)] } + [phase(9, .coolDown, 5)]
+    private static func near(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 1e-9 }
+    private static func gapless(_ stretches: [ClimbStretch]) -> Bool {
+        near(stretches[0].from, 0) && near(stretches[stretches.count - 1].to, 1)
+            && zip(stretches, stretches.dropFirst()).allSatisfy { near($0.to, $1.from) && $0.from < $0.to }
+    }
+    private static let ahead = ClimbStretch(from: 0.6, to: 1, tint: .white, strength: 0.36)
+
+    @Test static func plannedSessionFillsSixtyPercentInOrder() {
+        let lighting = ClimbLighting.planned(session)
+        #expect(gapless(lighting.stretches) && lighting.stretches.last == ahead && lighting.marker == nil)
+        let lit = lighting.stretches.dropLast()
+        #expect(lit.map(\.tint) == [.warmUp, .jog, .walk, .jog, .walk, .jog, .walk, .jog, .walk, .warmUp])
+        #expect(near(lit.reduce(0) { $0 + $1.to - $1.from }, 0.6))
+        // Each phase as long as its share of the 20 minutes.
+        for (stretch, phase) in zip(lit, session) { #expect(near(stretch.to - stretch.from, phase.seconds / 1_200 * 0.6)) }
+        #expect(lit.allSatisfy { $0.strength == 1 })
+        #expect(lighting.lead == ClimbStretch(tint: .warmUp, strength: 1))
+    }
+
+    @Test static func everyPlanAddsUp() {
+        for minutes in [15, 20, 30, 45, 60] {
+            for level in [JogLevel.oneToTwoMinutes, .twentyMinutes] {
+                let state = TodayTests.runner(from: -14, until: 0, level: level, minutes: minutes)
+                let phases = TrainingEngine.plan(state: state, at: TodayTests.day(0)).phases
+                let lighting = ClimbLighting.planned(phases)
+                #expect(gapless(lighting.stretches) && lighting.stretches.last == ahead)
+                #expect(lighting.stretches.count == phases.count + 1)
+            }
+        }
+        #expect(ClimbLighting.planned([]) == .unlit)
+    }
+
+    @Test static func easyPartsOfIntervalsAreDimmer() {
+        let intervals = [phase(0, .warmUp, 5), phase(1, .jog, 4, hard: true), phase(2, .jog, 3), phase(3, .walk, 3), phase(4, .coolDown, 5)]
+        #expect(ClimbLighting.planned(intervals).stretches.map(\.strength) == [1, 1, 0.45, 0.45, 1, 0.36])
+    }
+
+    @Test static func inProgressSplitsWhereItStands() {
+        // 7 of 20 minutes: the warm-up, one jog and a minute of the first walk.
+        let lighting = ClimbLighting.inProgress(session, progress: 7.0 / 20)
+        #expect(gapless(lighting.stretches) && lighting.stretches.last == ahead)
+        #expect(near(lighting.marker ?? 0, 0.6 * 7 / 20))
+        for stretch in lighting.stretches.dropLast() {
+            #expect(stretch.strength == (stretch.to <= lighting.marker! + 1e-9 ? 1 : 0.55))
+        }
+        #expect(lighting.stretches.prefix(4).map(\.tint) == [.warmUp, .jog, .walk, .walk])
+        #expect(lighting.lead == ClimbStretch(tint: .warmUp, strength: 1))
+        // The very start and the very end.
+        let start = ClimbLighting.inProgress(session, progress: 0), end = ClimbLighting.inProgress(session, progress: 1.4)
+        #expect(start.marker == 0 && start.stretches.dropLast().allSatisfy { $0.strength == 0.55 } && start.stretches.count == 11)
+        #expect(end.marker == 0.6 && end.stretches.dropLast().allSatisfy { $0.strength == 1 } && end.stretches.count == 11)
+    }
+
+    @Test static func doneAndRest() {
+        #expect(ClimbLighting.done.stretches == [ClimbStretch(from: 0, to: 0.6, tint: .jog, strength: 1), ahead])
+        #expect(ClimbLighting.done.lead == ClimbStretch(tint: .jog, strength: 1))
+        #expect(near(ClimbLighting.done.marker ?? 0, 142.0 / 240))
+        let white = ClimbStretch(from: 0, to: 1, tint: .white, strength: 0.5)
+        #expect(ClimbLighting.unlit == ClimbLighting(stretches: [white], lead: white, marker: nil))
+    }
+
+    @Test static func lightFillsOncePerSavedWorkout() {
+        let first = UUID(), second = UUID()
+        func key(_ workout: UUID?, _ isShowing: Bool) -> ClimbFill.Key { .init(workout: workout, isShowing: isShowing) }
+        // Saved before EleRun opened: already lit.
+        let fills = ClimbFills()
+        #expect(fills.next(key(first, true), still: false) == .none)
+        // Saved while it's open: waits for Today, runs once.
+        #expect(fills.next(key(second, false), still: false) == .waiting)
+        #expect(fills.next(key(second, true), still: false) == .running)
+        #expect(fills.next(key(second, false), still: false) == .none && fills.next(key(second, true), still: false) == .none)
+        // Reduce Motion or VoiceOver: lit from the start, and not replayed later.
+        let quiet = ClimbFills()
+        #expect(quiet.next(key(nil, true), still: true) == .none)
+        #expect(quiet.next(key(first, true), still: true) == .none && quiet.next(key(first, true), still: false) == .none)
+    }
+
+    // MARK: The top of Today
+
+    @Test static func topLeftSpot() {
+        #expect(TodayReading.corner(isDemo: true, needsSetup: true, checkInDone: false) == .sample)
+        #expect(TodayReading.corner(isDemo: false, needsSetup: true, checkInDone: false) == .setUp)
+        #expect(TodayReading.corner(isDemo: false, needsSetup: false, checkInDone: false) == .checkIn)
+        #expect(TodayReading.corner(isDemo: false, needsSetup: false, checkInDone: true) == .date)
+    }
+
+    @Test static func comparisonWording() {
+        func text(_ age: Double) -> String { CardioComparison(cardioAge: age, realAge: 42).text }
+        #expect(text(54) == "12 years above your age" && text(43.4) == "1 year above your age")
+        #expect(text(42.4) == "Right at your age" && text(41.4) == "1 year younger than your age" && text(39) == "3 years younger than your age")
+        #expect(TodayReading.spokenAge(54, comparison: .init(cardioAge: 54, realAge: 42), isEstimate: false, goal: "Goal 42")
+                == "Cardio age 54, 12 years above your age. Goal 42.")
+        #expect(TodayReading.spokenAge(42, comparison: .init(cardioAge: 42, realAge: 42), isEstimate: true, goal: nil)
+                == "Cardio age 42, profile estimate, right at your age.")
+    }
+
+    @Test static func restDayShowsTheNextSession() {
+        // Tuesday, December 1, 2026, for a Monday, Wednesday, Friday runner.
+        func next(_ state: SavedState, _ offset: Int) -> String {
+            TodayReading.next(UpcomingDays.list(state, limit: 1, now: TodayTests.day(offset)).first)
+        }
+        var state = ReminderTests.runner()
+        #expect(next(state, 1) == "Next: Walk & jog, Wednesday" && next(state, 3) == "Next: Walk & jog, Friday")
+        #expect(next(state, 5) == "Next: Walk & jog, Monday")
+        #expect(UpcomingDays.list(state, limit: 1, now: TodayTests.day(1)) == Array(UpcomingDays.list(state, now: TodayTests.day(1)).prefix(1)))
+        state.preferences?.planPaused = true
+        #expect(next(state, 1) == "No workout planned today.")
+    }
+}
