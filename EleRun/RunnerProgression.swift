@@ -8,9 +8,8 @@ struct RunnerActivity {
     init(workouts: [WorkoutRecord], now: Date = Date(), calendar: Calendar = .current) {
         let runs = workouts.filter { $0.seconds.isFinite && $0.seconds >= 600 && $0.date <= now }
         let days = Set(runs.map { calendar.startOfDay(for: $0.date) }).sorted()
-        let weeks = Dictionary(grouping: days) {
-            calendar.dateInterval(of: .weekOfYear, for: $0)?.start ?? $0
-        }
+        let rewardWeeks = RewardWeeks(calendar: calendar)
+        let weeks = Dictionary(grouping: days) { rewardWeeks.start(of: $0) }
         values[.workouts] = days.count
         let km = runs.compactMap(\.distanceKM).filter { $0.isFinite && $0 > 0 }.reduce(0, +)
         distanceKM = km
@@ -30,7 +29,7 @@ struct RunnerActivity {
         var streak = 0
         var previous: Date?
         for week in consistentWeeks {
-            let adjacent = previous.flatMap { calendar.date(byAdding: .weekOfYear, value: 1, to: $0) } == week
+            let adjacent = previous.map { rewardWeeks.follows(week, after: $0) } ?? false
             streak = adjacent ? streak + 1 : 1
             best = max(best, streak)
             previous = week

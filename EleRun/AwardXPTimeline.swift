@@ -6,8 +6,8 @@ struct AwardXPTimeline {
     private(set) var xp = 0
     private(set) var levelDates: [Int: Date] = [:]
 
-    init(workouts: [WorkoutRecord], checkIns: [WeeklyCheckIn], now: Date = .now) {
-        let calendar = Calendar.current
+    init(workouts: [WorkoutRecord], checkIns: [WeeklyCheckIn], now: Date = .now, calendar: Calendar = .current) {
+        let rewardWeeks = RewardWeeks(calendar: calendar)
         var weeklyMinutes: [Date: Double] = [:]
         var participationDays: Set<Date> = []
         var checkWeeks: Set<Date> = []
@@ -21,7 +21,7 @@ struct AwardXPTimeline {
                 let run = workouts[runIndex]
                 runIndex += 1
                 guard run.seconds.isFinite && run.seconds > 0 else { continue }
-                let week = calendar.dateInterval(of: .weekOfYear, for: run.date)?.start ?? run.date
+                let week = rewardWeeks.start(of: run.date)
                 let previous = weeklyMinutes[week, default: 0]
                 let minutes = previous + max(0, run.heartMinutes)
                 weeklyMinutes[week] = minutes
@@ -31,8 +31,7 @@ struct AwardXPTimeline {
             while checkIndex < checkIns.count && checkIns[checkIndex].date == date {
                 let check = checkIns[checkIndex]
                 checkIndex += 1
-                if let week = calendar.dateInterval(of: .weekOfYear, for: check.date)?.start,
-                   checkWeeks.insert(week).inserted { xp += 40 }
+                if checkWeeks.insert(rewardWeeks.start(of: check.date)).inserted { xp += 40 }
             }
             while nextLevel <= RewardJourney.thresholds.count && xp >= RewardJourney.thresholds[nextLevel - 1] {
                 levelDates[nextLevel] = date

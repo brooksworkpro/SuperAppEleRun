@@ -14,19 +14,18 @@ enum RewardJourney {
         n == 1 ? 0 : Int((120 * pow(Double(n - 1), 1.95) / 50).rounded()) * 50
     }
 
-    static func xp(workouts: [WorkoutRecord], checkIns: [WeeklyCheckIn], now: Date = .now) -> Int {
-        let calendar = Calendar.current
+    static func xp(workouts: [WorkoutRecord], checkIns: [WeeklyCheckIn], now: Date = .now,
+                   calendar: Calendar = .current) -> Int {
+        let rewardWeeks = RewardWeeks(calendar: calendar)
         let saved = workouts.filter { $0.date <= now && $0.seconds.isFinite && $0.seconds > 0 }
-        let weeks = Dictionary(grouping: saved) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? $0.date }
+        let weeks = Dictionary(grouping: saved) { rewardWeeks.start(of: $0.date) }
         let heart = weeks.values.reduce(0) { sum, runs in
             let minutes = runs.reduce(0.0) { $0 + max(0, $1.heartMinutes) }
             return sum + Int(min(300, minutes)) * 5
         }
         // A single daily participation bonus avoids rewarding repeated short entries.
         let days = Set(saved.filter { $0.seconds >= 600 }.map { calendar.startOfDay(for: $0.date) })
-        let checkWeeks = Set(checkIns.filter { $0.date <= now }.compactMap {
-            calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start
-        })
+        let checkWeeks = Set(checkIns.filter { $0.date <= now }.map { rewardWeeks.start(of: $0.date) })
         return heart + days.count * 25 + checkWeeks.count * 40
     }
 

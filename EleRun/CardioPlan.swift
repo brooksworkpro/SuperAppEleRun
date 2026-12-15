@@ -329,14 +329,14 @@ enum CardioPlanner {
         let day = calendar.startOfDay(for: max(requested, now))
         let intervals = intervalSessions(history)
         func saved(in week: DateInterval) -> Int { intervals.filter { week.contains($0.date) && $0.date <= now }.count }
-        var week = mondayWeek(containing: today, calendar: calendar)
+        var week = MondayWeek.containing(today, calendar: calendar)
         var count = saved(in: week)
         var lastInterval = intervals.first.map { calendar.startOfDay(for: $0.date) }
         var previousWasInterval = history.workouts.first { $0.training?.plan != nil }?.training?.plan?.isInterval ?? false
         var candidate = today
         while candidate <= day {
             if !week.contains(candidate) {
-                week = mondayWeek(containing: candidate, calendar: calendar)
+                week = MondayWeek.containing(candidate, calendar: calendar)
                 count = saved(in: week)
             }
             let scheduled = runDays.contains(calendar.component(.weekday, from: candidate))
@@ -355,14 +355,6 @@ enum CardioPlanner {
             candidate = next
         }
         return false
-    }
-
-    static func mondayWeek(containing date: Date, calendar: Calendar) -> DateInterval {
-        let day = calendar.startOfDay(for: date)
-        let sinceMonday = (calendar.component(.weekday, from: day) + 5) % 7
-        let monday = calendar.date(byAdding: .day, value: -sinceMonday, to: day) ?? day
-        let next = calendar.date(byAdding: .day, value: 7, to: monday) ?? monday.addingTimeInterval(7 * 86_400)
-        return DateInterval(start: monday, end: next)
     }
 
     /// NTNU 4×4 (Helgerud 2007): 4-minute hard efforts with 3-minute easy recoveries between

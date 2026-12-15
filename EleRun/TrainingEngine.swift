@@ -131,7 +131,7 @@ enum TrainingEngine {
         guard CardioPlanner.isIntervalDay(requested, now: now, runDays: Set(config.days), weekly: weekly,
                                           history: history, savedToday: savedToday),
               let phases = CardioPlanner.intervalPhases(kind: kind, main: targetMain, jogCap: cap) else { return nil }
-        let week = CardioPlanner.mondayWeek(containing: max(requested, now), calendar: calendar)
+        let week = MondayWeek.containing(max(requested, now), calendar: calendar)
         let earlier = CardioPlanner.intervalSessions(history).contains { week.contains($0.date) }
         let reason = weekly > 1 && earlier ? "Second interval session this week."
             : weekly > 1 ? "Interval session: two this week." : "Interval session: one a week."

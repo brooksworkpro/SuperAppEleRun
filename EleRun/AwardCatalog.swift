@@ -24,8 +24,17 @@ struct RunBadge: Identifiable {
     }
 
     @MainActor static func badges(store: EleRunStore) -> [RunBadge] {
-        let runs = store.workouts
-        let calendar = Calendar.current
+        badges(workouts: store.workouts, checkIns: store.state.checkIns, fitnessResults: store.fitnessResults,
+               units: store.preferences.units)
+    }
+
+    /// Every medal, from the saved history alone.
+    @MainActor static func badges(workouts runs: [WorkoutRecord], checkIns: [WeeklyCheckIn], fitnessResults: [FitnessResult],
+                                  units: RunUnits, calendar: Calendar = .current) -> [RunBadge] {
+        let earnedLevel = RewardJourney.level(RewardJourney.xp(workouts: runs, checkIns: checkIns, calendar: calendar))
+        let facts = AwardFacts(workouts: runs, checkIns: checkIns, fitnessResults: fitnessResults, units: units,
+                               level: earnedLevel, calendar: calendar)
+        let totalKM = runs.compactMap(\.completedDistanceKM).reduce(0, +)
         var badges: [RunBadge] = []
         let shapes = ["circle.fill", "hexagon.fill", "shield.fill", "star.fill", "seal.fill", "diamond.fill", "app.fill"]
         let colors = [RunStyle.orange, RunStyle.blue, RunStyle.green, RunStyle.purple, Color.pink, Color.yellow]
@@ -36,10 +45,9 @@ struct RunBadge: Identifiable {
                 color: colors[index % colors.count], earned: earned, requirement: requirement, category: category, number: number))
         }
         add("first", "Day One", "shoeprints.fill", "Save your first workout.", !runs.isEmpty)
-        add("check", "Checked In", "checklist", "Complete your first weekly check-in.", !store.state.checkIns.isEmpty)
-        add("measured", "Fitness Result", "gauge.with.dots.needle.67percent", "Save a lab, test, or wearable VO₂max result. Profile estimates don’t count.", !store.fitnessResults.isEmpty, "Heart")
+        add("check", "Checked In", "checklist", "Complete your first weekly check-in.", !checkIns.isEmpty)
+        add("measured", "Fitness Result", "gauge.with.dots.needle.67percent", "Save a lab, test, or wearable VO₂max result. Profile estimates don’t count.", !fitnessResults.isEmpty, "Heart")
         let longest = runs.compactMap(\.distanceKM).max() ?? 0
-        let units = store.preferences.units
         // IDs and physical thresholds remain identical in both display systems.
         for (km, title, label) in [(1.609344, "First Mile", "1"), (5.0, "First 5K", "5K"), (8.04672, "Five Miler", "5mi"),
                                   (10.0, "First 10K", "10K"), (16.09344, "Ten Miler", "10"), (21.0975, "Half Marathon", "½"), (42.195, "Marathoner", "42K")] {
@@ -49,13 +57,13 @@ struct RunBadge: Identifiable {
         }
         for miles in [5, 10, 25, 50, 100, 150, 200, 250, 300, 400, 500] {
             let distance = units.milestoneDistance(Double(miles) * 1.609344)
-            add("miles-\(miles)", "\(distance) Total", "shoeprints.fill", "Accumulate \(distance) across saved workouts, at your own pace.", store.totalKM / 1.609344 >= Double(miles), "Distance", distance)
+            add("miles-\(miles)", "\(distance) Total", "shoeprints.fill", "Accumulate \(distance) across saved workouts, at your own pace.", totalKM / 1.609344 >= Double(miles), "Distance", distance)
         }
         for count in [5, 10, 25, 50, 100, 200] {
             add("runs-\(count)", "\(count) Runs", "figure.run", "Save \(count) workouts. There is no deadline and no speed bonus.", runs.count >= count, "Consistency", "\(count)")
         }
         for count in [4, 12, 26, 52] {
-            add("checks-\(count)", "\(count) Check-ins", "checklist", "Complete a check-in in \(count) different calendar weeks.", store.state.checkIns.count >= count, "Consistency", "\(count)")
+            add("checks-\(count)", "\(count) Check-ins", "checklist", "Complete a check-in in \(count) different calendar weeks.", checkIns.count >= count, "Consistency", "\(count)")
         }
         let minutes = runs.reduce(0) { $0 + $1.seconds / 60 }
         for hours in [10, 24, 50, 100] {
@@ -65,11 +73,9 @@ struct RunBadge: Identifiable {
         for total in [100, 500, 1000, 2500, 5000, 10000] {
             add("heart-\(total)", "\(total.formatted()) Activity Minutes", "heart.fill", "Log \(total.formatted()) activity minutes. Moderate counts once; vigorous twice.", heartMinutes >= Double(total), "Heart", total >= 1000 ? "\(total / 1000)K" : "\(total)")
         }
-        let weekly = Dictionary(grouping: runs) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? calendar.startOfDay(for: $0.date) }
-        let bestWeek = weekly.values.map { $0.reduce(0) { $0 + $1.heartMinutes } }.max() ?? 0
-        add("week", "Active Week", "heart.fill", "Log 150 activity minutes in a calendar week. Moderate counts once; vigorous twice.", bestWeek >= 150, "Heart", "150")
+        add("week", "Active Week", "heart.fill", "Log 150 activity minutes in a calendar week. Moderate counts once; vigorous twice.", facts.bestWeek >= 150, "Heart", "150")
         for level in [3, 5, 10, 12, 15, 20, 25, 30] {
-            add("level-\(level)", level == 3 ? "Warming Up" : "Level \(level)", "chevron.up", "Reach level \(level) through saved workouts and check-ins.", store.level >= level, "Consistency", "\(level)")
+            add("level-\(level)", level == 3 ? "Warming Up" : "Level \(level)", "chevron.up", "Reach level \(level) through saved workouts and check-ins.", earnedLevel >= level, "Consistency", "\(level)")
         }
         add("weekend", "Weekend Warrior", "sun.max.fill", "Save an activity on Saturday or Sunday.", runs.contains { calendar.isDateInWeekend($0.date) })
         add("morning", "Early Riser", "sunrise.fill", "Save a workout starting from 5 am to before 9 am.", runs.contains { (5..<9).contains(calendar.component(.hour, from: $0.date)) })
@@ -84,7 +90,6 @@ struct RunBadge: Identifiable {
         let gaps = zip(ordered, ordered.dropFirst()).map { pair in calendar.dateComponents([.day], from: pair.0.date, to: pair.1.date).day ?? 0 }
         add("back", "Back at It", "arrow.uturn.up", "Save a workout after a gap of at least 7 days.", gaps.contains { $0 >= 7 }, "Comebacks")
         add("comeback", "The Comeback", "arrow.counterclockwise", "Save a workout after a gap of at least 30 days.", gaps.contains { $0 >= 30 }, "Comebacks")
-        let facts = AwardFacts(store: store)
         return badges.sorted { $0.earned && !$1.earned }.map { facts.applying(to: $0) }
     }
 

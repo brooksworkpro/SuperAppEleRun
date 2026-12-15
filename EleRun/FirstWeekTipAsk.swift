@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension EleRunStore {
-    /// Calendar-week consistency, using the same completion threshold as training,
+    /// Monday to Sunday consistency, using the same completion threshold as training,
     /// but deliberately ignoring ratings. No activity, plan or reward is changed.
     func qualifiesForFirstWeekTipAsk(after workoutID: UUID, hasTipped: Bool) -> Bool {
         guard !state.isDemo, state.activeSession == nil, !hasTipped,
@@ -17,12 +17,10 @@ extension EleRunStore {
             return (training.plan?.totalSeconds ?? training.plannedSeconds) > 0
         }
         guard planned.contains(where: { $0.id == workoutID }), history.completed(saved) else { return false }
-        let groups = Dictionary(grouping: planned) {
-            calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? calendar.startOfDay(for: $0.date)
-        }
+        let groups = Dictionary(grouping: planned) { MondayWeek.containing($0.date, calendar: calendar).start }
         for start in groups.keys.sorted() {
-            guard let sessions = groups[start],
-                  let interval = calendar.dateInterval(of: .weekOfYear, for: start) else { continue }
+            guard let sessions = groups[start] else { continue }
+            let interval = MondayWeek.containing(start, calendar: calendar)
             // A saved plan keeps that week's schedule even if today's settings change.
             let days = sessions.sorted { $0.date > $1.date }.compactMap { $0.training?.plan?.configuration?.days }.first ?? runDays
             var cursor = calendar.startOfDay(for: interval.start)

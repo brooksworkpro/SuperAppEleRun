@@ -203,7 +203,7 @@ enum CardioPlanChecks {
         // Every session here is finished: Raise begins with the last Build session.
         let firstRaise = sessions.firstIndex { $0.plan.cardioPhase != .build }
         let raiseBegan = firstRaise.flatMap { $0 > 0 ? sessions[$0 - 1].date : nil } ?? .distantPast
-        let weeks = Dictionary(grouping: sessions) { CardioPlanner.mondayWeek(containing: $0.date, calendar: calendar).start }
+        let weeks = Dictionary(grouping: sessions) { MondayWeek.containing($0.date, calendar: calendar).start }
         for (_, week) in weeks {
             let count = week.filter { $0.plan.isInterval }.count
             #expect(count <= 2, "At most two interval sessions a week: \(label)")
@@ -254,7 +254,7 @@ enum CardioPlanChecks {
         let hard = try simulate(fitness: .unfit, level: .twentyMinutes, trend: .same, now: now, intervalFeeling: .hard)
         let calendar = Calendar.current
         let byWeek = Dictionary(grouping: hard.sessions.filter { $0.plan.isInterval }) {
-            CardioPlanner.mondayWeek(containing: $0.date, calendar: calendar).start
+            MondayWeek.containing($0.date, calendar: calendar).start
         }
         #expect(byWeek.values.allSatisfy { $0.count <= 1 }, "Hard-rated intervals keep one a week")
         #expect(!hard.sessions.isEmpty, "Hard case ran")

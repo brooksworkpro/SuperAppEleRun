@@ -134,15 +134,11 @@ final class EleRunStore {
         guard let vo2 = currentVO2 else { return nil }
         return FitnessScience.cardioAge(vo2max: vo2, sex: profile.referenceSex)
     }
-    var weekInterval: DateInterval {
-        Calendar.current.dateInterval(of: .weekOfYear, for: Date())!
-    }
+    /// This week, Monday to Sunday, everywhere the app says "this week".
+    var weekInterval: DateInterval { MondayWeek.containing(.now) }
     var weekActivityDays: [Date] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
-        let daysSinceMonday = (calendar.component(.weekday, from: today) + 5) % 7
-        guard let monday = calendar.date(byAdding: .day, value: -daysSinceMonday, to: today) else { return [] }
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
+        let monday = weekInterval.start
+        return (0..<7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: monday) }
     }
     var weekWorkouts: [WorkoutRecord] {
         let calendar = Calendar.current
@@ -153,7 +149,7 @@ final class EleRunStore {
         weekWorkouts.reduce(0) { $0 + $1.heartMinutes }
     }
     var currentCheckIn: WeeklyCheckIn? {
-        state.checkIns.first { weekInterval.contains($0.date) }
+        state.latestCheckIn(in: weekInterval)
     }
     var safetyHold: Bool { TrainingEngine.hasWarningSymptoms(state: state, at: .now) }
 
@@ -770,8 +766,7 @@ final class EleRunStore {
     @discardableResult
     func saveCheckIn(_ checkIn: WeeklyCheckIn) -> Bool {
         var next = state
-        next.checkIns.removeAll { weekInterval.contains($0.date) }
-        next.checkIns.append(checkIn)
+        next.saveCheckIn(checkIn)
         if let weight = checkIn.weightKG { next.profile.weightKG = weight }
         if let waist = checkIn.waistInches { next.profile.waistInches = waist }
         if let systolic = checkIn.systolic, let diastolic = checkIn.diastolic {
@@ -1142,6 +1137,19 @@ final class EleRunStore {
                 vo2max: value, source: "Sample fitness result")
         }
         return result
+    }
+}
+
+extension SavedState {
+    func latestCheckIn(in week: DateInterval) -> WeeklyCheckIn? {
+        checkIns.filter { $0.date >= week.start && $0.date < week.end }.max { $0.date < $1.date }
+    }
+
+    /// Adds a check-in or updates the saved one with the same ID. Other check-ins always stay,
+    /// also when two fall in one week (as they can from when the week began on Sunday).
+    mutating func saveCheckIn(_ checkIn: WeeklyCheckIn) {
+        checkIns.removeAll { $0.id == checkIn.id }
+        checkIns.append(checkIn)
     }
 }
 

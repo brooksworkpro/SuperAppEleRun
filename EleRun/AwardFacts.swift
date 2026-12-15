@@ -7,15 +7,19 @@ import Foundation
     let fitness: [FitnessResult]
     let units: RunUnits
     let level: Int
-    private let calendar = Calendar.current
+    private let calendar: Calendar
+    private let rewardWeeks: RewardWeeks
     private var levelDates: [Int: Date] = [:]
 
-    init(store: EleRunStore) {
-        runs = store.workouts.sorted { $0.date < $1.date }
-        checks = store.state.checkIns.sorted { $0.date < $1.date }
-        fitness = store.fitnessResults
-        units = store.preferences.units; level = store.level
-        levelDates = AwardXPTimeline(workouts: runs, checkIns: checks).levelDates
+    init(workouts: [WorkoutRecord], checkIns: [WeeklyCheckIn], fitnessResults: [FitnessResult], units: RunUnits,
+         level: Int, calendar: Calendar = .current) {
+        runs = workouts.sorted { $0.date < $1.date }
+        checks = checkIns.sorted { $0.date < $1.date }
+        fitness = fitnessResults
+        self.units = units; self.level = level
+        self.calendar = calendar
+        rewardWeeks = RewardWeeks(calendar: calendar)
+        levelDates = AwardXPTimeline(workouts: runs, checkIns: checks, calendar: calendar).levelDates
     }
     func applying(to badge: RunBadge) -> RunBadge {
         var result = badge
@@ -33,8 +37,9 @@ import Foundation
         return nil
     }
     private func threshold(_ id: String, prefix: String) -> Double? { Double(id.dropFirst(prefix.count)) }
-    private var bestWeek: Double {
-        Dictionary(grouping: runs) { calendar.dateInterval(of: .weekOfYear, for: $0.date)?.start ?? calendar.startOfDay(for: $0.date) }
+    /// Most activity minutes in one reward week: the Active Week medal.
+    var bestWeek: Double {
+        Dictionary(grouping: runs) { rewardWeeks.start(of: $0.date) }
             .values.map { $0.reduce(0) { $0 + $1.heartMinutes } }.max() ?? 0
     }
     private func singleKM(_ id: String) -> Double? {
@@ -54,7 +59,7 @@ import Foundation
         if id == "week" {
             var weeks: [Date: Double] = [:]
             for run in runs {
-                let week = calendar.dateInterval(of: .weekOfYear, for: run.date)?.start ?? calendar.startOfDay(for: run.date)
+                let week = rewardWeeks.start(of: run.date)
                 weeks[week, default: 0] += run.heartMinutes
                 if weeks[week, default: 0] >= 150 { return run.date }
             }
