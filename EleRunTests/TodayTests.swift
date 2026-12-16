@@ -170,7 +170,7 @@ import Testing
         #expect(TodayReading.WeekSessions(days: 1, planned: 1).text == "1 of 1 session")
     }
 
-    // MARK: The dial
+    // MARK: The cardio age
 
     @Test static func whatMovesTheNumber() {
         let now = day(0)

@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct FirstRunPage<Content: View, Actions: View>: View {
-    var ambientOpacity = 1.0
     @ViewBuilder let content: Content
     @ViewBuilder let actions: Actions
     var body: some View {
@@ -11,7 +10,7 @@ struct FirstRunPage<Content: View, Actions: View>: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollBounceBehavior(.basedOnSize)
-        .background(alignment: .top) { AmbientGlow().opacity(ambientOpacity) }
+        .background(alignment: .top) { AmbientGlow() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             actions.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 12)
                 .frame(maxWidth: 608).frame(maxWidth: .infinity)

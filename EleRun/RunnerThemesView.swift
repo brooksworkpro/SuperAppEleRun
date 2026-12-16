@@ -103,102 +103,33 @@ private struct ThemeSwatch: View {
     }
 }
 
+/// Today's climb in the evening, in the previewed colorway.
 struct RunnerThemePreview: View {
     @Environment(EleRunStore.self) private var store
     let theme: AppColorway
-    @State private var palette: BrandPalette
-    init(theme: AppColorway) {
-        self.theme = theme
+    private static let height: CGFloat = 308
+    private var palette: BrandPalette {
         let palette = BrandPalette()
         palette.name = theme.id
-        _palette = State(initialValue: palette)
-    }
-    private var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        let time = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"
-        return store.displayName.isEmpty ? time : "\(time), \(store.displayName)"
+        return palette
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(greeting).font(.footnote.weight(.semibold)).foregroundStyle(RunStyle.primaryText)
-            ThemePreviewGauge(palette: palette, cardioAge: store.cardioAge, realAge: store.profile.age)
-                .frame(width: 200, height: 160).frame(maxWidth: .infinity)
-            intervals
+        let palette = palette
+        GeometryReader { geometry in
+            let scale = geometry.size.width / ClimbTrail.shared.space[0]
+            ClimbScene(time: .evening, age: store.cardioAge, palette: palette, lift: 154 * scale, pictureWidth: geometry.size.width)
+        }
+        .frame(height: Self.height)
+        .overlay(alignment: .bottom) {
             Text("Start").font(.footnote.weight(.semibold)).foregroundStyle(palette.actionLabel)
                 .frame(maxWidth: .infinity, minHeight: 40).background(palette.accent, in: Capsule())
-                .shadow(color: palette.accent.opacity(0.35), radius: 12, y: 4)
-        }.padding(16)
-            .background { previewBackground }
-            .clipShape(RoundedRectangle(cornerRadius: 28))
-            .overlay(RoundedRectangle(cornerRadius: 28)
-                .strokeBorder(palette.isSignature ? .white.opacity(0.1) : palette.accent.opacity(0.3), lineWidth: 1))
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Preview of Today in \(theme.name), \(palette.isSignature ? "the Signature look" : "a Colorway look").")
-    }
-    private var previewBackground: some View {
-        GeometryReader { geometry in
-            ZStack {
-                Color.black
-                if palette.isSignature {
-                    glow(palette.accent, opacity: 0.32, size: 340).position(x: geometry.size.width - 30, y: 20)
-                    glow(palette.goal, opacity: 0.24, size: 300).position(x: 10, y: 170)
-                } else {
-                    glow(palette.accent, opacity: 0.42, size: 460).position(x: 35, y: 20)
-                }
-            }
-        }.accessibilityHidden(true)
-    }
-    private func glow(_ color: Color, opacity: Double, size: CGFloat) -> some View {
-        Circle().fill(RadialGradient(colors: [color.opacity(opacity), .clear], center: .center,
-                                     startRadius: 0, endRadius: size / 2)).frame(width: size, height: size)
-    }
-    private var intervals: some View {
-        GeometryReader { geometry in
-            let available = max(0, geometry.size.width - 26)
-            HStack(spacing: 2) {
-                ForEach(0..<14, id: \.self) { index in
-                    let edge = index == 0 || index == 13
-                    let jog = index.isMultiple(of: 2) == false
-                    let duration = edge ? 5.0 : jog ? 1.0 : 1.5
-                    Capsule().fill(edge ? palette.warmUp : jog ? palette.accent : palette.walk)
-                        .frame(width: available * duration / 25)
-                }
-            }
-        }.frame(height: 10).accessibilityHidden(true)
-    }
-}
-
-private struct ThemePreviewGauge: View {
-    let palette: BrandPalette
-    let cardioAge: Double?
-    let realAge: Int
-    private var age: Double? { cardioAge.flatMap { $0.isFinite ? $0.rounded() : nil } }
-    var body: some View {
-        ZStack {
-            GaugeArc(start: 25, end: 75).stroke(palette.neutral(0x1C1C1F), style: stroke)
-            GaugeArc(start: 25, end: Double(realAge)).stroke(palette.goal.opacity(0.45), style: stroke)
-                .shadow(color: palette.goal.opacity(0.35), radius: 6)
-            if let age {
-                gap(age)
-                Text(FitnessScience.ageLabel(age)).font(.system(size: 56, weight: .ultraLight))
-                    .foregroundStyle(RunStyle.primaryText).monospacedDigit().position(x: 100, y: 97)
-                Circle().fill(palette.accent).frame(width: 12, height: 12)
-                    .overlay(Circle().stroke(.black, lineWidth: 2))
-                    .position(GaugeGeometry.point(age: age, width: 200))
-            }
-            Circle().fill(.white).frame(width: 9, height: 9).overlay(Circle().stroke(.black, lineWidth: 2))
-                .position(GaugeGeometry.point(age: Double(realAge), width: 200))
-        }.accessibilityHidden(true)
-    }
-    private var stroke: StrokeStyle { StrokeStyle(lineWidth: 7, lineCap: .round) }
-    private func gap(_ age: Double) -> some View {
-        let colors: [Color] = palette.isSignature ? [palette.goal, .white.opacity(0.8), palette.accent]
-            : [palette.light, palette.accent, palette.deep]
-        let gradient = AngularGradient(colors: age >= Double(realAge) ? colors : colors.reversed(),
-            center: UnitPoint(x: 0.5, y: 0.625),
-            startAngle: .degrees(GaugeGeometry.angle(min(Double(realAge), age))),
-            endAngle: .degrees(GaugeGeometry.angle(max(Double(realAge), age))))
-        return GaugeArc(start: Double(realAge), end: age).stroke(gradient, style: stroke)
-            .shadow(color: palette.accent.opacity(0.3), radius: 6)
+                .shadow(color: palette.accent.opacity(0.35), radius: 12, y: 4).padding(Space.x16)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .overlay(RoundedRectangle(cornerRadius: 28)
+            .strokeBorder(palette.isSignature ? .white.opacity(0.1) : palette.accent.opacity(0.3), lineWidth: 1))
+        .contentShape(.accessibility, Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Preview of Today in \(theme.name), \(palette.isSignature ? "the Signature look" : "a Colorway look").")
     }
 }

@@ -36,7 +36,7 @@ struct ClimbTrail: Decodable, Sendable {
         let glowOpacity: Double
     }
     struct Number: Decodable, Sendable {
-        let centerX, top, bottom, threeCharacterWidth, threeCharacterBottom, glowRadius: Double
+        let centerX, top, bottom, glowRadius: Double
         let morning, day, evening, night: Tone
         func tone(_ time: ClimbTime) -> Tone {
             switch time {

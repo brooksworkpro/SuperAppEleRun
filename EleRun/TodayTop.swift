@@ -1,42 +1,10 @@
 import SwiftUI
 
-/// Where things stand on Today before any scrolling, in points from the bottom of the status bar.
-struct TodayLayout: Equatable {
-    /// The room between the status bar and the tab bar, and the status bar's own height.
-    var size: CGSize
-    var statusBar: CGFloat
-    /// The panel with "Why this session" closed.
-    var panel: CGFloat
-    /// The top row and the lines over the number.
-    var header: CGFloat
-
-    static let gap: CGFloat = 16
-    static let most: CGFloat = 60
-    /// In the scene's 402 × 874 space: the panel never covers the number or the goal label.
-    private static let clear: CGFloat = 392
-    private static let number: (top: CGFloat, bottom: CGFloat) = (181, 337)
-
-    var scale: CGFloat { size.width / 402 }
-    private var room: CGFloat { size.height - Self.gap - panel }
-    /// On a short screen the scene moves up, as far as the lines over the number allow.
-    var lift: CGFloat {
-        let wanted = Self.clear * scale - statusBar - room
-        let allowed = Self.number.top * scale - statusBar - header
-        return max(0, min(Self.most, wanted, allowed))
-    }
-    var panelTop: CGFloat { max(room, onPage(Self.clear)) }
-    var numberTop: CGFloat { onPage(Self.number.top) }
-    var numberHeight: CGFloat { (Self.number.bottom - Self.number.top) * scale }
-    var goal: CGPoint { CGPoint(x: 289 * scale, y: onPage(365)) }
-
-    private func onPage(_ y: CGFloat) -> CGFloat { y * scale - lift - statusBar }
-}
-
 /// The part of Today over the scene: the date or what needs attention, the week's count, and the
 /// lines over the cardio age. The number and the goal label themselves belong to the scene.
 struct TodayTop: View {
     @Environment(EleRunStore.self) private var store
-    let layout: TodayLayout
+    let layout: ClimbLayout
     let corner: TodayReading.Corner
     let scroll: ClimbScroll
     let showWeek: () -> Void

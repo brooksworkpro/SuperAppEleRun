@@ -49,7 +49,7 @@ struct HomeView: View {
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
-                let layout = TodayLayout(size: geometry.size, statusBar: geometry.safeAreaInsets.top,
+                let layout = ClimbLayout(size: geometry.size, statusBar: geometry.safeAreaInsets.top,
                                          panel: panelHeight, header: headerHeight)
                 ScrollViewReader { reader in
                     ScrollView { content(layout, reader: reader) }
@@ -118,7 +118,7 @@ struct HomeView: View {
 
     // MARK: The page
 
-    private func content(_ layout: TodayLayout, reader: ScrollViewProxy) -> some View {
+    private func content(_ layout: ClimbLayout, reader: ScrollViewProxy) -> some View {
         VStack(spacing: Space.x12) {
             VStack(spacing: 0) {
                 TodayTop(layout: layout, corner: store.todayCorner, scroll: scroll,
@@ -131,7 +131,7 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, Space.x12)
                     .overlay(alignment: .bottom) {
-                        Color.clear.frame(height: 1).alignmentGuide(.bottom) { $0[.bottom] - TodayLayout.gap }.id("panelEnd")
+                        Color.clear.frame(height: 1).alignmentGuide(.bottom) { $0[.bottom] - ClimbLayout.gap }.id("panelEnd")
                     }
             }
             VStack(spacing: Space.x12) {

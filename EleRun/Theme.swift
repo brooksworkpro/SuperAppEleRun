@@ -105,9 +105,6 @@ enum RunStyle {
     @MainActor static var goal: Color { BrandPalette.shared.goal }
     @MainActor static var positiveText: Color { goal }
     @MainActor static var measuredNumber: Color { isSignature ? goal : orange }
-    @MainActor static var gapColors: [Color] {
-        isSignature ? [goal, .white.opacity(0.8), orange] : [BrandPalette.shared.light, orange, BrandPalette.shared.deep]
-    }
     @MainActor static func phase(_ kind: PhaseKind) -> Color {
         switch kind {
         case .jog: jog

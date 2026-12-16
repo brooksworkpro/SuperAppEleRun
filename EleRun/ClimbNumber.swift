@@ -19,16 +19,22 @@ struct ClimbNumber: View, Animatable {
         set { if value != nil { value = newValue } }
     }
 
+    /// Digits only, so the number stays centered: 25 and 75 carry no “≤” or “+” here. VoiceOver
+    /// and the small labels still say them (`FitnessScience.ageLabel`).
+    nonisolated static func digits(_ value: Double?) -> String {
+        value.map { "\(Int(min(75, max(25, $0)).rounded()))" } ?? "?"
+    }
+
     var body: some View {
         let number = ClimbTrail.shared.number, tone = number.tone(time)
-        let glyphs = ClimbGlyphs(value.map(FitnessScience.ageLabel) ?? "?")
+        let glyphs = ClimbGlyphs(Self.digits(value))
         // The colors run over the digits and a little room above and below them.
-        let room = (glyphs.bottom - glyphs.top) * 0.1875
+        let room = (number.bottom - number.top) * 0.1875
         let height = ClimbTrail.shared.space[1]
         glyphs
             .fill(LinearGradient(stops: zip(tone.colors, tone.stops).map { Gradient.Stop(color: Color(hexString: $0), location: $1) },
-                                 startPoint: UnitPoint(x: 0.5, y: (glyphs.top - room) / height),
-                                 endPoint: UnitPoint(x: 0.5, y: (glyphs.bottom + room) / height)))
+                                 startPoint: UnitPoint(x: 0.5, y: (number.top - room) / height),
+                                 endPoint: UnitPoint(x: 0.5, y: (number.bottom + room) / height)))
             .frame(width: ClimbTrail.shared.space[0] * scale, height: height * scale)
             .shadow(color: Color(hexString: tone.glow).opacity(tone.glowOpacity), radius: number.glowRadius * scale)
             .accessibilityHidden(true)
@@ -36,10 +42,8 @@ struct ClimbNumber: View, Animatable {
 }
 
 /// The digits as outlines, so their place and height are exact: 156 tall from y 181 to y 337,
-/// centered on the summit. The question mark leaves its dot to the summit.
-private struct ClimbGlyphs: Shape {
-    let top: CGFloat
-    let bottom: CGFloat
+/// what shows of them centered on the summit. The question mark leaves its dot to the summit.
+struct ClimbGlyphs: Shape {
     private let outline: Path
 
     init(_ text: String) {
@@ -62,20 +66,14 @@ private struct ClimbGlyphs: Shape {
                 x += advance.width - 8
             }
         }
-        x += 8
         if text == "?", let mark = path.componentsSeparated().min(by: { $0.boundingBox.minY < $1.boundingBox.minY }),
            let dot = path.componentsSeparated().max(by: { $0.boundingBox.minY < $1.boundingBox.minY }) {
             var place = CGAffineTransform(translationX: number.centerX - dot.boundingBox.midX, y: number.bottom)
             outline = Path(mark.copy(using: &place) ?? mark)
-            (top, bottom) = (number.top, number.bottom)
             return
         }
-        // "≤25" and "75+" shrink to fit and end a little higher, so the middle digit stays readable.
-        let long = text.count > 2
-        let shrink = long ? min(1, number.threeCharacterWidth / max(1, path.boundingBox.width)) : 1
-        bottom = long ? number.threeCharacterBottom : number.bottom
-        top = bottom - height * shrink
-        var place = CGAffineTransform(translationX: number.centerX - x * shrink / 2, y: bottom).scaledBy(x: shrink, y: shrink)
+        // Centered on the ink, not on the digits' equal widths: a 1 is narrow, so “41” would sit to the left.
+        var place = CGAffineTransform(translationX: number.centerX - path.boundingBoxOfPath.midX, y: number.bottom)
         outline = Path(path.copy(using: &place) ?? path)
     }
 

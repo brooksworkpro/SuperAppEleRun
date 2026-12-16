@@ -83,14 +83,8 @@ struct CardioRevealReading {
         case .higher: return "Results vary with sleep, heat and pacing. Your trend matters more than one test."
         }
     }
-    var symbol: String {
-        switch kind {
-        case .goalZone: "sparkles"
-        case .first: "checkmark.circle"
-        case .different: "arrow.triangle.branch"
-        case .lower: "arrow.down"
-        case .steady: "equal"
-        case .higher: "arrow.up"
-        }
+    /// Over the number: “Was 57”, or “Estimate 57” when only the profile came before.
+    var previousLine: String? {
+        previous.map { "\(previousIsProfile ? "Estimate" : "Was") \(FitnessScience.ageLabel($0))" }
     }
 }

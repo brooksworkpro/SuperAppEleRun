@@ -76,8 +76,13 @@ struct ClimbScene: View {
     var filled: () -> Void = { }
     /// Points the scene moves up to make room on a short screen.
     var lift: CGFloat = 0
-    /// Points the number waits below its place, behind the mountain.
+    /// Points the number waits below its place, behind the mountain, and how much of it shows.
     var numberDrop: CGFloat = 0
+    var numberOpacity = 1.0
+    /// Each change lets the number swell once, as it lands.
+    var numberPops = 0
+    /// Smaller pictures of its own, for the theme preview. Nil shares the full-size ones.
+    var pictureWidth: CGFloat? = nil
     var scroll: ClimbScroll? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -88,7 +93,13 @@ struct ClimbScene: View {
     @State private var unfilled: CGImage?
     @State private var blurred: CGImage?
 
-    private var isReady: Bool { pictures != nil && light != nil }
+    /// Pictures another screen already decoded show from the first frame.
+    private var shown: ClimbPictures.Pair? {
+        if let pictures { return pictures }
+        guard pictureWidth == nil, let current = ClimbPictures.shared.current, current.time == time else { return nil }
+        return current
+    }
+    private var isReady: Bool { shown != nil && (light != nil || lighting == .unlit) }
     private struct Blur: Equatable {
         let pictures: ClimbPictures.Pair?
         let light: CGImage?
@@ -108,6 +119,7 @@ struct ClimbScene: View {
                     }
                     .offset(y: -lift)
                     // Never half drawn: the scene shows once its pictures and its light are ready.
+                    // An unlit trail fades in a moment later instead of holding the scene back.
                     .opacity(isReady ? 1 : 0).animation(.easeOut(duration: 0.25), value: isReady)
                 if let scroll { ClimbDimming(scroll: scroll, blurred: reduceMotion ? nil : blurred, lift: lift, scale: scale) }
             }
@@ -115,7 +127,9 @@ struct ClimbScene: View {
         }
         .allowsHitTesting(false).accessibilityHidden(true)
         .task(id: time) {
-            guard let pair = await ClimbPictures.shared.load(time), !Task.isCancelled else { return }
+            let loaded = if let pictureWidth { await ClimbPictures.decode(time, width: pictureWidth) }
+                else { await ClimbPictures.shared.load(time) }
+            guard let pair = loaded, !Task.isCancelled else { return }
             withAnimation(pictures == nil ? nil : .easeInOut(duration: 0.8)) {
                 earlier = pictures
                 pictures = pair
@@ -125,7 +139,8 @@ struct ClimbScene: View {
         }
         .task(id: recipe(lighting)) {
             let image = await ClimbLight.image(recipe(lighting))
-            if !Task.isCancelled { light = image }
+            guard !Task.isCancelled else { return }
+            withAnimation(light == nil && lighting == .unlit ? .easeOut(duration: 0.25) : nil) { light = image }
         }
         .task(id: fill != .none) {
             unfilled = fill != .none ? await ClimbLight.image(recipe(.unfilled)) : nil
@@ -141,7 +156,11 @@ struct ClimbScene: View {
     private func recipe(_ lighting: ClimbLighting) -> ClimbLight.Recipe {
         var lit = lighting
         lit.marker = nil
-        return ClimbLight.Recipe(lighting: lit, warmUp: palette.warmUp.hex, walk: palette.walk.hex, jog: palette.hex, width: 880)
+        // Only the colors it uses, so an unlit trail is the same picture in every colorway.
+        let tints = Set(lit.stretches.map(\.tint) + [lit.lead.tint])
+        func hex(_ tint: ClimbStretch.Tint, _ color: Color) -> UInt32 { tints.contains(tint) ? color.hex : 0 }
+        return ClimbLight.Recipe(lighting: lit, warmUp: hex(.warmUp, palette.warmUp), walk: hex(.walk, palette.walk),
+                                 jog: hex(.jog, palette.accent), width: 880)
     }
 
     /// The new sky fades in over the old one, which stays solid underneath. Two half-transparent
@@ -149,8 +168,8 @@ struct ClimbScene: View {
     private func crossfade(@ViewBuilder _ layer: (ClimbPictures.Pair) -> some View) -> some View {
         ZStack(alignment: .topLeading) {
             if let earlier { layer(earlier).transition(.identity) }
-            if let pictures {
-                layer(pictures).id(pictures.time).transition(.asymmetric(insertion: .opacity, removal: .identity))
+            if let shown {
+                layer(shown).id(shown.time).transition(.asymmetric(insertion: .opacity, removal: .identity))
             }
         }
     }
@@ -161,7 +180,8 @@ struct ClimbScene: View {
         return ZStack(alignment: .topLeading) {
             crossfade { Image(uiImage: $0.sky).resizable().scaledToFit().frame(width: width) }
             crossfade {
-                ClimbNumberLayer(value: age, time: $0.time, scale: scale, drop: numberDrop, scroll: reduceMotion ? nil : scroll)
+                ClimbNumberLayer(value: age, time: $0.time, scale: scale, drop: numberDrop, pops: numberPops,
+                                 scroll: reduceMotion ? nil : scroll).opacity(numberOpacity)
             }
             crossfade { Image(uiImage: $0.mountain).resizable().frame(width: width, height: trail.space[1] * scale) }
             ClimbTrailLight(light: light, unfilled: unfilled, fill: fill, lighting: lighting, scale: scale, filled: filled)
@@ -184,9 +204,18 @@ private struct ClimbNumberLayer: View {
     let time: ClimbTime
     let scale: CGFloat
     let drop: CGFloat
+    let pops: Int
     let scroll: ClimbScroll?
+    /// The middle of the digits.
+    private static let middle = UnitPoint(x: 205.8 / 402, y: 259.0 / 874)
     var body: some View {
         ClimbNumber(value: value, time: time, scale: scale)
+            .keyframeAnimator(initialValue: 1.0, trigger: pops) { number, size in
+                number.scaleEffect(size, anchor: Self.middle)
+            } keyframes: { _ in
+                CubicKeyframe(1.07, duration: 0.18)
+                CubicKeyframe(1.0, duration: 0.32)
+            }
             .offset(y: drop * scale - (scroll?.offset ?? 0) / 2)
             .opacity(1 - (scroll?.progress ?? 0))
     }

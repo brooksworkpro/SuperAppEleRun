@@ -27,7 +27,7 @@ struct RunnerCustomizer: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 if section == .themes {
-                    ZStack { RunnerThemePreview(theme: theme).id(theme.id).transition(.opacity) }
+                    RunnerThemePreview(theme: theme)
                         .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: previewTheme)
                 } else { runnerHeader }
                 sectionSwitcher

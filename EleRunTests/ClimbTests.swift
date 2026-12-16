@@ -141,6 +141,40 @@ import Testing
                 == "Cardio age 42, profile estimate, right at your age.")
     }
 
+    /// Digits only, with what shows of them centered on the summit at both ends of the range too.
+    @Test static func numberIsCentered() {
+        #expect(ClimbNumber.digits(25) == "25" && ClimbNumber.digits(19) == "25" && ClimbNumber.digits(75) == "75" && ClimbNumber.digits(82) == "75")
+        #expect(ClimbNumber.digits(53.6) == "54" && ClimbNumber.digits(nil) == "?")
+        let trail = ClimbTrail.shared
+        for text in ["25", "41", "54", "75"] {
+            let shown = ClimbGlyphs(text).path(in: CGRect(x: 0, y: 0, width: trail.space[0], height: trail.space[1])).boundingRect
+            #expect(abs(shown.midX - trail.number.centerX) < 0.5, "\(text) is off center")
+            #expect(abs(shown.minY - trail.number.top) < 4 && abs(shown.maxY - trail.number.bottom) < 4, "\(text) is off its height")
+        }
+    }
+
+    /// The six things a fitness check can say, and the line over the number.
+    @Test static func checkReveals() {
+        var profile = RunnerProfile(name: "Sam", age: 42, referenceSex: .female, heightCM: 170, weightKG: 70, waistInches: 33, restingHR: 62, homeElevationM: 0)
+        profile.ageSetAt = .now
+        // For women, VO₂max 40, 38.4, 34.4 and 31.1 are cardio ages 35, 45, 55 and 65.
+        func reading(from old: Double?, to new: Double, oldSource: String = "Lab test") -> CardioRevealReading? {
+            let result = FitnessResult(date: .now.addingTimeInterval(-60), vo2max: new, source: "Lab test")
+            let earlier = old.map { FitnessResult(date: .now.addingTimeInterval(-86_400 * 40), vo2max: $0, source: oldSource) }
+            return CardioRevealReading(result: result, milestone: nil, history: [earlier, result].compactMap { $0 }, profile: profile,
+                                       previousAge: 60, previousWasProfile: earlier == nil, referenceSex: .female)
+        }
+        func expect(_ reading: CardioRevealReading?, _ kind: CardioRevealReading.Kind, _ chip: String, over line: String) {
+            #expect(reading?.kind == kind && reading?.chip == chip && reading?.previousLine == line)
+        }
+        expect(reading(from: 38.4, to: 40), .goalZone, "In your goal zone", over: "Was 45")
+        expect(reading(from: nil, to: 34.4), .first, "Your first measured number", over: "Estimate 60")
+        expect(reading(from: 31.1, to: 34.4, oldSource: "Watch"), .different, "New baseline · different test", over: "Was 65")
+        expect(reading(from: 31.1, to: 34.4), .lower, "10 years younger than your last check", over: "Was 65")
+        expect(reading(from: 34.4, to: 34.4), .steady, "About the same as your last check", over: "Was 55")
+        expect(reading(from: 34.4, to: 31.1), .higher, "10 years higher than your last check", over: "Was 55")
+    }
+
     @Test static func restDayShowsTheNextSession() {
         // Tuesday, December 1, 2026, for a Monday, Wednesday, Friday runner.
         func next(_ state: SavedState, _ offset: Int) -> String {
