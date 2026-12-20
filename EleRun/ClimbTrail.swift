@@ -101,6 +101,40 @@ struct ClimbLighting: Hashable, Sendable {
     /// Where the white dot stands, when there is one.
     var marker: Double?
 
+    /// The glass panel can hide the first few switchbacks on shorter phones.
+    /// Fit the same phase proportions *above* its rim, leaving the summit ahead.
+    /// All positions are expressed in the artwork's normalized trail coordinates.
+    func visible(above panelY: Double, trail: ClimbTrail = .shared) -> Self {
+        guard panelY.isFinite, !stretches.isEmpty, lead.tint != .white, start == 0,
+              let lastHidden = trail.trail.lastIndex(where: { $0.y > panelY - 14 }) else { return self }
+        let first = min(lastHidden + 1, trail.trail.count - 2)
+        let offset = Double(first) / Double(trail.trail.count - 1)
+        func place(_ phase: Double) -> Double { offset + (1 - offset) * phase }
+        var fitted = self
+        fitted.stretches = stretches.map {
+            ClimbStretch(from: place($0.from), to: place($0.to), tint: $0.tint, strength: $0.strength)
+        }
+        fitted.marker = marker.map(place)
+        return fitted
+    }
+
+    var start: Double { stretches.first?.from ?? 0 }
+    var finish: Double { stretches.last { $0.tint != .white }?.to ?? 0 }
+
+    /// The active-time clock is separate from the expensive lighting. Pauses
+    /// freeze the marker and resuming preserves the time already earned.
+    static func runningInterval(_ session: ActiveSession) -> DateInterval? {
+        let duration = session.totalSeconds
+        guard let resumed = session.resumedAt, duration.isFinite, duration > 0,
+              session.accumulated.isFinite, session.accumulated < duration else { return nil }
+        return DateInterval(start: resumed.addingTimeInterval(-max(0, session.accumulated)), duration: duration)
+    }
+
+    func position(at date: Date, in interval: DateInterval) -> Double {
+        let progress = date.timeIntervalSince(interval.start) / max(1, interval.duration)
+        return start + (finish - start) * min(1, max(0, progress))
+    }
+
     /// Rest day, paused, check due, safety hold, and every screen but Today.
     static let unlit = plain(ClimbTrail.shared.strength.unlit)
     /// A finished workout before its light fills in.

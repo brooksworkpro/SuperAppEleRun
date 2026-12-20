@@ -63,7 +63,54 @@ enum ClimbLight {
         let result = bloom.applyingFilter("CIColorMatrix", parameters: [
             "inputRVector": dim, "inputGVector": CIVector(x: 0, y: dim.x, z: 0, w: 0), "inputBVector": CIVector(x: 0, y: 0, z: dim.x, w: 0)
         ]).applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: masked])
-        return context.createCGImage(result, from: size, format: .RGBA8, colorSpace: sRGB)
+        // Keep the rock's original light and add a thin, uninterrupted centerline.
+        let output = line(recipe, trail: trail, size: size, scale: scale).map {
+            $0.applyingFilter("CIScreenBlendMode", parameters: [kCIInputBackgroundImageKey: result])
+        } ?? result
+        return context.createCGImage(output, from: size, format: .RGBA8, colorSpace: sRGB)
+    }
+
+    /// The same mapped geometry drives the glow, the phase colors and the moving point.
+    /// Draw fractional ends so even a short interval survives on a compact phone.
+    private static func line(_ recipe: Recipe, trail: ClimbTrail, size: CGRect, scale: CGFloat) -> CIImage? {
+        guard let canvas = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
+                                     bytesPerRow: 0, space: sRGB, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        canvas.setFillColor(gray: 0, alpha: 1)
+        canvas.fill(size)
+        canvas.translateBy(x: 0, y: size.height)
+        canvas.scaleBy(x: scale, y: -scale)
+        canvas.setLineJoin(.round)
+        canvas.setLineCap(.round)
+        let last = Double(trail.trail.count - 1)
+        for stretch in recipe.lighting.stretches {
+            let path = CGMutablePath()
+            path.move(to: trail.point(at: stretch.from))
+            let start = Int(stretch.from * last) + 1
+            let end = Int((stretch.to * last).rounded(.up))
+            if start < end {
+                for index in start..<end { path.addLine(to: trail.trail[index]) }
+            }
+            path.addLine(to: trail.point(at: stretch.to))
+            let neutral = stretch.tint == .white
+            let hex = recipe.hex(stretch.tint)
+            func channel(_ shift: UInt32) -> CGFloat {
+                (0.19 + 0.81 * CGFloat((hex >> shift) & 255) / 255) * stretch.strength
+            }
+            let width = neutral ? 1.05 : 1.6 + 1.35 * (1 - stretch.from)
+            canvas.setLineDash(phase: 0, lengths: neutral && recipe.lighting.finish > 0 ? [2, 3] : [])
+            canvas.setStrokeColor(red: channel(16), green: channel(8), blue: channel(0), alpha: 1)
+            canvas.setLineWidth(width)
+            canvas.addPath(path)
+            canvas.strokePath()
+            if !neutral {
+                canvas.setStrokeColor(gray: 1, alpha: 0.45 * stretch.strength)
+                canvas.setLineWidth(0.72)
+                canvas.addPath(path)
+                canvas.strokePath()
+            }
+        }
+        return canvas.makeImage().map { CIImage(cgImage: $0) }
     }
 
     private static func strokes(_ recipe: Recipe, pass: ClimbTrail.Pass, scale: Double, trail: ClimbTrail) -> CIImage? {
@@ -86,6 +133,9 @@ enum ClimbLight {
         }
         draw(trail.lead[...], recipe.lighting.lead)
         let last = Double(trail.trail.count - 1)
+        if recipe.lighting.start > 0 {
+            draw(trail.trail[...Int((recipe.lighting.start * last).rounded())], recipe.lighting.lead)
+        }
         for stretch in recipe.lighting.stretches {
             draw(trail.trail[Int((stretch.from * last).rounded())...Int((stretch.to * last).rounded())], stretch)
         }

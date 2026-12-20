@@ -27,7 +27,7 @@ enum UpcomingDays {
     /// Run days for the next 4 weeks. Empty while the plan is stopped; today is left out once
     /// its workout has started or is saved.
     static func list(_ state: SavedState, cardio: CardioStatus? = nil, nextCheck: Date? = nil, limit: Int = length,
-                     now: Date = .now, calendar: Calendar = .current) -> [UpcomingDay] {
+                     before end: Date? = nil, now: Date = .now, calendar: Calendar = .current) -> [UpcomingDay] {
         guard stop(state, now: now) == nil else { return [] }
         let today = calendar.startOfDay(for: now)
         let runDays = Set(state.profile.runDays ?? [2, 4, 6])
@@ -35,6 +35,7 @@ enum UpcomingDays {
         let checkDay = nextCheck.flatMap { firstRunDay(onOrAfter: $0, runDays: runDays, calendar: calendar) }
         return Array((0..<length).lazy.compactMap { offset -> UpcomingDay? in
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  end.map({ day < $0 }) ?? true,
                   runDays.contains(calendar.component(.weekday, from: day)),
                   !(offset == 0 && begun) else { return nil }
             let plan = TrainingEngine.plan(state: state, at: day, cardio: cardio)

@@ -3,7 +3,16 @@ import SwiftUI
 /// The part of Today over the scene: the date or what needs attention, the week's count, and the
 /// lines over the cardio age. The number and the goal label themselves belong to the scene.
 struct TodayTop: View {
-    @Environment(EleRunStore.self) private var store
+    struct Header {
+        let age: Double?
+        let isProfileEstimate: Bool
+        let comparison: CardioComparison?
+        let goalText: String?
+        let milestone: FitnessMilestone?
+        let sessions: TodayReading.WeekSessions?
+        let date: Date
+    }
+    let header: Header
     let layout: ClimbLayout
     let corner: TodayReading.Corner
     let scroll: ClimbScroll
@@ -13,9 +22,6 @@ struct TodayTop: View {
 
     /// The least room between the lines and the number.
     private static let overNumber: CGFloat = 14
-
-    private var milestone: FitnessMilestone? { store.state.isDemo ? nil : store.state.fitnessJourney?.pending }
-    private var goalText: String? { store.cardioGoals.map { TodayReading.goal($0) } }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -28,9 +34,9 @@ struct TodayTop: View {
                     .accessibilityElement(children: .contain).accessibilitySortPriority(1)
                 number.frame(height: layout.numberHeight).accessibilitySortPriority(2)
             }
-            if store.cardioGoals != nil {
+            if header.goalText != nil {
                 GoalTap(scroll: scroll) { open(.goal) }.position(layout.goal)
-            } else if store.cardioAge == nil, corner != .setUp {
+            } else if header.age == nil, corner != .setUp {
                 Button { open(.profile) } label: {
                     ClimbCapsule { Text("Set up profile") }.minimumTapTarget()
                 }.buttonStyle(.plain).position(x: layout.size.width / 2, y: layout.goal.y)
@@ -68,13 +74,12 @@ struct TodayTop: View {
             Button { open(.checkIn) } label: { ClimbCapsule { Text("Weekly check-in") }.minimumTapTarget() }
                 .buttonStyle(.plain).accessibilityIdentifier("today.weeklyCheckIn")
         case .date:
-            Text(Date().formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+            Text(header.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
         }
     }
 
     @ViewBuilder private func week(short: Bool) -> some View {
-        let sessions = store.weekSessions
-        if !store.preferences.planPaused, sessions.planned > 0 {
+        if let sessions = header.sessions, sessions.planned > 0 {
             Button(action: showWeek) {
                 HStack(spacing: Space.x8) {
                     HStack(spacing: 3) {
@@ -88,6 +93,7 @@ struct TodayTop: View {
                         }
                     }.accessibilityHidden(true)
                     Text(short ? "\(sessions.done) of \(sessions.planned)" : sessions.week)
+                    Image(systemName: "chevron.down").font(.caption2.bold()).accessibilityHidden(true)
                 }.minimumTapTarget()
             }.buttonStyle(.plain).accessibilityLabel("\(sessions.text) this week").accessibilityHint("Shows This week")
         }
@@ -97,7 +103,7 @@ struct TodayTop: View {
 
     private var heading: some View {
         VStack(spacing: 3) {
-            Text(store.isProfileEstimate && store.cardioAge != nil ? "Cardio age · profile estimate" : "Cardio age")
+            Text(header.isProfileEstimate && header.age != nil ? "Cardio age · profile estimate" : "Cardio age")
                 .font(RunType.headline).foregroundStyle(RunStyle.primaryText).accessibilityHidden(true)
             secondLine.font(.subheadline)
         }.multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true)
@@ -107,13 +113,13 @@ struct TodayTop: View {
     }
 
     @ViewBuilder private var secondLine: some View {
-        if let milestone {
+        if let milestone = header.milestone {
             textButton("A milestone to celebrate", symbol: "party.popper") { open(.milestone(milestone)) }
-        } else if store.cardioAge == nil {
+        } else if header.age == nil {
             Text("Complete your profile for an estimate").foregroundStyle(RunStyle.primaryText).accessibilityHidden(true)
-        } else if store.isProfileEstimate {
+        } else if header.isProfileEstimate {
             textButton("Get your measured number") { open(.fitness) }.accessibilityIdentifier("today.measuredNumber")
-        } else if let comparison = store.cardioComparison {
+        } else if let comparison = header.comparison {
             Text(comparison.text).foregroundStyle(RunStyle.primaryText).accessibilityHidden(true)
         }
     }
@@ -132,10 +138,10 @@ struct TodayTop: View {
         Button { open(.fitness) } label: {
             Color.clear.contentShape(Rectangle())
         }.buttonStyle(.plain).padding(.horizontal, 48)
-            .accessibilityLabel(TodayReading.spokenAge(store.cardioAge, comparison: store.cardioComparison,
-                                                       isEstimate: store.isProfileEstimate, goal: goalText))
+            .accessibilityLabel(TodayReading.spokenAge(header.age, comparison: header.comparison,
+                                                       isEstimate: header.isProfileEstimate, goal: header.goalText))
             .accessibilityHint("View fitness details")
-            .accessibilityActions { if store.cardioGoals != nil { Button("Change goal") { open(.goal) } } }
+            .accessibilityActions { if header.goalText != nil { Button("Change goal") { open(.goal) } } }
     }
 }
 

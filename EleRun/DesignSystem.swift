@@ -167,7 +167,7 @@ struct SettingsRow: View {
 /// A view of supplied phases only. Progress is a normalized fraction of elapsed time.
 struct IntervalBar: View {
     /// The easy jogs and walks of an interval session, here and on Today's trail.
-    static let easyOpacity = 0.45
+    nonisolated static let easyOpacity = 0.45
     let phases: [WorkoutPhase]
     var height: CGFloat = 16
     var progress: Double? = nil

@@ -23,7 +23,6 @@ extension EleRunStore {
 struct TodayPanel: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let card: TodayCard
     let isShowing: Bool
     @Binding var showsWhy: Bool
@@ -44,90 +43,18 @@ struct TodayPanel: View {
     private var session: some View {
         let plan = store.todayPlan
         let why = TodayReading.why(plan, state: store.state, outlook: store.cardioOutlook)
-        return VStack(alignment: .leading, spacing: Space.x12) {
+        return TodaySessionContent(why: why, active: store.state.activeSession != nil, mode: store.workoutOptions.mode,
+                                   showsWhy: $showsWhy, open: open) {
             if let active = store.state.activeSession {
                 TimelineView(.animation(minimumInterval: 1, paused: !isShowing || active.isPaused)) { tick in
-                    activeHeader(active, at: tick.date)
+                    TodayActiveBrief(session: active, date: tick.date)
                 }
             } else {
-                sides {
-                    ClimbTitle(WorkoutKind.displayName(plan.title))
-                } trailing: {
-                    HStack(alignment: .firstTextBaseline, spacing: 5) {
-                        ClimbTitle("\(plan.minutes)")
-                        Text("min").font(RunType.subheadline).foregroundStyle(RunStyle.climbText)
-                    }.accessibilityElement(children: .combine)
+                TimelineView(.animation(minimumInterval: 60, paused: !isShowing)) { tick in
+                    TodaySessionBrief(plan: plan, now: tick.date) { open(.day(.now)) }
                 }
-                SessionProfile(timeline: SessionTimeline(plan.phases)).frame(height: 32)
-                Text(TodayPhaseSummary.coloredText(plan.phases, onGlass: true))
-                    .font(RunType.footnote).foregroundStyle(RunStyle.climbText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if why.showsCardio { cardioLine(why) }
-            if why.showsReason { reasonLine(why) }
-            Button { open(.workout) } label: {
-                if store.state.activeSession != nil {
-                    Label("Return to workout", systemImage: "timer")
-                } else {
-                    Label("Start", systemImage: "play.fill")
-                }
-            }.buttonStyle(ClimbButtonStyle()).accessibilityIdentifier("today.start")
-            links(why)
-            if showsWhy, why.hasMore {
-                if !why.showsCardio { cardioLine(why) }
-                if !why.showsReason { reasonLine(why) }
             }
         }.climbPanel().accessibilityElement(children: .contain).accessibilityIdentifier("today.session")
-    }
-    private func activeHeader(_ session: ActiveSession, at date: Date) -> some View {
-        let elapsed = session.elapsed(at: date)
-        let (phase, into) = session.phase(at: date)
-        let finished = elapsed >= session.totalSeconds
-        let state = finished ? "Complete" : session.isPaused
-            ? (session.autoPaused == true ? "Auto-paused" : "Paused") : "In progress"
-        let remaining = WorkoutRecord.clock(ceil(max(0, phase.seconds - into)))
-        return VStack(alignment: .leading, spacing: Space.x8) {
-            Text("\(state) · \(WorkoutKind.displayName(session.plan?.title ?? session.kind.rawValue))")
-                .font(RunType.footnote).foregroundStyle(RunStyle.climbText)
-            sides {
-                ClimbTitle(finished ? "Ready to save" : phase.title)
-            } trailing: {
-                ClimbTitle(finished ? WorkoutRecord.clock(elapsed) : remaining)
-                    .accessibilityLabel(finished ? "Active time \(WorkoutRecord.clock(elapsed))" : "\(remaining) left in this phase")
-            }
-            SessionProfile(timeline: SessionTimeline(session.phases), elapsed: elapsed).frame(height: 42)
-            Text("\(WorkoutRecord.clock(elapsed)) of \(WorkoutRecord.clock(session.totalSeconds))")
-                .font(RunType.footnote).foregroundStyle(RunStyle.climbText)
-        }.accessibilityElement(children: .combine)
-    }
-
-    private func cardioLine(_ why: TodayReading.Why) -> some View {
-        Label(why.cardio, systemImage: "heart")
-            .font(RunType.footnote).foregroundStyle(RunStyle.primaryText)
-            .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("today.phase")
-    }
-    private func reasonLine(_ why: TodayReading.Why) -> some View {
-        Label(why.reason, systemImage: "bubble.left")
-            .font(RunType.footnote).foregroundStyle(RunStyle.climbText)
-            .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("today.reason")
-    }
-    private func links(_ why: TodayReading.Why) -> some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
-            : AnyLayout(HStackLayout(spacing: Space.x16))
-        return layout {
-            if why.hasMore {
-                Button {
-                    withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) { showsWhy.toggle() }
-                } label: {
-                    Text("Why this session").stackedTapTarget(typeSize.isAccessibilitySize)
-                }.accessibilityValue(showsWhy ? "Open" : "Closed").accessibilityIdentifier("today.why")
-            }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-            Button { open(.options) } label: { Text("Options").stackedTapTarget(typeSize.isAccessibilitySize) }
-                .accessibilityIdentifier("today.options")
-        }.font(RunType.subheadline).foregroundStyle(RunStyle.primaryText).buttonStyle(.plain)
-            .padding(.top, typeSize.isAccessibilitySize ? 0 : Space.x4)
     }
 
     // MARK: In its place
@@ -189,7 +116,7 @@ struct TodayPanel: View {
             let layout = typeSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(spacing: Space.x8)) : AnyLayout(HStackLayout(spacing: Space.x12))
             layout {
-                Button("View workout") { open(.summary(workout)) }
+                Button("View workout") { open(.summary(workout)) }.buttonStyle(ClimbButtonStyle())
                 Button("Go again") { open(.again(workout)) }.accessibilityIdentifier("today.goAgain")
             }.buttonStyle(ClimbQuietButtonStyle())
             centered("Start a different workout") { open(.workout) }
@@ -199,7 +126,10 @@ struct TodayPanel: View {
     private var restDay: some View {
         VStack(alignment: .leading, spacing: Space.x16) {
             VStack(alignment: .leading, spacing: Space.x4) {
-                ClimbTitle("Rest day")
+                if !store.preferences.planPaused {
+                    TodaySignature().font(RunType.footnote).padding(.bottom, Space.x4)
+                }
+                ClimbTitle(store.preferences.planPaused ? "Plan paused" : "Rest day")
                 if let day = store.nextSession {
                     Button { open(.day(day.date)) } label: {
                         HStack(spacing: Space.x8) {
@@ -209,11 +139,15 @@ struct TodayPanel: View {
                                 Text("\(day.name) · \(day.minutes) min").font(RunType.headline)
                             }
                             Spacer(minLength: 0)
+                            if !typeSize.isAccessibilitySize {
+                                SessionProfile(timeline: SessionTimeline(store.trainingPlan(at: day.date).phases))
+                                    .frame(width: 88, height: 28).accessibilityHidden(true)
+                            }
                             Image(systemName: "chevron.forward").font(.footnote.bold())
                         }.padding(.vertical, Space.x8).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityHint("Preview this session")
                 } else {
-                    Text(store.preferences.planPaused ? "Plan is paused." : TodayReading.next(nil))
+                    Text(store.preferences.planPaused ? "You can still start an extra workout." : TodayReading.next(nil))
                         .font(RunType.subheadline).foregroundStyle(RunStyle.climbText)
                 }
             }

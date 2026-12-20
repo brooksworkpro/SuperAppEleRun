@@ -39,13 +39,6 @@ struct HomeView: View {
     }
     /// Everything is in its final state from the start.
     private var still: Bool { reduceMotion || voiceOver }
-    private var plannedMinutes: Double? {
-        switch store.todayCard {
-        case .inProgress, .planned, .checkDue: Double(store.todayPlan.minutes)
-        case .safetyHold, .done, .rest: nil
-        }
-    }
-
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
@@ -53,7 +46,7 @@ struct HomeView: View {
                                          panel: panelHeight, header: headerHeight)
                 ScrollViewReader { reader in
                     ScrollView { content(layout, reader: reader) }
-                        .background { scene(lift: layout.lift).ignoresSafeArea() }
+                        .background { scene(layout).ignoresSafeArea() }
                 }
             }.emberScreen().toolbar(.hidden, for: .navigationBar)
                 .sheet(item: $sheet) { sheetContent($0) }
@@ -82,10 +75,14 @@ struct HomeView: View {
 
     // MARK: The scene
 
-    private func scene(lift: CGFloat) -> some View {
-        ClimbScene(time: time, age: store.cardioAge, lighting: lighting,
-                   goal: store.cardioGoals.map(TodayReading.goal), runs: isShowing && !still && store.todayCard == .planned,
-                   fill: fill, filled: { ControlFeedback.reading(); fill = .none }, lift: lift, scroll: scroll)
+    private func scene(_ layout: ClimbLayout) -> some View {
+        let panelY = (layout.panelTop + layout.statusBar + layout.lift) / max(0.01, layout.scale)
+        let moving = isShowing && !still
+        let interval = moving ? store.state.activeSession.flatMap(ClimbLighting.runningInterval) : nil
+        return ClimbScene(time: time, age: store.cardioAge, lighting: lighting.visible(above: panelY),
+                          runningInterval: interval, goal: store.cardioGoals.map(TodayReading.goal),
+                          runs: moving && store.todayCard == .planned, fill: fill,
+                          filled: { ControlFeedback.reading(); fill = .none }, lift: layout.lift, scroll: scroll)
     }
 
     private var lighting: ClimbLighting {
@@ -96,7 +93,9 @@ struct HomeView: View {
             guard let session = store.state.activeSession else { return .planned(store.todayPlan.phases) }
             // Whole percents, so the light isn't redrawn for every second.
             let progress = session.elapsed(at: max(now, session.startedAt)) / max(1, session.totalSeconds)
-            return .inProgress(session.phases, progress: (progress * 100).rounded() / 100)
+            var light = ClimbLighting.inProgress(session.phases, progress: (progress * 100).rounded() / 100)
+            light.marker = progress * light.finish
+            return light
         case .rest, .checkDue, .safetyHold: return .unlit
         }
     }
@@ -119,9 +118,14 @@ struct HomeView: View {
     // MARK: The page
 
     private func content(_ layout: ClimbLayout, reader: ScrollViewProxy) -> some View {
-        VStack(spacing: Space.x12) {
+        let week = store.todayWeek
+        let header = TodayTop.Header(age: store.cardioAge, isProfileEstimate: store.isProfileEstimate,
+                                     comparison: store.cardioComparison, goalText: store.cardioGoals.map(TodayReading.goal),
+                                     milestone: store.state.isDemo ? nil : store.state.fitnessJourney?.pending,
+                                     sessions: week.sessions, date: store.currentDate)
+        return VStack(spacing: Space.x12) {
             VStack(spacing: 0) {
-                TodayTop(layout: layout, corner: store.todayCorner, scroll: scroll,
+                TodayTop(header: header, layout: layout, corner: store.todayCorner, scroll: scroll,
                          showWeek: { withAnimation(reduceMotion ? nil : .smooth) { reader.scrollTo("week", anchor: .top) } },
                          open: open, headerHeight: $headerHeight)
                 TodayPanel(card: store.todayCard, isShowing: isShowing, showsWhy: $showsWhy, open: open)
@@ -135,8 +139,8 @@ struct HomeView: View {
                     }
             }
             VStack(spacing: Space.x12) {
-                WeekActivityCard(plannedMinutes: plannedMinutes).id("week")
-                CardioAgeCard()
+                WeekActivityCard(week: week, units: store.preferences.units, open: open).id("week")
+                CardioAgeCard(open: open)
                 underTheCards
             }.padding(.horizontal, Space.x12).modifier(ClimbCardsFade(scroll: scroll))
         }
