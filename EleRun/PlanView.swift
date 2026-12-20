@@ -24,7 +24,12 @@ struct PlanView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     header
                     if store.state.isDemo { DemoBanner { firstRun.present(.about, store: store) } }
-                    if !typeSize.isAccessibilitySize { weekStrip }
+                    if !typeSize.isAccessibilitySize {
+                        ViewThatFits(in: .horizontal) {
+                            weekStrip.frame(minWidth: 7 * 44 + 16)
+                            EmptyView()
+                        }
+                    }
                     schedule
                     scheduleFooter
                     SavedWorkoutsList(logWorkout: { sheet = .log }, selectWorkout: { selectedWorkout = $0 })
@@ -75,7 +80,12 @@ struct PlanView: View {
     private var weekStrip: some View {
         HStack(spacing: 0) {
             ForEach(dates, id: \.self) { date in
-                PlanWeekDay(date: date, scheduled: isScheduled(date))
+                NavigationLink {
+                    PlanDayView(date: date, scheduled: isScheduled(date))
+                } label: {
+                    PlanWeekDay(date: date, scheduled: isScheduled(date))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
             }
         }.padding(.horizontal, 8).padding(.vertical, 14)
             .background(RunStyle.surface, in: RoundedRectangle(cornerRadius: 20))

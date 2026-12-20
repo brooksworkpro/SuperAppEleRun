@@ -20,6 +20,7 @@ struct WorkoutSummaryView: View {
     @State private var editing: WorkoutRecord?
     @State private var repeatRequest: WorkoutRecord?
     @State private var routePresented = false
+    @State private var replay: WorkoutReplay?
     @State private var confirmed = false
     private var workout: WorkoutRecord? { store.state.workouts.first { $0.id == workoutID } }
     /// With every point and reading from the workout file, for the route, splits and charts.
@@ -44,6 +45,9 @@ struct WorkoutSummaryView: View {
         .toolbarBackground(hasRoute ? .hidden : .visible, for: .navigationBar)
         .sheet(item: $editing, onDismiss: closeIfDeleted) { WorkoutEditor(record: $0, units: units) }
         .sheet(item: $repeatRequest) { WorkoutFlowView(repeating: $0) }
+        .sheet(item: $replay) { recording in
+            WorkoutReplayView(replay: recording, units: units)
+        }
         .fullScreenCover(isPresented: $routePresented) {
             if let capture { WorkoutRouteScreen(capture: capture) }
         }
@@ -92,6 +96,9 @@ struct WorkoutSummaryView: View {
     private func cards(_ workout: WorkoutRecord) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             header(workout)
+            if let timeline = WorkoutReplay.recordedTimeline(workout) {
+                replayButton(workout, timeline: timeline)
+            }
             WorkoutSummaryStats(workout: workout, units: units)
             feelingCard(workout)
             intervalsCard(workout)
@@ -109,6 +116,27 @@ struct WorkoutSummaryView: View {
             }
             if !store.state.isDemo && store.health.isAvailable { healthCard(workout) }
         }
+    }
+
+    private func replayButton(_ workout: WorkoutRecord, timeline: SessionTimeline) -> some View {
+        Button {
+            if let capture { replay = WorkoutReplay(workout: workout, capture: capture) }
+        } label: {
+            VStack(spacing: Space.x12) {
+                HStack(spacing: Space.x12) {
+                    Image(systemName: "play.fill").font(RunType.subheadline).foregroundStyle(RunStyle.actionLabel)
+                        .frame(width: 40, height: 40).background(RunStyle.orange, in: Circle())
+                    Text("Replay workout").font(RunType.headline)
+                    Spacer(minLength: 0)
+                    Text(WorkoutRecord.clock(timeline.duration)).font(RunType.footnote)
+                        .foregroundStyle(RunStyle.secondaryText).monospacedDigit()
+                }
+                SessionProfile(timeline: timeline).frame(height: 32)
+            }.emberCard(padding: Space.x16, accentTop: true).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityLabel("Replay workout")
+            .accessibilityValue("\(WorkoutRecord.clock(timeline.duration)) recorded active time")
+            .accessibilityIdentifier("workout.replay")
     }
 
     private func header(_ workout: WorkoutRecord) -> some View {

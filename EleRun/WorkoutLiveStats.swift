@@ -8,6 +8,14 @@ struct WorkoutLiveStat {
     /// iOS 26+ live heart rate older than 30 seconds: still the real reading, shown dimmed.
     var dimmed = false
 
+    /// Keep transitions easy to see, even when a runner has enlarged a metric.
+    /// Never feature an unavailable or stale reading.
+    func prominent(in session: ActiveSession, at date: Date) -> Self? {
+        guard !session.isPaused, value != "—", !dimmed else { return nil }
+        let (phase, into) = session.phase(at: date)
+        return phase.seconds - into > 10 ? self : nil
+    }
+
     static func pace(_ formatted: String, label: String) -> Self {
         let parts = formatted.split(separator: " ", maxSplits: 1)
         return Self(value: parts.first.map(String.init) ?? "—",

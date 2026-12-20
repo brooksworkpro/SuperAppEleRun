@@ -4,7 +4,7 @@ private enum HomeSheet: String, Identifiable {
     case profile, workout, goal
     var id: String { rawValue }
 }
-private enum HomePage { case fitness, options, history }
+private enum HomePage { case fitness, options, history, day(Date) }
 
 /// Today: the climb behind one panel, then the week and the cardio age under it.
 struct HomeView: View {
@@ -124,7 +124,7 @@ struct HomeView: View {
                 TodayTop(layout: layout, corner: store.todayCorner, scroll: scroll,
                          showWeek: { withAnimation(reduceMotion ? nil : .smooth) { reader.scrollTo("week", anchor: .top) } },
                          open: open, headerHeight: $headerHeight)
-                TodayPanel(card: store.todayCard, showsWhy: $showsWhy, open: open)
+                TodayPanel(card: store.todayCard, isShowing: isShowing, showsWhy: $showsWhy, open: open)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                         // Opening "Why this session" grows the page down; the panel's top stays.
                         if !showsWhy { panelHeight = height }
@@ -167,6 +167,7 @@ struct HomeView: View {
         case .fitness: page = .fitness
         case .options: page = .options
         case .history: page = .history
+        case .day(let date): page = .day(date)
         case .about: firstRun.present(.about, store: store)
         case .checkIn: requestCheckIn = true
         case .symptoms: reviewRecordedSymptoms = true
@@ -188,6 +189,9 @@ struct HomeView: View {
         case .fitness: FitnessView()
         case .options: WorkoutSettingsView()
         case .history: SavedWorkoutsView()
+        case .day(let date):
+            let scheduled = !store.preferences.planPaused && store.runDays.contains(Calendar.current.component(.weekday, from: date))
+            PlanDayView(date: date, scheduled: scheduled)
         }
     }
 }

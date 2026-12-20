@@ -91,7 +91,19 @@ struct WorkoutFlowView: View {
                     }
             }
         } else {
-            ScrollView { preparation.padding(20) }.scrollBounceBehavior(.basedOnSize)
+            let preview = plan
+            let screening = showsScreening(for: preview)
+            ScrollView {
+                preparation(preview, screening: screening).padding(Space.x20)
+                    .background(alignment: .top) { AmbientGlow() }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !store.safetyHold && !screening {
+                    startButton.padding(.horizontal, Space.x20).padding(.vertical, Space.x12)
+                        .background { CanvasBarBackground() }
+                }
+            }
         }
     }
 
@@ -108,81 +120,127 @@ struct WorkoutFlowView: View {
         }
     }
 
-    private var preparation: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            Text(repeatSource == nil ? "Ready?" : "Go again.").font(RunType.largeTitle)
-            Text(repeatSource == nil ? "Walk or jog at your own pace." : "New workout. Saved separately.")
-                .foregroundStyle(.secondary)
+    private func preparation(_ preview: TrainingPlan, screening: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Space.x16) {
+            if store.safetyHold {
+                Text("Your check-in includes warning symptoms. Pause exercise and seek medical advice before starting. If severe symptoms are happening now, call local emergency services.")
+                    .foregroundStyle(RunStyle.accentText).emberCard()
+            }
+            if screening { intervalScreening }
+            if !store.safetyHold { preparationHeader(preview) }
             Picker("Workout", selection: $kind.selectionFeedback()) {
                 ForEach(WorkoutKind.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented).accessibilityIdentifier("workout.kind")
-            if repeatSource != nil && repeatSource?.repeatPlan == nil {
-                Text("No saved intervals. Choose a new workout; earlier entries stay unchanged.")
-                    .font(.caption).foregroundStyle(.secondary)
+            if let source = repeatSource, matchingRepeatPlan == nil {
+                Text(source.repeatPlan == nil
+                     ? "No saved intervals. Choose a new workout. Your earlier entries stay unchanged."
+                     : "Using your current plan. Your saved workout stays unchanged.")
+                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
             }
-            planOverview
-            if showsScreening { intervalScreening }
+            if !store.safetyHold {
+                VStack(alignment: .leading, spacing: Space.x12) {
+                    SessionPreview(phases: preview.phases)
+                    Divider()
+                    Text(TodayPhaseSummary.coloredText(preview.phases))
+                        .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                    Text(preview.reason).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                }.emberCard(accentTop: true)
+            }
             recordingOptions
-            if store.safetyHold {
-                Text("Your check-in includes warning symptoms. Pause exercise and seek medical advice before starting. If severe symptoms are happening now, call local emergency services.").foregroundStyle(RunStyle.orange)
-            } else {
-                PrimaryButton(title: matchingRepeatPlan == nil
-                              ? "Start \(store.workoutOptions.mode == .outdoor ? "outdoor workout" : "indoor workout")"
-                              : "Start same workout again", action: startWorkout)
-                    .accessibilityIdentifier("workout.start")
+            if !store.safetyHold {
+                // Keep the optional readiness check before Start in reading and scroll order.
+                if screening { startButton }
                 if repeatSource == nil, let last = store.workouts.first {
                     Button { prepareRepeat(last) } label: {
                         Label("Go again · last workout", systemImage: "arrow.clockwise")
-                            .font(.headline).frame(maxWidth: .infinity, minHeight: 46)
+                            .font(RunType.headline).frame(maxWidth: .infinity, minHeight: 46)
                     }.accessibilityIdentifier("workout.goAgain")
                 }
             }
         }
     }
+
+    private func preparationHeader(_ preview: TrainingPlan) -> some View {
+        VStack(alignment: .leading, spacing: Space.x8) {
+            Text(matchingRepeatPlan == nil ? "Today’s plan" : "Go again · saved separately")
+                .font(RunType.footnote).foregroundStyle(RunStyle.accentText)
+            Text(WorkoutKind.displayName(preview.title)).font(RunType.largeTitle)
+                .accessibilityAddTraits(.isHeader)
+            TimelineView(.everyMinute) { context in
+                let end = context.date.addingTimeInterval(preview.totalSeconds)
+                Label("\(preview.minutes) min · Finish around \(end.formatted(date: .omitted, time: .shortened))",
+                      systemImage: "clock")
+                    .font(RunType.subheadline).foregroundStyle(RunStyle.primaryText)
+            }
+        }
+    }
+
+    private var startButton: some View {
+        let outdoor = store.workoutOptions.mode == .outdoor
+        let title = matchingRepeatPlan != nil ? "Start same workout again"
+            : outdoor ? "Start outdoor workout" : "Start indoor workout"
+        return Button(action: startWorkout) {
+            Label(title, systemImage: "play.fill")
+        }.buttonStyle(ClimbButtonStyle()).accessibilityIdentifier("workout.start")
+    }
+
     private var recordingOptions: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Picker("Recording", selection: Binding(get: { store.workoutOptions.mode }, set: { mode in
-                var preferences = store.preferences
-                var options = store.workoutOptions
-                options.mode = mode
-                preferences.workoutOptions = options
-                store.setPreferences(preferences)
-            }).selectionFeedback()) {
+        let options = store.workoutOptions
+        return VStack(alignment: .leading, spacing: Space.x12) {
+            Text("Recording").font(RunType.headline)
+            Picker("Recording", selection: option(\.mode).selectionFeedback()) {
                 ForEach(RecordingMode.allCases) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
-            Label(store.workoutOptions.voice ? "Voice coaching on" : "Visual cues only", systemImage: store.workoutOptions.voice ? "speaker.wave.2" : "speaker.slash")
-                .font(.subheadline.weight(.semibold))
-            Text(store.workoutOptions.mode == .outdoor
-                 ? "GPS tracks distance. Auto-pause when you stop."
-                 : "Timer only. Enter distance at the end.")
-                .font(.caption).foregroundStyle(.secondary)
+            Text(options.mode == .outdoor ? "GPS tracks distance. You can stop anytime."
+                                          : "Timer only. Enter distance at the end. You can stop anytime.")
+                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            Divider()
+            Toggle(isOn: option(\.voice)) {
+                Label(options.voice ? "Voice · \(options.selectedCoach.workoutTitle)" : "Voice coaching",
+                      systemImage: options.voice ? "speaker.wave.2" : "speaker.slash")
+            }.accessibilityIdentifier("workout.setup.voice")
+            if options.mode == .outdoor {
+                Toggle(isOn: option(\.autoPause)) {
+                    Label("Auto-pause", systemImage: "pause.circle")
+                }.accessibilityIdentifier("workout.setup.autoPause")
+                if options.autoPause {
+                    Text("Requires motion access. Carry your phone.")
+                        .font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                }
+            }
             if #available(iOS 26, *) {
-                LiveWorkoutAccessPrompt(mode: store.workoutOptions.mode)
-            } else if store.workoutOptions.mode == .indoor {
+                LiveWorkoutAccessPrompt(mode: options.mode)
+            } else if options.mode == .indoor {
                 Button("Allow locked-screen coaching (optional)") {
                     Task { await store.runtime.prepareBackgroundCoaching() }
                 }.font(.subheadline)
                 Text("You can start without this. Keep the app open if needed.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            NavigationLink { WorkoutSettingsView() } label: { Label("Workout & coaching options", systemImage: "slider.horizontal.3") }
-                .font(.subheadline)
-        }.runCard()
+            Divider()
+            NavigationLink { WorkoutSettingsView() } label: {
+                HStack {
+                    Label("Workout & coaching options", systemImage: "slider.horizontal.3")
+                    Spacer()
+                    Image(systemName: "chevron.forward").font(.caption.bold()).accessibilityHidden(true)
+                }.font(RunType.subheadline).frame(minHeight: 44).contentShape(Rectangle())
+            }.foregroundStyle(RunStyle.accentText)
+        }.toggleStyle(.switch).emberCard()
     }
-    private var planOverview: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Eyebrow(text: "\(plan.minutes) minutes · \(matchingRepeatPlan == nil ? "today's plan" : "same saved structure")")
-            Text(WorkoutKind.displayName(plan.title)).font(RunType.headline)
-            IntervalBar(phases: plan.phases, height: 28)
-            Text(TodayPhaseSummary.text(plan.phases)).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
-            Text(plan.reason).font(.subheadline).foregroundStyle(.secondary)
-            Text("Includes warm-up and cool-down. You can stop anytime.")
-                .font(.caption).foregroundStyle(.secondary)
-        }.runCard()
+
+    private func option<Value>(_ keyPath: WritableKeyPath<WorkoutOptions, Value>) -> Binding<Value> {
+        Binding(get: { store.workoutOptions[keyPath: keyPath] }, set: { value in
+            var preferences = store.preferences
+            var options = store.workoutOptions
+            options[keyPath: keyPath] = value
+            preferences.workoutOptions = options
+            store.setPreferences(preferences)
+        })
     }
+
     /// The Cooper test's optional questions, before the first interval session, and while an
     /// answer has stopped interval sessions (so it can be changed after medical advice).
-    private var showsScreening: Bool {
+    private func showsScreening(for plan: TrainingPlan) -> Bool {
         guard matchingRepeatPlan == nil else { return false }
         let screening = store.preferences.intervalScreening
         return keepScreening || (plan.isInterval && screening == nil)

@@ -4,28 +4,34 @@ import UIKit
 struct ActiveWorkoutPanel: View {
     @Environment(EleRunStore.self) private var journal
     @Environment(\.openURL) private var openURL
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     let session: ActiveSession
     let date: Date
     private var runtime: WorkoutRuntime { journal.runtime }
+    @State private var selectedMetric: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let stats = liveStats
+        let readings = metricReadings(stats)
+        let focus = readings.first { $0.label == selectedMetric }
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 0) {
                     WorkoutSessionBar(session: session, date: date)
                     status.padding(.top, Space.x12)
                     Spacer(minLength: Space.x8)
-                    WorkoutPhaseHero(session: session, date: date)
+                    WorkoutPhaseHero(session: session, date: date,
+                                     focus: focus?.prominent(in: session, at: date))
                     Spacer(minLength: Space.x8)
-                    metrics
+                    metrics(readings, completed: stats.completed)
                     coachLine.padding(.top, Space.x16)
                     effortTarget
                 }
                 .frame(minHeight: max(0, geometry.size.height - 40))
                 .padding(20)
             }.scrollBounceBehavior(.basedOnSize)
+                .onChange(of: session.id) { _, _ in selectedMetric = nil }
         }
     }
 
@@ -54,51 +60,71 @@ struct ActiveWorkoutPanel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var metrics: some View {
-        let stats = WorkoutLiveStats(session: session, date: date, capture: runtime.capture ?? session.capture,
+    private var liveStats: WorkoutLiveStats {
+        WorkoutLiveStats(session: session, date: date, capture: runtime.capture ?? session.capture,
             distanceMeters: runtime.distanceMeters, currentSpeed: runtime.currentSpeed,
             speedDate: runtime.currentSpeedDate, currentHR: runtime.currentHR, units: journal.preferences.units,
             dimsStaleHeartRate: runtime.liveHeartRate)
+    }
+
+    private func metricReadings(_ stats: WorkoutLiveStats) -> [WorkoutLiveStat] {
         let reading = WorkoutDistanceReading(kilometers: stats.outdoor ? runtime.distanceMeters / 1000 : nil,
                                              units: journal.preferences.units)
-        let missingDistance = stats.completed && reading.value == "—"
-        let distanceValue = missingDistance ? (stats.outdoor ? "Not recorded" : "Add after") : reading.value
+        let missing = stats.completed && reading.value == "—"
+        let distance = WorkoutLiveStat(value: missing ? (stats.outdoor ? "Not recorded" : "Add after") : reading.value,
+                                       unit: missing ? "" : reading.unit,
+                                       label: stats.outdoor || stats.completed ? "Distance" : "Add after")
+        return stats.outdoor ? [distance, stats.pace, stats.third] : [distance, stats.third]
+    }
+
+    private func metrics(_ readings: [WorkoutLiveStat], completed: Bool) -> some View {
         let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: Space.x16)) : AnyLayout(HStackLayout(spacing: Space.x8))
-        return VStack(spacing: 0) {
-            hairline.frame(height: 1)
-            layout {
-                metric(value: distanceValue, unit: missingDistance ? "" : reading.unit,
-                       label: stats.outdoor || stats.completed ? "Distance" : "Add after")
-                    .accessibilityLabel("Distance")
-                    .accessibilityValue(stats.outdoor
-                        ? spokenMetricValue(distanceValue, unit: missingDistance ? "" : reading.unit) : "add after")
-                // Indoors there is no GPS, so a Pace column could never have a value.
-                if stats.outdoor {
-                    metricDivider
-                    metric(stats.pace)
+            ? AnyLayout(VStackLayout(spacing: Space.x8)) : AnyLayout(HStackLayout(spacing: Space.x8))
+        return layout {
+            ForEach(readings, id: \.label) { reading in
+                if !completed && (reading.value != "—" || selectedMetric == reading.label) {
+                    let selected = selectedMetric == reading.label
+                    Button {
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                            selectedMetric = selected ? nil : reading.label
+                        }
+                    } label: {
+                        metric(reading, selected: selected, interactive: true)
+                    }.buttonStyle(.plain)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .accessibilityHint(selected ? "Show the phase countdown" : "Enlarge between phase changes")
+                } else {
+                    metric(reading, selected: false, interactive: false)
                 }
-                metricDivider
-                metric(stats.third)
             }
-            .padding(.vertical, Space.x16).fixedSize(horizontal: false, vertical: true)
-            hairline.frame(height: 1)
-        }
+        }.fixedSize(horizontal: false, vertical: true)
     }
 
-    private func metric(_ reading: WorkoutLiveStat) -> some View {
-        metric(value: reading.value, unit: reading.unit, label: reading.label, dimmed: reading.dimmed)
-    }
-
-    private func metric(value: String, unit: String, label: String, dimmed: Bool = false) -> some View {
-        VStack(spacing: Space.x4) {
-            NumberWithUnit(value: value, unit: unit).lineLimit(1).minimumScaleFactor(0.6)
-                .opacity(dimmed ? 0.4 : 1)
-            Text(label).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+    private func metric(_ reading: WorkoutLiveStat, selected: Bool, interactive: Bool) -> some View {
+        let indoorDistance = session.options?.mode != .outdoor && ["Distance", "Add after"].contains(reading.label)
+        let spoken = indoorDistance ? "add after" : spokenMetricValue(reading.value, unit: reading.unit)
+        let box = RoundedRectangle(cornerRadius: Radius.control, style: .continuous)
+        return VStack(spacing: Space.x4) {
+            Text(reading.value).font(RunType.stat).monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+                .opacity(reading.dimmed ? 0.4 : 1)
+            if !reading.unit.isEmpty {
+                Text(reading.unit).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+            }
+            HStack(spacing: 3) {
+                Text(reading.label)
+                if interactive {
+                    Image(systemName: selected ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                        .font(.caption2)
+                }
+            }.font(RunType.caption).foregroundStyle(selected ? RunStyle.accentText : RunStyle.secondaryText)
         }
-        .frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
-        .accessibilityValue(spokenMetricValue(value, unit: unit) + (dimmed ? ", over 30 seconds old" : ""))
+        .multilineTextAlignment(.center).padding(.horizontal, 3).padding(.vertical, Space.x8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(selected ? RunStyle.orange.opacity(0.13) : RunStyle.surface, in: box)
+        .overlay(box.strokeBorder(selected ? RunStyle.accentText : RunStyle.border))
+        .contentShape(box).accessibilityElement(children: .ignore)
+        .accessibilityLabel(indoorDistance ? "Distance" : reading.label)
+        .accessibilityValue(spoken + (reading.dimmed ? ", over 30 seconds old" : ""))
     }
 
     /// iOS 26+ hard efforts with live heart rate: the target and where the current reading is.
@@ -144,12 +170,6 @@ struct ActiveWorkoutPanel: View {
         return [value, spokenUnit].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
-    @ViewBuilder private var metricDivider: some View {
-        if typeSize.isAccessibilitySize { hairline.frame(height: 1) }
-        else { hairline.frame(width: 1) }
-    }
-    private var hairline: some View { Rectangle().fill(RunStyle.hairline(scheme)) }
-
     private var coachLine: some View {
         let completed = session.elapsed(at: date) >= session.totalSeconds
         let voice = session.options?.voice == true
@@ -173,7 +193,12 @@ struct WorkoutSessionBar: View {
     var body: some View {
         let elapsed = session.elapsed(at: date)
         VStack(spacing: Space.x8) {
-            IntervalBar(phases: session.phases, height: 8, progress: elapsed / max(1, session.totalSeconds))
+            SessionProfile(timeline: SessionTimeline(session.phases), elapsed: elapsed)
+                .frame(height: 48)
+                .accessibilityRepresentation {
+                    Text(TodayPhaseSummary.text(session.phases)).accessibilityLabel("Workout phases")
+                        .accessibilityValue(TodayPhaseSummary.text(session.phases))
+                }
             HStack {
                 Text(WorkoutRecord.clock(elapsed))
                     .accessibilityLabel("Elapsed")
@@ -198,6 +223,8 @@ struct WorkoutPhaseHero: View {
     let session: ActiveSession
     let date: Date
     var showsNext = true
+    var focus: WorkoutLiveStat? = nil
+    @ScaledMetric(relativeTo: .largeTitle) private var clockSize = 136.0
 
     var body: some View {
         let phase = session.phase(at: date)
@@ -209,13 +236,31 @@ struct WorkoutPhaseHero: View {
                 Text(completed ? "Done" : phase.0.title).font(.title2.bold())
                     .foregroundStyle(titleColor(phase.0, completed: completed))
             }
-            HeroNumber(value: remaining, size: 144)
-                .foregroundStyle(session.isPaused ? RunStyle.secondaryText : RunStyle.primaryText)
-                .shadow(color: RunStyle.phaseGlow(phase.0.resolvedKind).opacity(session.isPaused ? 0.105 : 0.35), radius: 18)
-                .anchorPreference(key: WorkoutCountdownAnchor.self, value: .bounds) { $0 }
-                .accessibilityLabel("Time remaining in this phase").accessibilityValue(remaining)
+            Group {
+                if let focus {
+                    VStack(spacing: 0) {
+                        Text("\(focus.label) \(focus.unit)").font(RunType.subheadline)
+                        number(focus.value, scale: 0.8)
+                    }.accessibilityElement(children: .combine)
+                } else {
+                    number(remaining)
+                        .accessibilityLabel("Time remaining in this phase").accessibilityValue(remaining)
+                }
+            }
+            .foregroundStyle(session.isPaused && !completed ? RunStyle.secondaryText : RunStyle.primaryText)
+            .shadow(color: RunStyle.phaseGlow(phase.0.resolvedKind).opacity(session.isPaused ? 0.105 : 0.35), radius: 18)
+            .anchorPreference(key: WorkoutCountdownAnchor.self, value: .bounds) { $0 }
+            if focus != nil {
+                Text("\(remaining) left").font(.title2.bold()).monospacedDigit()
+                    .accessibilityLabel("Time remaining in this phase").accessibilityValue(remaining)
+            }
             if !completed, showsNext {
-                Text(nextTitle(after: phase.0)).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                let soon = !session.isPaused && phase.0.seconds - phase.1 <= 10
+                Text(nextTitle(after: phase.0))
+                    .font(.subheadline.weight(soon ? .bold : .medium))
+                    .foregroundStyle(soon ? RunStyle.primaryText : RunStyle.secondaryText)
+                    .padding(.horizontal, Space.x12).padding(.vertical, Space.x4)
+                    .background(soon ? RunStyle.elevated : .clear, in: Capsule())
             }
             phaseProgress(phase)
         }
@@ -231,10 +276,15 @@ struct WorkoutPhaseHero: View {
         }
     }
 
+    private func number(_ value: String, scale: Double = 1) -> some View {
+        Text(value).font(.system(size: clockSize * scale, weight: .light))
+            .monospacedDigit().lineLimit(1).minimumScaleFactor(0.24)
+    }
+
     private func dotColor(_ phase: WorkoutPhase) -> Color { RunStyle.phase(phase.resolvedKind) }
     private func titleColor(_ phase: WorkoutPhase, completed: Bool) -> Color {
-        if session.isPaused { return RunStyle.secondaryText }
-        return completed ? RunStyle.primaryText : RunStyle.phaseText(phase.resolvedKind)
+        if completed { return RunStyle.positiveText }
+        return session.isPaused ? RunStyle.secondaryText : RunStyle.phaseText(phase.resolvedKind)
     }
     private func nextTitle(after phase: WorkoutPhase) -> String {
         guard let index = session.phases.firstIndex(where: { $0.id == phase.id }),

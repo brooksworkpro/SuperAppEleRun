@@ -29,7 +29,7 @@ struct PlanScheduleRow: View {
                 sessionHeading
                 chevron.padding(.top, 8)
             }
-            IntervalBar(phases: plan.phases, height: 12).accessibilityHidden(true)
+            SessionProfile(timeline: SessionTimeline(plan.phases)).frame(height: 28)
             if plan.adjustment == .symptoms {
                 Text(plan.reason).font(.footnote).foregroundStyle(RunStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)

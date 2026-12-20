@@ -13,7 +13,9 @@ struct PlanDayView: View {
             VStack(alignment: .leading, spacing: 24) {
                 header
                 if scheduled {
-                    IntervalBar(phases: plan.phases, height: 28)
+                    if plan.adjustment != .symptoms {
+                        SessionPreview(phases: plan.phases).emberCard(accentTop: true)
+                    }
                     PlanPhasesCard(phases: plan.phases)
                     coachNote
                 } else {
@@ -70,7 +72,7 @@ struct PlanDayView: View {
     }
     private var timerButton: some View {
         Button { workout = true } label: {
-            Label("Open workout timer", systemImage: "play.fill")
+            Label(today ? "Open workout timer" : "Open today’s workout", systemImage: "play.fill")
         }.buttonStyle(PrimaryButtonStyle()).padding(20)
             .background { CanvasBarBackground() }
     }

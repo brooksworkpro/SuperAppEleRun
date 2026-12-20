@@ -86,67 +86,152 @@ struct ProgressAgeChart: View {
 
 struct HeartMinutesChart: View {
     @Environment(EleRunStore.self) private var store
-    private var weeks: [WeekTotal] {
-        (0..<12).compactMap { offset in
-            guard let start = Calendar.current.date(byAdding: .weekOfYear, value: offset - 11, to: store.weekInterval.start),
-                  let end = Calendar.current.date(byAdding: .weekOfYear, value: 1, to: start) else { return nil }
-            let total = store.workouts.filter { $0.date >= start && $0.date < end }.reduce(0) { $0 + $1.heartMinutes }
-            return WeekTotal(date: start, total: total)
+    var body: some View {
+        ActivityHistoryCard(weeks: ActivityWeek.history(store.state.workouts, now: store.currentDate))
+    }
+}
+
+struct ActivityHistoryCard: View {
+    let weeks: [ActivityWeek]
+    @State private var selected: Date?
+    @State private var expanded = false
+    @State private var workout: WorkoutRecord?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var maximum: Double { max(200, (weeks.map(\.minutes).max() ?? 0) + 20) }
+    private var last: Int { weeks.count - 1 }
+    private var index: Int { weeks.firstIndex { $0.id == selected } ?? last }
+
+    var body: some View {
+        if weeks.indices.contains(index) {
+            let week = weeks[index]
+            VStack(alignment: .leading, spacing: Space.x12) {
+                HStack {
+                    Text("Activity").font(RunType.headline)
+                    Spacer(minLength: Space.x8)
+                    if index != last {
+                        Button("This week") { select(last) }
+                            .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
+                    } else {
+                        Text("12 weeks").font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                            .frame(minHeight: 44)
+                    }
+                }
+                VStack(alignment: .leading, spacing: Space.x4) {
+                    Text(period(week)).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                    HStack(alignment: .firstTextBaseline, spacing: Space.x8) {
+                        Text("\(Int(week.minutes))").font(.largeTitle.bold()).monospacedDigit()
+                            .foregroundStyle(week.minutes >= 150 ? RunStyle.positiveText : RunStyle.accentText)
+                        Text("of 150 min").font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                    }
+                }.accessibilityElement(children: .combine)
+                chart
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.x16) { legend }
+                    VStack(alignment: .leading, spacing: Space.x8) { legend }
+                }
+                Text("Moderate minutes count once, vigorous minutes twice.")
+                    .font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                Divider()
+                if week.workouts.isEmpty {
+                    Text("No workouts saved for this week.").font(RunType.subheadline)
+                        .foregroundStyle(RunStyle.secondaryText).frame(minHeight: 44)
+                } else {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { expanded.toggle() }
+                    } label: {
+                        HStack {
+                            let time = Duration.seconds(week.activeSeconds.rounded())
+                                .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated, maximumUnitCount: 2))
+                            Text("\(week.workouts.count) \(week.workouts.count == 1 ? "workout" : "workouts") · \(time) active")
+                            Spacer(minLength: Space.x8)
+                            Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        }.font(.subheadline.weight(.semibold)).frame(minHeight: 44).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityValue(expanded ? "Expanded" : "Collapsed")
+                        .accessibilityHint("Show or hide workouts for the selected week")
+                    if expanded {
+                        SavedWorkoutCard(workouts: week.workouts, selectWorkout: { workout = $0 })
+                            .padding(.horizontal, -Space.x12)
+                    }
+                }
+            }.emberCard()
+                .sheet(item: $workout) { WorkoutSummarySheet(workoutID: $0.id) }
         }
     }
-    private var maximum: Double { max(200, (weeks.map(\.total).max() ?? 0) + 20) }
-    private var current: Int { Int(weeks.last?.total ?? 0) }
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.x16) {
-            Text("Activity").font(RunType.headline)
-            (Text("\(current)").foregroundColor(RunStyle.accentText) + Text(" of 150 min this week").foregroundColor(RunStyle.secondaryText))
-                .font(RunType.footnote)
-            chart
-            HStack(spacing: Space.x16) {
-                legend("150+ minutes", color: RunStyle.goal)
-                legend("Under 150", color: RunStyle.orange)
-            }
-            Text("Moderate minutes count once, vigorous minutes twice.").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
-        }.emberCard()
+
+    private func period(_ week: ActivityWeek) -> String {
+        if week.id == weeks.last?.id { return "This week" }
+        return "Week of \(week.id.formatted(.dateTime.month(.abbreviated).day().year()))"
     }
+
+    private func select(_ newIndex: Int) {
+        guard weeks.indices.contains(newIndex) else { return }
+        selected = newIndex == last ? nil : weeks[newIndex].id
+    }
+
     private var chart: some View {
         VStack(spacing: Space.x8) {
-            GeometryReader { geometry in
-                let height = geometry.size.height
-                let goalY = height * (1 - 150 / maximum)
-                HStack(alignment: .bottom, spacing: 8) {
-                    ForEach(Array(weeks.enumerated()), id: \.element.id) { index, week in
-                        bar(week, current: index == 11, height: height)
-                    }
-                }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                ProgressDash().stroke(RunStyle.goal.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                    .frame(height: 1).offset(y: goalY)
-                Text("150").font(.caption2.weight(.medium)).foregroundStyle(RunStyle.positiveText)
-                    .padding(.horizontal, 3).background(RunStyle.surface).position(x: geometry.size.width - 10, y: goalY - 10)
-            }.frame(height: 170)
-            HStack {
-                ForEach([0, 4, 8, 11], id: \.self) { index in
-                    if index > 0 { Spacer(minLength: 0) }
-                    Text(index == 11 ? "This week" : (weeks.indices.contains(index) ? weeks[index].date.formatted(.dateTime.month(.abbreviated).day()) : ""))
-                        .font(.caption2).foregroundStyle(RunStyle.secondaryText)
+            TimelineScrubber { fraction in
+                select(min(last, Int(fraction * Double(weeks.count))))
+            } content: {
+                GeometryReader { geometry in
+                    let height = geometry.size.height
+                    let goalY = height * (1 - 150 / maximum)
+                    HStack(alignment: .bottom, spacing: 0) {
+                        ForEach(Array(weeks.enumerated()), id: \.element.id) { offset, week in
+                            bar(week, selected: index == offset, height: height)
+                        }
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    ProgressDash().stroke(RunStyle.goal.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        .frame(height: 1).offset(y: goalY)
+
                 }
             }
-        }.accessibilityRepresentation {
-            Text("Weekly activity, \(weeks.filter { $0.total >= 150 }.count) of the last 12 weeks reached 150 minutes, this week \(current) minutes.")
+            .frame(height: 158)
+            .overlay(alignment: .trailing) {
+                Text("150").font(.caption2.weight(.medium)).foregroundStyle(RunStyle.positiveText)
+                    .offset(x: 29, y: 158 * (0.5 - 150 / maximum)).allowsHitTesting(false)
+            }
+            .padding(.trailing, 30)
+            HStack {
+                ForEach([0, 4, 8, 11], id: \.self) { tick in
+                    if tick > 0 { Spacer(minLength: 0) }
+                    if weeks.indices.contains(tick) {
+                        Text(tick == last ? "This week" : weeks[tick].id.formatted(.dateTime.month(.abbreviated).day()))
+                            .font(.caption2).foregroundStyle(RunStyle.secondaryText)
+                    }
+                }
+            }.padding(.trailing, 30)
+        }.accessibilityElement(children: .ignore)
+            .accessibilityLabel("Weekly activity. \(weeks.filter { $0.minutes >= 150 }.count) of the last 12 weeks reached 150 minutes.")
+            .accessibilityValue("\(period(weeks[index])), \(Int(weeks[index].minutes)) activity minutes.")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: select(index + 1)
+                case .decrement: select(index - 1)
+                @unknown default: break
+                }
+            }.accessibilityIdentifier("progress.week")
+    }
+
+    private func bar(_ week: ActivityWeek, selected: Bool, height: CGFloat) -> some View {
+        let color = week.minutes >= 150 ? RunStyle.goal : RunStyle.orange
+        let barHeight = week.minutes > 0 ? max(3, height * week.minutes / maximum) : 3
+        return RoundedRectangle(cornerRadius: 4)
+            .fill(week.minutes == 0 ? RunStyle.graphite : color.opacity(selected ? 1 : 0.6))
+            .frame(height: barHeight).padding(.horizontal, 3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .background(.white.opacity(selected ? 0.08 : 0), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(selected ? 0.85 : 0), lineWidth: 1.5))
+    }
+
+    @ViewBuilder private var legend: some View {
+        key("150+ minutes", color: RunStyle.goal)
+        key("Under 150", color: RunStyle.orange)
+    }
+    private func key(_ title: String, color: Color) -> some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(title).font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
         }
     }
-    private func bar(_ week: WeekTotal, current: Bool, height: CGFloat) -> some View {
-        let met = week.total >= 150
-        let color = met ? RunStyle.goal : RunStyle.orange
-        let barHeight = week.total > 0 ? max(3, height * week.total / maximum) : 3
-        return RoundedRectangle(cornerRadius: 4)
-            .fill(week.total == 0 ? RunStyle.graphite : color.opacity(current && !met ? 0.45 : 1))
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(current && !met && week.total > 0 ? RunStyle.accentText : .clear, lineWidth: 1))
-            .frame(maxWidth: .infinity).frame(height: barHeight)
-            .shadow(color: met ? RunStyle.goal.opacity(0.3) : .clear, radius: 7)
-    }
-    private func legend(_ title: String, color: Color) -> some View {
-        HStack(spacing: 6) { Circle().fill(color).frame(width: 6, height: 6); Text(title).font(RunType.caption).foregroundStyle(RunStyle.secondaryText) }
-    }
-    private struct WeekTotal: Identifiable { var id: Date { date }; let date: Date; let total: Double }
 }

@@ -152,6 +152,6 @@ private struct GoalTap: View {
 /// Everything Today opens.
 enum TodayDestination {
     case workout, profile, goal, fitness, options, history, about, checkIn, symptoms
-    case milestone(FitnessMilestone)
+    case day(Date), milestone(FitnessMilestone)
     case summary(WorkoutRecord), again(WorkoutRecord)
 }
