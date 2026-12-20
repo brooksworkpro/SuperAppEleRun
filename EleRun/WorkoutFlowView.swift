@@ -143,7 +143,11 @@ struct WorkoutFlowView: View {
                     Divider()
                     Text(TodayPhaseSummary.coloredText(preview.phases))
                         .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
-                    Text(preview.reason).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                    if matchingRepeatPlan == nil {
+                        SessionCoachingNote(coaching: SessionCoaching(preview, state: store.state))
+                    } else {
+                        Text(preview.reason).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                    }
                 }.emberCard(accentTop: true)
             }
             recordingOptions

@@ -100,6 +100,10 @@ struct WorkoutSummaryView: View {
                 replayButton(workout, timeline: timeline)
             }
             WorkoutSummaryStats(workout: workout, units: units)
+            if justSaved, let next = NextSessionPreview(after: workout, state: store.state,
+                                                        cardio: store.cardioStatus, nextCheck: store.nextCheck) {
+                NextSessionCard(preview: next)
+            }
             feelingCard(workout)
             intervalsCard(workout)
             if let capture {

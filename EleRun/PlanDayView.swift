@@ -64,8 +64,10 @@ struct PlanDayView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "bubble.left").foregroundStyle(RunStyle.warmUpText).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(plan.reason).foregroundStyle(RunStyle.secondaryText)
-                    Text("Keep a conversational pace.").foregroundStyle(RunStyle.primaryText)
+                    SessionCoachingNote(coaching: SessionCoaching(plan, state: store.state, at: today ? .now : date))
+                    if !plan.isInterval {
+                        Text("Keep a conversational pace.").foregroundStyle(RunStyle.primaryText)
+                    }
                 }
             }.font(.subheadline)
         }
