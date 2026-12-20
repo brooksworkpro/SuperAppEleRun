@@ -14,15 +14,16 @@ struct ActiveWorkoutPanel: View {
     var body: some View {
         let stats = liveStats
         let readings = metricReadings(stats)
-        let focus = readings.first { $0.label == selectedMetric }
+        let focus = readings.first { $0.label == selectedMetric }?.prominent(in: session, at: date)
+        let trace = focus?.label == "Pace" && !journal.safetyHold ? stats.paceTrace : nil
         GeometryReader { geometry in
             ScrollView {
                 VStack(spacing: 0) {
-                    WorkoutSessionBar(session: session, date: date)
+                    WorkoutSessionBar(session: session, date: date, pace: trace, units: stats.units)
                     status.padding(.top, Space.x12)
                     Spacer(minLength: Space.x8)
-                    WorkoutPhaseHero(session: session, date: date,
-                                     focus: focus?.prominent(in: session, at: date))
+                    WorkoutPhaseHero(session: session, date: date, focus: focus,
+                                     paceDifference: trace?.difference(units: stats.units))
                     Spacer(minLength: Space.x8)
                     metrics(readings, completed: stats.completed)
                     coachLine.padding(.top, Space.x16)
@@ -92,7 +93,9 @@ struct ActiveWorkoutPanel: View {
                         metric(reading, selected: selected, interactive: true)
                     }.buttonStyle(.plain)
                         .accessibilityAddTraits(selected ? .isSelected : [])
-                        .accessibilityHint(selected ? "Show the phase countdown" : "Enlarge between phase changes")
+                        .accessibilityHint(selected ? "Show the phase countdown" : reading.label == "Pace"
+                            ? "Enlarge pace and compare matching intervals when GPS is available"
+                            : "Enlarge between phase changes")
                 } else {
                     metric(reading, selected: false, interactive: false)
                 }
@@ -113,7 +116,8 @@ struct ActiveWorkoutPanel: View {
             HStack(spacing: 3) {
                 Text(reading.label)
                 if interactive {
-                    Image(systemName: selected ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                    Image(systemName: selected ? "arrow.down.right.and.arrow.up.left" :
+                            reading.label == "Pace" ? "chart.xyaxis.line" : "arrow.up.left.and.arrow.down.right")
                         .font(.caption2)
                 }
             }.font(RunType.caption).foregroundStyle(selected ? RunStyle.accentText : RunStyle.secondaryText)
@@ -190,23 +194,43 @@ struct ActiveWorkoutPanel: View {
 struct WorkoutSessionBar: View {
     let session: ActiveSession
     let date: Date
+    var pace: PaceTrace? = nil
+    var units: RunUnits = .imperial
     var body: some View {
         let elapsed = session.elapsed(at: date)
         VStack(spacing: Space.x8) {
-            SessionProfile(timeline: SessionTimeline(session.phases), elapsed: elapsed)
-                .frame(height: 48)
-                .accessibilityRepresentation {
-                    Text(TodayPhaseSummary.text(session.phases)).accessibilityLabel("Workout phases")
-                        .accessibilityValue(TodayPhaseSummary.text(session.phases))
+            if let pace {
+                PaceTraceView(trace: pace, units: units)
+            } else {
+                SessionProfile(timeline: SessionTimeline(session.phases), elapsed: elapsed)
+                    .frame(height: 48)
+                    .accessibilityRepresentation {
+                        Text(TodayPhaseSummary.text(session.phases)).accessibilityLabel("Workout phases")
+                            .accessibilityValue(TodayPhaseSummary.text(session.phases))
+                    }
+            }
+            let remaining = WorkoutRecord.clock(max(0, session.totalSeconds - elapsed))
+            let active = WorkoutRecord.clock(elapsed)
+            Group {
+                if pace != nil {
+                    ViewThatFits(in: .horizontal) {
+                        HStack {
+                            Text("Elapsed \(active)").fixedSize()
+                            Spacer()
+                            Text("Remaining \(remaining)").fixedSize()
+                        }
+                        VStack(alignment: .leading, spacing: Space.x4) {
+                            Text("Elapsed \(active)")
+                            Text("Remaining \(remaining)")
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }.fixedSize(horizontal: false, vertical: true)
+                } else {
+                    HStack {
+                        Text(active).accessibilityLabel("Elapsed").accessibilityValue(active)
+                        Spacer()
+                        Text("−\(remaining)").accessibilityLabel("Remaining").accessibilityValue(remaining)
+                    }
                 }
-            HStack {
-                Text(WorkoutRecord.clock(elapsed))
-                    .accessibilityLabel("Elapsed")
-                    .accessibilityValue(WorkoutRecord.clock(elapsed))
-                Spacer()
-                Text("−\(WorkoutRecord.clock(max(0, session.totalSeconds - elapsed)))")
-                    .accessibilityLabel("Remaining")
-                    .accessibilityValue(WorkoutRecord.clock(max(0, session.totalSeconds - elapsed)))
             }.font(RunType.footnote).monospacedDigit().foregroundStyle(RunStyle.secondaryText)
         }
     }
@@ -224,6 +248,7 @@ struct WorkoutPhaseHero: View {
     let date: Date
     var showsNext = true
     var focus: WorkoutLiveStat? = nil
+    var paceDifference: Int? = nil
     @ScaledMetric(relativeTo: .largeTitle) private var clockSize = 136.0
 
     var body: some View {
@@ -239,7 +264,8 @@ struct WorkoutPhaseHero: View {
             Group {
                 if let focus {
                     VStack(spacing: 0) {
-                        Text("\(focus.label) \(focus.unit)").font(RunType.subheadline)
+                        Text(focusTitle(focus)).font(RunType.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
                         number(focus.value, scale: 0.8)
                     }.accessibilityElement(children: .combine)
                 } else {
@@ -274,6 +300,14 @@ struct WorkoutPhaseHero: View {
             }
             .allowsHitTesting(false).accessibilityHidden(true)
         }
+    }
+
+    private func focusTitle(_ focus: WorkoutLiveStat) -> String {
+        let title = "\(focus.label) \(focus.unit)"
+        guard let paceDifference else { return title }
+        if paceDifference == 0 { return "\(title) · Same pace" }
+        let gap = Duration.seconds(abs(paceDifference)).formatted(.units(allowed: [.minutes, .seconds], width: .abbreviated))
+        return "\(title) · \(gap) \(paceDifference < 0 ? "faster" : "slower")"
     }
 
     private func number(_ value: String, scale: Double = 1) -> some View {

@@ -31,6 +31,10 @@ struct WorkoutReplayView: View {
                             Text(step.phase.cue).font(RunType.headline).multilineTextAlignment(.center)
                                 .frame(maxWidth: .infinity, minHeight: 100).emberCard(accentTop: true)
                         }
+                        if let pace = replay.paceTrace(at: elapsed) {
+                            PaceTraceView(trace: pace, units: units, replay: true)
+                                .emberCard(padding: Space.x12)
+                        }
                         if !replay.pulses.isEmpty {
                             ReplayPulse(pulses: replay.pulses, elapsed: elapsed, duration: timeline.duration)
                                 .frame(height: 52)

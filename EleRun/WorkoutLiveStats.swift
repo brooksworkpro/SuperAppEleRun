@@ -90,6 +90,21 @@ struct WorkoutLiveStats {
         return .pace(formatted, label: "Avg pace")
     }
 
+    /// The timeline tick can precede a newly delivered location by a fraction of
+    /// a second. Keep the visible phase and never bring in the next phase early.
+    var paceTrace: PaceTrace? {
+        guard outdoor, !session.isPaused, session.autoPaused != true, !completed,
+              let resumed = session.resumedAt, let capture, capture.mode == .outdoor,
+              let fix = capture.points.last, fix.date >= resumed, fix.date <= evidenceDate,
+              evidenceDate.timeIntervalSince(fix.date) <= 15 else { return nil }
+        let timeline = SessionTimeline(session.phases)
+        guard let step = timeline.step(at: session.elapsed(at: date)),
+              fix.elapsed >= step.start + PaceTrace.window, fix.elapsed < step.end,
+              step.end - session.elapsed(at: date) > 10 else { return nil }
+        let history = PaceHistory(points: capture.points, timeline: timeline, at: fix.elapsed, resumed: resumed)
+        return PaceTrace(timeline: timeline, at: fix.elapsed, history: history)
+    }
+
     /// Trailing 15-second accepted-route speed. Clip boundary pairs, never
     /// bridge pauses/quality gaps, and ignore pre-resume or expired evidence.
     private var rollingSpeed: Double? {
@@ -99,9 +114,18 @@ struct WorkoutLiveStats {
               let resumedAt = session.resumedAt,
               latest.date >= resumedAt, latest.date <= latestAllowed,
               latestAllowed.timeIntervalSince(latest.date) <= 15 else { return nil }
-        let cutoff = max(latestAllowed.addingTimeInterval(-15), resumedAt)
+        let (phase, into) = session.phase(at: date)
+        let phaseStart = session.elapsed(at: date) - into
+        let phaseEnd = phaseStart + phase.seconds
+        guard latest.elapsed >= phaseStart, latest.elapsed < phaseEnd else { return nil }
+        let earliest = max(resumedAt, date.addingTimeInterval(-into))
+        // Anchor the rolling average at the last fix. A redraw between fixes
+        // must not change the displayed pace while the route hasn't moved.
+        let cutoff = max(latest.date.addingTimeInterval(-PaceTrace.window), earliest)
         let freshSpeed: Double? = {
             guard let speedDate, speedDate >= cutoff, speedDate <= latestAllowed,
+                  latestAllowed.timeIntervalSince(speedDate) <= PaceTrace.window,
+                  session.elapsed(at: speedDate) < phaseEnd,
                   let currentSpeed, currentSpeed.isFinite, currentSpeed >= 0 else { return nil }
             return currentSpeed
         }()
@@ -110,20 +134,20 @@ struct WorkoutLiveStats {
         for index in points.indices.reversed() {
             guard index > points.startIndex else { break }
             let end = points[index]
-            if end.date <= cutoff { break }
+            if end.date <= cutoff || end.segment != latest.segment { break }
             let start = points[index - 1]
             let wallSeconds = end.date.timeIntervalSince(start.date)
             let activeSeconds = end.elapsed - start.elapsed
-            guard start.date >= resumedAt, end.date <= latestAllowed,
+            guard start.date >= earliest, start.elapsed >= phaseStart, end.date <= latestAllowed,
                   start.segment == end.segment, wallSeconds > 0, wallSeconds <= 15,
-                  activeSeconds.isFinite, activeSeconds > 0, activeSeconds <= 15 else { continue }
+                  activeSeconds.isFinite, activeSeconds > 0, activeSeconds <= 15 else { break }
             let distance: Double
             if let before = start.cumulativeDistanceMeters, let after = end.cumulativeDistanceMeters {
                 distance = after - before
             } else {
                 distance = end.location.distance(from: start.location)
             }
-            guard distance.isFinite, distance >= 0, distance / activeSeconds < 8 else { continue }
+            guard distance.isFinite, distance >= 0, distance / activeSeconds < 8 else { break }
             let fraction = min(1, end.date.timeIntervalSince(cutoff) / wallSeconds)
             meters += distance * fraction
             seconds += activeSeconds * fraction

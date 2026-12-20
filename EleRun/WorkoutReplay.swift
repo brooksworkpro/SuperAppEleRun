@@ -25,6 +25,7 @@ struct WorkoutReplay: Identifiable {
     let pulses: [Pulse]
     let hasRoute: Bool
     let showsGPSDistance: Bool
+    private let paceHistory: PaceHistory?
 
     static func recordedTimeline(_ workout: WorkoutRecord) -> SessionTimeline? {
         guard let recorded = workout.capture?.recordedSeconds, recorded.isFinite, recorded > 0,
@@ -41,6 +42,13 @@ struct WorkoutReplay: Identifiable {
         hasRoute = fixes.contains(where: \.connected)
         showsGPSDistance = hasRoute && workout.distanceWasEdited != true && fixes.contains { $0.meters != nil }
         pulses = Self.readings(capture, duration: timeline.duration)
+        paceHistory = showsGPSDistance ? PaceHistory(fixes: fixes) : nil
+    }
+
+    func paceTrace(at elapsed: Double) -> PaceTrace? {
+        guard let paceHistory, let fix = fix(at: elapsed), let step = timeline.step(at: elapsed),
+              fix.time >= step.start + PaceTrace.window else { return nil }
+        return PaceTrace(timeline: timeline, at: fix.time, history: paceHistory)
     }
 
     /// Never draw a moving point with a fictional position in a GPS gap.
