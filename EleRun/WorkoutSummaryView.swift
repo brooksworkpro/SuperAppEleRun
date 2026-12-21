@@ -125,9 +125,11 @@ struct WorkoutSummaryView: View {
                                                           isDemo: store.state.isDemo)
                     }
             }
-            if justSaved, !store.state.isDemo, workout.date <= .now,
-               let gain = ExpeditionProgress.gain(from: workout) {
-                ExpeditionLink(contribution: .init(id: workout.id, gain: gain))
+            if justSaved, !store.state.isDemo, workout.date <= .now {
+                let measure = store.finishMeasure(for: workout)
+                if let amount = measure.contribution(workout) {
+                    ExpeditionLink(contribution: .init(id: workout.id, amount: amount), measure: measure)
+                }
             }
             if justSaved, hasRoute, let capture {
                 routeHero(capture).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -165,7 +167,7 @@ struct WorkoutSummaryView: View {
                         .fixedSize(horizontal: false, vertical: true).emberCard()
                 }
                 let moment = CoachMoment.finish(workout, highlight: highlight,
-                    summit: !store.expeditions.earned(by: workout.id).isEmpty,
+                    summit: !store.expedition(store.finishMeasure(for: workout)).earned(by: workout.id).isEmpty,
                     reward: !receipt.unlocks.isEmpty || !receipt.medals.isEmpty,
                     history: store.state.workouts, ghostLead: lead)
                 CoachNote(moment: moment).emberCard()

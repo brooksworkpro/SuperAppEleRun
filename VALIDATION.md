@@ -15,6 +15,7 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 - [ ] Back up test history under You → Data. With disposable test data on a spare installation, restore the backup and compare workout count, dates, routes, heart rate graphs, units, progress and reminders. Never erase a live profile for this test.
 - [ ] Start outdoors on iPhone. Lock the phone, walk a measured route, stop, move, manually pause and resume. Check elapsed time, distance, route gaps and one saved workout. Check that a manual pause stays paused until resumed.
 - [ ] During a short test workout interrupt audio, disconnect and reconnect AirPods 3, then listen to the next transition. Check for overlapping voices, late cues, music volume returning and unexpected speaker playback. Use Watch to check the heart rate display.
+- [ ] Let outdoor auto-pause engage. Disconnect AirPods 3, start walking and reconnect. Confirm the timer remains stopped until you choose Resume. Check the first location and Watch heart reading after resuming. There should be no jump from a point captured during the pause. Repeat with a standalone Watch workout.
 - [ ] Check an interrupted workout and a cancelled workout separately. Confirm recovery or a clear save/discard choice. A discarded session should grant no distance, training credit, XP or medals.
 - [ ] Record start and end battery levels, duration, GPS mode and audio for the same route as build 26. Repeat on an older supported iPhone if available. Review launch and scroll behavior with a long workout history.
 
@@ -23,11 +24,14 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 - [ ] On Today, check the mountain and trail before starting, mid-session and after saving. Confirm the time of day and seasonal details. Repeat with Reduce Motion, VoiceOver, large text and Low Power Mode. Confirm there is a readable static version.
 - [ ] Save a planned session and review the finish, one relevant coach note, rewards and next workout. Check the first mile or jog with disposable history. Try a previous route with Ghost. The cue should refer to the correct prior workout.
 - [ ] Preview a share image, cancel, then preview with distance hidden. Confirm route, dates and health readings are absent. Only use the Share button when you intend to send an image.
-- [ ] Check existing coaches and offline phase audio. The new contextual notes appear as text until the matching files from `scripts/EleRun-Coach-Moments.csv` are bundled. Check exact MP3 filenames and run CoachRecordingTests after adding recordings.
+- [ ] Enable Voice, Chatty and Adaptive. Repeat the same completed easy interval plan. Confirm one warm-up cue with no overlap. A matching new recording should recall the previous jog count. Missing audio should retain the familiar warm-up. Try a short or different prior plan and confirm no unsupported count. Repeat with a plan sent to Watch.
+- [ ] Run `python3 scripts/check-coach-scripts.py` against `scripts/EleRun-Coach-Moments.csv` and `scripts/EleRun-Coach-Openings.csv`. New finish notes work as text before recording. Add approved MP3s under `EleRun/Resources/Voice/`, regenerate the project, run CoachRecordingTests, and listen to a clip per voice. Include the Spanish return, Ghost and fitness lines.
+- [ ] Check that Ghost refers to the last matched GPS position. A gap or stale position should suppress the lead. Check two workouts on the third active day. Only the first qualifying one should trigger the consistency note.
 
 ### 3. Performance intelligence
 
-- [ ] Open Progress → Your week on the mountain. Compare with saved workouts through the same point last week. Verify the Monday boundary, a day with two workouts, active time, days with a 10-minute workout, completed plans and longest fully completed jog.
+- [ ] Open Progress → Your week on the mountain. Compare with saved workouts through the same point last week. Verify the Monday boundary, a day with two workouts, active time, days with a 10-minute workout, completed plans and longest uninterrupted jog interval.
+- [ ] Pause halfway through a jog interval, resume and complete it. Verify completed-plan credit remains, with no new uninterrupted-jog record for that interval. Compare Sunday’s local recap and the previous Sunday link on Monday. Check a week with too little matching data.
 - [ ] Repeat a matching GPS plan, then check pace. Different intervals, edited distances or a GPS gap should not produce a pace comparison. Open a personal record and verify its source workout.
 - [ ] Check the heart-rate section with and without enough matching recordings. Request recovery readings explicitly and check the reported times and values. Missing data should stay missing. Confirm the cardio age trend is unchanged by a medal or a workout alone.
 
@@ -40,7 +44,10 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 
 ### 5. The EleRun journey
 
-- [ ] Open Awards → Mountain expeditions → Medals, gear and history. Compare confirmed gain with the same saved outdoor recordings. Indoor, unreliable GPS and sample workouts should not unlock stops.
+- [ ] Open Awards → Mountain expeditions → GPS gain. Compare confirmed gain with the same saved outdoor recordings. Indoor, unreliable GPS and sample workouts should grant no GPS progress.
+- [ ] Choose Active time and follow Mount Fuji. Record two indoor sessions totaling 30 active minutes on a new test profile. Include a pause. Check the first camp at 7 min 30 sec and the Primrose Hill medal at 30 min. Confirm Mount Fuji stays selected and no elevation appears in the GPS totals. Check a flat walk as well.
+- [ ] In Medals, gear and history, equip a light on each route. Relaunch, switch routes and compare their medals, lights and history. Verify a backup restores the choices. A manual entry or an edit extending a workout should add no recorded minutes.
+- [ ] Check that the Active time summit card uses hours or minutes and the GPS card uses metres or feet. The live Watch climb still uses GPS. A synced recording should add active time once on iPhone.
 - [ ] In a test profile cross a camp and summit. Open the source workout from history, equip the trail light, relaunch and check it persists. Restore the ember light. A newer edit or deletion that removes eligibility should also remove the milestone and its active color.
 - [ ] Confirm that all 8 summits and 24 camps describe virtual progress. Preview a summit card and inspect the image before sharing.
 

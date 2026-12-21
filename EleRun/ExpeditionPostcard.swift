@@ -1,10 +1,11 @@
 import SwiftUI
 
-/// The exporter only receives a public landmark and the chosen units.
+/// The exporter only receives a public landmark, route type and chosen units.
 /// It has no reference to the workout, dates, location or profile.
 struct ExpeditionPostcard: View {
     let peak: ExpeditionPeak
     let units: RunUnits
+    var measure: ExpeditionMeasure = .elevation
     private let ember = Color(hex: 0xFF894F)
 
     var body: some View {
@@ -27,7 +28,7 @@ struct ExpeditionPostcard: View {
             small("VIRTUAL SUMMIT REACHED").foregroundStyle(ember).padding(.top, 6)
             Text(peak.name).font(.system(size: 34, weight: .bold, design: .rounded))
                 .lineLimit(1).minimumScaleFactor(0.75).padding(.top, 5)
-            Text("\(peak.elevation(units)) of elevation gain")
+            Text(measure.achievement(peak, units: units))
                 .font(.system(size: 16, weight: .semibold, design: .rounded))
                 .foregroundStyle(.white.opacity(0.86)).padding(.top, 4)
             Spacer(minLength: 4)
@@ -54,6 +55,7 @@ struct ExpeditionPostcard: View {
 struct ExpeditionShareSheet: View {
     let peak: ExpeditionPeak
     let units: RunUnits
+    var measure: ExpeditionMeasure = .elevation
     @Environment(\.dismiss) private var dismiss
     @State private var picture: Image?
     @State private var failed = false
@@ -65,7 +67,7 @@ struct ExpeditionShareSheet: View {
                     if let picture {
                         picture.resizable().scaledToFit().frame(maxWidth: 360)
                             .clipShape(RoundedRectangle(cornerRadius: Radius.card))
-                            .accessibilityLabel("Virtual summit reached. \(peak.name), \(peak.elevation(units)) of elevation gain.")
+                            .accessibilityLabel("Virtual summit reached. \(peak.name), \(measure.achievement(peak, units: units)).")
                         Text("The card shows the summit target. Your route, dates and personal stats stay private.")
                             .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                         ShareLink(item: picture, preview: SharePreview("EleRun · \(peak.name)", image: picture)) {
@@ -84,7 +86,7 @@ struct ExpeditionShareSheet: View {
     }
 
     private func prepare() {
-        guard let rendered = ExpeditionPostcard(peak: peak, units: units).render() else {
+        guard let rendered = ExpeditionPostcard(peak: peak, units: units, measure: measure).render() else {
             failed = true
             return
         }

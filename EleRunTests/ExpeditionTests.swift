@@ -17,6 +17,83 @@ import Testing
         ExpeditionProgress(workouts: runs, now: now, isDemo: demo)
     }
 
+    private static func treadmill(_ seconds: Double, daysAgo: Int = 0) -> WorkoutRecord {
+        WorkoutRecord(date: now.addingTimeInterval(-Double(daysAgo) * 86_400), title: "Indoor walk",
+                      seconds: seconds, effort: .light, capture: WorkoutCapture(mode: .indoor, recordedSeconds: seconds))
+    }
+    private static func timed(_ runs: [WorkoutRecord], demo: Bool = false) -> ExpeditionProgress {
+        ExpeditionProgress(workouts: runs, now: now, isDemo: demo, measure: .time)
+    }
+
+    @Test static func aThirtySecondStartCountsOnTheTreadmill() {
+        let first = treadmill(30, daysAgo: 2)
+        #expect(timed([first]).remaining(.primrose, units: .imperial) == "29 min 30 sec")
+        let next = treadmill(1769.5, daysAgo: 1)
+        let almost = timed([first, next])
+        #expect(almost.remaining(.primrose, units: .metric) == "1 sec")
+        #expect(almost.displayedGain(for: .primrose, units: .metric) == "29 min 59 sec")
+        #expect(almost.reached.isEmpty)
+        let finish = treadmill(1)
+        let history = [next, finish, first, finish]
+        let result = timed(history)
+        #expect(result.total == 1800.5)
+        #expect(result.reached[.primrose]?.id == finish.id)
+        #expect(result.earned(by: finish.id) == [.primrose])
+        #expect(result.fraction(.primrose) == 1)
+        #expect(result.climbs == 3)
+        #expect(result.next == .arthur)
+        #expect(progress(history).total == 0)
+        #expect(timed(history, demo: true).total == 0)
+    }
+
+    @Test static func bothRoutesStayIndependentAcrossMixedWorkouts() {
+        let hills = climb(100)
+        let flat = climb(0, daysAgo: 1)
+        let indoor = treadmill(900, daysAgo: 2)
+        let history = [hills, flat, indoor]
+        let result = timed(history)
+        #expect(result.total == 8100)
+        #expect(result.reached[.primrose]?.id == flat.id)
+        #expect(result.reached[.arthur]?.id == hills.id)
+        #expect(result.wristExpedition(capture: hills.capture, units: .metric) == nil)
+        #expect(progress(history).total == 100)
+        #expect(progress(history).reached[.primrose]?.id == hills.id)
+        #expect(ExpeditionMeasure.time.achievement(.primrose, units: .imperial) == "30 min of active time")
+        #expect(ExpeditionMeasure.elevation.achievement(.primrose, units: .metric) == "63 m of elevation gain")
+    }
+
+    @Test static func onlyRecordedActiveTimeEarnsCamps() {
+        var run = treadmill(450)
+        run.seconds = 3600
+        #expect(timed([run]).total == 450)
+        #expect(timed([run]).stops.first?.crossing?.id == run.id)
+        run.seconds = 449
+        #expect(timed([run]).stops.first?.crossing == nil)
+        for seconds in [Double.nan, .infinity, -1, 0, 86_401] {
+            run.capture?.recordedSeconds = seconds
+            #expect(timed([run]).total == 0)
+        }
+        run.capture?.recordedSeconds = nil
+        #expect(timed([run]).total == 0)
+        run.capture = nil
+        #expect(timed([run, treadmill(600, daysAgo: -1)]).total == 0)
+    }
+
+    @Test static func followingAMountainKeepsIntermediateAwards() {
+        let short = timed([treadmill(5400)])
+        #expect(short.goal(ExpeditionPeak.fuji.id) == .fuji)
+        #expect(short.goal(ExpeditionPeak.arthur.id) == .scafell)
+        #expect(short.goal(-100) == .scafell)
+        #expect(short.reached.count == 2)
+        let complete = timed((1...48).map { treadmill(1800, daysAgo: $0) })
+        #expect(complete.stops.count == 32)
+        #expect(complete.stops.allSatisfy { $0.crossing != nil })
+        #expect(complete.reached[.everest]?.workouts == 48)
+        #expect(complete.measure.label(.everest, units: .metric) == "24 hr")
+        #expect(complete.next == nil)
+        #expect(complete.goal(nil) == .everest)
+    }
+
     @Test static func heightsAndOrderAreStable() {
         #expect(ExpeditionPeak.allCases.map(\.rawValue) == [63, 251, 978, 1085, 1345, 3776, 5895, 8849])
         #expect(ExpeditionPeak.allCases.map(\.position) == Array(1...8))

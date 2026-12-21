@@ -65,7 +65,15 @@ struct RunnerPreferences: Codable, Equatable {
     var eyewear = "Nothing"
     var appTheme = "Ember"
     var mountainID: String?
-    var expeditionLamp: Int? // Optional summit ID. Only active while earned.
+    private var expeditionRoute: String?
+    var expeditionMeasure: ExpeditionMeasure? {
+        get { expeditionRoute.flatMap(ExpeditionMeasure.init(rawValue:)) }
+        set { expeditionRoute = newValue?.rawValue }
+    }
+    var expeditionGoal: Int?
+    var expeditionLamp: Int? // GPS light from earlier journals.
+    var timeLamp: Int?
+    func lamp(for measure: ExpeditionMeasure) -> Int? { measure == .time ? timeLamp : expeditionLamp }
     var planPaused = false
     var workoutOptions: WorkoutOptions?
     var startingStage: Int? // Decode old selections; no longer used as a progression level.

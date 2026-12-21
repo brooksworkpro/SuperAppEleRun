@@ -27,9 +27,9 @@ struct ExpeditionRouteCard: View {
         VStack(alignment: .leading, spacing: Space.x12) {
             Text("Camps on the way").font(RunType.headline)
             if let next, !store.state.isDemo {
-                let amount = ExpeditionPeak.format(next.target - progress.total, units: store.preferences.units)
+                let amount = progress.remaining(to: next.target, units: store.preferences.units)
                 Text("\(amount) to \(next.stage.name.lowercased())").font(RunType.title).foregroundStyle(RunStyle.accentText)
-                Text(guidance(next.stage)).font(RunType.subheadline).fixedSize(horizontal: false, vertical: true)
+                Text(guidance(next.stage, measure: progress.measure)).font(RunType.subheadline).fixedSize(horizontal: false, vertical: true)
             } else if !store.state.isDemo {
                 HStack(spacing: Space.x12) {
                     SummitMedal(peak: peak).frame(width: 68, height: 68)
@@ -46,7 +46,7 @@ struct ExpeditionRouteCard: View {
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(stop.stage.name).font(RunType.headline)
-                            let target = ExpeditionPeak.format(stop.target, units: store.preferences.units)
+                            let target = progress.measure.format(stop.target, units: store.preferences.units)
                             let date = stop.crossing.map { " · " + $0.date.formatted(date: .abbreviated, time: .omitted) } ?? ""
                             Text(target + date).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                         }
@@ -55,14 +55,24 @@ struct ExpeditionRouteCard: View {
                     }.contentShape(Rectangle()).frame(minHeight: 44)
                 }.buttonStyle(.plain).disabled(stop.crossing == nil)
             }
-            Text("Camps mark quarters of the climb from the previous summit. Targets use your total saved gain.")
+            Text(progress.measure == .time
+                 ? "Each camp marks a quarter of this leg. Times add up across recorded workouts."
+                 : "Each camp marks a quarter of this leg. Targets use your total saved elevation gain.")
                 .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }.emberCard()
     }
 
-    private func guidance(_ stage: ExpeditionStop.Stage) -> String {
-        switch stage {
+    private func guidance(_ stage: ExpeditionStop.Stage, measure: ExpeditionMeasure) -> String {
+        if measure == .time {
+            return switch stage {
+            case .base: "Start with a walk or an easy jog. Every recorded minute counts, even on a treadmill."
+            case .ridge: "Base camp is behind you. Walking breaks between jogs count too."
+            case .high: "Halfway through this leg. Keep your usual routine and pick up here next time."
+            case .summit: "One section left. Take as many workouts as you like to reach the summit."
+            }
+        }
+        return switch stage {
         case .base: "Start with a familiar route. Even a short uphill section can add to this climb."
         case .ridge: "Base camp is behind you. Follow your usual intervals and let the hills add up."
         case .high: "Halfway through this leg. Compare the elevation on two of your recent routes."
@@ -92,16 +102,17 @@ private struct SummitMedal: View {
 }
 
 struct ExpeditionCabinet: View {
+    let measure: ExpeditionMeasure
     @Environment(EleRunStore.self) private var store
     @State private var workout: WorkoutRecord?
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
-        let progress = store.expeditions
-        let lamp = progress.equippedLamp(store.preferences.expeditionLamp)
+        let progress = store.expedition(measure)
+        let lamp = progress.equippedLamp(store.preferences.lamp(for: measure))
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x16) {
-                Text("Summit medals").font(RunType.title)
+                Text("Summit medals · " + measure.title).font(RunType.title)
                 Text("Each virtual summit unlocks a light for your illustrated trail. Tap a medal to change the color.")
                     .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: size.isAccessibilitySize ? 230 : 130))], spacing: Space.x12) {
@@ -116,7 +127,7 @@ struct ExpeditionCabinet: View {
                                         .frame(width: 92, height: 92).background(RunStyle.elevated, in: Circle())
                                 }
                                 Text(item.name).font(RunType.headline)
-                                Text(crossing?.date.formatted(date: .abbreviated, time: .omitted) ?? item.elevation(store.preferences.units))
+                                Text(crossing?.date.formatted(date: .abbreviated, time: .omitted) ?? measure.label(item, units: store.preferences.units))
                                     .font(RunType.caption)
                                 Label(lamp == item ? "In use" : crossing == nil ? "Locked" : "Use light",
                                       systemImage: lamp == item ? "checkmark.circle.fill" : "flashlight.on.fill")
@@ -158,9 +169,10 @@ struct ExpeditionCabinet: View {
         .sheet(item: $workout) { WorkoutSummarySheet(workoutID: $0.id) }
     }
     private func choose(_ peak: ExpeditionPeak?) {
-        guard !store.state.isDemo, peak == nil || store.expeditions.equippedLamp(peak?.id) != nil else { return }
+        guard !store.state.isDemo, peak == nil || store.expedition(measure).equippedLamp(peak?.id) != nil else { return }
         var preferences = store.preferences
-        preferences.expeditionLamp = peak?.id
+        if measure == .time { preferences.timeLamp = peak?.id }
+        else { preferences.expeditionLamp = peak?.id }
         store.setPreferences(preferences)
     }
 }

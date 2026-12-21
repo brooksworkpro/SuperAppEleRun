@@ -11,14 +11,24 @@ final class EleRunStore {
     func refreshCurrentDate() { currentDate = .now }
     /// The runner vault and activity for the current state (`RunnerCache`); rebuilt on change.
     @ObservationIgnored var runnerCache: RunnerCache?
-    @ObservationIgnored private var expeditionCache: (version: Int, date: Date, value: ExpeditionProgress)?
-    /// Cached separately so reading Today or the runner does not process the expedition.
-    var expeditions: ExpeditionProgress {
-        if let cache = expeditionCache, cache.version == planVersion, cache.date == currentDate {
+    @ObservationIgnored private var expeditionCache: [ExpeditionMeasure: (version: Int, date: Date, value: ExpeditionProgress)] = [:]
+    /// The Watch and the elevation chart always read measured metres.
+    var expeditions: ExpeditionProgress { expedition(.elevation) }
+
+    var preferredExpedition: ExpeditionMeasure {
+        preferences.expeditionMeasure ?? (expeditions.climbs > 0 ? .elevation : .time)
+    }
+
+    func finishMeasure(for workout: WorkoutRecord) -> ExpeditionMeasure {
+        ExpeditionProgress.gain(from: workout) == nil ? .time : preferredExpedition
+    }
+
+    func expedition(_ measure: ExpeditionMeasure) -> ExpeditionProgress {
+        if let cache = expeditionCache[measure], cache.version == planVersion, cache.date == currentDate {
             return cache.value
         }
-        let progress = ExpeditionProgress(workouts: state.workouts, now: .now, isDemo: state.isDemo)
-        expeditionCache = (planVersion, currentDate, progress)
+        let progress = ExpeditionProgress(workouts: state.workouts, now: .now, isDemo: state.isDemo, measure: measure)
+        expeditionCache[measure] = (planVersion, currentDate, progress)
         return progress
     }
     var errorMessage: String?
@@ -685,14 +695,12 @@ final class EleRunStore {
         next.profile = savedProfile
         if startFresh {
             next.appearance = state.appearance
-            next.preferences = state.preferences
+            var initialPreferences = state.preferences ?? RunnerPreferences()
+            initialPreferences.expeditionMeasure = .time
+            initialPreferences.healthPreferredFields?.removeAll { $0 == HealthBirthDate.preferenceKey }
+            if let startingWorkout { initialPreferences.preferredWorkout = startingWorkout }
+            next.preferences = initialPreferences
             next.healthSnapshot = state.healthSnapshot
-            next.preferences?.healthPreferredFields?.removeAll { $0 == HealthBirthDate.preferenceKey }
-            if let startingWorkout {
-                var initialPreferences = next.preferences ?? RunnerPreferences()
-                initialPreferences.preferredWorkout = startingWorkout
-                next.preferences = initialPreferences
-            }
             next.runnerVault = RunnerVault()
         }
         guard commit(next) else { return false }

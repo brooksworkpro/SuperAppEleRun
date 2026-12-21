@@ -26,7 +26,7 @@ struct WeeklyClimbView: View {
                         ForEach(WeekComparison.Metric.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented).accessibilityIdentifier("progress.weeklyMetric")
                     WeeklyClimbCard(chart: chart, index: index, units: store.preferences.units) { selectedDay = $0 }
-                    if metric == .ascent { ExpeditionLink() }
+                    if metric == .ascent { ExpeditionLink(measure: .elevation) }
                     PerformanceLink(week: weeks[offset])
                     Text("Workouts on \(chart.current[index].date.formatted(.dateTime.weekday(.wide)))")
                         .font(RunType.headline).accessibilityAddTraits(.isHeader)

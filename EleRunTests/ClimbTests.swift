@@ -6,12 +6,35 @@ import Testing
 /// Today's climb: the sky by the clock, how the trail is lit, and what the top of Today says.
 /// The shares and strengths are written out here, so a changed number fails.
 @MainActor @Suite enum ClimbTests {
+    @Test static func expeditionChoicesRestoreOldAndNewPreferences() throws {
+        let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
+        var old = RunnerPreferences()
+        old.expeditionLamp = ExpeditionPeak.arthur.id
+        var restored = try decoder.decode(RunnerPreferences.self, from: encoder.encode(old))
+        #expect(restored.expeditionMeasure == nil)
+        #expect(restored.lamp(for: .elevation) == ExpeditionPeak.arthur.id)
+        #expect(restored.lamp(for: .time) == nil)
+        restored.expeditionMeasure = .time
+        restored.expeditionGoal = ExpeditionPeak.fuji.id
+        restored.timeLamp = ExpeditionPeak.primrose.id
+        let backup = try encoder.encode(restored)
+        let copy = try decoder.decode(RunnerPreferences.self, from: backup)
+        #expect(copy.expeditionMeasure == .time)
+        #expect(copy.expeditionGoal == ExpeditionPeak.fuji.id)
+        #expect(copy.lamp(for: .elevation) == ExpeditionPeak.arthur.id)
+        #expect(copy.lamp(for: .time) == ExpeditionPeak.primrose.id)
+    }
+
     @Test static func allVirtualSummitsRenderAtExportSize() throws {
-        for peak in ExpeditionPeak.allCases {
-            let poster = ExpeditionPostcard(peak: peak, units: peak.position.isMultiple(of: 2) ? .metric : .imperial)
-            let bitmap = try #require(poster.render())
-            #expect(bitmap.width == 1080)
-            #expect(bitmap.height == 1350)
+        for measure in ExpeditionMeasure.allCases {
+            for peak in ExpeditionPeak.allCases {
+                let units: RunUnits = peak.position.isMultiple(of: 2) ? .metric : .imperial
+                let poster = ExpeditionPostcard(peak: peak, units: units, measure: measure)
+                let bitmap = try #require(poster.render())
+                #expect(bitmap.width == 1080)
+                #expect(bitmap.height == 1350)
+            }
         }
     }
 
