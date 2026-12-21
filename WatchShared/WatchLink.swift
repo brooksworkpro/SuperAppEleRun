@@ -60,6 +60,7 @@ enum WatchLink {
         var haptics: Bool
         var sentAt: Date
         var plan: PlanProgress? = nil
+        var expedition: Expedition? = nil
 
         /// Time left in the phase and active time at `date`, counted on from `sentAt` unless paused.
         func secondsLeft(at date: Date) -> Double? {
@@ -70,11 +71,15 @@ enum WatchLink {
             paused || style == .done ? 0 : max(0, date.timeIntervalSince(sentAt))
         }
 
-        /// Same screen, ignoring the clocks: a change sends a status at once.
+        /// Ordinary elevation changes ride the same ten-second update as the clocks.
+        /// Send a different summit, a pending flag or a lost estimate promptly.
         func showsSame(as other: Status) -> Bool {
             phase == other.phase && style == other.style && phaseNumber == other.phaseNumber
                 && paused == other.paused && canPause == other.canPause && target == other.target
                 && haptics == other.haptics && plan == other.plan
+                && expedition?.summit == other.expedition?.summit
+                && expedition?.imperial == other.expedition?.imperial
+                && expedition?.state == other.expedition?.state
         }
     }
 

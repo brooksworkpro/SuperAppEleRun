@@ -221,12 +221,18 @@ final class WorkoutRuntime {
             let range = LiveHeartRate.target(age: journal.profile.currentAge())
             target = .init(lower: range.lowerBound, upper: range.upperBound)
         }
+        let expedition: WatchLink.Expedition?
+        if !completed, session.options?.mode == .outdoor, let journal {
+            expedition = journal.expeditions.wristExpedition(capture: recorder?.capture, units: journal.preferences.units)
+        } else {
+            expedition = nil
+        }
         return .init(phase: completed ? "Done" : phase.title, style: style, phaseNumber: completed ? -1 : phase.id,
                      phaseSecondsLeft: completed ? nil : max(0, phase.seconds - into),
                      elapsed: min(elapsed, session.totalSeconds), paused: session.isPaused && !completed,
                      canPause: !completed, target: target,
                      haptics: journal?.preferences.hapticsEnabled ?? true, sentAt: now,
-                     plan: completed ? nil : session.wristPlan(for: phase))
+                     plan: completed ? nil : session.wristPlan(for: phase), expedition: expedition)
     }
 
     func coachingChanged(_ session: ActiveSession) {

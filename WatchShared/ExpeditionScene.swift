@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Illustration, not topography. Each silhouette has a summit at (200, 80)
 /// in the same 400 × 272 space. The light follows the illustrated trail.
-struct ExpeditionScene: View, Animatable {
+struct ExpeditionScene: View, Animatable, Equatable {
     let peak: ExpeditionPeak
     nonisolated var progress: Double
     nonisolated var animatableData: Double {
@@ -200,13 +200,19 @@ struct ExpeditionScene: View, Animatable {
     }
 
     private func trail(_ context: inout GraphicsContext, _ amount: Double) {
+        // Keep the trail and marker legible at wrist size without changing the phone art.
+        #if os(watchOS)
+        let weight = 1.6
+        #else
+        let weight = 1.0
+        #endif
         var path = Path()
         path.move(to: CGPoint(x: 186, y: 254))
         path.addCurve(to: CGPoint(x: 166, y: 211), control1: CGPoint(x: 312, y: 232), control2: CGPoint(x: 84, y: 239))
         path.addCurve(to: CGPoint(x: 210, y: 167), control1: CGPoint(x: 207, y: 197), control2: CGPoint(x: 301, y: 191))
         path.addCurve(to: CGPoint(x: 191, y: 132), control1: CGPoint(x: 141, y: 150), control2: CGPoint(x: 148, y: 151))
         path.addCurve(to: CGPoint(x: 200, y: 80), control1: CGPoint(x: 250, y: 111), control2: CGPoint(x: 188, y: 103))
-        context.stroke(path, with: .color(.white.opacity(0.59)), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [2, 5]))
+        context.stroke(path, with: .color(.white.opacity(0.59)), style: StrokeStyle(lineWidth: 1.5 * weight, lineCap: .round, dash: [2 * weight, 5 * weight]))
         let lit = path.trimmedPath(from: 0, to: amount)
         let ember = Color(hex: 0xFF7C34)
         let point = amount > 0 ? (lit.currentPoint ?? CGPoint(x: 200, y: 80)) : CGPoint(x: 186, y: 254)
@@ -215,10 +221,11 @@ struct ExpeditionScene: View, Animatable {
         glow.stroke(lit, with: .color(ember), lineWidth: 7)
         let light = Gradient(colors: [Color(hex: 0xFFF9D5), ember])
         context.stroke(lit, with: .linearGradient(light, startPoint: point, endPoint: CGPoint(x: 186, y: 260)),
-                       style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
-        let marker = CGRect(x: point.x - 4, y: point.y - 4, width: 8, height: 8)
+                       style: StrokeStyle(lineWidth: 2.6 * weight, lineCap: .round))
+        let marker = CGRect(x: point.x - 4 * weight, y: point.y - 4 * weight, width: 8 * weight, height: 8 * weight)
         context.fill(Path(ellipseIn: marker), with: .color(.white))
-        context.stroke(Path(ellipseIn: marker.insetBy(dx: -4, dy: -4)), with: .color(.white.opacity(0.8)), lineWidth: 1.2)
+        context.stroke(Path(ellipseIn: marker.insetBy(dx: -4 * weight, dy: -4 * weight)),
+                       with: .color(.white.opacity(0.8)), lineWidth: 1.2 * weight)
         if amount >= 1 {
             let ring = Path(ellipseIn: marker.insetBy(dx: -36, dy: -36))
             context.fill(ring, with: .radialGradient(Gradient(colors: [.white.opacity(0.64), .clear]),

@@ -4,57 +4,26 @@ extension WorkoutRecord {
     /// Shared by the weekly chart and expeditions. A measured flat workout is
     /// zero. Missing coverage stays unknown. Read only the saved summary.
     var comparableAscent: Double? {
-        guard let capture, capture.mode == .outdoor, capture.gaps == 0,
-              let km = capture.recordedDistanceKM, let saved = completedDistanceKM,
+        guard let capture, let km = capture.recordedDistanceKM, let saved = completedDistanceKM,
               abs(saved - km) <= km * 0.1 else { return nil }
         let elevation = WorkoutElevation(capture: capture, forDisplay: true)
-        guard elevation.coveredDistanceMeters.isFinite,
-              elevation.coveredDistanceMeters >= capture.distanceMeters * 0.8,
-              let ascent = elevation.ascent, ascent.isFinite,
-              ascent >= 0, ascent <= capture.distanceMeters else { return nil }
+        return capture.reliableGain(elevation.ascent, covered: elevation.coveredDistanceMeters)
+    }
+}
+
+private extension WorkoutCapture {
+    func reliableGain(_ ascent: Double?, covered: Double) -> Double? {
+        guard mode == .outdoor, gaps == 0, distanceMeters.isFinite, distanceMeters > 0,
+              covered.isFinite, covered >= distanceMeters * 0.8,
+              let ascent, ascent.isFinite, ascent >= 0, ascent <= distanceMeters else { return nil }
         return ascent
     }
 }
 
-/// Published summit elevations, rounded to metres (sources in the design notes).
-/// One lifetime total advances every landmark. Never spend metres at a summit.
-enum ExpeditionPeak: Int, CaseIterable, Identifiable, Sendable {
-    case primrose = 63, arthur = 251, scafell = 978, wyddfa = 1085
-    case nevis = 1345, fuji = 3776, kilimanjaro = 5895, everest = 8849
-
-    var id: Int { rawValue }
-    var meters: Double { Double(rawValue) }
-    var name: String {
-        switch self {
-        case .primrose: "Primrose Hill"
-        case .arthur: "Arthur’s Seat"
-        case .scafell: "Scafell Pike"
-        case .wyddfa: "Yr Wyddfa"
-        case .nevis: "Ben Nevis"
-        case .fuji: "Mount Fuji"
-        case .kilimanjaro: "Kilimanjaro"
-        case .everest: "Mount Everest"
-        }
-    }
-    var location: String {
-        switch self {
-        case .primrose: "London, England"
-        case .arthur: "Edinburgh, Scotland"
-        case .scafell: "Lake District, England"
-        case .wyddfa: "Eryri, Wales"
-        case .nevis: "Highlands, Scotland"
-        case .fuji: "Honshu, Japan"
-        case .kilimanjaro: "Tanzania"
-        case .everest: "Himalayas, Nepal & China"
-        }
-    }
-    var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
+extension ExpeditionPeak {
     func elevation(_ units: RunUnits) -> String { Self.format(meters, units: units) }
     static func format(_ meters: Double, units: RunUnits) -> String {
-        let value = meters * units.elevationScale
-        let unit = units == .metric ? "m" : "ft"
-        if value > 0 && value < 1 { return "<1 \(unit)" }
-        return "\(value.rounded().formatted(.number.precision(.fractionLength(0)))) \(unit)"
+        format(meters, imperial: units == .imperial)
     }
 }
 
@@ -64,6 +33,7 @@ struct ExpeditionProgress {
         let date: Date
         let workouts: Int
     }
+    private let isDemo: Bool
     let total: Double
     let climbs: Int
     let reached: [ExpeditionPeak: Crossing]
@@ -77,6 +47,7 @@ struct ExpeditionProgress {
     }
 
     init(workouts: [WorkoutRecord], now: Date, isDemo: Bool) {
+        self.isDemo = isDemo
         var sum = 0.0, remainder = 0.0, count = 0
         var milestones: [ExpeditionPeak: Crossing] = [:]
         if !isDemo {
@@ -120,5 +91,25 @@ struct ExpeditionProgress {
     func status(_ peak: ExpeditionPeak, units: RunUnits) -> String {
         if reached[peak] != nil { return "Virtual summit reached" }
         return "\(remaining(peak, units: units)) to go"
+    }
+}
+
+extension ExpeditionProgress {
+    /// Preview only. Read the recorder's streaming totals in constant time. Never
+    /// flush the GPS filter, scan route points or award a crossing before saving.
+    func wristExpedition(capture: WorkoutCapture?, units: RunUnits) -> WatchLink.Expedition? {
+        guard !isDemo, let capture, capture.mode == .outdoor else { return nil }
+        let imperial = units == .imperial
+        guard let next else {
+            return .init(summit: ExpeditionPeak.everest.id, remainingMeters: 0, liveGain: nil, imperial: imperial)
+        }
+        let live = capture.elevationTotals.flatMap {
+            capture.reliableGain($0.ascentMeters, covered: $0.observedDistanceMeters)
+        }
+        let estimate = total + (live ?? 0)
+        // Hold the highest new flag until the phone confirms the workout.
+        let peak = ExpeditionPeak.allCases.last { $0.meters > total && $0.meters <= estimate } ?? next
+        return .init(summit: peak.id, remainingMeters: max(0, peak.meters - estimate),
+                     liveGain: live, imperial: imperial)
     }
 }

@@ -66,7 +66,44 @@ private struct WatchWorkoutScreen: View {
     /// Matches the iPhone: a reading older than this shows dimmed.
     private let staleAfter: TimeInterval = 30
 
+    @State private var page = 0
+
+    private var expedition: WatchLink.Expedition? {
+        manager.status?.visibleExpedition(at: now, receivedAt: manager.statusReceivedAt)
+    }
+
     var body: some View {
+        if let status = manager.status, let expedition, let peak = expedition.peak {
+            TabView(selection: $page) {
+                metrics(showSummit: true).tag(0)
+                ScrollView {
+                    VStack(spacing: 3) {
+                        Button { page = 0 } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "chevron.left").font(.caption2.bold())
+                                Text(status.paused ? "Paused" : status.phase).lineLimit(1)
+                                Spacer(minLength: 2)
+                                Text(Self.clock(status.secondsLeft(at: now) ?? 0, roundingUp: true))
+                                    .monospacedDigit().lineLimit(1)
+                            }
+                            .font(.footnote.bold())
+                            .foregroundStyle(status.paused ? WatchTheme.secondaryText : WatchTheme.text(status.style))
+                            .frame(minHeight: 32).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("Return to workout controls")
+                        WatchExpeditionCard(peak: peak, expedition: expedition).equatable()
+                    }
+                }.tag(1)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .onDisappear { page = 0 }
+        } else {
+            metrics(showSummit: false)
+        }
+    }
+
+    private func metrics(showSummit: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
                 if let status = manager.status {
@@ -97,6 +134,20 @@ private struct WatchWorkoutScreen: View {
                     if status.canPause {
                         Button(status.paused ? "Resume" : "Pause") { manager.requestPause(!status.paused) }
                             .tint(WatchTheme.ember).padding(.top, 6)
+                    }
+                    if showSummit {
+                        Button { page = 1 } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "mountain.2.fill")
+                                Text("Expedition")
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                            }
+                            .font(.footnote.bold()).foregroundStyle(WatchTheme.emberText)
+                            .frame(minHeight: 36).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHint("View your virtual summit and elevation gain")
                     }
                 } else {
                     Text("Connecting to iPhone…").font(.headline).foregroundStyle(WatchTheme.secondaryText)
