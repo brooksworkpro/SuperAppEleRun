@@ -82,7 +82,7 @@ struct HomeView: View {
         return ClimbScene(time: time, age: store.cardioAge, mountain: store.mountain,
                           summitLight: store.summitLight, lighting: lighting.visible(above: panelY),
                           runningInterval: interval, goal: store.cardioGoals.map(TodayReading.goal),
-                          runs: moving && store.todayCard == .planned, fill: fill,
+                          runs: moving && store.todayCard == .planned, animateSky: moving, fill: fill,
                           filled: { ControlFeedback.reading(); fill = .none }, lift: layout.lift, scroll: scroll)
     }
 

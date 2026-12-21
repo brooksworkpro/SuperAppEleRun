@@ -145,6 +145,14 @@ struct WorkoutFlowView: View {
                     Divider()
                     Text(TodayPhaseSummary.coloredText(preview.phases))
                         .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                    let memory = CoachMemory(plan: preview, history: store.state.workouts,
+                                             before: .now, isDemo: store.state.isDemo)
+                    if let reminder = memory.reminder {
+                        Label(reminder, systemImage: "clock.arrow.circlepath")
+                            .font(RunType.footnote).foregroundStyle(RunStyle.primaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("coach.lastSession")
+                    }
                     if matchingRepeatPlan == nil {
                         SessionCoachingNote(coaching: SessionCoaching(preview, state: store.state))
                     } else {

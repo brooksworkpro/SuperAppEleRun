@@ -100,20 +100,48 @@ struct WorkoutActivityFact: View {
 
 /// Interpolate along the authored switchbacks, in the same coordinates as the light.
 private struct FinishMarker: View, Animatable {
-    nonisolated var position: Double
+    let start: Double
+    let finish: Double
+    nonisolated var progress: Double
     nonisolated var animatableData: Double {
-        get { position }
-        set { position = newValue }
+        get { progress }
+        set { progress = newValue }
     }
+
     var body: some View {
-        GeometryReader { geo in
-            let scale = geo.size.width / ClimbTrail.shared.space[0]
-            let point = ClimbTrail.shared.point(at: position)
-            Circle().fill(.white).frame(width: 9, height: 9)
-                .overlay(Circle().stroke(.white.opacity(0.8), lineWidth: 1.5).frame(width: 17, height: 17))
-                .shadow(color: .white, radius: 8)
-                .position(x: point.x * scale, y: (point.y - FinishClimb.crop) * scale)
-        }
+        let trail = ClimbTrail.shared
+        let position = start + (finish - start) * progress
+        let point = trail.point(at: position)
+        let landing = max(0, 1 - abs(progress - 0.88) / 0.12)
+        return Canvas { context, size in
+            let scale = size.width / trail.space[0]
+            context.scaleBy(x: scale, y: scale)
+            context.translateBy(x: 0, y: -FinishClimb.crop)
+            // Let the tail fade out before the marker settles. All samples
+            // stay within the athlete's actual recorded part of the path.
+            let length = min(position - start, 0.072, (finish - position) * 3)
+            if length > 0 {
+                var last = point
+                for index in 1...18 {
+                    let fade = 1 - Double(index) / 18
+                    let next = trail.point(at: position - length * (1 - fade))
+                    var segment = Path()
+                    segment.move(to: last)
+                    segment.addLine(to: next)
+                    context.stroke(segment, with: .color(.white.opacity(fade * 0.88)),
+                                   style: StrokeStyle(lineWidth: 1 + 3 * fade, lineCap: .round))
+                    last = next
+                }
+            }
+            let radius = 24.0 + 12 * landing
+            let glow = CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)
+            let halo = Gradient(colors: [.white.opacity(0.78), Color(hex: 0xFFBA65).opacity(0.55), .clear])
+            context.fill(Path(ellipseIn: glow), with: .radialGradient(halo, center: point, startRadius: 0, endRadius: radius))
+            let dot = CGRect(x: point.x - 5, y: point.y - 5, width: 10, height: 10)
+            context.fill(Path(ellipseIn: dot), with: .color(.white))
+            let inset = -5 - 4 * landing
+            context.stroke(Path(ellipseIn: dot.insetBy(dx: inset, dy: inset)), with: .color(.white.opacity(0.9)), lineWidth: 1.5)
+        }.clipped()
     }
 }
 
@@ -121,11 +149,15 @@ struct FinishClimb: View {
     let recap: TrainingRecap
     let mountain: MountainRange
     let time: ClimbTime
-    static let crop: CGFloat = 244
+    let highlight: ClimbHighlight?
+    static let crop: CGFloat = 223
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.accessibilityVoiceOverEnabled) private var spoken
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var savingPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var arrived = false
     @State private var ready = false
+    private var instant: Bool { still || spoken || savingPower || scenePhase != .active }
 
     var body: some View {
         let route = ClimbLighting.inProgress(recap.plan.phases, progress: recap.fraction).visible(above: 487)
@@ -139,7 +171,7 @@ struct FinishClimb: View {
                                lift: Self.crop * scale, numberOpacity: 0, pictureWidth: width,
                                onReady: { ready = true })
                     if ready {
-                        FinishMarker(position: arrived || still || spoken ? finish : route.start)
+                        FinishMarker(start: route.start, finish: finish, progress: arrived || instant ? 1 : 0)
                     }
                 }
             }.aspectRatio(ClimbTrail.shared.space[0] / (487 - Self.crop), contentMode: .fit)
@@ -154,14 +186,24 @@ struct FinishClimb: View {
                 Text(recap.summary).font(RunType.subheadline)
                 Text("\(WorkoutRecord.clock(recap.timeline.duration)) of \(WorkoutRecord.clock(recap.plan.totalSeconds)) recorded")
                     .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                if let highlight {
+                    Divider().padding(.vertical, Space.x4)
+                    Label(highlight.title, systemImage: highlight.symbol)
+                        .font(RunType.headline).foregroundStyle(RunStyle.accentText)
+                    Text(highlight.detail).font(RunType.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }.padding(Space.x16)
         }
         .background(RunStyle.surface).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("workout.climb")
-        .task(id: ready) {
-            guard ready else { return }
-            guard !arrived, !still, !spoken else { arrived = true; return }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            savingPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .task(id: ready && !instant) {
+            guard ready, !arrived else { return }
+            guard !instant else { arrived = true; return }
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
             withAnimation(.easeInOut(duration: 1.8)) { arrived = true }

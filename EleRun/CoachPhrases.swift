@@ -88,7 +88,7 @@ enum CoachFocus: String, CaseIterable, Codable, Sendable {
     var title: String { rawValue.capitalized }
     var detail: String {
         switch self {
-        case .adaptive: "Adjusts tips to your plan, terrain and current interval."
+        case .adaptive: "Adjusts tips to your recent sessions, plan, terrain and current interval."
         case .form: "Posture, relaxed arms and stride reminders."
         case .breathing: "Breathing and conversational pace reminders."
         case .variety: "A mix of tips and encouragement."

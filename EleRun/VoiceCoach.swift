@@ -22,6 +22,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     private var playingSpeechIsChatty = false
     private var audioActive = false
     private var returning = false
+    private var memory = CoachMemory()
     private var plannedJog = false
     private var interrupted = false
     private var routeBlocked = false
@@ -66,10 +67,11 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         })
     }
 
-    func begin(_ options: WorkoutOptions, plan: TrainingPlan? = nil) {
+    func begin(_ options: WorkoutOptions, plan: TrainingPlan? = nil, memory: CoachMemory = .init()) {
         stop()
         self.options = options
-        returning = plan?.adjustment == .returning
+        self.memory = memory
+        returning = plan?.adjustment == .returning || (options.focus == .adaptive && memory.approach == .returning)
         plannedJog = (plan?.jogSeconds ?? 0) > 0
         interrupted = false
         routeBlocked = false
@@ -138,8 +140,8 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     @discardableResult
     func encourage(phase: WorkoutPhase, adjustment: TrainingAdjustment?, uphill: Bool, recovering: Bool) -> Bool {
         guard options.chatty, canEncourage, !phase.isHard else { return false }
-        let choices = options.focus.cues(for: phase, adjustment: adjustment, mode: options.mode,
-                                         uphill: uphill, recovering: recovering)
+        let choices = memory.cues(focus: options.focus, phase: phase, adjustment: adjustment,
+                                  mode: options.mode, uphill: uphill, recovering: recovering)
         guard let url = recording(for: choices, required: false) else { return false }
         play(choices.first ?? .easyReminder, recording: url, requiresChatty: true)
         return true

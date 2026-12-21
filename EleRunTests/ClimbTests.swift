@@ -1,10 +1,25 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import EleRun
 
 /// Today's climb: the sky by the clock, how the trail is lit, and what the top of Today says.
 /// The shares and strengths are written out here, so a changed number fails.
 @MainActor @Suite enum ClimbTests {
+    @Test static func postcardsRenderAtExportSize() async throws {
+        let workout = ElevationExperienceChecks.run(meters: 5020, seconds: 1820)
+        for (range, sky) in zip(MountainRange.allCases, ClimbTime.allCases) {
+            let art = await ClimbPictures.decode(sky, width: 1080)
+            let pair = try #require(art)
+            let data = try #require(ClimbCardData(workout, units: .metric, includeDistance: sky != .day))
+            let card = ClimbPostcard(data: data, range: range, time: sky, sky: Image(uiImage: pair.sky),
+                                     mountain: Image(uiImage: pair.mountain))
+            let exported = try #require(card.render()?.cgImage)
+            #expect(exported.width == 1080)
+            #expect(exported.height == 1350)
+        }
+    }
+
     // MARK: The sky
 
     @Test static func timeOfDayByHour() {

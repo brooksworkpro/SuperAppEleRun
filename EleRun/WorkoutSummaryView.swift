@@ -21,6 +21,8 @@ struct WorkoutSummaryView: View {
     @State private var repeatRequest: WorkoutRecord?
     @State private var ghostRequest: RouteGhost?
     @State private var ghostUnavailable = false
+    @State private var sharing = false
+    @State private var highlight: ClimbHighlight?
     @State private var routePresented = false
     @State private var replay: WorkoutReplay?
     @State private var confirmed = false
@@ -56,6 +58,13 @@ struct WorkoutSummaryView: View {
             Button("OK", role: .cancel) { }
         } message: {
             Text("Choose an outdoor workout with its original time and distance, a clear starting fix and at least \(units.courseDistance(0.06)) of GPS.")
+        }
+        .sheet(isPresented: $sharing) {
+            if let workout, !store.state.isDemo,
+               let full = ClimbCardData(workout, units: units, includeDistance: true),
+               let timeOnly = ClimbCardData(workout, units: units, includeDistance: false) {
+                ClimbShareSheet(full: full, timeOnly: timeOnly, range: store.mountain)
+            }
         }
         .sheet(item: $replay) { recording in
             WorkoutReplayView(replay: recording, units: units)
@@ -110,7 +119,11 @@ struct WorkoutSummaryView: View {
             header(workout)
             if justSaved, !store.state.isDemo, let recap = TrainingRecap(workout) {
                 FinishClimb(recap: recap, mountain: store.mountain,
-                            time: .at(workout.capture?.startedAt ?? workout.date))
+                            time: .at(workout.capture?.startedAt ?? workout.date), highlight: highlight)
+                    .task(id: workout) {
+                        highlight = ClimbHighlight.earned(workout, recap: recap, history: store.state.workouts,
+                                                          isDemo: store.state.isDemo)
+                    }
             }
             if justSaved, hasRoute, let capture {
                 routeHero(capture).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -140,6 +153,11 @@ struct WorkoutSummaryView: View {
                 }.buttonStyle(.plain).accessibilityIdentifier("workout.ghost")
             }
             WorkoutSummaryStats(workout: workout, units: units)
+            if !store.state.isDemo, (1...86_400).contains(workout.seconds) {
+                Button { sharing = true } label: {
+                    Label("Share your climb", systemImage: "square.and.arrow.up")
+                }.buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("workout.shareClimb")
+            }
             if justSaved, let next = NextSessionPreview(after: workout, state: store.state,
                                                         cardio: store.cardioStatus, nextCheck: store.nextCheck) {
                 NextSessionCard(preview: next)

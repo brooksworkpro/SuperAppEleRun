@@ -74,6 +74,7 @@ struct ClimbScene: View {
     var palette = BrandPalette.shared
     /// A small light runs up the lit part three times, then stops.
     var runs = false
+    var animateSky = false
     /// The trail fills with light from the panel up, then `filled` is called.
     var fill = ClimbFill.none
     var filled: () -> Void = { }
@@ -194,6 +195,10 @@ struct ClimbScene: View {
         let width = trail.space[0] * scale
         return ZStack(alignment: .topLeading) {
             art.crossfade { Image(uiImage: $0.sky).resizable().scaledToFit().frame(width: width) }
+            art.crossfade { pair in
+                ClimbAtmosphere(time: pair.time, range: mountain, animate: animateSky && isReady, scroll: scroll)
+                    .frame(width: width, height: trail.space[1] * scale)
+            }
             art.crossfade { ClimbRidges(time: $0.time, mountain: mountain, light: summitLight).frame(width: width, height: trail.space[1] * scale) }
             art.crossfade {
                 ClimbNumberLayer(value: age, time: $0.time, scale: scale, drop: numberDrop, pops: numberPops,

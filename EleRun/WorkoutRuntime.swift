@@ -89,7 +89,12 @@ final class WorkoutRuntime {
         recorder = RouteRecorder(capture: session.capture ?? WorkoutCapture(mode: session.options?.mode ?? .indoor))
         distanceMeters = recorder?.capture.distanceMeters ?? 0
         liveHeartRate = recorder?.capture.liveHeartRate == true
-        coach.begin(session.options ?? WorkoutOptions(mode: .indoor, voice: false, autoPause: false), plan: session.plan)
+        let memory: CoachMemory
+        if let journal, let plan = session.plan, !journal.safetyHold {
+            memory = CoachMemory(plan: plan, history: journal.state.workouts, before: session.startedAt, isDemo: journal.state.isDemo)
+        } else { memory = .init() }
+        coach.begin(session.options ?? WorkoutOptions(mode: .indoor, voice: false, autoPause: false),
+                    plan: session.plan, memory: memory)
         lastPhase = nil
         lastEncouragement = session.elapsed(at: .now)
         announcedHalfway = lastEncouragement >= session.totalSeconds / 2

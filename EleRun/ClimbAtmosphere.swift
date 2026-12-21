@@ -1,0 +1,120 @@
+import SwiftUI
+
+/// Isolate the short sky animation from the expensive trail, type and photos.
+/// Previews, share images and the other climb screens use a still frame.
+struct ClimbAtmosphere: View {
+    let time: ClimbTime
+    let range: MountainRange
+    let animate: Bool
+    let scroll: ClimbScroll?
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.accessibilityVoiceOverEnabled) private var spoken
+    @State private var savingPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var started: Date?
+    @State private var restingFrame = 0.0
+    private static let duration = 21.0
+
+    private var moving: Bool {
+        animate && scenePhase == .active && !reduce && !spoken && !savingPower &&
+            (scroll?.progress ?? 0) < 0.95
+    }
+
+    var body: some View {
+        Group {
+            if moving, let started {
+                TimelineView(.animation(minimumInterval: 1.0 / 15.0)) { frame in
+                    ClimbSkyDetails(time: time, range: range,
+                                    seconds: min(Self.duration, max(0, frame.date.timeIntervalSince(started))))
+                }
+            } else {
+                ClimbSkyDetails(time: time, range: range, seconds: restingFrame)
+            }
+        }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            savingPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+        .task(id: moving) {
+            guard moving else { started = nil; return }
+            restingFrame = 0
+            started = Date.now
+            do { try await Task.sleep(for: .seconds(Self.duration)) } catch { return }
+            restingFrame = Self.duration
+            started = nil
+        }
+    }
+}
+
+/// A deterministic sky in the same space as the trail. Drift and parallax
+/// depend on elapsed seconds, so dropping a frame never changes the wind.
+struct ClimbSkyDetails: View {
+    let time: ClimbTime
+    let range: MountainRange
+    var seconds = 0.0
+
+    private static func scatter(_ i: Int, _ layer: Int) -> Double {
+        let value = sin(Double(i * 193 + layer * 359)) * 43758.5453
+        return value - floor(value)
+    }
+
+    var body: some View {
+        let trail = ClimbTrail.shared
+        let width = trail.space[0]
+        let horizon = Double(trail.summit.y)
+        let night = time == .night
+        let tint: Color = switch time {
+        case .morning: Color(hex: 0xFFE0AD)
+        case .day: Color(hex: 0xD3EDFF)
+        case .evening: Color(hex: 0xFFAC73)
+        case .night: Color(hex: 0x699DCE)
+        }
+        return Canvas { context, size in
+            context.scaleBy(x: size.width / width, y: size.width / width)
+            if night {
+                for i in 0..<68 {
+                    let x = Self.scatter(i, 1) * width
+                    let y = Self.scatter(i, 2) * (horizon - 42)
+                    let radius = 0.28 + 0.69 * Self.scatter(i, 3)
+                    let glow = 0.53 + 0.25 * sin(seconds * 0.75 + Double(i))
+                    let star = CGRect(x: x, y: y, width: radius * 2, height: radius * 2)
+                    context.fill(Path(ellipseIn: star), with: .color(.white.opacity(glow)))
+                    if radius > 0.87 {
+                        context.fill(Path(ellipseIn: star.insetBy(dx: -2, dy: -2)), with: .color(tint.opacity(glow * 0.22)))
+                    }
+                }
+            }
+            // Broad light beyond the ridge, with separate, low-contrast banks of mist.
+            let center = CGPoint(x: width * (time == .evening ? 0.75 : 0.23), y: horizon + 5)
+            let sunrise = time == .morning || time == .evening
+            context.fill(Path(CGRect(x: 0, y: 0, width: width, height: horizon + 105)),
+                         with: .radialGradient(Gradient(colors: [tint.opacity(sunrise ? 0.42 : 0.18), .clear]),
+                                               center: center, startRadius: 1, endRadius: 150))
+            let mist = Gradient(colors: [tint.opacity(night ? 0.13 : 0.20), tint.opacity(0.075), .clear])
+            for i in 0..<11 {
+                let side = i.isMultiple(of: 2) ? 1.0 : -1.0
+                let x = width * Self.scatter(i, 7) + side * (seconds - 10) * (0.75 + 1.2 * Self.scatter(i, 9))
+                let y = horizon - 73 + 110 * Self.scatter(i, 5)
+                let radius = 78 + Self.scatter(i, 6) * 78
+                var bank = context
+                bank.translateBy(x: x, y: y)
+                bank.rotate(by: .degrees(side * 3))
+                bank.scaleBy(x: 1, y: 0.04 + 0.08 * Self.scatter(i, 8))
+                let bounds = CGRect(x: -radius, y: -radius, width: 2 * radius, height: 2 * radius)
+                bank.fill(Path(ellipseIn: bounds), with: .radialGradient(mist, center: .zero,
+                                                                       startRadius: 0, endRadius: radius))
+            }
+            if range == .glacier {
+                for i in 0..<55 {
+                    let depth = Self.scatter(i, 12)
+                    let y = (Self.scatter(i, 13) * horizon + seconds * (5 + depth * 9))
+                        .truncatingRemainder(dividingBy: horizon + 40)
+                    let x = Self.scatter(i, 14) * width + 3 * sin(seconds + Double(i)) + seconds * depth
+                    let flake = CGRect(x: x, y: y, width: 0.7 + depth, height: 0.9 + depth * 1.4)
+                    context.fill(Path(ellipseIn: flake), with: .color(.white.opacity(0.22 + 0.50 * depth)))
+                }
+            }
+        }
+    }
+}
