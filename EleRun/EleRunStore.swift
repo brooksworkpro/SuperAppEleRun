@@ -132,13 +132,7 @@ final class EleRunStore {
             state.activeSession = nil
             return
         }
-        // A relaunched process cannot know movement since its last checkpoint.
-        let last = session.checkpoint ?? session.startedAt
-        session.accumulated = session.elapsed(at: last)
-        session.resumedAt = nil
-        session.autoPaused = false
-        session.recovered = true
-        session.capture?.pauses.append(.init(start: last))
+        session.recoverAtCheckpoint()
         state.activeSession = session
         _ = checkpointSession(session)
     }
@@ -961,10 +955,10 @@ final class EleRunStore {
     }
 
     func setSessionPaused(_ paused: Bool, automatic: Bool) {
-        guard var session = state.activeSession, paused || !safetyHold,
-              session.changePause(paused, automatic: automatic, at: .now) else { return }
+        guard var session = state.activeSession, paused || !safetyHold else { return }
         session.capture = runtime.capture ?? session.capture
-        guard checkpointSession(session) else { return }
+        guard session.changePause(paused, automatic: automatic, at: .now),
+              checkpointSession(session) else { return }
         runtime.pauseChanged(session, manual: !automatic)
     }
 

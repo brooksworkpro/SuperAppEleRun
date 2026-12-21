@@ -266,19 +266,15 @@ final class WorkoutRuntime {
         currentHR = nil
         stationarySince = nil
         movingSince = nil
+        // The checkpoint already contains the clock and its matching boundary.
+        if let pauses = session.capture?.pauses { recorder?.capture.pauses = pauses }
         if session.isPaused {
-            if recorder?.capture.pauses.last?.end != nil || recorder?.capture.pauses.isEmpty == true {
-                recorder?.capture.pauses.append(.init(start: session.checkpoint ?? .now))
-            }
             if session.autoPaused != true { gps.stop(); motion.stop() }
             if !ended {
                 coach.pause(automatic: session.autoPaused == true)
             }
         } else {
             if session.elapsed(at: .now) < session.totalSeconds { ended = false }
-            if let last = recorder?.capture.pauses.indices.last, recorder?.capture.pauses[last].end == nil {
-                recorder?.capture.pauses[last].end = session.resumedAt ?? .now
-            }
             if manual { manualGraceUntil = .now.addingTimeInterval(5); coach.resumePermission(); status = nil }
             startSensors(session)
             coach.resume(automatic: !manual)

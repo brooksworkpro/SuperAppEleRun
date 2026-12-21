@@ -41,6 +41,81 @@ import Testing
         }
     }
 
+    @Test static func recoveryWhilePausedKeepsOneBoundaryAndLaterHeartReadings() throws {
+        let capture = WorkoutCapture(mode: .outdoor, startedAt: start,
+                                     pauses: [.init(start: at(90))])
+        var session = ActiveSession(startedAt: start, kind: .walkRun, accumulated: 90,
+                                    capture: capture, checkpoint: at(102), autoPaused: true)
+        for _ in 0..<3 {
+            session = try JSONDecoder().decode(ActiveSession.self, from: JSONEncoder().encode(session))
+            session.recoverAtCheckpoint()
+            #expect(session.capture?.pauses == [WorkoutPause(start: at(90))])
+            #expect(session.isPaused && session.autoPaused == false && session.recovered == true)
+            #expect(session.elapsed(at: at(149)) == 90)
+        }
+        let resumed = session.changePause(false, automatic: false, at: at(150))
+        #expect(resumed)
+        var recorded = try #require(session.capture)
+        recorded.finishedAt = at(180)
+        let window = try #require(WorkoutHeartRateWindow(recorded))
+        #expect(!window.includes(.init(date: at(149), bpm: 130)))
+        #expect(window.includes(.init(date: at(150), bpm: 132)))
+        #expect(window.includes(.init(date: at(160), bpm: 142)))
+        #expect(window.activeIntervals.map(\.duration) == [90, 30])
+        #expect(session.elapsed(at: at(180)) == 120)
+    }
+
+    @Test static func clockAndPauseHistorySurviveTheFirstWriteTogether() throws {
+        var session = ActiveSession(startedAt: start, kind: .walkRun, resumedAt: start,
+                                    capture: WorkoutCapture(mode: .indoor, startedAt: start))
+        session.changePause(true, automatic: true, at: at(60))
+        session.changePause(true, automatic: false, at: at(80))
+        let paused = try JSONDecoder().decode(ActiveSession.self, from: JSONEncoder().encode(session))
+        #expect(paused.capture?.pauses == [WorkoutPause(start: at(60))])
+        session.changePause(false, automatic: false, at: at(90))
+        var resumed = try JSONDecoder().decode(ActiveSession.self, from: JSONEncoder().encode(session))
+        #expect(resumed.capture?.pauses == [WorkoutPause(start: at(60), end: at(90))])
+        resumed.checkpoint = at(130)
+        resumed.recoverAtCheckpoint()
+        #expect(resumed.capture?.pauses == [.init(start: at(60), end: at(90)), .init(start: at(130))])
+        #expect(resumed.elapsed(at: at(300)) == 100)
+    }
+
+    @Test static func olderDuplicateOpenPausesDoNotEraseAFinishedJog() throws {
+        var run = ElevationExperienceChecks.run(seconds: 300)
+        let pauses = [WorkoutPause(start: at(10), end: at(20)), .init(start: at(60)), .init(start: at(70))]
+        var session = ActiveSession(startedAt: start, kind: .walkRun, accumulated: 50,
+                                    capture: .init(mode: .outdoor, startedAt: start, pauses: pauses),
+                                    checkpoint: at(80))
+        session.recoverAtCheckpoint()
+        session.changePause(false, automatic: false, at: at(90))
+        #expect(session.capture?.pauses == [pauses[0], .init(start: at(60), end: at(90))])
+        run.capture?.startedAt = start
+        run.capture?.pauses = try #require(session.capture?.pauses)
+        #expect(TrainingRecap(run)?.longestFinishedJog == 120)
+    }
+
+    @Test static func legacyOpenPauseFollowedByAClosedDuplicatePreservesTheNextPause() {
+        let capture = WorkoutCapture(mode: .outdoor, startedAt: start, pauses: [
+            .init(start: at(30)), .init(start: at(40), end: at(60)), .init(start: at(90), end: at(100))
+        ])
+        var session = ActiveSession(startedAt: start, kind: .walk, accumulated: 60, resumedAt: at(100),
+                                    capture: capture, checkpoint: at(120))
+        session.recoverAtCheckpoint()
+        #expect(session.capture?.pauses == [.init(start: at(30), end: at(60)),
+                                            .init(start: at(90), end: at(100)), .init(start: at(120))])
+        #expect(session.elapsed(at: at(500)) == 80)
+    }
+
+    @Test static func recoverAnOlderResumeSavedJustBeforeItsPauseWasClosed() {
+        let capture = WorkoutCapture(mode: .indoor, startedAt: start, pauses: [.init(start: at(30))])
+        var session = ActiveSession(startedAt: start, kind: .walk, accumulated: 30, resumedAt: at(60),
+                                    capture: capture, checkpoint: at(75))
+        session.recoverAtCheckpoint()
+        #expect(session.capture?.pauses == [.init(start: at(30), end: at(60)), .init(start: at(75))])
+        #expect(session.elapsed(at: at(120)) == 45)
+    }
+
     @Test static func losingHeadphonesDuringAutoPauseRequiresExplicitResume() throws {
         var session = ActiveSession(startedAt: start, kind: .walkRun, resumedAt: start)
         let autoPaused = session.changePause(true, automatic: true, at: at(90))

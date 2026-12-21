@@ -32,6 +32,7 @@ Application Support `EleRun/` holds:
   - Export, restore and erase wait for saving first (`waitUntilSaved`).
 - Workout checkpoints are written on the same queue:
   - `checkpointSession` updates `state.activeSession` on the main thread (a copy, under 1 ms however long the workout) and queues the JSON encode and write.
+  - Save clock changes and pause boundaries in the same checkpoint. On iPhone relaunch, keep the original pause start, merge duplicate open pauses from older checkpoints and use any saved resume time to close the previous pause. The recovered session waits for explicit Resume.
   - Only one checkpoint write runs at a time. Checkpoints made during a write wait, and a newer one replaces an older one, so only the latest is written next.
   - A failed write sets the same error message, and `WorkoutRuntime.checkpointNotWritten` shows the checkpoint status and checkpoints again on its next update. A disk error no longer blocks pausing or coaching changes in memory; the next write retries.
   - Order on the queue is kept: removing the recovery file (finish, restore, start of a new workout) is queued after any checkpoint already being written and drops one still waiting. Discard waits for writes already queued (`runNow`), so it still reports a failed removal and keeps the workout visible.
