@@ -4,6 +4,7 @@ import SwiftUI
 /// in the same 400 × 272 space. The light follows the illustrated trail.
 struct ExpeditionScene: View, Animatable, Equatable {
     let peak: ExpeditionPeak
+    var lamp: UInt32 = 0xFF7C34
     nonisolated var progress: Double
     nonisolated var animatableData: Double {
         get { progress }
@@ -214,7 +215,7 @@ struct ExpeditionScene: View, Animatable, Equatable {
         path.addCurve(to: CGPoint(x: 200, y: 80), control1: CGPoint(x: 250, y: 111), control2: CGPoint(x: 188, y: 103))
         context.stroke(path, with: .color(.white.opacity(0.59)), style: StrokeStyle(lineWidth: 1.5 * weight, lineCap: .round, dash: [2 * weight, 5 * weight]))
         let lit = path.trimmedPath(from: 0, to: amount)
-        let ember = Color(hex: 0xFF7C34)
+        let ember = Color(hex: lamp)
         let point = amount > 0 ? (lit.currentPoint ?? CGPoint(x: 200, y: 80)) : CGPoint(x: 186, y: 254)
         var glow = context
         glow.addFilter(.blur(radius: 5))

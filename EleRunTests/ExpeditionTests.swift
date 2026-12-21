@@ -113,6 +113,36 @@ import Testing
         #expect(progress([run]).climbs == 0)
     }
 
+    @Test static func eachLegHasDistinctCampsAndTheOriginalSummit() throws {
+        let route = ExpeditionStop.route
+        #expect(route.count == ExpeditionPeak.allCases.count * 4)
+        #expect(Set(route.map(\.id)).count == route.count)
+        #expect(zip(route, route.dropFirst()).allSatisfy { $0.target < $1.target })
+        for peak in ExpeditionPeak.allCases {
+            let stops = route.filter { $0.peak == peak }
+            #expect(stops.map(\.stage) == ExpeditionStop.Stage.allCases)
+            #expect(stops.last?.target == peak.meters)
+        }
+        let first = try #require(route.first)
+        let workout = climb(first.target)
+        let result = progress([workout])
+        #expect(result.stops.first?.crossing?.id == workout.id)
+        #expect(result.reached.isEmpty)
+        #expect(result.equippedLamp(ExpeditionPeak.primrose.id) == nil)
+    }
+
+    @Test static func lightsAndCampHistoryFollowRealCrossings() {
+        let a = climb(63, daysAgo: 1)
+        let b = climb(200)
+        let result = progress([b,a])
+        #expect(result.at(.primrose).allSatisfy { $0.crossing?.id == a.id })
+        #expect(result.at(.arthur).allSatisfy { $0.crossing?.id == b.id })
+        #expect(result.equippedLamp(ExpeditionPeak.arthur.id) == .arthur)
+        #expect(result.equippedLamp(42) == nil)
+        #expect(progress([a]).equippedLamp(ExpeditionPeak.arthur.id) == nil)
+        #expect(progress([a,b], demo: true).stops.allSatisfy { $0.crossing == nil })
+    }
+
     @Test static func completionPreservesActualLifetimeGain() {
         let result = progress((0..<9).map { climb(1000, daysAgo: $0) })
         #expect(result.total == 9000)

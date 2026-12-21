@@ -13,6 +13,10 @@ struct ExpeditionLink: View {
         let progress = store.expeditions
         let earned = contribution.map { progress.earned(by: $0.id) } ?? []
         let target = earned.last ?? progress.focus
+        let stop = contribution.flatMap { workout in
+            progress.stops.last { $0.crossing?.id == workout.id && $0.peak == target }
+        }
+        let lamp = progress.equippedLamp(store.preferences.expeditionLamp)?.lampColor ?? 0xFF7C34
         let units = store.preferences.units
         let layout = size.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x12))
@@ -22,17 +26,21 @@ struct ExpeditionLink: View {
         } label: {
             VStack(alignment: .leading, spacing: Space.x12) {
                 if !earned.isEmpty {
-                    ExpeditionReveal(peak: target, fraction: 1)
+                    ExpeditionReveal(peak: target, fraction: 1, lamp: lamp)
                         .clipShape(RoundedRectangle(cornerRadius: Radius.control))
                 }
                 layout {
                     if earned.isEmpty && !size.isAccessibilitySize {
-                        ExpeditionScene(peak: target, progress: progress.fraction(target))
+                        ExpeditionScene(peak: target, lamp: lamp, progress: progress.fraction(target))
                             .frame(width: 96).clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                     VStack(alignment: .leading, spacing: Space.x4) {
                         if let contribution {
                             if earned.isEmpty {
+                                if let stop {
+                                    Label("\(stop.stage.name) · \(target.name)", systemImage: stop.stage.symbol)
+                                        .font(RunType.footnote).foregroundStyle(RunStyle.accentText)
+                                }
                                 Text("Added \(ExpeditionPeak.format(contribution.gain, units: units)) to your expedition")
                                     .font(RunType.headline)
                                 Text(progress.next.map { "\(progress.remaining($0, units: units)) to \($0.name)" }
@@ -67,6 +75,7 @@ struct ExpeditionLink: View {
 private struct ExpeditionReveal: View {
     let peak: ExpeditionPeak
     let fraction: Double
+    let lamp: UInt32
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.accessibilityVoiceOverEnabled) private var spoken
     @Environment(\.scenePhase) private var phase
@@ -75,7 +84,7 @@ private struct ExpeditionReveal: View {
     private var instant: Bool { still || spoken || lowPower || phase != .active }
 
     var body: some View {
-        ExpeditionScene(peak: peak, progress: played || instant ? fraction : 0)
+        ExpeditionScene(peak: peak, lamp: lamp, progress: played || instant ? fraction : 0)
             .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
                 lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
             }
@@ -112,6 +121,14 @@ struct MountainExpeditions: View {
                         }.buttonStyle(ClimbButtonStyle()).accessibilityIdentifier("expedition.share")
                         Button { savedRun = crossing.id } label: {
                             Label("View the workout that reached this summit", systemImage: "figure.run")
+                        }.buttonStyle(SecondaryButtonStyle())
+                    }
+                    ExpeditionRouteCard(peak: peak, progress: progress) { savedRun = $0 }
+                    if !store.state.isDemo {
+                        NavigationLink {
+                            ExpeditionCabinet()
+                        } label: {
+                            Label("Medals, gear and history", systemImage: "medal.fill")
                         }.buttonStyle(SecondaryButtonStyle())
                     }
                     VStack(alignment: .leading, spacing: Space.x12) {
@@ -183,13 +200,15 @@ struct ExpeditionHero: View {
     let progress: ExpeditionProgress
     let units: RunUnits
     let preview: Bool
+    @Environment(EleRunStore.self) private var store
     @Environment(\.dynamicTypeSize) private var size
 
     var body: some View {
         let amount = progress.fraction(peak)
         let crossed = progress.reached[peak]
         VStack(alignment: .leading, spacing: 0) {
-            ExpeditionReveal(peak: peak, fraction: amount).id(peak)
+            ExpeditionReveal(peak: peak, fraction: amount,
+                lamp: progress.equippedLamp(store.preferences.expeditionLamp)?.lampColor ?? 0xFF7C34).id(peak)
             VStack(alignment: .leading, spacing: Space.x12) {
                 VStack(alignment: .leading, spacing: Space.x4) {
                     Text(preview ? "Preview" : crossed == nil ? "Virtual summit" : "Virtual summit reached")

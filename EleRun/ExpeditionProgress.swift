@@ -37,6 +37,12 @@ struct ExpeditionProgress {
     let total: Double
     let climbs: Int
     let reached: [ExpeditionPeak: Crossing]
+    let stops: [ExpeditionStop]
+    func at(_ peak: ExpeditionPeak) -> [ExpeditionStop] { stops.filter { $0.peak == peak } }
+    func equippedLamp(_ id: Int?) -> ExpeditionPeak? {
+        guard let id, let peak = ExpeditionPeak(rawValue: id), reached[peak] != nil else { return nil }
+        return peak
+    }
     var next: ExpeditionPeak? { ExpeditionPeak.allCases.first { reached[$0] == nil } }
     var focus: ExpeditionPeak { next ?? .everest }
 
@@ -50,8 +56,9 @@ struct ExpeditionProgress {
         self.isDemo = isDemo
         var sum = 0.0, remainder = 0.0, count = 0
         var milestones: [ExpeditionPeak: Crossing] = [:]
+        var checkpoints = ExpeditionStop.route
+        var cursor = 0
         if !isDemo {
-            let peaks = ExpeditionPeak.allCases
             var seen = Set<UUID>()
             // Resolve ties consistently after restore, and count each ID just once.
             let entries = workouts.filter { $0.date <= now && $0.seconds > 0 && $0.seconds <= 86_400 }
@@ -64,14 +71,17 @@ struct ExpeditionProgress {
                 let updated = sum + increment
                 remainder = (updated - sum) - increment
                 sum = updated
-                while milestones.count < peaks.count, sum >= peaks[milestones.count].meters {
-                    let peak = peaks[milestones.count]
-                    milestones[peak] = Crossing(id: record.id, date: record.date, workouts: count)
+                while cursor < checkpoints.count, sum >= checkpoints[cursor].target {
+                    let crossing = Crossing(id: record.id, date: record.date, workouts: count)
+                    checkpoints[cursor].crossing = crossing
+                    if checkpoints[cursor].stage == .summit { milestones[checkpoints[cursor].peak] = crossing }
+                    cursor += 1
                 }
             }
         }
         total = sum
         climbs = count
+        stops = checkpoints
         reached = milestones
     }
 
@@ -105,4 +115,46 @@ extension ExpeditionProgress {
         }
         return .snapshot(total: total, live: live, imperial: imperial)
     }
+}
+
+/// Three virtual camps evenly divide the gain between successive landmarks.
+struct ExpeditionStop: Identifiable {
+    enum Stage: Int, CaseIterable {
+        case base = 1, ridge, high, summit
+        var name: String {
+            switch self {
+            case .base: "Base camp"
+            case .ridge: "Ridgeline"
+            case .high: "High camp"
+            case .summit: "Virtual summit"
+            }
+        }
+        var symbol: String {
+            switch self {
+            case .base: "tent.fill"
+            case .ridge: "mountain.2.fill"
+            case .high: "flag.2.crossed.fill"
+            case .summit: "medal.fill"
+            }
+        }
+    }
+    let peak: ExpeditionPeak
+    let stage: Stage
+    let target: Double
+    var crossing: ExpeditionProgress.Crossing?
+    var id: Int { peak.id * 10 + stage.rawValue }
+
+    static let route: [Self] = {
+        var previous = 0.0
+        var result: [Self] = []
+        for peak in ExpeditionPeak.allCases {
+            let leg = peak.meters - previous
+            for stage in Stage.allCases {
+                result.append(Self(peak: peak, stage: stage,
+                    target: previous + (leg * Double(stage.rawValue) / 4).rounded()))
+            }
+            previous = peak.meters
+        }
+        return result
+    }()
 }

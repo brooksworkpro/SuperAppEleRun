@@ -65,6 +65,7 @@ struct RunnerPreferences: Codable, Equatable {
     var eyewear = "Nothing"
     var appTheme = "Ember"
     var mountainID: String?
+    var expeditionLamp: Int? // Optional summit ID. Only active while earned.
     var planPaused = false
     var workoutOptions: WorkoutOptions?
     var startingStage: Int? // Decode old selections; no longer used as a progression level.
