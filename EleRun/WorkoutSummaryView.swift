@@ -125,6 +125,10 @@ struct WorkoutSummaryView: View {
                                                           isDemo: store.state.isDemo)
                     }
             }
+            if justSaved, !store.state.isDemo, workout.date <= .now,
+               let gain = ExpeditionProgress.gain(from: workout) {
+                ExpeditionLink(contribution: .init(id: workout.id, gain: gain))
+            }
             if justSaved, hasRoute, let capture {
                 routeHero(capture).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
             }

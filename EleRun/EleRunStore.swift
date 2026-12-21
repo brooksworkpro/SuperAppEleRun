@@ -11,6 +11,16 @@ final class EleRunStore {
     func refreshCurrentDate() { currentDate = .now }
     /// The runner vault and activity for the current state (`RunnerCache`); rebuilt on change.
     @ObservationIgnored var runnerCache: RunnerCache?
+    @ObservationIgnored private var expeditionCache: (version: Int, date: Date, value: ExpeditionProgress)?
+    /// Cached separately so reading Today or the runner does not process the expedition.
+    var expeditions: ExpeditionProgress {
+        if let cache = expeditionCache, cache.version == planVersion, cache.date == currentDate {
+            return cache.value
+        }
+        let progress = ExpeditionProgress(workouts: state.workouts, now: .now, isDemo: state.isDemo)
+        expeditionCache = (planVersion, currentDate, progress)
+        return progress
+    }
     var errorMessage: String?
     var celebration: String?
     /// Increments after Erase all data so the root view can reopen the first-run welcome.

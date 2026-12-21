@@ -1,0 +1,230 @@
+import SwiftUI
+
+struct ExpeditionLink: View {
+    struct Contribution {
+        let id: UUID
+        let gain: Double
+    }
+    var contribution: Contribution? = nil
+    @Environment(EleRunStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let progress = store.expeditions
+        let earned = contribution.map { progress.earned(by: $0.id) } ?? []
+        let target = earned.last ?? progress.focus
+        let units = store.preferences.units
+        let layout = size.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x12))
+            : AnyLayout(HStackLayout(spacing: Space.x12))
+        NavigationLink {
+            MountainExpeditions(startingAt: target)
+        } label: {
+            VStack(alignment: .leading, spacing: Space.x12) {
+                if !earned.isEmpty {
+                    ExpeditionReveal(peak: target, fraction: 1)
+                        .clipShape(RoundedRectangle(cornerRadius: Radius.control))
+                }
+                layout {
+                    if earned.isEmpty && !size.isAccessibilitySize {
+                        ExpeditionScene(peak: target, progress: progress.fraction(target))
+                            .frame(width: 96).clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                    VStack(alignment: .leading, spacing: Space.x4) {
+                        if let contribution {
+                            if earned.isEmpty {
+                                Text("Added \(ExpeditionPeak.format(contribution.gain, units: units)) to your expedition")
+                                    .font(RunType.headline)
+                                Text(progress.next.map { "\(progress.remaining($0, units: units)) to \($0.name)" }
+                                     ?? "All virtual summits reached")
+                                    .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                            } else {
+                                Label(earned.count == 1 ? "Virtual summit reached" : "\(earned.count) virtual summits reached",
+                                      systemImage: "flag.checkered").font(RunType.footnote).foregroundStyle(RunStyle.accentText)
+                                Text(earned.map(\.name).joined(separator: " · ")).font(RunType.headline)
+                                Text("View your summit card").font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                            }
+                        } else {
+                            Text("Mountain expeditions").font(RunType.headline)
+                            Text(store.state.isDemo ? "Preview the summits" : target.name + " · " + progress.status(target, units: units))
+                                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                        }
+                    }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                    if !size.isAccessibilitySize {
+                        Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(RunStyle.secondaryText)
+                    }
+                }
+            }.emberCard(padding: Space.x16, accentTop: !earned.isEmpty).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(contribution == nil ? "expedition.open" : "expedition.finish")
+    }
+}
+
+/// The artwork animates once per presentation. Redrawing the light never
+/// changes a workout, calls the store or plays a second finish sound.
+private struct ExpeditionReveal: View {
+    let peak: ExpeditionPeak
+    let fraction: Double
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.accessibilityVoiceOverEnabled) private var spoken
+    @Environment(\.scenePhase) private var phase
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var played = false
+    private var instant: Bool { still || spoken || lowPower || phase != .active }
+
+    var body: some View {
+        ExpeditionScene(peak: peak, progress: played || instant ? fraction : 0)
+            .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+                lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
+            .task(id: instant) {
+                guard !played else { return }
+                guard !instant, fraction > 0 else { played = true; return }
+                do { try await Task.sleep(for: .milliseconds(160)) } catch { return }
+                withAnimation(.easeInOut(duration: 0.65 + 0.95 * fraction)) { played = true }
+            }
+    }
+}
+
+struct MountainExpeditions: View {
+    let startingAt: ExpeditionPeak
+    @Environment(EleRunStore.self) private var store
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.accessibilityVoiceOverEnabled) private var spoken
+    @State private var selection: ExpeditionPeak?
+    @State private var sharing: ExpeditionPeak?
+    @State private var savedRun: UUID?
+    private var peak: ExpeditionPeak { selection ?? startingAt }
+    private var units: RunUnits { store.preferences.units }
+
+    var body: some View {
+        let progress = store.expeditions
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.x16) {
+                    ExpeditionHero(peak: peak, progress: progress, units: units, preview: store.state.isDemo)
+                        .id("expedition.art")
+                    if !store.state.isDemo, let crossing = progress.reached[peak] {
+                        Button { sharing = peak } label: {
+                            Label("Share summit card", systemImage: "square.and.arrow.up")
+                        }.buttonStyle(ClimbButtonStyle()).accessibilityIdentifier("expedition.share")
+                        Button { savedRun = crossing.id } label: {
+                            Label("View the workout that reached this summit", systemImage: "figure.run")
+                        }.buttonStyle(SecondaryButtonStyle())
+                    }
+                    VStack(alignment: .leading, spacing: Space.x12) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Summits").font(RunType.headline).accessibilityAddTraits(.isHeader)
+                            Spacer()
+                            Text(store.state.isDemo ? "Preview" : "\(progress.reached.count) of \(ExpeditionPeak.allCases.count)")
+                                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                        }
+                        ForEach(ExpeditionPeak.allCases) { item in
+                            Button {
+                                selection = item
+                                let motion = !still && !spoken && !ProcessInfo.processInfo.isLowPowerModeEnabled
+                                withAnimation(motion ? .easeInOut(duration: 0.25) : nil) {
+                                    proxy.scrollTo("expedition.art", anchor: .top)
+                                }
+                            } label: { summitRow(item, progress: progress) }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(peak == item ? .isSelected : [])
+                            .accessibilityHint("See this summit and your progress")
+                            if item != .everest { Divider() }
+                        }
+                    }.emberCard()
+                    VStack(alignment: .leading, spacing: Space.x8) {
+                        Text("How the climb works").font(RunType.headline)
+                        Text("Your saved elevation gain adds up across outdoor walks and runs. Each virtual summit matches the peak’s height above sea level. Every climb carries forward.")
+                        Text("GPS must cover at least 80% of the route with elevation readings, have no signal gaps and match the saved distance within 10%. Editing or deleting workouts can change your total.")
+                    }.font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }.padding(Space.x20)
+            }
+        }
+        .emberScreen()
+        .navigationTitle("Mountain expeditions").navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .sheet(item: $sharing) { item in
+            if !store.state.isDemo, store.expeditions.reached[item] != nil {
+                ExpeditionShareSheet(peak: item, units: units)
+            }
+        }
+        .sheet(isPresented: Binding(get: { savedRun != nil }, set: { if !$0 { savedRun = nil } })) {
+            if let savedRun { WorkoutSummarySheet(workoutID: savedRun) }
+        }
+    }
+
+    private func summitRow(_ item: ExpeditionPeak, progress: ExpeditionProgress) -> some View {
+        let crossed = progress.reached[item]
+        return HStack(spacing: Space.x12) {
+            Image(systemName: crossed != nil ? "checkmark.circle.fill" : item == progress.next ? "flag.fill" : "circle")
+                .font(.title3).foregroundStyle(crossed != nil ? RunStyle.positiveText : RunStyle.accentText)
+                .frame(width: 24).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.x4) {
+                Text(item.name).font(RunType.headline)
+                let caption = crossed.map { "Reached " + $0.date.formatted(date: .abbreviated, time: .omitted) }
+                let detail = caption ?? (!store.state.isDemo && progress.next == item ? "Next summit" : item.location)
+                Text("\(item.elevation(units)) · \(detail)").font(RunType.footnote)
+                    .foregroundStyle(RunStyle.secondaryText)
+            }.fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Image(systemName: peak == item ? "chevron.up.circle.fill" : "chevron.forward")
+                .font(.footnote.bold()).foregroundStyle(peak == item ? RunStyle.accentText : RunStyle.secondaryText)
+                .accessibilityHidden(true)
+        }.frame(minHeight: 48).contentShape(Rectangle())
+    }
+}
+
+struct ExpeditionHero: View {
+    let peak: ExpeditionPeak
+    let progress: ExpeditionProgress
+    let units: RunUnits
+    let preview: Bool
+    @Environment(\.dynamicTypeSize) private var size
+
+    var body: some View {
+        let amount = progress.fraction(peak)
+        let crossed = progress.reached[peak]
+        VStack(alignment: .leading, spacing: 0) {
+            ExpeditionReveal(peak: peak, fraction: amount).id(peak)
+            VStack(alignment: .leading, spacing: Space.x12) {
+                VStack(alignment: .leading, spacing: Space.x4) {
+                    Text(preview ? "Preview" : crossed == nil ? "Virtual summit" : "Virtual summit reached")
+                        .font(RunType.footnote).foregroundStyle(RunStyle.accentText)
+                    Text(peak.name).font(RunType.title).accessibilityAddTraits(.isHeader)
+                    Text("\(peak.location) · \(peak.elevation(units))").font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                }
+                if preview {
+                    Text("Start your own journey to collect virtual summits.").font(RunType.subheadline)
+                } else {
+                    Divider()
+                    let layout = size.isAccessibilitySize
+                        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x4))
+                        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.x8))
+                    layout {
+                        Text("\(progress.displayedGain(for: peak, units: units)) gained overall")
+                            .font(RunType.headline).frame(maxWidth: .infinity, alignment: .leading)
+                        Text("\(Int((amount * 100).rounded(.down)))%")
+                            .font(RunType.headline).foregroundStyle(RunStyle.accentText)
+                    }
+                    ProgressView(value: amount).tint(RunStyle.orange).accessibilityHidden(true)
+                    if let crossed {
+                        Text("Reached \(crossed.date.formatted(date: .abbreviated, time: .omitted)) in \(crossed.workouts) \(crossed.workouts == 1 ? "workout" : "workouts").")
+                            .font(RunType.subheadline)
+                    } else {
+                        Text("\(progress.remaining(peak, units: units)) to go · \(progress.climbs) \(progress.climbs == 1 ? "workout" : "workouts") with elevation gain")
+                            .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                    }
+                }
+            }.padding(Space.x20)
+        }
+        .background(RunStyle.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(RunStyle.border))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("expedition.hero")
+    }
+}

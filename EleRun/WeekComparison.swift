@@ -13,13 +13,7 @@ struct WeekComparison {
             case .distance:
                 return workout.completedDistanceKM
             case .ascent:
-                guard let capture = workout.capture, capture.mode == .outdoor,
-                      capture.gaps == 0, let km = capture.recordedDistanceKM,
-                      let saved = workout.completedDistanceKM, abs(saved - km) <= km * 0.1 else { return nil }
-                let elevation = WorkoutElevation(capture: capture, forDisplay: true)
-                guard elevation.coveredDistanceMeters >= capture.distanceMeters * 0.8,
-                      let ascent = elevation.ascent, ascent.isFinite, ascent >= 0 else { return nil }
-                return ascent
+                return workout.comparableAscent
             }
         }
 

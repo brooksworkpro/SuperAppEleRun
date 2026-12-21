@@ -6,6 +6,15 @@ import Testing
 /// Today's climb: the sky by the clock, how the trail is lit, and what the top of Today says.
 /// The shares and strengths are written out here, so a changed number fails.
 @MainActor @Suite enum ClimbTests {
+    @Test static func allVirtualSummitsRenderAtExportSize() throws {
+        for peak in ExpeditionPeak.allCases {
+            let poster = ExpeditionPostcard(peak: peak, units: peak.position.isMultiple(of: 2) ? .metric : .imperial)
+            let bitmap = try #require(poster.render())
+            #expect(bitmap.width == 1080)
+            #expect(bitmap.height == 1350)
+        }
+    }
+
     @Test static func postcardsRenderAtExportSize() async throws {
         let workout = ElevationExperienceChecks.run(meters: 5020, seconds: 1820)
         for (range, sky) in zip(MountainRange.allCases, ClimbTime.allCases) {

@@ -16,6 +16,7 @@ struct AwardsView: View {
                 VStack(alignment: .leading, spacing: RunStyle.sectionSpacing) {
                     header(badges)
                     runnerCard
+                    ExpeditionLink()
                     MountainCollectionLink()
                     tierCard
                     filters
