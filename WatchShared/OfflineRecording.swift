@@ -55,3 +55,19 @@ extension OfflineRecording {
         return .snapshot(total: plan.priorGain, live: usable ? gain : nil, imperial: plan.imperial)
     }
 }
+
+extension OfflineRecording {
+    /// The filename is enough to decide the destination without opening route
+    /// or heart rate data on every foreground sync.
+    var savedFilename: String {
+        if let owner = plan.owner { return "\(owner).\(plan.id).result" }
+        return "\(Int(clock.started.timeIntervalSince1970))-\(plan.id).local"
+    }
+
+    static func deliveryID(_ filename: String, to owner: UUID?) -> UUID? {
+        let fields = filename.split(separator: ".", omittingEmptySubsequences: false)
+        guard let owner, fields.count == 3, fields[0] == owner.uuidString, fields[2] == "result"
+        else { return nil }
+        return UUID(uuidString: String(fields[1]))
+    }
+}

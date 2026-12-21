@@ -29,6 +29,7 @@ struct SendWorkoutToWatch: View {
 
 extension WatchWorkoutLink {
     private static let ownerKey = "EleRun.Watch.owner"
+    private static let cancelledKey = "EleRun.Watch.cancelledThrough"
     private static let sentKey = "EleRun.Watch.sent"
     private static let acceptedKey = "EleRun.Watch.accepted"
 
@@ -93,7 +94,12 @@ extension WatchWorkoutLink {
             }
             defaults.set(scope.uuidString, forKey: Self.ownerKey)
             defaults.set(id.uuidString, forKey: Self.sentKey)
-            applyWatchPolicy(store)
+            guard applyWatchPolicy(store) else {
+                revokeOffline()
+                try? FileManager.default.removeItem(at: url)
+                transferNote = "Couldn’t send the plan. Check your Watch connection and try again."
+                return
+            }
             for item in session.outstandingFileTransfers where item.file.metadata?["kind"] as? String == "plan" {
                 item.cancel()
             }
@@ -111,23 +117,29 @@ extension WatchWorkoutLink {
             defaults.removeObject(forKey: Self.ownerKey)
             defaults.removeObject(forKey: Self.acceptedKey)
         }
+        if erase || defaults.string(forKey: Self.sentKey) != nil {
+            defaults.set(Date.now, forKey: Self.cancelledKey)
+        }
         defaults.removeObject(forKey: Self.sentKey)
         transferNote = nil
         if erase, WCSession.isSupported(), WCSession.default.activationState == .activated {
-            try? WCSession.default.updateApplicationContext(["offlinePlan": "", "erase": true])
+            try? WCSession.default.updateApplicationContext(["offlinePlan": "", "erase": true,
+                "cancelledThrough": defaults.object(forKey: Self.cancelledKey) as? Date ?? .now])
         }
     }
 
-    func applyWatchPolicy(_ store: EleRunStore) {
-        guard WCSession.isSupported(), WCSession.default.activationState == .activated, watchAppInstalled else { return }
+    @discardableResult
+    func applyWatchPolicy(_ store: EleRunStore) -> Bool {
+        guard WCSession.isSupported(), WCSession.default.activationState == .activated, watchAppInstalled else { return false }
         let defaults = UserDefaults.standard
         let blocked = store.safetyHold || store.state.activeSession != nil
-        if blocked || store.state.isDemo || store.preferences.healthRequested == false { revokeOffline() }
-        if store.state.isDemo, WCSession.default.applicationContext["erase"] as? Bool == true { return }
+        if blocked || store.needsProfileSetup || store.preferences.healthRequested == false { revokeOffline() }
+        if store.state.isDemo, WCSession.default.applicationContext["erase"] as? Bool == true { return false }
         var context: [String: Any] = [
             "offlinePlan": defaults.string(forKey: Self.sentKey) ?? "",
             "blocked": blocked, "haptics": store.preferences.hapticsEnabled ?? true
         ]
+        context["cancelledThrough"] = defaults.object(forKey: Self.cancelledKey) as? Date
         if !store.needsProfileSetup, !store.state.isDemo, store.preferences.healthRequested != false {
             let owner = defaults.string(forKey: Self.ownerKey) ?? UUID().uuidString
             defaults.set(owner, forKey: Self.ownerKey)
@@ -135,32 +147,37 @@ extension WatchWorkoutLink {
         }
         if !(WCSession.default.applicationContext as NSDictionary).isEqual(to: context) {
             do { try WCSession.default.updateApplicationContext(context) }
-            catch { transferNote = "Watch sync is unavailable. Please retry." }
+            catch { transferNote = "Watch sync is unavailable. Please retry."; return false }
         }
+        return true
     }
 
     private func imported(_ run: OfflineRecording) async {
         let defaults = UserDefaults.standard
         let store = EleRunStore.shared
         let key = run.plan.id.uuidString
-        guard let owner = run.plan.owner, defaults.string(forKey: Self.ownerKey) == owner.uuidString,
-              !store.state.isDemo, store.canSaveJournal, run.valid(at: .now) else { return }
+        let existing = store.state.workouts.first { $0.id == run.plan.id }
+        var accepted = defaults.stringArray(forKey: Self.acceptedKey) ?? []
+        let action = run.plan.importAction(
+            pairedOwner: defaults.string(forKey: Self.ownerKey).flatMap(UUID.init(uuidString:)),
+            accepted: accepted.contains(key), existing: existing != nil,
+            sameStart: existing?.capture?.startedAt == run.clock.started)
+        guard action != .reject, let owner = run.plan.owner, !store.needsProfileSetup,
+              store.preferences.healthRequested != false, store.canSaveJournal, run.valid(at: .now) else { return }
         var feedback: TrainingFeedback?
         if !run.plan.quickStart {
             guard let original = try? JSONDecoder().decode(TrainingPlan.self, from: run.plan.original),
                   Self.steps(original) == run.plan.steps, original.title == run.plan.title else { return }
             feedback = TrainingFeedback(stage: original.stage, plannedSeconds: original.totalSeconds, plan: original)
         }
-        var accepted = defaults.stringArray(forKey: Self.acceptedKey) ?? []
-        if !accepted.contains(key) {
-            if let existing = store.state.workouts.first(where: { $0.id == run.plan.id }) {
-                guard existing.capture?.startedAt == run.clock.started else { return }
-            } else {
+        if action != .acknowledge {
+            if action == .save {
                 let capture = WorkoutCapture(mode: run.plan.outdoor ? .outdoor : .indoor,
                     startedAt: run.clock.started, finishedAt: run.through, recordedSeconds: run.elapsed,
                     points: run.points, distanceMeters: run.distance, ascentMeters: run.elevation.ascentMeters,
                     elevationTotals: run.plan.outdoor ? run.elevation : nil, splits: run.splits, gaps: run.gaps,
                     heartRate: run.readings.map { HeartReading(date: $0.date, bpm: $0.bpm) },
+                    heartRateSource: run.readings.isEmpty ? nil : "Apple Watch",
                     liveHeartRate: !run.readings.isEmpty, pauses: run.clock.breaks.map { WorkoutPause(start: $0.start, end: $0.end) })
                 let record = WorkoutRecord(id: run.plan.id, date: run.clock.started, title: run.plan.title,
                     seconds: run.elapsed, distanceKM: capture.recordedDistanceKM, effort: .moderate,
@@ -174,7 +191,9 @@ extension WatchWorkoutLink {
             defaults.set(accepted, forKey: Self.acceptedKey)
         }
         if defaults.string(forKey: Self.sentKey) == key { revokeOffline(); applyWatchPolicy(store) }
-        transferNote = "Watch workout saved. Open workout history to review it."
+        if action != .acknowledge {
+            transferNote = "Watch workout saved. Open workout history to review it."
+        }
         if WCSession.default.activationState == .activated {
             WCSession.default.transferUserInfo(["accepted": key])
         }

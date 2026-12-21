@@ -29,7 +29,7 @@ struct ExpeditionRouteCard: View {
             if let next, !store.state.isDemo {
                 let amount = ExpeditionPeak.format(next.target - progress.total, units: store.preferences.units)
                 Text("\(amount) to \(next.stage.name.lowercased())").font(RunType.title).foregroundStyle(RunStyle.accentText)
-                Text(guidance(next.stage)).font(RunType.subheadline)
+                Text(guidance(next.stage)).font(RunType.subheadline).fixedSize(horizontal: false, vertical: true)
             } else if !store.state.isDemo {
                 HStack(spacing: Space.x12) {
                     SummitMedal(peak: peak).frame(width: 68, height: 68)
@@ -57,6 +57,7 @@ struct ExpeditionRouteCard: View {
             }
             Text("Camps mark quarters of the climb from the previous summit. Targets use your total saved gain.")
                 .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }.emberCard()
     }
 

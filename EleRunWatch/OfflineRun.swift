@@ -22,6 +22,13 @@ final class OfflineRun: NSObject {
     var audioNote: String?
     var muted = false
     var expectedID: String?
+    private var cancelledThrough: Date?
+    private let consumedKey = "EleRun.Watch.consumedPlan"
+    func allowed(_ plan: OfflinePlan) -> Bool {
+        !blocked && !plan.cancelled(through: cancelledThrough) &&
+            plan.allowed(expectedID: expectedID, pairedOwner: owner,
+                         consumed: UserDefaults.standard.string(forKey: consumedKey))
+    }
     var owner: UUID?
     var blocked = false
     var haptics = true
@@ -52,7 +59,9 @@ final class OfflineRun: NSObject {
     private let folder = URL.applicationSupportDirectory.appendingPathComponent("WatchWorkouts", isDirectory: true)
     private var planFile: URL { folder.appendingPathComponent("plan.json") }
     private var checkpoint: URL { folder.appendingPathComponent("active.json") }
-    private func result(_ id: UUID) -> URL { folder.appendingPathComponent("\(id).result") }
+    private func result(_ id: UUID) -> URL? {
+        outbox.first { $0.lastPathComponent.hasSuffix(".\(id).result") }
+    }
     private var outbox: [URL] {
         ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
             .filter { $0.pathExtension == "result" }
@@ -66,7 +75,7 @@ final class OfflineRun: NSObject {
             }
             if FileManager.default.fileExists(atPath: checkpoint.path) {
                 let saved = try JSONDecoder().decode(OfflineRecording.self, from: Data(contentsOf: checkpoint))
-                if !FileManager.default.fileExists(atPath: result(saved.plan.id).path) {
+                if !FileManager.default.fileExists(atPath: folder.appendingPathComponent(saved.savedFilename).path) {
                     run = saved
                     interrupted = true
                     message = "Recovered up to the last checkpoint. Save this part or discard it."
@@ -109,8 +118,10 @@ final class OfflineRun: NSObject {
 
     func receive(_ data: Data) {
         guard let next = try? JSONDecoder().decode(OfflinePlan.self, from: data),
+              !next.quickStart, next.owner != nil, !next.cancelled(through: cancelledThrough),
+              next.id.uuidString != UserDefaults.standard.string(forKey: consumedKey),
               next.isUsable(at: .now), next.created > (prepared?.created ?? .distantPast),
-              !FileManager.default.fileExists(atPath: result(next.id).path),
+              result(next.id) == nil,
               next.id != run?.plan.id else { return }
         do {
             try data.write(to: planFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
@@ -125,6 +136,7 @@ final class OfflineRun: NSObject {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
         let context = session.receivedApplicationContext
+        cancelledThrough = context["cancelledThrough"] as? Date
         expectedID = context["offlinePlan"] as? String
         owner = (context["owner"] as? String).flatMap(UUID.init(uuidString:))
         blocked = context["blocked"] as? Bool ?? false
@@ -134,19 +146,32 @@ final class OfflineRun: NSObject {
             for file in outbox { try? FileManager.default.removeItem(at: file) }
             pending = outbox.count
         }
-        if expectedID == "" || prepared?.isUsable(at: .now) == false {
+        if prepared?.cancelled(through: cancelledThrough) == true || prepared?.isUsable(at: .now) == false {
             prepared = nil
             try? FileManager.default.removeItem(at: planFile)
         }
-        let sent = Set(session.outstandingFileTransfers.map { $0.file.fileURL.lastPathComponent })
-        for file in outbox where !sent.contains(file.lastPathComponent) {
-            session.transferFile(file, metadata: ["kind": "result"])
+        let outstanding = session.outstandingFileTransfers
+        for transfer in outstanding where transfer.file.metadata?["kind"] as? String == "result" {
+            if owner == nil || transfer.file.metadata?["owner"] as? String != owner?.uuidString {
+                transfer.cancel()
+            }
+        }
+        guard let owner else { return }
+        let sent = Set(outstanding.compactMap { $0.file.metadata?["id"] as? String })
+        for file in outbox {
+            guard let id = OfflineRecording.deliveryID(file.lastPathComponent, to: owner) else {
+                message = "A saved workout belongs to another iPhone profile and won’t sync."
+                continue
+            }
+            if !sent.contains(id.uuidString) {
+                session.transferFile(file, metadata: ["kind": "result", "owner": owner.uuidString, "id": id.uuidString])
+            }
         }
     }
 
     func start(quick: OfflinePlan? = nil) async {
         guard !starting, !blocked, run == nil, let plan = quick ?? prepared, plan.isUsable(at: .now),
-              (plan.quickStart || expectedID == plan.id.uuidString), !WatchWorkoutManager.shared.active,
+              allowed(plan), !WatchWorkoutManager.shared.active,
               !FileManager.default.fileExists(atPath: checkpoint.path) else {
             message = "Send a current workout from iPhone first."
             return
@@ -168,7 +193,7 @@ final class OfflineRun: NSObject {
         let manager = WatchWorkoutManager.shared
         await manager.start(configuration, offline: true)
         guard manager.independent, manager.active else { message = "Check workout access in Health and try again."; return }
-        guard !blocked, (plan.quickStart || expectedID == plan.id.uuidString), plan.isUsable(at: .now) else {
+        guard allowed(plan), plan.isUsable(at: .now) else {
             manager.end()
             message = "Plan changed. Review it before starting."
             return
@@ -290,8 +315,7 @@ final class OfflineRun: NSObject {
             message = "Couldn’t verify this recording. It’s still on your Watch."
             return
         }
-        let name = "\(Int(record.clock.started.timeIntervalSince1970))-\(record.plan.id).local"
-        let output = record.plan.owner == nil ? folder.appendingPathComponent(name) : result(record.plan.id)
+        let output = folder.appendingPathComponent(record.savedFilename)
         let active = checkpoint
         let final = record
         do {
@@ -312,6 +336,7 @@ final class OfflineRun: NSObject {
         player?.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         WatchWorkoutManager.shared.end()
+        if !record.plan.quickStart { UserDefaults.standard.set(record.plan.id.uuidString, forKey: consumedKey) }
         if prepared?.id == record.plan.id {
             try? FileManager.default.removeItem(at: planFile)
             prepared = nil
@@ -324,8 +349,9 @@ final class OfflineRun: NSObject {
     }
 
     func acknowledge(_ key: String) {
-        guard let id = UUID(uuidString: key) else { return }
-        try? FileManager.default.removeItem(at: result(id))
+        guard let id = UUID(uuidString: key), let file = result(id) else { return }
+        do { try FileManager.default.removeItem(at: file) }
+        catch { message = "Synced to iPhone. Retry to clear the Watch copy."; return }
         pending = outbox.count
         if pending == 0 { message = "Workout synced to iPhone" }
     }

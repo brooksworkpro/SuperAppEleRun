@@ -144,6 +144,7 @@ private struct PerformanceView: View {
 
     private func caption(_ text: String) -> some View {
         Text(text).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 

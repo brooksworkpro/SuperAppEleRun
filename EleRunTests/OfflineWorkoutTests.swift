@@ -87,4 +87,38 @@ import Testing
                                  phase: "Walk", cumulativeDistanceMeters: 0)]
         #expect(!run.valid(at: at(40)))
     }
+
+    @Test static func planFileAndPermissionMayArriveInEitherOrder() {
+        let p = plan()
+        #expect(!p.allowed(expectedID: "", pairedOwner: p.owner, consumed: nil))
+        #expect(!p.cancelled(through: at(-1)))
+        #expect(p.allowed(expectedID: p.id.uuidString, pairedOwner: p.owner, consumed: nil))
+        #expect(!p.allowed(expectedID: p.id.uuidString, pairedOwner: UUID(), consumed: nil))
+        #expect(!p.allowed(expectedID: p.id.uuidString, pairedOwner: p.owner, consumed: p.id.uuidString))
+        #expect(p.cancelled(through: start))
+        #expect(p.cancelled(through: at(1)))
+        #expect(plan(quick: true).allowed(expectedID: nil, pairedOwner: nil, consumed: nil))
+    }
+
+    @Test static func retriesCannotRecreateDeletedWorkoutsOrReplaceExistingOnes() {
+        let p = plan()
+        #expect(p.importAction(pairedOwner: p.owner, accepted: false, existing: false, sameStart: false) == .save)
+        #expect(p.importAction(pairedOwner: p.owner, accepted: false, existing: true, sameStart: true) == .confirmSaved)
+        #expect(p.importAction(pairedOwner: p.owner, accepted: true, existing: false, sameStart: false) == .acknowledge)
+        #expect(p.importAction(pairedOwner: p.owner, accepted: false, existing: true, sameStart: false) == .reject)
+        #expect(p.importAction(pairedOwner: UUID(), accepted: true, existing: true, sameStart: true) == .reject)
+        #expect(plan(quick: true).importAction(pairedOwner: nil, accepted: false, existing: false, sameStart: false) == .reject)
+    }
+
+    @Test static func sendOnlyToTheOriginalPhoneProfile() {
+        let p = plan()
+        let filename = OfflineRecording(plan: p, start: start).savedFilename
+        #expect(OfflineRecording.deliveryID(filename, to: p.owner) == p.id)
+        #expect(OfflineRecording.deliveryID(filename, to: nil) == nil)
+        #expect(OfflineRecording.deliveryID(filename, to: UUID()) == nil)
+        #expect(OfflineRecording.deliveryID(filename + ".copy", to: p.owner) == nil)
+        let local = OfflineRecording(plan: plan(quick: true), start: start).savedFilename
+        #expect(local.hasSuffix(".local"))
+        #expect(OfflineRecording.deliveryID(local, to: p.owner) == nil)
+    }
 }

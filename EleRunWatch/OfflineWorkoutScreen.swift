@@ -18,7 +18,7 @@ struct OfflineStartScreen: View {
                 }
                 TimelineView(.everyMinute) { clock in
                     if !offline.blocked, let plan = offline.prepared, plan.isUsable(at: clock.date),
-                       plan.id.uuidString == offline.expectedID {
+                       offline.allowed(plan) {
                         Text(plan.title).font(.headline)
                         Text("\(Int(plan.duration / 60)) min · \(plan.outdoor ? "Outdoor GPS" : "Indoor")")
                             .font(.footnote)

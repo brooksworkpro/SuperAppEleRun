@@ -96,3 +96,29 @@ struct WristMotion {
         return paused == nil ? .pause : .resume
     }
 }
+
+/// Plans and policy arrive in separate WatchConnectivity callbacks, in either
+/// order. Hold a newer file until the matching permission arrives. Only the
+/// iPhone's own timestamps are compared when cancelling an older transfer.
+extension OfflinePlan {
+    func cancelled(through cutoff: Date?) -> Bool {
+        guard let cutoff else { return false }
+        return !quickStart && created <= cutoff
+    }
+
+    func allowed(expectedID: String?, pairedOwner: UUID?, consumed: String?) -> Bool {
+        if quickStart { return owner == nil || owner == pairedOwner }
+        return owner != nil && owner == pairedOwner && expectedID == id.uuidString && consumed != expectedID
+    }
+
+    enum ImportAction { case save, confirmSaved, acknowledge, reject }
+
+    /// A retried delivery can arrive while the phone is saving, after its
+    /// acknowledgement was lost, or after a user deleted an accepted workout.
+    func importAction(pairedOwner: UUID?, accepted: Bool, existing: Bool, sameStart: Bool) -> ImportAction {
+        guard let owner, owner == pairedOwner else { return .reject }
+        if accepted { return .acknowledge }
+        if existing { return sameStart ? .confirmSaved : .reject }
+        return .save
+    }
+}
