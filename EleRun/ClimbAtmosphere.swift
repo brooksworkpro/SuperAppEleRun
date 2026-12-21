@@ -7,6 +7,7 @@ struct ClimbAtmosphere: View {
     let range: MountainRange
     let animate: Bool
     let scroll: ClimbScroll?
+    let twilight: ClimbTwilight?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.accessibilityVoiceOverEnabled) private var spoken
@@ -21,14 +22,16 @@ struct ClimbAtmosphere: View {
     }
 
     var body: some View {
+        let season = ClimbSeason.at()
         Group {
             if moving, let started {
                 TimelineView(.animation(minimumInterval: 1.0 / 15.0)) { frame in
                     ClimbSkyDetails(time: time, range: range,
-                                    seconds: min(Self.duration, max(0, frame.date.timeIntervalSince(started))))
+                                    seconds: min(Self.duration, max(0, frame.date.timeIntervalSince(started))),
+                                    season: season, twilight: twilight, revealStars: twilight?.warmth == 0)
                 }
             } else {
-                ClimbSkyDetails(time: time, range: range, seconds: restingFrame)
+                ClimbSkyDetails(time: time, range: range, seconds: restingFrame, season: season, twilight: twilight)
             }
         }
         .accessibilityHidden(true)
@@ -54,6 +57,8 @@ struct ClimbSkyDetails: View {
     let range: MountainRange
     var seconds = 0.0
     var season: ClimbSeason = .at()
+    var twilight: ClimbTwilight? = nil
+    var revealStars = false
 
     private static func scatter(_ i: Int, _ layer: Int) -> Double {
         let value = sin(Double(i * 193 + layer * 359)) * 43758.5453
@@ -79,12 +84,28 @@ struct ClimbSkyDetails: View {
         }
         return Canvas { context, size in
             context.scaleBy(x: size.width / width, y: size.width / width)
-            if night {
+            let darkness = twilight?.nightFraction ?? (night ? 1.0 : 0.0)
+            if let twilight, twilight.warmth > 0 {
+                let sky = Path(CGRect(x: 0, y: 0, width: width, height: horizon + 80))
+                let rim = CGPoint(x: width * (twilight.isDawn ? 0.23 : 0.75), y: horizon + 8)
+                let warm = Color(hex: twilight.isDawn ? 0xFFCA88 : 0xFF7848)
+                context.fill(sky, with: .linearGradient(Gradient(colors: [
+                    Color(hex: 0x061332).opacity(darkness * twilight.warmth * 0.56), .clear
+                ]), startPoint: .zero, endPoint: CGPoint(x: 0, y: horizon)))
+                context.fill(sky, with: .radialGradient(Gradient(colors: [
+                    warm.opacity(twilight.warmth * 0.45), .clear
+                ]), center: rim, startRadius: 1, endRadius: 192))
+            }
+            if darkness > 0 {
                 for i in 0..<68 {
                     let x = Self.scatter(i, 1) * width
                     let y = Self.scatter(i, 2) * (horizon - 42)
-                    let radius = 0.28 + 0.69 * Self.scatter(i, 3)
-                    let glow = 0.53 + 0.25 * sin(seconds * 0.75 + Double(i))
+                    let brightness = Self.scatter(i, 3)
+                    let visibility = ClimbTwilight.visibility(darkness: darkness, brightness: brightness,
+                                                               seconds: revealStars ? seconds : nil)
+                    guard visibility > 0 else { continue }
+                    let radius = 0.28 + 0.69 * brightness
+                    let glow = visibility * (0.53 + 0.25 * sin(seconds * 0.75 + Double(i)))
                     let star = CGRect(x: x, y: y, width: radius * 2, height: radius * 2)
                     context.fill(Path(ellipseIn: star), with: .color(.white.opacity(glow)))
                     if radius > 0.87 {

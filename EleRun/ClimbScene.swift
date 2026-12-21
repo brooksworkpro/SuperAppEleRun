@@ -75,6 +75,7 @@ struct ClimbScene: View {
     /// A small light runs up the lit part three times, then stops.
     var runs = false
     var animateSky = false
+    var twilight: ClimbTwilight? = nil
     /// The trail fills with light from the panel up, then `filled` is called.
     var fill = ClimbFill.none
     var filled: () -> Void = { }
@@ -138,7 +139,7 @@ struct ClimbScene: View {
             let loaded = if let pictureWidth { await ClimbPictures.decode(time, width: pictureWidth) }
                 else { await ClimbPictures.shared.load(time) }
             guard let pair = loaded, !Task.isCancelled else { return }
-            withAnimation(pictures == nil ? nil : .easeInOut(duration: 0.8)) {
+            withAnimation(pictures == nil || !animateSky || reduceMotion ? nil : .easeInOut(duration: 0.8)) {
                 earlier = pictures
                 pictures = pair
             } completion: {
@@ -196,7 +197,8 @@ struct ClimbScene: View {
         return ZStack(alignment: .topLeading) {
             art.crossfade { Image(uiImage: $0.sky).resizable().scaledToFit().frame(width: width) }
             art.crossfade { pair in
-                ClimbAtmosphere(time: pair.time, range: mountain, animate: animateSky && isReady, scroll: scroll)
+                ClimbAtmosphere(time: pair.time, range: mountain, animate: animateSky && isReady, scroll: scroll,
+                                twilight: twilight)
                     .frame(width: width, height: trail.space[1] * scale)
             }
             art.crossfade { ClimbRidges(time: $0.time, mountain: mountain, light: summitLight).frame(width: width, height: trail.space[1] * scale) }
@@ -373,7 +375,7 @@ private struct ClimbSummit: View {
     var body: some View {
         let summit = ClimbTrail.shared.summit
         ZStack(alignment: .topLeading) {
-            TimelineView(.animation(paused: start == nil)) { context in ZStack(alignment: .topLeading) {
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: start == nil)) { context in ZStack(alignment: .topLeading) {
                 let elapsed = start.map { max(0, context.date.timeIntervalSince($0)) } ?? 0
                 // The glow breathes twice a run and ends where it started.
                 let breath = start == nil ? 0 : 0.5 - 0.5 * cos(elapsed / Self.run * 4 * .pi)

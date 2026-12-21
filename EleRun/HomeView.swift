@@ -26,6 +26,7 @@ struct HomeView: View {
     @State private var showsWhy = false
     @State private var scroll = ClimbScroll()
     @State private var time = ClimbTime.at()
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var onScreen = false
     @State private var fill = ClimbFill.none
     /// Moves the in-progress light along while Today is open.
@@ -38,7 +39,7 @@ struct HomeView: View {
             && repeatedWorkout == nil && milestone == nil && !checkIn
     }
     /// Everything is in its final state from the start.
-    private var still: Bool { reduceMotion || voiceOver }
+    private var still: Bool { reduceMotion || voiceOver || lowPower }
     var body: some View {
         NavigationStack {
             GeometryReader { geometry in
@@ -67,7 +68,13 @@ struct HomeView: View {
         }
         .onAppear { onScreen = true; time = .at(); now = .now }
         .onDisappear { onScreen = false }
+        .onReceive(NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)) { _ in
+            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
         .task(id: isShowing) { await keepTime() }
+        .onChange(of: still) { _, settled in
+            if settled { fill = .none }
+        }
         .onChange(of: ClimbFill.Key(workout: store.todaysWorkout?.id, isShowing: isShowing), initial: true) { _, key in
             fill = ClimbFills.shared.next(key, still: still)
         }
@@ -82,7 +89,8 @@ struct HomeView: View {
         return ClimbScene(time: time, age: store.cardioAge, mountain: store.mountain,
                           summitLight: store.summitLight, lighting: lighting.visible(above: panelY),
                           runningInterval: interval, goal: store.cardioGoals.map(TodayReading.goal),
-                          runs: moving && store.todayCard == .planned, animateSky: moving, fill: fill,
+                          runs: moving && store.todayCard == .planned, animateSky: moving,
+                          twilight: ClimbTwilight(at: now), fill: fill,
                           filled: { ControlFeedback.reading(); fill = .none }, lift: layout.lift, scroll: scroll)
     }
 
@@ -108,7 +116,8 @@ struct HomeView: View {
         now = .now
         while !Task.isCancelled {
             let running = store.state.activeSession?.isPaused == false
-            let wait = min(running ? 10 : .infinity, max(1, ClimbTime.nextChange().timeIntervalSinceNow + 0.5))
+            let change = min(ClimbTime.nextChange(after: now), ClimbTwilight.nextUpdate(after: now))
+            let wait = min(running ? 10 : .infinity, max(1, change.timeIntervalSinceNow + 0.5))
             try? await Task.sleep(for: .seconds(wait))
             guard !Task.isCancelled else { return }
             time = .at()

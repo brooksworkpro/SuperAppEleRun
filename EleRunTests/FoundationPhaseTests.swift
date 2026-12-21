@@ -6,6 +6,41 @@ import Testing
     static let start = Date(timeIntervalSince1970: 1_780_000_000)
     static func at(_ seconds: Double) -> Date { start.addingTimeInterval(seconds) }
 
+    @Test static func twilightFollowsLocalClockWithNoMidnightJump() throws {
+        var clock = Calendar(identifier: .gregorian)
+        clock.timeZone = .gmt
+        let midnight = try #require(clock.date(from: .init(year: 2026, month: 12, day: 21)))
+        func date(_ hour: Double) -> Date { midnight.addingTimeInterval(3600 * hour) }
+        func sky(_ hour: Double) -> ClimbTwilight { ClimbTwilight(at: date(hour), calendar: clock) }
+        #expect(sky(0).nightFraction == sky(23.75).nightFraction)
+        #expect(sky(4).nightFraction == 1)
+        #expect(sky(5).nightFraction == 0.5 && sky(5).warmth == 1 && sky(5).isDawn)
+        #expect(sky(6).nightFraction == 0 && sky(12).warmth == 0)
+        #expect(sky(20).nightFraction == 0)
+        #expect(sky(21).nightFraction == 0.5 && sky(21).warmth == 1 && !sky(21).isDawn)
+        #expect(sky(22).nightFraction == 1)
+        #expect(ClimbTwilight.nextUpdate(after: date(3), calendar: clock) == date(4))
+        #expect(ClimbTwilight.nextUpdate(after: date(21), calendar: clock) == date(21).addingTimeInterval(300))
+        #expect(ClimbTwilight.nextUpdate(after: date(22), calendar: clock) == date(28))
+        clock.timeZone = try #require(TimeZone(secondsFromGMT: 3 * 3600))
+        #expect(ClimbTwilight(at: date(2), calendar: clock).nightFraction == 0.5)
+    }
+
+    @Test static func starsFadeByBrightnessAndSettleOnTheStaticFrame() {
+        #expect(ClimbTwilight.visibility(darkness: 0, brightness: 1, seconds: nil) == 0)
+        #expect(ClimbTwilight.visibility(darkness: 0.45, brightness: 1, seconds: nil) == 1)
+        #expect(ClimbTwilight.visibility(darkness: 0.45, brightness: 0, seconds: nil) == 0)
+        for i in 0...100 {
+            let brightness = Double(i) / 100
+            let early = ClimbTwilight.visibility(darkness: 1, brightness: brightness, seconds: 0)
+            let settled = ClimbTwilight.visibility(darkness: 1, brightness: brightness, seconds: 21)
+            let still = ClimbTwilight.visibility(darkness: 1, brightness: brightness, seconds: nil)
+            #expect(early < settled)
+            #expect(still == settled)
+            #expect((0...1).contains(still))
+        }
+    }
+
     @Test static func losingHeadphonesDuringAutoPauseRequiresExplicitResume() throws {
         var session = ActiveSession(startedAt: start, kind: .walkRun, resumedAt: start)
         let autoPaused = session.changePause(true, automatic: true, at: at(90))
