@@ -132,6 +132,21 @@ struct ActivityHistoryCard: View {
                 Text("Moderate minutes count once, vigorous minutes twice.")
                     .font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                 Divider()
+                NavigationLink {
+                    WeeklyClimbView(startingWeek: week.id)
+                } label: {
+                    HStack(spacing: Space.x12) {
+                        Image(systemName: "chart.xyaxis.line").font(.title2).foregroundStyle(RunStyle.accentText)
+                        VStack(alignment: .leading, spacing: Space.x4) {
+                            Text("Compare weeks").font(RunType.headline)
+                            Text("Active time, distance and elevation gain")
+                                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward").font(.footnote.bold()).foregroundStyle(RunStyle.secondaryText)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityIdentifier("progress.compareWeeks")
+                Divider()
                 if week.workouts.isEmpty {
                     Text("No workouts saved for this week.").font(RunType.subheadline)
                         .foregroundStyle(RunStyle.secondaryText).frame(minHeight: 44)
