@@ -3,7 +3,7 @@ import Foundation
 /// One specific, verifiable observation at a time. Optional studio recordings
 /// can be delivered coach by coach without altering the existing voice library.
 enum CoachMoment: String, CaseIterable {
-    case firstJog, mile, fiveK, record, consistency, unlock, summit, completion, ghost, fitness, returning
+    case firstJog, mile, fiveK, record, consistency, unlock, summit, completion, ghost, ghostLead, fitness, returning
 
     var message: String {
         switch self {
@@ -15,23 +15,49 @@ enum CoachMoment: String, CaseIterable {
         case .unlock: "You earned a new reward. You can see it in Awards."
         case .summit: "You reached a virtual summit. Open the flag to see the climb that got you there."
         case .ghost: "Your previous outing is your reference. Follow your own rhythm."
+        case .ghostLead: "At your last matched GPS point, you were ahead of your previous time."
         case .fitness: "Your latest cardio age estimate is lower. Open your trend to see the change."
         case .returning: "Welcome back. Start with an easy walk and find your rhythm."
-        case .completion: "Before you move on, record how this session felt."
+        case .completion: "Your workout is saved. Take a moment to look back at how it felt."
         }
     }
 
     static func finish(_ workout: WorkoutRecord, highlight: ClimbHighlight?, summit: Bool,
-                       reward: Bool, history: [WorkoutRecord], calendar: Calendar = .current) -> Self {
+                       reward: Bool, history: [WorkoutRecord], calendar: Calendar = .current,
+                       ghostLead: Int? = nil) -> Self {
         if summit { return .summit }
         if let moment = highlight?.moment { return moment }
+        if let ghostLead, ghostLead > 0 { return .ghostLead }
         if reward { return .unlock }
         let start = MondayWeek.containing(workout.date, calendar: calendar).start
-        let days = Set(history.filter { $0.date >= start && $0.date <= workout.date && $0.seconds >= 600 && $0.seconds <= 86_400 }
-            .map { calendar.startOfDay(for: $0.date) })
-        if days.count == 3, workout.seconds >= 600, days.contains(calendar.startOfDay(for: workout.date)) {
+        let days = Set(history.filter {
+            $0.id != workout.id && $0.date >= start && $0.date <= workout.date && (600...86_400).contains($0.seconds)
+        }.map { calendar.startOfDay(for: $0.date) })
+        if days.count == 2, (600...86_400).contains(workout.seconds),
+           !days.contains(calendar.startOfDay(for: workout.date)) {
             return .consistency
         }
         return .completion
+    }
+}
+
+extension RouteGhost {
+    /// A matched point, never a claim that the whole route was faster. The
+    /// final stop used to open review can happen after the last valid fix.
+    func leadAtLastFix(_ record: WorkoutRecord) -> Int? {
+        guard record.distanceWasEdited != true, var capture = record.capture,
+              capture.gaps == 0, let end = capture.finishedAt, let measured = capture.recordedSeconds,
+              abs(measured - record.seconds) < 1, let last = capture.points.last,
+              let meters = last.cumulativeDistanceMeters, meters >= 60,
+              abs(meters - capture.distanceMeters) <= 1, (0...8).contains(measured - last.elapsed),
+              let km = record.completedDistanceKM, abs(km * 1000 - meters) <= 1 else { return nil }
+        var through = end
+        if let stop = capture.pauses.last, stop.end == nil {
+            guard stop.start >= last.date, stop.start <= end else { return nil }
+            through = stop.start
+            capture.pauses.removeLast()
+        }
+        guard case .gap(let gap) = reading(capture, at: through), gap < 0 else { return nil }
+        return -gap
     }
 }

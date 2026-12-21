@@ -89,7 +89,13 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         play(automatic ? .autoResumed : .resumed, priority: true, requiresChatty: true)
     }
 
-    func transition(_ phase: WorkoutPhase) {
+    func transition(_ phase: WorkoutPhase, firstWarmUpRemaining: Double? = nil) {
+        if let remaining = firstWarmUpRemaining,
+           let name = memory.opening(options: options, first: phase, remaining: remaining),
+           let clip = CoachRecordingLibrary.recordingURL(named: name, coach: options.selectedCoach) {
+            play(.warmup, vibrate: true, priority: true, recording: clip, requiresChatty: true)
+            return
+        }
         if phase.isHard {
             // Every recorded jog and walk line asks for an easy pace, so a hard effort gets
             // the transition tone and haptic only, with or without voice.

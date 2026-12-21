@@ -252,7 +252,9 @@ final class OfflineRun: NSObject {
                 if plan.haptics { WKInterfaceDevice.current().play(style == .hard || priorHard ? .notification : .directionUp) }
                 if style != .hard {
                     let cue = style == .walk && step.index == 0 ? "easy" : style.rawValue
-                    speak(cue)
+                    let opening = step.index == 0 && style == .warmUp && elapsed <= 3 &&
+                        step.left >= 35 && clips["opening"] != nil
+                    speak(opening ? "opening" : cue)
                 }
             }
             if plan.outdoor, let lastFix, now.timeIntervalSince(lastFix) > 15 { gap() }

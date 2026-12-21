@@ -7,9 +7,10 @@ alice,English,alice_moment_consistency.mp3,Three active days this week. Take a l
 alice,English,alice_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
 alice,English,alice_moment_summit.mp3,You reached a virtual summit. Open the flag to see the climb that got you there.
 alice,English,alice_moment_ghost.mp3,Your previous outing is your reference. Follow your own rhythm.
+alice,English,alice_moment_ghostLead.mp3,"At your last matched GPS point, you were ahead of your previous time."
 alice,English,alice_moment_fitness.mp3,Your latest cardio age estimate is lower. Open your trend to see the change.
 alice,English,alice_moment_returning.mp3,Welcome back. Start with an easy walk and find your rhythm.
-alice,English,alice_moment_completion.mp3,"Before you move on, record how this session felt."
+alice,English,alice_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.
 james,English,james_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 james,English,james_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
 james,English,james_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
@@ -18,9 +19,10 @@ james,English,james_moment_consistency.mp3,Three active days this week. Take a l
 james,English,james_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
 james,English,james_moment_summit.mp3,You reached a virtual summit. Open the flag to see the climb that got you there.
 james,English,james_moment_ghost.mp3,Your previous outing is your reference. Follow your own rhythm.
+james,English,james_moment_ghostLead.mp3,"At your last matched GPS point, you were ahead of your previous time."
 james,English,james_moment_fitness.mp3,Your latest cardio age estimate is lower. Open your trend to see the change.
 james,English,james_moment_returning.mp3,Welcome back. Start with an easy walk and find your rhythm.
-james,English,james_moment_completion.mp3,"Before you move on, record how this session felt."
+james,English,james_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.
 olivia,English,olivia_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 olivia,English,olivia_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
 olivia,English,olivia_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
@@ -29,9 +31,10 @@ olivia,English,olivia_moment_consistency.mp3,Three active days this week. Take a
 olivia,English,olivia_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
 olivia,English,olivia_moment_summit.mp3,You reached a virtual summit. Open the flag to see the climb that got you there.
 olivia,English,olivia_moment_ghost.mp3,Your previous outing is your reference. Follow your own rhythm.
+olivia,English,olivia_moment_ghostLead.mp3,"At your last matched GPS point, you were ahead of your previous time."
 olivia,English,olivia_moment_fitness.mp3,Your latest cardio age estimate is lower. Open your trend to see the change.
 olivia,English,olivia_moment_returning.mp3,Welcome back. Start with an easy walk and find your rhythm.
-olivia,English,olivia_moment_completion.mp3,"Before you move on, record how this session felt."
+olivia,English,olivia_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.
 olivia_es,Spanish,olivia_es_moment_firstJog.mp3,Completaste tu primer intervalo de trote. Recuerda cómo te sentiste a ese ritmo.
 olivia_es,Spanish,olivia_es_moment_mile.mp3,"Registraste tu primera milla. Cuenta todo el recorrido, incluso las caminatas."
 olivia_es,Spanish,olivia_es_moment_fiveK.mp3,Cinco kilómetros en una sola salida. Es la primera vez en tus sesiones guardadas con GPS.
@@ -39,10 +42,11 @@ olivia_es,Spanish,olivia_es_moment_record.mp3,Mantuviste el trote durante más t
 olivia_es,Spanish,olivia_es_moment_consistency.mp3,Tres días de actividad esta semana. Revisa tu semana en Progreso.
 olivia_es,Spanish,olivia_es_moment_unlock.mp3,Ganaste una nueva recompensa. Puedes verla en Premios.
 olivia_es,Spanish,olivia_es_moment_summit.mp3,Llegaste a una cumbre virtual. Abre la bandera para ver el recorrido que te llevó hasta allí.
-olivia_es,Spanish,olivia_es_moment_ghost.mp3,"Antes de seguir, registra cómo te sentiste en esta sesión."
-olivia_es,Spanish,olivia_es_moment_fitness.mp3,Tu salida anterior es una referencia. Sigue tu propio ritmo.
-olivia_es,Spanish,olivia_es_moment_returning.mp3,Tu última estimación de edad cardiovascular es más baja. Abre la gráfica para ver el cambio.
-olivia_es,Spanish,olivia_es_moment_completion.mp3,Qué bueno que volviste. Empieza caminando con calma y encuentra tu ritmo.
+olivia_es,Spanish,olivia_es_moment_ghost.mp3,Tu salida anterior es una referencia. Sigue tu propio ritmo.
+olivia_es,Spanish,olivia_es_moment_ghostLead.mp3,"En el último punto de GPS que coincidió con tu ruta anterior, ibas por delante de tu tiempo anterior."
+olivia_es,Spanish,olivia_es_moment_fitness.mp3,Tu última estimación de edad cardiovascular es más baja. Abre la gráfica para ver el cambio.
+olivia_es,Spanish,olivia_es_moment_returning.mp3,Qué bueno tenerte de vuelta. Empieza caminando con calma y encuentra tu propio ritmo.
+olivia_es,Spanish,olivia_es_moment_completion.mp3,Tu entrenamiento está guardado. Tómate un momento para recordar cómo te sentiste.
 pedro,English,pedro_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 pedro,English,pedro_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
 pedro,English,pedro_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
@@ -51,9 +55,10 @@ pedro,English,pedro_moment_consistency.mp3,Three active days this week. Take a l
 pedro,English,pedro_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
 pedro,English,pedro_moment_summit.mp3,You reached a virtual summit. Open the flag to see the climb that got you there.
 pedro,English,pedro_moment_ghost.mp3,Your previous outing is your reference. Follow your own rhythm.
+pedro,English,pedro_moment_ghostLead.mp3,"At your last matched GPS point, you were ahead of your previous time."
 pedro,English,pedro_moment_fitness.mp3,Your latest cardio age estimate is lower. Open your trend to see the change.
 pedro,English,pedro_moment_returning.mp3,Welcome back. Start with an easy walk and find your rhythm.
-pedro,English,pedro_moment_completion.mp3,"Before you move on, record how this session felt."
+pedro,English,pedro_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.
 pedro_es,Spanish,pedro_es_moment_firstJog.mp3,Completaste tu primer intervalo de trote. Recuerda cómo te sentiste a ese ritmo.
 pedro_es,Spanish,pedro_es_moment_mile.mp3,"Registraste tu primera milla. Cuenta todo el recorrido, incluso las caminatas."
 pedro_es,Spanish,pedro_es_moment_fiveK.mp3,Cinco kilómetros en una sola salida. Es la primera vez en tus sesiones guardadas con GPS.
@@ -61,10 +66,11 @@ pedro_es,Spanish,pedro_es_moment_record.mp3,Mantuviste el trote durante más tie
 pedro_es,Spanish,pedro_es_moment_consistency.mp3,Tres días de actividad esta semana. Revisa tu semana en Progreso.
 pedro_es,Spanish,pedro_es_moment_unlock.mp3,Ganaste una nueva recompensa. Puedes verla en Premios.
 pedro_es,Spanish,pedro_es_moment_summit.mp3,Llegaste a una cumbre virtual. Abre la bandera para ver el recorrido que te llevó hasta allí.
-pedro_es,Spanish,pedro_es_moment_ghost.mp3,"Antes de seguir, registra cómo te sentiste en esta sesión."
-pedro_es,Spanish,pedro_es_moment_fitness.mp3,Tu salida anterior es una referencia. Sigue tu propio ritmo.
-pedro_es,Spanish,pedro_es_moment_returning.mp3,Tu última estimación de edad cardiovascular es más baja. Abre la gráfica para ver el cambio.
-pedro_es,Spanish,pedro_es_moment_completion.mp3,Qué bueno que volviste. Empieza caminando con calma y encuentra tu ritmo.
+pedro_es,Spanish,pedro_es_moment_ghost.mp3,Tu salida anterior es una referencia. Sigue tu propio ritmo.
+pedro_es,Spanish,pedro_es_moment_ghostLead.mp3,"En el último punto de GPS que coincidió con tu ruta anterior, ibas por delante de tu tiempo anterior."
+pedro_es,Spanish,pedro_es_moment_fitness.mp3,Tu última estimación de edad cardiovascular es más baja. Abre la gráfica para ver el cambio.
+pedro_es,Spanish,pedro_es_moment_returning.mp3,Qué bueno tenerte de vuelta. Empieza caminando con calma y encuentra tu propio ritmo.
+pedro_es,Spanish,pedro_es_moment_completion.mp3,Tu entrenamiento está guardado. Tómate un momento para recordar cómo te sentiste.
 roger,English,roger_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 roger,English,roger_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
 roger,English,roger_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
@@ -73,9 +79,10 @@ roger,English,roger_moment_consistency.mp3,Three active days this week. Take a l
 roger,English,roger_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
 roger,English,roger_moment_summit.mp3,You reached a virtual summit. Open the flag to see the climb that got you there.
 roger,English,roger_moment_ghost.mp3,Your previous outing is your reference. Follow your own rhythm.
+roger,English,roger_moment_ghostLead.mp3,"At your last matched GPS point, you were ahead of your previous time."
 roger,English,roger_moment_fitness.mp3,Your latest cardio age estimate is lower. Open your trend to see the change.
 roger,English,roger_moment_returning.mp3,Welcome back. Start with an easy walk and find your rhythm.
-roger,English,roger_moment_completion.mp3,"Before you move on, record how this session felt."
+roger,English,roger_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.
 sarah,English,sarah_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 sarah,English,sarah_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
 sarah,English,sarah_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
@@ -84,6 +91,7 @@ sarah,English,sarah_moment_consistency.mp3,Three active days this week. Take a l
 sarah,English,sarah_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
 sarah,English,sarah_moment_summit.mp3,You reached a virtual summit. Open the flag to see the climb that got you there.
 sarah,English,sarah_moment_ghost.mp3,Your previous outing is your reference. Follow your own rhythm.
+sarah,English,sarah_moment_ghostLead.mp3,"At your last matched GPS point, you were ahead of your previous time."
 sarah,English,sarah_moment_fitness.mp3,Your latest cardio age estimate is lower. Open your trend to see the change.
 sarah,English,sarah_moment_returning.mp3,Welcome back. Start with an easy walk and find your rhythm.
-sarah,English,sarah_moment_completion.mp3,"Before you move on, record how this session felt."
+sarah,English,sarah_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.

@@ -6,6 +6,25 @@ struct CoachMemory: Equatable {
     enum Approach: Equatable { case familiar, returning, easeBack, steady }
     var approach = Approach.familiar
     var reminder: String?
+    private(set) var previousJogs: Int?
+
+    /// A complete opening line replaces the ordinary warm-up. Never splice a
+    /// count into existing audio, or let it compete with a short first phase.
+    static let openingNames = ["opening_easeBack"] + (1...8).map { "opening_jogs\($0)" }
+
+    func opening(options: WorkoutOptions, first: WorkoutPhase?, remaining: Double) -> String? {
+        guard options.voice, options.chatty, options.focus == .adaptive,
+              first?.resolvedKind == .warmUp, first?.isHard == false,
+              remaining >= 35 else { return nil }
+        switch approach {
+        case .returning: return "moment_returning"
+        case .easeBack: return "opening_easeBack"
+        case .steady:
+            guard let count = previousJogs, (1...8).contains(count) else { return nil }
+            return "opening_jogs\(count)"
+        case .familiar: return nil
+        }
+    }
 
     init() {}
 
@@ -44,6 +63,11 @@ struct CoachMemory: Equatable {
             approach = .steady
         }
         guard let recap = match?.recap else { return }
+        if approach == .steady, !plan.isInterval, plan.jogSeconds > 0,
+           plan.adjustment != .returning, plan.adjustment != .easier, plan.adjustment != .recoveryWalk,
+           recap.completed == recap.total, recap.total > 0 {
+            previousJogs = recap.completed
+        }
         if recap.workSeconds == 0, recap.timeline.steps.allSatisfy({ $0.phase.resolvedKind == .warmUp }) {
             reminder = "Last time on this plan, you recorded \(WorkoutRecord.clock(recap.timeline.duration)) of warm-up."
         } else if recap.total > 1 {

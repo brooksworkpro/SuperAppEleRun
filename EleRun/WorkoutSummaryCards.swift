@@ -4,6 +4,28 @@ struct WorkoutSummaryStats: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let workout: WorkoutRecord
     let units: RunUnits
+    var reveal = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var spoken
+    @Environment(\.scenePhase) private var phase
+    @State private var visible = false
+    private var immediate: Bool {
+        !reveal || reduceMotion || spoken || phase != .active || ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
+    private func appear(_ index: Int) -> some ViewModifier {
+        StatArrival(show: immediate || visible, delay: Double(index) * 0.09, animate: !immediate)
+    }
+
+    private struct StatArrival: ViewModifier {
+        let show: Bool
+        let delay: Double
+        let animate: Bool
+        func body(content: Content) -> some View {
+            content.opacity(show ? 1 : 0).offset(y: show ? 0 : 6)
+                .animation(animate ? .easeOut(duration: 0.26).delay(delay) : nil, value: show)
+        }
+    }
+
     private var columns: [GridItem] {
         Array(repeating: GridItem(.flexible(), spacing: 16), count: typeSize.isAccessibilitySize ? 1 : 2)
     }
@@ -14,8 +36,10 @@ struct WorkoutSummaryStats: View {
                 primaryTiles
                 if heartRate.hasFullCoverage, let average = heartRate.average, let maximum = heartRate.maximum {
                     MetricTile(title: "Avg heart rate", value: "\(Int(average.rounded()))", unit: "bpm")
+                        .modifier(appear(4))
                         .accessibilityIdentifier("workout.averageHeartRate")
                     MetricTile(title: "Max heart rate", value: "\(Int(maximum.rounded()))", unit: "bpm")
+                        .modifier(appear(5))
                         .accessibilityIdentifier("workout.maxHeartRate")
                 }
             }
@@ -24,18 +48,24 @@ struct WorkoutSummaryStats: View {
                     .accessibilityIdentifier("workout.heartRateSource")
             }
         }.emberCard()
+            .onAppear { visible = true }
     }
 
     @ViewBuilder private var primaryTiles: some View {
             MetricTile(title: "Distance", value: distance, unit: workout.completedDistanceKM == nil ? "" : units.distanceSymbol)
+                .modifier(appear(0))
                 .accessibilityIdentifier("workout.completedDistance")
             MetricTile(title: "Active time", value: WorkoutRecord.clock(workout.seconds), unit: "min:sec")
+                .modifier(appear(1))
             MetricTile(title: "Avg pace", reading: workout.pace(units: units))
+                .modifier(appear(2))
             if let capture = workout.capture, capture.mode == .outdoor {
                 MetricTile(title: "Elevation gain", reading: WorkoutElevation(capture: capture, forDisplay: true).ascent.map { units.elevation($0) } ?? "—")
+                    .modifier(appear(3))
                     .accessibilityIdentifier("workout.elevationGain")
             } else {
                 MetricTile(title: "Activity minutes", value: "\(Int(workout.heartMinutes))", unit: "min")
+                    .modifier(appear(3))
             }
     }
     private var distance: String {
@@ -170,6 +200,8 @@ struct FinishClimb: View {
                     ClimbScene(time: time, age: nil, mountain: mountain, lighting: withoutDot(route),
                                lift: Self.crop * scale, numberOpacity: 0, pictureWidth: width,
                                onReady: { ready = true })
+                        .opacity(instant || ready ? 1 : 0.14)
+                        .animation(instant ? nil : .easeOut(duration: 0.55), value: ready)
                     if ready {
                         FinishMarker(start: route.start, finish: finish, progress: arrived || instant ? 1 : 0)
                     }

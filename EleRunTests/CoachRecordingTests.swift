@@ -15,9 +15,10 @@ struct CoachRecordingTests {
         let library = try JSONDecoder().decode(Library.self, from: Data(contentsOf: url))
         var names = Set(library.voices.flatMap { voice, lines in lines.recordings.map { "\(voice)_\($0.id).mp3" } })
         for voice in CoachVoice.allCases {
-            for moment in CoachMoment.allCases {
-                if let url = moment.recording(voice) {
-                    names.insert("\(voice.rawValue)_moment_\(moment.rawValue).mp3")
+            let optional = CoachMoment.allCases.map { "moment_" + $0.rawValue } + CoachMemory.openingNames
+            for name in optional {
+                if let url = CoachRecordingLibrary.recordingURL(named: name, coach: voice) {
+                    names.insert("\(voice.rawValue)_\(name).mp3")
                     let audio = try CoachAudio.enhancedRecording(at: url, coach: voice)
                     #expect((0.4...20).contains(Double(audio.count - 44) / 2 / 44_100))
                 }

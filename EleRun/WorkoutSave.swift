@@ -87,6 +87,8 @@ struct WorkoutSaveDraft {
         let oldVault = store.runnerVault
         let oldUnlocks = Set(RunnerUnlockPath.all.filter { oldVault.hasUnlocked($0.id) }.map(\.id))
         let oldMedals = Set(RunBadge.badges(store: store).filter(\.earned).map(\.id))
+        let ghostLead = endingSession && store.state.activeSession?.id == record.id
+            ? store.runtime.ghost?.leadAtLastFix(record) : nil
         guard store.saveWorkout(record, endingSession: endingSession) else {
             return .failure(WorkoutSaveFailure(message: store.errorMessage ?? "This workout could not be saved. Your review is still here; please try again."))
         }
@@ -103,7 +105,7 @@ struct WorkoutSaveDraft {
         return .success(WorkoutSaveReceipt(workoutID: record.id, showsSummary: showsSummary,
             unlocks: unlocks, medals: medals,
             levelMessage: showsSummary && store.state.isDemo ? nil : message,
-            pendingRewards: !store.state.isDemo ? store.runnerVault.pending : []))
+            pendingRewards: !store.state.isDemo ? store.runnerVault.pending : [], ghostLead: ghostLead))
     }
 }
 
@@ -116,4 +118,5 @@ struct WorkoutSaveReceipt {
     let medals: [RunBadge]
     let levelMessage: String?
     let pendingRewards: [RunnerReward]
+    var ghostLead: Int? = nil
 }

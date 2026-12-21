@@ -103,3 +103,9 @@
 
 - A manual pause, interruption or headphone loss during an automatic pause keeps the original stop time and requires explicit resume. The Watch keeps GPS for automatic stops and releases it during a manual hold. New iPhone segments reject stale GPS and live heart readings from previous segments. Activity updates recheck the workout ID and latest pause state after awaiting Health.
 - Verify headphone loss during auto-pause on the iPhone and independent Watch. Start moving while still paused, reconnect, tap Resume and compare elapsed time and the first route point against the true resume point.
+
+## Contextual openings and finish
+
+- On a fresh first warm-up of at least 35 seconds, Adaptive with Voice and Chatty enabled may use a single matching opening. Use the last matching complete easy plan's actual count (one through eight jog intervals), an easier return, or a welcome after a break. Keep the normal cue when missing. Never synthesize, splice counts, replay an opening on recovery or put it before another warm-up. An explicitly prepared Watch plan receives the same optional file.
+- Use scripts/EleRun-Coach-Openings.csv and scripts/EleRun-Coach-Moments.csv with the external recording service. Run python3 scripts/check-coach-scripts.py to validate the filenames, languages and line coverage. After installing audio regenerate with XcodeGen and run CoachRecordingTests. The CSV check only counts files and checks the scripts.
+- Only the first qualifying workout on the third active day can earn the weekly consistency note. A Ghost lead is displayed only on the fresh receipt and reflects the last reliable matched position with unedited time and distance. An unmatched or stale last fix cannot produce a lead. The finish mountain brightens when ready. Only a new receipt staggers metric tiles. Reduced motion, VoiceOver and Low Power Mode show them directly.

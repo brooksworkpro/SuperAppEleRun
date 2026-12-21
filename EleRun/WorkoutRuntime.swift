@@ -392,8 +392,10 @@ final class WorkoutRuntime {
         let phase = session.phase(at: .now)
         let remaining = phase.0.seconds - phase.1
         if lastPhase != phase.0.id {
+            let opening = lastPhase == nil && session.recovered != true &&
+                session.phases.first?.id == phase.0.id && phase.1 <= 3
             lastPhase = phase.0.id
-            coach.transition(phase.0)
+            coach.transition(phase.0, firstWarmUpRemaining: opening ? remaining : nil)
             // Keep the three-minute encouragement clock across short repeats.
             return
         } else if remaining <= 12 && remaining > 7 && !warned.contains(phase.0.id) {

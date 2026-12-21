@@ -53,4 +53,71 @@ import Testing
         restored.resume(at: at(30))
         #expect(restored.elapsed(at: at(31)) == 11)
     }
+
+    @Test static func coachRecallsOnlyRecordedMatchingIntervals() throws {
+        let prior = ElevationExperienceChecks.run(days: 1)
+        let plan = try #require(prior.repeatPlan)
+        func memory(_ past: WorkoutRecord) -> CoachMemory {
+            CoachMemory(plan: plan, history: [past], before: ElevationExperienceChecks.now, isDemo: false)
+        }
+        var options = WorkoutOptions()
+        let steady = memory(prior)
+        #expect(steady.previousJogs == 2)
+        #expect(steady.opening(options: options, first: plan.phases.first, remaining: 120) == "opening_jogs2")
+        #expect(steady.opening(options: options, first: plan.phases[1], remaining: 60) == nil)
+        #expect(steady.opening(options: options, first: plan.phases.first, remaining: 15) == nil)
+        let short = memory(ElevationExperienceChecks.run(days: 1, seconds: 180))
+        #expect(short.previousJogs == nil)
+        #expect(short.opening(options: options, first: plan.phases.first, remaining: 120) == "opening_easeBack")
+        let returning = memory(ElevationExperienceChecks.run(days: 9))
+        #expect(returning.opening(options: options, first: plan.phases.first, remaining: 120) == "moment_returning")
+        options.voice = false
+        #expect(steady.opening(options: options, first: plan.phases.first, remaining: 120) == nil)
+        options.voice = true
+        options.chatty = false
+        #expect(steady.opening(options: options, first: plan.phases.first, remaining: 120) == nil)
+        options.chatty = true
+        options.focus = .breathing
+        #expect(steady.opening(options: options, first: plan.phases.first, remaining: 120) == nil)
+        #expect(Set(CoachMemory.openingNames).count == 9)
+    }
+
+    @Test static func thirdDayNoteIsNotRepeatedDuringTheSameDay() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = .gmt
+        let monday = MondayWeek.containing(start, calendar: cal).start
+        func item(_ hour: Int) -> WorkoutRecord {
+            var row = ElevationExperienceChecks.run()
+            row.date = monday.addingTimeInterval(Double(hour * 3600))
+            return row
+        }
+        let history = [item(7),item(32),item(55)]
+        let first = CoachMoment.finish(history[2], highlight: nil, summit: false, reward: false, history: history, calendar: cal)
+        let second = CoachMoment.finish(item(61), highlight: nil, summit: false, reward: false, history: history, calendar: cal)
+        #expect(first == .consistency)
+        #expect(second == .completion)
+    }
+
+    @Test static func ghostLeadNeedsAFreshMatchedPointAtSave() throws {
+        let ghost = try ElevationExperienceChecks.ghost()
+        let date = ElevationExperienceChecks.now
+        var record = ElevationExperienceChecks.run(meters: 100, seconds: 40)
+        record.capture = ElevationExperienceChecks.route(100, rate: 0.4)
+        record.capture?.finishedAt = date.addingTimeInterval(35)
+        record.capture?.pauses = [.init(start: date.addingTimeInterval(1))]
+        #expect(ghost.leadAtLastFix(record) == 10)
+        #expect(CoachMoment.finish(record, highlight: nil, summit: false, reward: false,
+                                   history: [], ghostLead: 10) == .ghostLead)
+        record.distanceWasEdited = true
+        #expect(ghost.leadAtLastFix(record) == nil)
+        record.distanceWasEdited = nil
+        record.capture?.pauses = []
+        #expect(ghost.leadAtLastFix(record) == nil)
+        record.capture?.finishedAt = date
+        record.capture?.gaps = 1
+        #expect(ghost.leadAtLastFix(record) == nil)
+        record.capture?.gaps = 0
+        record.capture?.points[20].longitude = 1
+        #expect(ghost.leadAtLastFix(record) == nil)
+    }
 }

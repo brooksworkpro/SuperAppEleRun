@@ -156,12 +156,18 @@ struct WorkoutSummaryView: View {
                     }.emberCard().contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("workout.ghost")
             }
-            WorkoutSummaryStats(workout: workout, units: units)
+            WorkoutSummaryStats(workout: workout, units: units, reveal: justSaved)
             if let receipt, !store.state.isDemo, !store.safetyHold, workout.capture != nil {
+                let lead = workout.distanceWasEdited == true ? nil : receipt.ghostLead
+                if let lead {
+                    Label("\(WorkoutRecord.clock(Double(lead))) ahead of Ghost at the last matched GPS point",
+                          systemImage: "figure.run").font(RunType.headline)
+                        .fixedSize(horizontal: false, vertical: true).emberCard()
+                }
                 let moment = CoachMoment.finish(workout, highlight: highlight,
                     summit: !store.expeditions.earned(by: workout.id).isEmpty,
                     reward: !receipt.unlocks.isEmpty || !receipt.medals.isEmpty,
-                    history: store.state.workouts)
+                    history: store.state.workouts, ghostLead: lead)
                 CoachNote(moment: moment).emberCard()
             }
             if !store.state.isDemo, (1...86_400).contains(workout.seconds) {

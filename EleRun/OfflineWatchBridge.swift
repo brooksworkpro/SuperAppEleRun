@@ -61,6 +61,9 @@ extension WatchWorkoutLink {
         let id = UUID()
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("EleRun-plan-\(id).json")
         do {
+            let opening = CoachMemory(plan: plan, history: store.state.workouts, before: .now,
+                                      isDemo: store.state.isDemo)
+                .opening(options: options, first: plan.phases.first, remaining: plan.phases.first?.seconds ?? 0)
             var plan = OfflinePlan(id: id, owner: scope, created: .now, title: plan.title,
                 steps: Self.steps(plan), original: try JSONEncoder().encode(plan),
                 outdoor: options.mode == .outdoor, walking: plan.workoutKind == .walk,
@@ -71,15 +74,19 @@ extension WatchWorkoutLink {
                 let voice = options.selectedCoach
                 let cues: [String: CoachCue] = ["warmUp": .warmup, "walk": .walk, "jog": .jog,
                                                 "coolDown": .cooldown, "done": .done, "easy": .startEasy]
-                let files = cues.compactMapValues { cue in
+                var files = cues.compactMapValues { cue in
                     CoachRecordingLibrary.recordingNames(for: cue, coach: voice).first.flatMap {
                         CoachRecordingLibrary.recordingURL(named: $0, coach: voice)
                     }
                 }
+                if let opening, let file = CoachRecordingLibrary.recordingURL(named: opening, coach: voice) {
+                    files["opening"] = file
+                }
+                let selectedFiles = files
                 plan.clips = try await Task.detached {
-                    try files.mapValues { try Data(contentsOf: $0) }
+                    try selectedFiles.mapValues { try Data(contentsOf: $0) }
                 }.value
-                guard plan.clips.count == cues.count else { throw CocoaError(.fileReadCorruptFile) }
+                guard cues.keys.allSatisfy({ plan.clips[$0] != nil }) else { throw CocoaError(.fileReadCorruptFile) }
             }
             guard plan.isUsable(at: .now) else { throw CocoaError(.fileReadCorruptFile) }
             let payload = plan
