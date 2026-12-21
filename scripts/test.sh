@@ -6,6 +6,7 @@
 #
 # Every failure is reported; one failing check doesn't stop the rest. The exit status
 # is 0 only when tests ran and none failed. SIMULATOR names another Simulator.
+# SIMULATOR_ID selects an exact device when several runtimes share a name.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -18,7 +19,35 @@ if [[ -z "${DEVELOPER_DIR:-}" && "$(xcode-select -p)" != *.app/Contents/Develope
   export DEVELOPER_DIR="/Applications/Xcode.app/Contents/Developer"
 fi
 
+# A missing simulator service is different from a failed assertion. Check
+# before replacing the most recent test result or resolving dependencies.
+if ! DEVICES="$(xcrun simctl list devices available --json)"; then
+  fail "CoreSimulator is unavailable. Run Test-EleRun.command on your Mac with Xcode installed. Previous test results were preserved."
+fi
+if [[ -z "${SIMULATOR:-}" && -z "${SIMULATOR_ID:-}" ]]; then
+  SIMULATOR_ID="$(printf '%s' "$DEVICES" | python3 -c '
+import json, sys
+choices = []
+for runtime, devices in json.load(sys.stdin)["devices"].items():
+    if ".iOS-" not in runtime:
+        continue
+    version = tuple(map(int, runtime.split(".iOS-")[1].split("-")))
+    for phone in devices:
+        name = phone["name"]
+        if name.startswith("iPhone") and version >= (17,):
+            choices.append((version, name == "iPhone 18 Pro", name.endswith(" Pro"), name, phone["udid"]))
+if not choices:
+    sys.exit("Install an iOS 17 or later iPhone Simulator in Xcode.")
+version, _, _, name, udid = max(choices)
+print(name, "iOS", ".".join(map(str, version)), file=sys.stderr)
+print(udid)
+')" || fail "No usable iPhone Simulator was found."
+fi
 SIMULATOR="${SIMULATOR:-iPhone 18 Pro}"
+DESTINATION="platform=iOS Simulator,name=$SIMULATOR"
+if [[ -n "${SIMULATOR_ID:-}" ]]; then
+  DESTINATION="platform=iOS Simulator,id=$SIMULATOR_ID"
+fi
 OUT="$ROOT/build/tests"
 RESULT="$OUT/EleRunTests.xcresult"
 rm -rf "$OUT" && mkdir -p "$OUT"
@@ -26,17 +55,20 @@ rm -rf "$OUT" && mkdir -p "$OUT"
 ONLY=()
 for suite in "$@"; do ONLY+=("-only-testing:EleRunTests/$suite"); done
 
-printf '==> Testing EleRun on %s\n' "$SIMULATOR"
+printf '==> Testing EleRun on %s\n' "$DESTINATION"
 xcodebuild test \
   -project EleRun.xcodeproj \
   -scheme EleRun \
   -configuration Debug \
-  -destination "platform=iOS Simulator,name=$SIMULATOR" \
+  -destination "$DESTINATION" \
   -derivedDataPath build/DerivedData \
   -resultBundlePath "$RESULT" \
   ${ONLY[@]+"${ONLY[@]}"} > "$OUT/test.log" 2>&1 && STATUS=0 || STATUS=$?
 
-[[ -d "$RESULT" ]] || fail "the tests didn't run; see $OUT/test.log"
+if [[ ! -d "$RESULT" ]]; then
+  tail -12 "$OUT/test.log" >&2
+  fail "The tests did not run. See $OUT/test.log"
+fi
 xcrun xcresulttool get test-results summary --path "$RESULT" --compact > "$OUT/summary.json" 2>/dev/null \
   || fail "the tests didn't run; see $OUT/test.log"
 count() { plutil -extract "$1" raw -o - "$OUT/summary.json" 2>/dev/null || echo 0; }
