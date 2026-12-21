@@ -7,9 +7,11 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 ### Before the beta
 
 - [x] Verified revision `c8be324` on December 21, 2026 with iPhone 18 Pro, iOS 27.2 Simulator. All 217 tests across 26 suites passed with zero failures, known issues or skips. Xcode reported no runtime warnings. All 3,245 phone MP3s and three Watch cues in the simulator app matched their source files. The phone, widget and Watch reported 1.2.0 (27).
-- [ ] For a new revision, double-click `Test-EleRun.command` in this checkout. The launcher prefers a booted iPhone and prints a separate results folder for this revision. Check `run.txt` for the correct revision and all suites, then review the number of tests run, failures, known issues and skips. If CoreSimulator is unavailable, restore the Xcode simulator service and rerun. Leave previous results intact.
-- [ ] Double-click `Verify-EleRun.command` (or run `scripts/testflight.sh --no-upload`) to repeat the tests, build the signed archive and verify the export. Each archive attempt has a separate folder under `build/testflight/`. This step stops before upload. Confirm the embedded Watch and widget use the same version and build as the phone, and that the Watch includes the offline cues.
-- [ ] After a successful preflight, use `scripts/testflight.sh` for the authorized upload. Check the processing result and install the same build on iPhone and Watch. Never count a local executable as a TestFlight install.
+- [x] On December 21, 2026, revision `a25ac7a` passed all 217 tests again, then archived and exported a signed 1.2.0 (27) build. The app, widget and Watch executables matched their archived UUIDs. The IPA contained all 3,245 original iPhone recordings, including the 168 personalized clips, and all three Watch cues. Bundle IDs, version, HealthKit, App Group and independent Watch settings passed the export checks.
+- [ ] Verify the upload in App Store Connect. The first upload attempt stopped at Xcode account access, before transfer. Use the verified archive for 1.2.0 (27) if uploading through Xcode Organizer. Confirm the build number before uploading. After success, advance the project to the next build number if the upload was manual.
+- [ ] Verify processing and install the same build from TestFlight on iPhone and Watch. A signed local export does not establish TestFlight availability.
+
+For the next candidate, double-click `Test-EleRun.command` for simulator tests alone or `Verify-EleRun.command` for tests followed by a signed export without upload. Check the revision, destination and suite selection in `build/tests/` and the archive in `build/testflight/`. For a fresh authorized upload, `scripts/testflight.sh` runs the tests, archives, verifies and uploads, then advances the build number. Avoid repeating an upload already completed in Organizer.
 
 ### 1. Protect the run
 
