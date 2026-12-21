@@ -19,7 +19,8 @@ struct CoachNote: View {
         let voice = options.selectedCoach
         VStack(alignment: .leading, spacing: Space.x8) {
             Label(voice.name, systemImage: "waveform").font(RunType.headline).foregroundStyle(RunStyle.accentText)
-            Text(moment.message).font(RunType.subheadline).fixedSize(horizontal: false, vertical: true)
+            Text(moment.transcript(for: voice)).font(RunType.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
             if let url = moment.recording(voice), options.voice, store.state.activeSession == nil {
                 Button {
                     failed = false

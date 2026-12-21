@@ -88,7 +88,7 @@
 ## Coach notes
 
 - First timed jog, first recorded mile or 5K, longer jog, three active days, rewards, summit and finish notes come from actual recorded events. A new summit wins when several happen together. Ghost and returning messages appear before a workout. The cardio message requires a lower measured milestone. Text is available without audio.
-- The optional script is in scripts/EleRun-Coach-Moments.csv. Supply the corresponding MP3s in EleRun/Resources/Voice using the exact filenames, regenerate with XcodeGen and run CoachRecordingTests. Recordings must be 0.4–20 s and playable through the same decoder as workout cues. Only a matching voice file enables Play coach note. No synthesized speech, substitute speaker or external calls.
+- The 96 coach notes in scripts/EleRun-Coach-Moments.csv have final MP3s in EleRun/Resources/Voice. Display the transcript in the selected coach's language, including Spanish for Olivia ES and Pedro ES. Only the matching voice file enables Play coach note. No synthesized speech, substitute speaker or external calls.
 
 ## Independent Apple Watch workouts
 
@@ -107,5 +107,5 @@
 ## Contextual openings and finish
 
 - On a fresh first warm-up of at least 35 seconds, Adaptive with Voice and Chatty enabled may use a single matching opening. Use the last matching complete easy plan's actual count (one through eight jog intervals), an easier return, or a welcome after a break. Keep the normal cue when missing. Never synthesize, splice counts, replay an opening on recovery or put it before another warm-up. An explicitly prepared Watch plan receives the same optional file.
-- Use scripts/EleRun-Coach-Openings.csv and scripts/EleRun-Coach-Moments.csv with the external recording service. Run python3 scripts/check-coach-scripts.py to validate the filenames, languages and line coverage. After installing audio regenerate with XcodeGen and run CoachRecordingTests. The CSV check only counts files and checks the scripts.
+- The eight voices each have nine openings and twelve notes. Keep the final mono 64 kbps MP3s unchanged. The main cue library refresh must leave these 168 recordings alone. Run python3 scripts/check-coach-scripts.py to check both CSV scripts, captions, filenames and audio coverage. The TestFlight script also compares every exported clip byte for byte with the original. Regenerate with XcodeGen after resource changes and run CoachRecordingTests for in-app decoding and the 0.4–20 second duration range.
 - Only the first qualifying workout on the third active day can earn the weekly consistency note. A Ghost lead is displayed only on the fresh receipt and reflects the last reliable matched position with unedited time and distance. An unmatched or stale last fix cannot produce a lead. The finish mountain brightens when ready. Only a new receipt staggers metric tiles. Reduced motion, VoiceOver and Low Power Mode show them directly.

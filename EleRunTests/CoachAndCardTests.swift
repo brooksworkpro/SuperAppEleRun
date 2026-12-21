@@ -5,6 +5,23 @@ import Testing
 @Suite enum CoachAndCardTests {
     typealias Fixture = ElevationExperienceChecks
 
+    @Test static func transcriptFollowsTheSelectedRecording() {
+        for note in CoachMoment.allCases {
+            for voice in CoachVoice.allCases {
+                let text = note.transcript(for: voice)
+                #expect(!text.isEmpty)
+                if voice.language == "Spanish" {
+                    #expect(text == note.transcript(for: .pedroSpanish))
+                    #expect(text != note.message)
+                } else {
+                    #expect(text == note.message)
+                }
+            }
+        }
+        #expect(CoachMoment.returning.transcript(for: .oliviaSpanish).hasPrefix("Qué bueno"))
+        #expect(CoachMoment.ghostLead.transcript(for: .pedroSpanish).contains("GPS"))
+    }
+
     private static func memory(_ history: [WorkoutRecord], demo: Bool = false,
                                adjustment: TrainingAdjustment? = nil) throws -> CoachMemory {
         var plan = try #require(Fixture.run().repeatPlan)

@@ -9,22 +9,29 @@ struct CoachRecordingTests {
         struct Voice: Decodable { struct Line: Decodable { let id: String }; let recordings: [Line] }
         let voices: [String: Voice]
     }
+    private static let personalized = CoachMoment.allCases.map { "moment_" + $0.rawValue } + CoachMemory.openingNames
+
     private static func listed() throws -> Set<String> {
         let url = try #require(Bundle.main.url(forResource: "CoachLibrary", withExtension: "json")
             ?? Bundle.main.url(forResource: "CoachLibrary", withExtension: "json", subdirectory: "Resources"))
         let library = try JSONDecoder().decode(Library.self, from: Data(contentsOf: url))
         var names = Set(library.voices.flatMap { voice, lines in lines.recordings.map { "\(voice)_\($0.id).mp3" } })
         for voice in CoachVoice.allCases {
-            let optional = CoachMoment.allCases.map { "moment_" + $0.rawValue } + CoachMemory.openingNames
-            for name in optional {
-                if let url = CoachRecordingLibrary.recordingURL(named: name, coach: voice) {
-                    names.insert("\(voice.rawValue)_\(name).mp3")
-                    let audio = try CoachAudio.enhancedRecording(at: url, coach: voice)
-                    #expect((0.4...20).contains(Double(audio.count - 44) / 2 / 44_100))
-                }
-            }
+            names.formUnion(personalized.map { "\(voice.rawValue)_\($0).mp3" })
         }
         return names
+    }
+
+    @Test func everyPersonalizedCueUsesItsOwnVoice() throws {
+        #expect(Set(Self.personalized).count == 21)
+        for coach in CoachVoice.allCases {
+            for name in Self.personalized {
+                let url = try #require(CoachRecordingLibrary.recordingURL(named: name, coach: coach))
+                #expect(url.lastPathComponent == "\(coach.rawValue)_\(name).mp3")
+                let audio = try CoachAudio.enhancedRecording(at: url, coach: coach)
+                #expect((0.4...20).contains(Double(audio.count - 44) / 2 / 44_100))
+            }
+        }
     }
 
     @Test func allEightCoachesAreAvailable() {

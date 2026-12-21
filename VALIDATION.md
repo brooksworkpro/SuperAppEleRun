@@ -17,6 +17,7 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 - [ ] During a short test workout interrupt audio, disconnect and reconnect AirPods 3, then listen to the next transition. Check for overlapping voices, late cues, music volume returning and unexpected speaker playback. Use Watch to check the heart rate display.
 - [ ] Let outdoor auto-pause engage. Disconnect AirPods 3, start walking and reconnect. Confirm the timer remains stopped until you choose Resume. Check the first location and Watch heart reading after resuming. There should be no jump from a point captured during the pause. Repeat with a standalone Watch workout.
 - [ ] Check an interrupted workout and a cancelled workout separately. Confirm recovery or a clear save/discard choice. A discarded session should grant no distance, training credit, XP or medals.
+- [ ] On a disposable test profile, manually pause an iPhone workout. Close and reopen the app twice while it stays paused. Resume once and save after another interval. Check elapsed time, the gap in the route and that new heart rate samples appear after Resume.
 - [ ] Record start and end battery levels, duration, GPS mode and audio for the same route as build 26. Repeat on an older supported iPhone if available. Review launch and scroll behavior with a long workout history.
 
 ### 2. The premium experience
@@ -25,7 +26,7 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 - [ ] Save a planned session and review the finish, one relevant coach note, rewards and next workout. Check the first mile or jog with disposable history. Try a previous route with Ghost. The cue should refer to the correct prior workout.
 - [ ] Preview a share image, cancel, then preview with distance hidden. Confirm route, dates and health readings are absent. Only use the Share button when you intend to send an image.
 - [ ] Enable Voice, Chatty and Adaptive. Repeat the same completed easy interval plan. Confirm one warm-up cue with no overlap. A matching new recording should recall the previous jog count. Missing audio should retain the familiar warm-up. Try a short or different prior plan and confirm no unsupported count. Repeat with a plan sent to Watch.
-- [ ] Run `python3 scripts/check-coach-scripts.py` against `scripts/EleRun-Coach-Moments.csv` and `scripts/EleRun-Coach-Openings.csv`. New finish notes work as text before recording. Add approved MP3s under `EleRun/Resources/Voice/`, regenerate the project, run CoachRecordingTests, and listen to a clip per voice. Include the Spanish return, Ghost and fitness lines.
+- [ ] Run `python3 scripts/check-coach-scripts.py` and CoachRecordingTests. Expect 72 openings and 96 notes across eight coaches. Listen to a clip per coach with AirPods 3. Tap Play coach note and compare the spoken words with the transcript. Include the Spanish return, Ghost and fitness lines. Check the exported iPhone app with `python3 scripts/check-coach-scripts.py --bundle /path/to/EleRun.app` before upload.
 - [ ] Check that Ghost refers to the last matched GPS position. A gap or stale position should suppress the lead. Check two workouts on the third active day. Only the first qualifying one should trigger the consistency note.
 
 ### 3. Performance intelligence

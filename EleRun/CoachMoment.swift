@@ -1,7 +1,6 @@
 import Foundation
 
-/// One specific, verifiable observation at a time. Optional studio recordings
-/// can be delivered coach by coach without altering the existing voice library.
+/// One recorded observation, with a transcript in the selected coach's language.
 enum CoachMoment: String, CaseIterable {
     case firstJog, mile, fiveK, record, consistency, unlock, summit, completion, ghost, ghostLead, fitness, returning
 
@@ -19,6 +18,30 @@ enum CoachMoment: String, CaseIterable {
         case .fitness: "Your latest cardio age estimate is lower. Open your trend to see the change."
         case .returning: "Welcome back. Start with an easy walk and find your rhythm."
         case .completion: "Your workout is saved. Take a moment to look back at how it felt."
+        }
+    }
+
+    func transcript(for coach: CoachVoice) -> String {
+        switch coach {
+        case .pedroSpanish, .oliviaSpanish: spanishMessage
+        default: message
+        }
+    }
+
+    private var spanishMessage: String {
+        switch self {
+        case .firstJog: "Completaste tu primer intervalo de trote. Recuerda cómo te sentiste a ese ritmo."
+        case .mile: "Registraste tu primera milla. Cuenta todo el recorrido, incluso las caminatas."
+        case .fiveK: "Cinco kilómetros en una sola salida. Es la primera vez en tus sesiones guardadas con GPS."
+        case .record: "Mantuviste el trote durante más tiempo. Compara tu esfuerzo de hoy con el de la última vez."
+        case .consistency: "Tres días de actividad esta semana. Revisa tu semana en Progreso."
+        case .unlock: "Ganaste una nueva recompensa. Puedes verla en Premios."
+        case .summit: "Llegaste a una cumbre virtual. Abre la bandera para ver el recorrido que te llevó hasta allí."
+        case .ghost: "Tu salida anterior es una referencia. Sigue tu propio ritmo."
+        case .ghostLead: "En el último punto de GPS que coincidió con tu ruta anterior, ibas por delante de tu tiempo anterior."
+        case .fitness: "Tu última estimación de edad cardiovascular es más baja. Abre la gráfica para ver el cambio."
+        case .returning: "Qué bueno tenerte de vuelta. Empieza caminando con calma y encuentra tu propio ritmo."
+        case .completion: "Tu entrenamiento está guardado. Tómate un momento para recordar cómo te sentiste."
         }
     }
 

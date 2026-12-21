@@ -65,6 +65,8 @@ fi
 XCODEGEN="$(command -v xcodegen || true)"
 [[ -z "$XCODEGEN" && -x /opt/homebrew/bin/xcodegen ]] && XCODEGEN=/opt/homebrew/bin/xcodegen
 [[ -n "$XCODEGEN" ]] || fail "xcodegen is not installed (brew install xcodegen)"
+step "Checking the final coach recordings"
+python3 scripts/check-coach-scripts.py
 step "Regenerating EleRun.xcodeproj from project.yml"
 "$XCODEGEN" generate --spec project.yml --quiet
 
@@ -123,6 +125,7 @@ plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist"; }
 
 [[ "$(plist "$APP" CFBundleIdentifier)" == "$APP_ID" ]] || fail "unexpected app bundle ID"
 [[ "$(plist "$WIDGET" CFBundleIdentifier)" == "$APP_ID.widgets" ]] || fail "unexpected widget bundle ID"
+python3 scripts/check-coach-scripts.py --bundle "$APP"
 # The Apple Watch app is embedded in the iPhone app and belongs to it.
 [[ -d "$WATCH" ]] || fail "exported app is missing the Apple Watch app (Watch/EleRunWatch.app)"
 [[ "$(plist "$WATCH" CFBundleIdentifier)" == "$APP_ID.watchkitapp" ]] || fail "unexpected watch app bundle ID"

@@ -119,7 +119,11 @@ console.log(JSON.stringify(summary));
 if (missing.length && !availableOnly) throw new Error(`Missing ${missing.length} recordings; first: ${missing[0]}`);
 if (process.argv.includes('--prune-previous')) {
   if (!verifyOnly || missing.length) throw new Error('Verify the complete replacement before pruning');
-  const retired = readdirSync(bundled).filter(name => /^(sarah|james|pedro|pedro_es|olivia|olivia_es|roger|alice)_.*\.mp3$/.test(name) && !expectedNames.has(name));
+  // The separately delivered openings and moments belong to their CSV scripts.
+  // Only retire obsolete IDs from this manifest's production namespace.
+  const retired = readdirSync(bundled).filter(name =>
+    /^(sarah|james|pedro|pedro_es|olivia|olivia_es|roger|alice)_v3_[a-f0-9]{24}\.mp3$/.test(name)
+    && !expectedNames.has(name));
   for (const name of retired) unlinkSync(join(bundled, name));
   console.log(JSON.stringify({ removedRetiredRecordings: retired.length }));
 }
