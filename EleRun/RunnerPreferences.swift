@@ -64,6 +64,7 @@ struct RunnerPreferences: Codable, Equatable {
     var headwear = "Sweatband"
     var eyewear = "Nothing"
     var appTheme = "Ember"
+    var mountainID: String?
     var planPaused = false
     var workoutOptions: WorkoutOptions?
     var startingStage: Int? // Decode old selections; no longer used as a progression level.

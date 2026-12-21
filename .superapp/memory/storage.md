@@ -64,3 +64,8 @@ Application Support `EleRun/` holds:
 - RoutePoint identity is computed from its timestamp, never encoded. Unknown legacy UUID keys still decode. Elevation chart identity uses the same timestamp.
 - There is no cloud sync. Backup files, Restore from file (with its safety copy), Erase all data and the one-time removal of the old cloud account's leftovers: `data.md`.
 - `WorkoutStorageRegressionChecks` (in `EleRunTests`, in memory) covers the migration, plan parity, sizes, file and archive round trips, damaged/newer files and heart rate dedupe on a generated year.
+
+## Workout and mountain choices
+
+- The optional RunnerPreferences.mountainID is resolved against the existing vault each time. Missing, locked and unknown choices display Ember Peaks. WorkoutOptions.focus defaults to adaptive on absent or unknown values. A live focus change checkpoints the active session only. No storage migration is needed.
+- RouteGhost uses the existing full capture opened by the workout summary. Never persist a second route, an identifier for a comparison, or a time gap. A relaunched session resumes without Ghost. TrainingWindows reads summaries only.

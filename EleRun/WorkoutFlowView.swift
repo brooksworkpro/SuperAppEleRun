@@ -9,6 +9,7 @@ struct WorkoutFlowView: View {
     @State private var discard = false
     @State private var discardFailed = false
     @State private var repeatSource: WorkoutRecord?
+    @State private var ghost: RouteGhost?
     @State private var initializedChoice = false
     @State private var touchLocked = false
     @State private var optionsPresented = false
@@ -22,7 +23,8 @@ struct WorkoutFlowView: View {
     }
     private var plan: TrainingPlan { matchingRepeatPlan ?? store.trainingPlan(at: .now, kind: kind) }
 
-    init(repeating workout: WorkoutRecord? = nil) {
+    init(repeating workout: WorkoutRecord? = nil, ghost: RouteGhost? = nil) {
+        _ghost = State(initialValue: ghost)
         _repeatSource = State(initialValue: workout)
     }
 
@@ -150,6 +152,19 @@ struct WorkoutFlowView: View {
                     }
                 }.emberCard(accentTop: true)
             }
+            if let ghost, ghost.id == repeatSource?.id, !store.safetyHold {
+                VStack(alignment: .leading, spacing: Space.x8) {
+                    Label("Ghost runner", systemImage: "figure.run").font(RunType.headline)
+                    if matchingRepeatPlan == nil {
+                        Text("Select the original workout to compare. Other workouts start without Ghost.")
+                    } else if store.workoutOptions.mode != .outdoor {
+                        Text("Select Outdoor GPS below to compare. Indoor starts without Ghost.")
+                    } else {
+                        Text("Start at the same place and follow the same direction. The time gap appears after \(store.preferences.units.courseDistance(0.035)) when both routes match.")
+                    }
+                    Button("Remove Ghost") { self.ghost = nil }.frame(minHeight: 44)
+                }.font(RunType.subheadline).emberCard()
+            }
             recordingOptions
             if !store.safetyHold {
                 // Keep the optional readiness check before Start in reading and scroll order.
@@ -181,7 +196,8 @@ struct WorkoutFlowView: View {
 
     private var startButton: some View {
         let outdoor = store.workoutOptions.mode == .outdoor
-        let title = matchingRepeatPlan != nil ? "Start same workout again"
+        let title = matchingRepeatPlan != nil && outdoor && ghost != nil ? "Start with Ghost"
+            : matchingRepeatPlan != nil ? "Start same workout again"
             : outdoor ? "Start outdoor workout" : "Start indoor workout"
         return Button(action: startWorkout) {
             Label(title, systemImage: "play.fill")
@@ -291,7 +307,14 @@ struct WorkoutFlowView: View {
             }
             started = store.beginSession(kind)
         }
-        if started { repeatSource = nil }
+        if started {
+            if let ghost, ghost.id == repeatSource?.id, matchingRepeatPlan != nil,
+               let session = store.state.activeSession, session.options?.mode == .outdoor {
+                store.runtime.compare(with: ghost, session: session)
+            }
+            ghost = nil
+            repeatSource = nil
+        }
     }
 
     private func optionsDismissed() {

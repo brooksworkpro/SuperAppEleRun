@@ -136,9 +136,10 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     }
 
     @discardableResult
-    func encourage(phase: String, uphill: Bool = false) -> Bool {
-        guard options.chatty, canEncourage else { return false }
-        let choices = CoachPhrases.encouragement(phase: phase, mode: options.mode, uphill: uphill)
+    func encourage(phase: WorkoutPhase, adjustment: TrainingAdjustment?, uphill: Bool, recovering: Bool) -> Bool {
+        guard options.chatty, canEncourage, !phase.isHard else { return false }
+        let choices = options.focus.cues(for: phase, adjustment: adjustment, mode: options.mode,
+                                         uphill: uphill, recovering: recovering)
         guard let url = recording(for: choices, required: false) else { return false }
         play(choices.first ?? .easyReminder, recording: url, requiresChatty: true)
         return true
@@ -276,6 +277,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
         options.voice = updated.voice
         options.coachVoice = updated.coachVoice
         options.chatty = updated.chatty
+        options.focus = updated.focus
         // Keep volume, routing, phase history and quiet gaps. Never begin or replay a cue.
         if muting || (coachChanged && (pendingSpeechIsChatty != nil || player != nil)) {
             stop()

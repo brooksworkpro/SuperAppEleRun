@@ -903,6 +903,10 @@ final class EleRunStore {
         updateSessionCoaching { $0.coachVoice = coach }
     }
 
+    func setSessionFocus(_ focus: CoachFocus) {
+        updateSessionCoaching { $0.focus = focus }
+    }
+
     func setSessionChatty(_ enabled: Bool) {
         updateSessionCoaching { $0.chatty = enabled }
     }

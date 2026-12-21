@@ -235,3 +235,70 @@ struct ActivityHistoryCard: View {
         }
     }
 }
+
+struct TrainingWindowCard: View {
+    let history: TrainingWindows
+    let units: RunUnits
+    let sample: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        if !history.recent.isEmpty || !history.previous.isEmpty {
+            VStack(alignment: .leading, spacing: Space.x16) {
+                VStack(alignment: .leading, spacing: Space.x4) {
+                    Text(sample ? "Training trends · Sample" : "Training trends")
+                        .font(RunType.headline).accessibilityAddTraits(.isHeader)
+                    Text("Previous 28 days → Last 28 days through today")
+                        .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                }
+                let old = history.previous
+                let new = history.recent
+                row("Activity days", prior: Double(old.days), current: Double(new.days)) { "\(Int($0))" }
+                row("Active minutes", prior: old.active, current: new.active) { "\($0 < 60 && $0 > 0 ? "<1" : String(Int($0 / 60))) min" }
+                row("Longest workout", prior: old.longest, current: new.longest) { $0 == 0 ? "—" : WorkoutRecord.clock($0) }
+                Divider()
+                if let pace = history.pace {
+                    let previous = (pace.previous * units.metersPerDistance).rounded()
+                    let recent = (pace.recent * units.metersPerDistance).rounded()
+                    let diff = recent - previous
+                    Text("Average pace · \(WorkoutKind.displayName(pace.title))").font(RunType.headline)
+                    Text("\(WorkoutRecord.clock(previous)) → \(WorkoutRecord.clock(recent)) /\(units.distanceSymbol)")
+                        .monospacedDigit().font(RunType.stat)
+                    Text(diff == 0 ? "Same pace across \(pace.count) matched workouts."
+                         : "\(Int(abs(diff))) sec/\(units.distanceSymbol) \(diff < 0 ? "faster" : "slower") across \(pace.count) workouts with the same intervals. Routes may differ.")
+                        .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                } else {
+                    Text("Pace needs two complete outdoor recordings of the same plan in each period. Each needs at least \(units.courseDistance(0.1)) of unedited GPS distance with no signal gaps.")
+                        .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                }
+                Text("An activity day includes a workout of 10 minutes or more.")
+                    .font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+            }.emberCard(accentTop: true).accessibilityIdentifier("progress.trainingWindows")
+        }
+    }
+
+    private func row(_ title: String, prior: Double, current: Double, format: (Double) -> String) -> some View {
+        let maximum = max(1, max(current, prior))
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Space.x8))
+        return VStack(alignment: .leading, spacing: Space.x8) {
+            layout {
+                Text(title).font(RunType.subheadline)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                HStack {
+                    Text(format(prior)).foregroundStyle(RunStyle.secondaryText)
+                    Image(systemName: "arrow.right").font(.caption)
+                    Text(format(current)).foregroundStyle(RunStyle.accentText)
+                }.font(RunType.headline).monospacedDigit()
+            }
+            GeometryReader { geo in
+                VStack(alignment: .leading, spacing: 3) {
+                    Capsule().fill(RunStyle.secondaryText.opacity(0.55)).frame(width: geo.size.width * prior / maximum, height: 3)
+                    Capsule().fill(RunStyle.orange).frame(width: geo.size.width * current / maximum, height: 5)
+                }
+            }.frame(height: 11)
+        }.accessibilityElement(children: .ignore)
+            .accessibilityLabel(title).accessibilityValue("Previous \(format(prior)), recent \(format(current))")
+    }
+}

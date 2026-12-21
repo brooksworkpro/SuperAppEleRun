@@ -66,3 +66,9 @@
 
 ## Device limits
 - Cross-app Spotify/Apple Music duck/restore, perceived loudness, locked coaching, interruption/headphone recovery and physical sound/haptics require real-iPhone validation. A simulator build or screenshot does not establish these behaviors.
+
+## Coaching focus, Ghost and wrist progress
+
+- With voice and Chatty on, Adaptive chooses existing offline recordings using interval type, recovery, plan adjustment and outdoor climbs. Form, Breathing and Variety are explicit alternatives. Warm-up and cool-down use phase-specific pools. Never infer measured form or breathing. The 180-second encouragement clock spans transitions. Keep the first 15 and last 35 seconds of each phase clear of optional encouragement, and skip it in hard efforts. Existing audio history, pause cues, essential tones and warnings remain in place.
+- Run with Ghost starts from a saved outdoor summary with the original plan, time, distance and at least 60 m of GPS. The repeat starts empty. The reference stays in memory only, may be removed at any time and disappears when the session ends. After 35 m, compare active seconds at equal cumulative distance. Require a matching start, nearby points in the same direction over the last 25 m and recent accurate GPS. Hide the gap through pauses and breaks in either track. Ghost never modifies the plan, recording, coach or rewards.
+- On the paired Watch, an optional plan in version 1 status supplies a progress bar and the next phase by array position. Suppress these on checks, after a phase times out, on disconnection and at completion. Existing pause requests, haptics, live heart rate and fallback stay unchanged.

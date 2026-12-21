@@ -158,3 +158,47 @@ extension EleRunStore {
         return RunnerCatalog.item(step.id)
     }
 }
+
+/// Mountains accompany existing reward steps. No new currency or unlock state.
+enum MountainRange: String, CaseIterable, Identifiable, Sendable {
+    case ember, pine, canyon, glacier
+    var id: String { rawValue }
+    var name: String {
+        switch self {
+        case .ember: "Ember Peaks"
+        case .pine: "Pine Pass"
+        case .canyon: "Copper Canyon"
+        case .glacier: "Glacier Ridge"
+        }
+    }
+    var step: Int {
+        switch self {
+        case .ember: 0
+        case .pine: 1
+        case .canyon: 3
+        case .glacier: 7
+        }
+    }
+    var unlock: RunnerUnlockStep? { RunnerUnlockPath.all.first { $0.number == step } }
+    func available(in vault: RunnerVault) -> Bool {
+        if self == .ember { return true }
+        guard let unlock else { return false }
+        return vault.hasUnlocked(unlock.id)
+    }
+    static func selection(_ id: String?, vault: RunnerVault, isDemo: Bool) -> Self {
+        guard !isDemo, let id, let range = Self(rawValue: id), range.available(in: vault) else { return .ember }
+        return range
+    }
+}
+
+extension EleRunStore {
+    var mountain: MountainRange {
+        .selection(preferences.mountainID, vault: runnerVault, isDemo: state.isDemo)
+    }
+    func chooseMountain(_ range: MountainRange) {
+        guard !state.isDemo, range.available(in: runnerVault), range != mountain else { return }
+        var next = preferences
+        next.mountainID = range.rawValue
+        setPreferences(next)
+    }
+}

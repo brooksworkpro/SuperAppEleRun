@@ -21,6 +21,8 @@ struct HealthView: View {
                     header
                     FitnessTrendCard(action: { sheet = .fitness }, profileAction: { profile = true },
                                      milestoneAction: { milestone = $0 })
+                    TrainingWindowCard(history: TrainingWindows(store.state.workouts, now: .now),
+                                       units: store.preferences.units, sample: store.state.isDemo)
                     HeartMinutesChart()
                     vitals
                     checkInRow

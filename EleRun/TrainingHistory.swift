@@ -184,3 +184,84 @@ struct TrainingHistory {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: earlier), to: calendar.startOfDay(for: date)).day ?? 0
     }
 }
+
+/// Adjacent four-week periods in the runner's calendar. Uses workout
+/// summaries only. Pace is total time over distance for matching plans.
+struct TrainingWindows {
+    struct Period {
+        let days: Int
+        let active: Double
+        let longest: Double
+        let isEmpty: Bool
+
+        init(_ workouts: [WorkoutRecord], calendar: Calendar) {
+            isEmpty = workouts.isEmpty
+            days = Set(workouts.filter { $0.seconds >= 600 }.map { calendar.startOfDay(for: $0.date) }).count
+            active = workouts.reduce(0) { $0 + $1.seconds }
+            longest = workouts.map(\.seconds).max() ?? 0
+        }
+    }
+
+    struct PacePair {
+        let title: String
+        let previous: Double
+        let recent: Double
+        let count: Int
+    }
+
+    private struct Block: Hashable {
+        let kind: PhaseKind
+        let hard: Bool
+        let seconds: Double
+    }
+    private struct Sample {
+        let structure: [Block]
+        let meters: Double
+        let seconds: Double
+        let title: String
+        let date: Date
+        init?(_ workout: WorkoutRecord) {
+            guard let capture = workout.capture, capture.mode == .outdoor,
+                  workout.distanceWasEdited != true, capture.gaps == 0,
+                  let recorded = capture.recordedSeconds, abs(recorded - workout.seconds) < 1,
+                  let plan = workout.repeatPlan, abs(plan.totalSeconds - recorded) < 0.001,
+                  capture.distanceMeters.isFinite, capture.distanceMeters >= 100,
+                  capture.distanceMeters / recorded < 8,
+                  abs((workout.completedDistanceKM ?? 0) * 1000 - capture.distanceMeters) <= 1 else { return nil }
+            structure = plan.phases.map { Block(kind: $0.resolvedKind, hard: $0.isHard, seconds: $0.seconds) }
+            meters = capture.distanceMeters
+            seconds = recorded
+            title = plan.title
+            date = workout.date
+        }
+    }
+
+    let previous: Period
+    let recent: Period
+    let pace: PacePair?
+
+    init(_ workouts: [WorkoutRecord], now: Date, calendar: Calendar = .current) {
+        let today = calendar.startOfDay(for: now)
+        let split = calendar.date(byAdding: .day, value: -27, to: today) ?? today
+        let first = calendar.date(byAdding: .day, value: -28, to: split) ?? split
+        let valid = workouts.filter { $0.date >= first && $0.date <= now && $0.seconds > 0 && $0.seconds <= 86_400 }
+        let old = valid.filter { $0.date < split }
+        let new = valid.filter { $0.date >= split }
+        previous = Period(old, calendar: calendar)
+        recent = Period(new, calendar: calendar)
+        let before = Dictionary(grouping: old.compactMap(Sample.init), by: \.structure)
+        let recentSamples = new.compactMap(Sample.init)
+        let after = Dictionary(grouping: recentSamples, by: \.structure)
+        func secondsPerMeter(_ samples: [Sample]) -> Double {
+            samples.reduce(0) { $0 + $1.seconds } / samples.reduce(0) { $0 + $1.meters }
+        }
+        var comparison: PacePair?
+        for sample in recentSamples.sorted(by: { $0.date > $1.date }) {
+            guard let a = before[sample.structure], let b = after[sample.structure], a.count >= 2, b.count >= 2 else { continue }
+            comparison = PacePair(title: sample.title, previous: secondsPerMeter(a), recent: secondsPerMeter(b),
+                                  count: a.count + b.count)
+            break
+        }
+        pace = comparison
+    }
+}

@@ -19,6 +19,8 @@ struct WorkoutSummaryView: View {
     var done: (() -> Void)? = nil
     @State private var editing: WorkoutRecord?
     @State private var repeatRequest: WorkoutRecord?
+    @State private var ghostRequest: RouteGhost?
+    @State private var ghostUnavailable = false
     @State private var routePresented = false
     @State private var replay: WorkoutReplay?
     @State private var confirmed = false
@@ -45,6 +47,16 @@ struct WorkoutSummaryView: View {
         .toolbarBackground(hasRoute ? .hidden : .visible, for: .navigationBar)
         .sheet(item: $editing, onDismiss: closeIfDeleted) { WorkoutEditor(record: $0, units: units) }
         .sheet(item: $repeatRequest) { WorkoutFlowView(repeating: $0) }
+        .sheet(item: $ghostRequest) { ghost in
+            if let workout, workout.id == ghost.id {
+                WorkoutFlowView(repeating: workout, ghost: ghost)
+            }
+        }
+        .alert("Route comparison unavailable", isPresented: $ghostUnavailable) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Choose an outdoor workout with its original time and distance, a clear starting fix and at least \(units.courseDistance(0.06)) of GPS.")
+        }
         .sheet(item: $replay) { recording in
             WorkoutReplayView(replay: recording, units: units)
         }
@@ -64,7 +76,7 @@ struct WorkoutSummaryView: View {
     private func summary(_ workout: WorkoutRecord) -> some View {
         ScrollView {
             VStack(spacing: 0) {
-                if hasRoute, let capture { routeHero(capture) }
+                if hasRoute, !justSaved, let capture { routeHero(capture) }
                 cards(workout).padding(20)
             }
             .background(alignment: .top) { if !hasRoute { AmbientGlow() } }
@@ -96,8 +108,36 @@ struct WorkoutSummaryView: View {
     private func cards(_ workout: WorkoutRecord) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             header(workout)
+            if justSaved, !store.state.isDemo, let recap = TrainingRecap(workout) {
+                FinishClimb(recap: recap, mountain: store.mountain,
+                            time: .at(workout.capture?.startedAt ?? workout.date))
+            }
+            if justSaved, hasRoute, let capture {
+                routeHero(capture).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            }
             if let timeline = WorkoutReplay.recordedTimeline(workout) {
                 replayButton(workout, timeline: timeline)
+            }
+            if !justSaved, hasRoute, workout.repeatPlan != nil, workout.distanceWasEdited != true,
+               let saved = workout.capture, saved.distanceMeters >= 60,
+               let original = saved.recordedSeconds, abs(original - workout.seconds) < 1,
+               !store.safetyHold, !store.state.isDemo, store.state.activeSession == nil {
+                Button {
+                    if let capture, let ghost = RouteGhost(workout: workout, capture: capture) {
+                        ghostRequest = ghost
+                    } else { ghostUnavailable = true }
+                } label: {
+                    HStack(spacing: Space.x12) {
+                        Image(systemName: "figure.run").font(.title2).foregroundStyle(RunStyle.accentText)
+                        VStack(alignment: .leading, spacing: Space.x4) {
+                            Text("Run with Ghost").font(RunType.headline)
+                            Text("Repeat this route and compare active time at the same distance.")
+                                .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.forward").font(.footnote.bold())
+                    }.emberCard().contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityIdentifier("workout.ghost")
             }
             WorkoutSummaryStats(workout: workout, units: units)
             if justSaved, let next = NextSessionPreview(after: workout, state: store.state,
@@ -162,7 +202,8 @@ struct WorkoutSummaryView: View {
                 .padding(.horizontal, 12).frame(minHeight: 36).background(RunStyle.elevated, in: Capsule())
                 .scaleEffect(confirmed || reduceMotion ? 1 : 0.97)
         }
-        if let phases = workout.training?.plan?.phases {
+        if (!justSaved || store.state.isDemo || TrainingRecap(workout) == nil),
+           let phases = workout.training?.plan?.phases {
             let jogs = phases.filter { $0.resolvedKind == .jog }
             if !jogs.isEmpty {
                 Text("\(completedJogs(workout, phases: phases)) of \(jogs.count) jogs")
@@ -260,7 +301,7 @@ struct WorkoutSummaryView: View {
         var count = 0
         for phase in phases {
             elapsed += phase.seconds
-            if phase.resolvedKind == .jog, elapsed <= workout.seconds { count += 1 }
+            if phase.resolvedKind == .jog, elapsed <= (workout.capture?.recordedSeconds ?? workout.seconds) { count += 1 }
         }
         return count
     }

@@ -88,3 +88,31 @@ struct CardioRevealReading {
         previous.map { "\(previousIsProfile ? "Estimate" : "Was") \(FitnessScience.ageLabel($0))" }
     }
 }
+
+enum SummitLight: Equatable, Sendable {
+    case normal, sunrise, aurora
+
+    /// A reopened result can only use the previous measurement at that point in history.
+    static func current(_ history: [FitnessResult], profile: RunnerProfile, isDemo: Bool,
+                        through id: UUID? = nil, actualAge: Int? = nil) -> Self {
+        guard !isDemo, history.count >= 2 else { return .normal }
+        let index = id.map { requested in history.lastIndex { $0.id == requested } ?? -1 } ?? history.count - 1
+        guard index > 0 else { return .normal }
+        let latest = history[index]
+        let prior = history[index - 1]
+        guard latest.isReliable, prior.isReliable, latest.id != prior.id, latest.date > prior.date,
+              latest.source == prior.source, !latest.source.isEmpty,
+              latest.fieldTest?.lowerConfidence != true, prior.fieldTest?.lowerConfidence != true else { return .normal }
+        let previous = FitnessScience.cardioAge(vo2max: prior.vo2max, sex: profile.referenceSex)
+        let current = FitnessScience.cardioAge(vo2max: latest.vo2max, sex: profile.referenceSex)
+        let age = Double(actualAge ?? profile.currentAge(at: latest.date))
+        if previous > age, current <= age { return .aurora }
+        return previous - current >= 0.5 ? .sunrise : .normal
+    }
+}
+
+extension EleRunStore {
+    var summitLight: SummitLight {
+        .current(fitnessResults, profile: profile, isDemo: state.isDemo)
+    }
+}

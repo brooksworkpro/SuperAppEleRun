@@ -79,7 +79,8 @@ struct HomeView: View {
         let panelY = (layout.panelTop + layout.statusBar + layout.lift) / max(0.01, layout.scale)
         let moving = isShowing && !still
         let interval = moving ? store.state.activeSession.flatMap(ClimbLighting.runningInterval) : nil
-        return ClimbScene(time: time, age: store.cardioAge, lighting: lighting.visible(above: panelY),
+        return ClimbScene(time: time, age: store.cardioAge, mountain: store.mountain,
+                          summitLight: store.summitLight, lighting: lighting.visible(above: panelY),
                           runningInterval: interval, goal: store.cardioGoals.map(TodayReading.goal),
                           runs: moving && store.todayCard == .planned, fill: fill,
                           filled: { ControlFeedback.reading(); fill = .none }, lift: layout.lift, scroll: scroll)

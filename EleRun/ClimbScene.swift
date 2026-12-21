@@ -65,6 +65,8 @@ struct ClimbScene: View {
     var time: ClimbTime
     /// Nil shows a question mark.
     var age: Double?
+    var mountain = MountainRange.ember
+    var summitLight = SummitLight.normal
     var lighting = ClimbLighting.unlit
     var runningInterval: DateInterval? = nil
     /// "Goal 42", on Today only.
@@ -85,6 +87,7 @@ struct ClimbScene: View {
     /// Smaller pictures of its own, for the theme preview. Nil shares the full-size ones.
     var pictureWidth: CGFloat? = nil
     var scroll: ClimbScroll? = nil
+    var onReady: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pictures: ClimbPictures.Pair?
@@ -129,6 +132,7 @@ struct ClimbScene: View {
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading).clipped()
         }
         .allowsHitTesting(false).accessibilityHidden(true)
+        .onChange(of: isReady, initial: true) { _, ready in if ready { onReady?() } }
         .task(id: time) {
             let loaded = if let pictureWidth { await ClimbPictures.decode(time, width: pictureWidth) }
                 else { await ClimbPictures.shared.load(time) }
@@ -190,7 +194,7 @@ struct ClimbScene: View {
         let width = trail.space[0] * scale
         return ZStack(alignment: .topLeading) {
             art.crossfade { Image(uiImage: $0.sky).resizable().scaledToFit().frame(width: width) }
-            art.crossfade { ClimbRidges(time: $0.time).frame(width: width, height: trail.space[1] * scale) }
+            art.crossfade { ClimbRidges(time: $0.time, mountain: mountain, light: summitLight).frame(width: width, height: trail.space[1] * scale) }
             art.crossfade {
                 ClimbNumberLayer(value: age, time: $0.time, scale: scale, drop: numberDrop, pops: numberPops,
                                  scroll: numberScroll).opacity(numberOpacity)

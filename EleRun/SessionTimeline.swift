@@ -57,3 +57,54 @@ struct SessionTimeline: Equatable {
         return "\(step.phase.title) \(index + 1) of \(like.count)"
     }
 }
+
+extension ActiveSession {
+    /// Sparse IDs in older plans do not identify a position in the workout.
+    func wristPlan(for phase: WorkoutPhase) -> WatchLink.PlanProgress? {
+        let steps = phases
+        guard let index = steps.firstIndex(where: { $0.id == phase.id }) else { return nil }
+        return WatchLink.PlanProgress(index: index + 1, count: steps.count, total: totalSeconds,
+                                      next: index + 1 < steps.count ? steps[index + 1].title : nil)
+    }
+}
+
+/// Only the original active clock can complete a repeat.
+struct TrainingRecap {
+    let plan: TrainingPlan
+    let timeline: SessionTimeline
+    let completed: Int
+    let total: Int
+    let workSeconds: Double
+    let focus: String
+    var fraction: Double { min(1, timeline.duration / plan.totalSeconds) }
+
+    init?(_ workout: WorkoutRecord) {
+        guard let plan = workout.repeatPlan, plan.totalSeconds <= 86_400,
+              let seconds = workout.capture?.recordedSeconds,
+              seconds.isFinite, seconds > 0, seconds <= 86_400 else { return nil }
+        self.plan = plan
+        let recorded = SessionTimeline(plan.phases, through: seconds)
+        timeline = recorded
+        let intervals = plan.isInterval, jogs = plan.jogSeconds > 0
+        func selected(_ phase: WorkoutPhase) -> Bool {
+            intervals ? phase.isHard : phase.resolvedKind == (jogs ? .jog : .walk)
+        }
+        let efforts = recorded.steps.filter { selected($0.phase) }
+        completed = efforts.filter { $0.duration + 0.0001 >= $0.phase.seconds }.count
+        total = plan.phases.filter(selected).count
+        workSeconds = efforts.reduce(0) { $0 + $1.duration }
+        focus = intervals ? "hard efforts" : jogs ? "jogs" : "walks"
+    }
+
+    var summary: String {
+        if workSeconds == 0 {
+            return timeline.steps.allSatisfy { $0.phase.resolvedKind == .warmUp }
+                ? "Warm-up recorded" : "Session recorded"
+        }
+        let clock = WorkoutRecord.clock(workSeconds)
+        if total == 1 {
+            return focus == "walks" ? "\(clock) in the main walk" : focus == "jogs" ? "\(clock) jogging" : "\(clock) of hard effort"
+        }
+        return "\(completed) of \(total) \(focus) finished · \(clock) in those phases"
+    }
+}

@@ -10,6 +10,17 @@ final class WorkoutRuntime {
     // Display-only freshness for the live pace fallback; capture is unchanged.
     var currentSpeedDate: Date? { lastLocation?.timestamp }
     var distanceMeters: Double = 0
+    private(set) var ghost: RouteGhost?
+    func compare(with route: RouteGhost, session: ActiveSession) {
+        guard session.id == sessionID, session.options?.mode == .outdoor else { return }
+        ghost = route
+    }
+    func removeGhost() { ghost = nil }
+    func ghostReading(at date: Date) -> RouteGhost.Reading? {
+        guard let ghost else { return nil }
+        guard let recorder, !recorder.isGap else { return .waiting }
+        return ghost.reading(recorder.capture, at: date)
+    }
     var currentSpeed: Double?
     var currentHR: HeartReading?
     /// This workout has received live heart rate (from the Apple Watch, or the iOS 26+ workout session).
@@ -209,7 +220,8 @@ final class WorkoutRuntime {
                      phaseSecondsLeft: completed ? nil : max(0, phase.seconds - into),
                      elapsed: min(elapsed, session.totalSeconds), paused: session.isPaused && !completed,
                      canPause: !completed, target: target,
-                     haptics: journal?.preferences.hapticsEnabled ?? true, sentAt: now)
+                     haptics: journal?.preferences.hapticsEnabled ?? true, sentAt: now,
+                     plan: completed ? nil : session.wristPlan(for: phase))
     }
 
     func coachingChanged(_ session: ActiveSession) {
@@ -362,7 +374,7 @@ final class WorkoutRuntime {
         if lastPhase != phase.0.id {
             lastPhase = phase.0.id
             coach.transition(phase.0)
-            lastEncouragement = session.elapsed(at: .now)
+            // Keep the three-minute encouragement clock across short repeats.
             return
         } else if remaining <= 12 && remaining > 7 && !warned.contains(phase.0.id) {
             warned.insert(phase.0.id)
@@ -374,7 +386,7 @@ final class WorkoutRuntime {
         let left = session.totalSeconds - elapsed
         // Reserve the final 35 seconds and first 15 seconds of every segment.
         // A progress cue or encouragement must not crowd its warning/transition.
-        if session.options?.chatty == true && remaining > 35 && phase.1 >= 15 {
+        if session.options?.chatty == true && !phase.0.isHard && remaining > 35 && phase.1 >= 15 {
             if !announcedHalfway && elapsed >= halfway {
                 if elapsed - halfway > 5 { announcedHalfway = true }
                 else if coach.progress(.halfway) { announcedHalfway = true; lastEncouragement = elapsed }
@@ -384,9 +396,11 @@ final class WorkoutRuntime {
                 else if coach.progress(.oneMinute) { announcedLastMinute = true; lastEncouragement = elapsed }
             }
             // Recorded encouragement asks for an easy pace: never during a hard effort.
-            if elapsed - lastEncouragement >= 180 && !phase.0.isHard {
+            if elapsed - lastEncouragement >= 180 {
                 lastEncouragement = elapsed
-                coach.encourage(phase: phase.0.title, uphill: isClimbing)
+                let prior = session.phases.prefix { $0.id != phase.0.id }.last
+                coach.encourage(phase: phase.0, adjustment: session.plan?.adjustment,
+                                uphill: isClimbing, recovering: prior?.isHard == true)
             }
         }
     }
@@ -453,6 +467,7 @@ final class WorkoutRuntime {
         endWatch()
         let oldSessionID = sessionID
         sessionID = nil
+        ghost = nil
         recorder = nil
         currentHR = nil
         liveHeartRate = false

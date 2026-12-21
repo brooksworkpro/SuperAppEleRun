@@ -28,6 +28,19 @@ enum WatchLink {
         var upper: Int
     }
 
+    /// Optional for compatibility with earlier phones, watches and untimed checks.
+    struct PlanProgress: Codable, Equatable, Sendable {
+        let index: Int
+        let count: Int
+        let total: Double
+        let next: String?
+
+        func fraction(elapsed: Double) -> Double {
+            guard total.isFinite, total > 0, elapsed.isFinite else { return 0 }
+            return min(1, max(0, elapsed / total))
+        }
+    }
+
     /// What the watch shows, sent by the iPhone whenever it changes and every 10 seconds.
     struct Status: Codable, Equatable, Sendable {
         /// The iPhone's phase title, such as "Walk", "Jog" or "Hard effort".
@@ -46,6 +59,7 @@ enum WatchLink {
         /// The You › Haptics setting.
         var haptics: Bool
         var sentAt: Date
+        var plan: PlanProgress? = nil
 
         /// Time left in the phase and active time at `date`, counted on from `sentAt` unless paused.
         func secondsLeft(at date: Date) -> Double? {
@@ -60,7 +74,7 @@ enum WatchLink {
         func showsSame(as other: Status) -> Bool {
             phase == other.phase && style == other.style && phaseNumber == other.phaseNumber
                 && paused == other.paused && canPause == other.canPause && target == other.target
-                && haptics == other.haptics
+                && haptics == other.haptics && plan == other.plan
         }
     }
 

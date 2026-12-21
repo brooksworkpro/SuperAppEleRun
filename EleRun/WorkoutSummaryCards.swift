@@ -97,3 +97,80 @@ struct WorkoutActivityFact: View {
         }.emberCard()
     }
 }
+
+/// Interpolate along the authored switchbacks, in the same coordinates as the light.
+private struct FinishMarker: View, Animatable {
+    nonisolated var position: Double
+    nonisolated var animatableData: Double {
+        get { position }
+        set { position = newValue }
+    }
+    var body: some View {
+        GeometryReader { geo in
+            let scale = geo.size.width / ClimbTrail.shared.space[0]
+            let point = ClimbTrail.shared.point(at: position)
+            Circle().fill(.white).frame(width: 9, height: 9)
+                .overlay(Circle().stroke(.white.opacity(0.8), lineWidth: 1.5).frame(width: 17, height: 17))
+                .shadow(color: .white, radius: 8)
+                .position(x: point.x * scale, y: (point.y - FinishClimb.crop) * scale)
+        }
+    }
+}
+
+struct FinishClimb: View {
+    let recap: TrainingRecap
+    let mountain: MountainRange
+    let time: ClimbTime
+    static let crop: CGFloat = 244
+    @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.accessibilityVoiceOverEnabled) private var spoken
+    @State private var arrived = false
+    @State private var ready = false
+
+    var body: some View {
+        let route = ClimbLighting.inProgress(recap.plan.phases, progress: recap.fraction).visible(above: 487)
+        let finish = route.marker ?? route.start
+        VStack(alignment: .leading, spacing: 0) {
+            GeometryReader { geo in
+                let width = geo.size.width
+                let scale = width / ClimbTrail.shared.space[0]
+                ZStack(alignment: .topLeading) {
+                    ClimbScene(time: time, age: nil, mountain: mountain, lighting: withoutDot(route),
+                               lift: Self.crop * scale, numberOpacity: 0, pictureWidth: width,
+                               onReady: { ready = true })
+                    if ready {
+                        FinishMarker(position: arrived || still || spoken ? finish : route.start)
+                    }
+                }
+            }.aspectRatio(ClimbTrail.shared.space[0] / (487 - Self.crop), contentMode: .fit)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.x8) {
+                HStack {
+                    Text("Your climb").font(RunType.headline)
+                    Spacer()
+                    Text("\(Int((recap.fraction * 100).rounded(.down)))%").monospacedDigit()
+                        .font(RunType.headline).foregroundStyle(RunStyle.accentText)
+                }
+                Text(recap.summary).font(RunType.subheadline)
+                Text("\(WorkoutRecord.clock(recap.timeline.duration)) of \(WorkoutRecord.clock(recap.plan.totalSeconds)) recorded")
+                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            }.padding(Space.x16)
+        }
+        .background(RunStyle.surface).clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("workout.climb")
+        .task(id: ready) {
+            guard ready else { return }
+            guard !arrived, !still, !spoken else { arrived = true; return }
+            try? await Task.sleep(for: .milliseconds(350))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 1.8)) { arrived = true }
+        }
+    }
+
+    private func withoutDot(_ route: ClimbLighting) -> ClimbLighting {
+        var light = route
+        light.marker = nil
+        return light
+    }
+}

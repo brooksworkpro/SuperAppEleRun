@@ -117,7 +117,8 @@ struct RunnerThemePreview: View {
         let palette = palette
         GeometryReader { geometry in
             let scale = geometry.size.width / ClimbTrail.shared.space[0]
-            ClimbScene(time: .evening, age: store.cardioAge, palette: palette, lift: 154 * scale, pictureWidth: geometry.size.width)
+            ClimbScene(time: .evening, age: store.cardioAge, mountain: store.mountain,
+                       summitLight: store.summitLight, palette: palette, lift: 154 * scale, pictureWidth: geometry.size.width)
         }
         .frame(height: Self.height)
         .overlay(alignment: .bottom) {
@@ -131,5 +132,77 @@ struct RunnerThemePreview: View {
         .contentShape(.accessibility, Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Preview of Today in \(theme.name), \(palette.isSignature ? "the Signature look" : "a Colorway look").")
+    }
+}
+
+struct MountainCollectionLink: View {
+    @Environment(EleRunStore.self) private var store
+    var body: some View {
+        NavigationLink { MountainCollection() } label: {
+            HStack(spacing: Space.x12) {
+                Image(systemName: "mountain.2.fill").font(.title2).foregroundStyle(RunStyle.accentText)
+                VStack(alignment: .leading, spacing: Space.x4) {
+                    Text("Mountains").font(RunType.headline)
+                    Text(store.mountain.name).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
+                }
+                Spacer()
+                Image(systemName: "chevron.forward").font(.footnote.bold())
+            }.emberCard().contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("awards.mountains")
+    }
+}
+
+private struct MountainCollection: View {
+    @Environment(EleRunStore.self) private var store
+    @State private var preview: MountainRange?
+    private var choice: MountainRange { preview ?? store.mountain }
+    private func ready(_ range: MountainRange) -> Bool {
+        range == .ember || (!store.state.isDemo && range.available(in: store.runnerVault))
+    }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.x16) {
+                GeometryReader { geo in
+                    let width = geo.size.width
+                    ClimbScene(time: .at(), age: store.cardioAge, mountain: choice, summitLight: store.summitLight,
+                               lift: 146 * width / ClimbTrail.shared.space[0], pictureWidth: width)
+                }.aspectRatio(1.14, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .overlay(alignment: .bottomLeading) {
+                        ClimbCapsule { Text(choice.name) }.padding(Space.x16)
+                    }
+                ForEach(MountainRange.allCases) { range in
+                    Button { preview = range } label: {
+                        HStack(spacing: Space.x12) {
+                            Image(systemName: choice == range ? "circle.inset.filled" : "circle")
+                                .foregroundStyle(RunStyle.accentText)
+                            VStack(alignment: .leading, spacing: Space.x4) {
+                                Text(range.name).font(RunType.headline)
+                                Text(status(range)).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                            }
+                            Spacer(minLength: 0)
+                            if !ready(range) { Image(systemName: "lock.fill") }
+                        }.frame(minHeight: 48).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityAddTraits(choice == range ? .isSelected : [])
+                    Divider()
+                }
+                if !store.state.isDemo, ready(choice), choice != store.mountain {
+                    Button("Use \(choice.name)") { store.chooseMountain(choice) }.buttonStyle(ClimbButtonStyle())
+                }
+                Text(store.state.isDemo ? "Sample journey · Preview any mountain. Start your own journey to unlock them."
+                     : "Each day with a workout of at least 10 minutes counts once. Preview any mountain before choosing it for Today.")
+                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+                Text("When your estimated cardio age drops by half a year or more on the same test, look for a golden horizon. Reaching your age from above brings out the northern lights.")
+                    .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            }.padding(Space.x20)
+        }.emberScreen().navigationTitle("Mountains").navigationBarTitleDisplayMode(.inline)
+            .toolbar(.visible, for: .navigationBar)
+    }
+    private func status(_ range: MountainRange) -> String {
+        if range == store.mountain { return "On Today" }
+        if ready(range) { return "Unlocked" }
+        guard let unlock = range.unlock else { return "Preview" }
+        let count = store.state.isDemo ? 0 : store.runnerActivity[.workouts]
+        return "\(min(count, unlock.activityDays)) of \(unlock.activityDays) activity days"
     }
 }

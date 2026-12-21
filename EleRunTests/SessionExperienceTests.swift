@@ -152,3 +152,272 @@ import Testing
         #expect(weeks.dropLast(2).allSatisfy { $0.workouts.isEmpty })
     }
 }
+
+@Suite enum ElevationExperienceChecks {
+    static let now = Date(timeIntervalSince1970: 1_760_000_000)
+    static let steps = [
+        WorkoutPhase(id: 0, title: "Warm up", seconds: 120, cue: ""),
+        WorkoutPhase(id: 3, title: "Easy jog", seconds: 120, cue: ""),
+        WorkoutPhase(id: 9, title: "Walk", seconds: 120, cue: ""),
+        WorkoutPhase(id: 11, title: "Easy jog", seconds: 120, cue: ""),
+        WorkoutPhase(id: 14, title: "Cool down", seconds: 120, cue: "")
+    ]
+    static func run(days: Int = 0, meters: Double = 1000, seconds: Double = 600,
+                    phases: [WorkoutPhase] = steps) -> WorkoutRecord {
+        let plan = TrainingPlan(stage: 2, title: "Walk & jog", reason: "", phases: phases)
+        let capture = WorkoutCapture(mode: .outdoor, recordedSeconds: seconds, distanceMeters: meters)
+        return WorkoutRecord(date: now.addingTimeInterval(-Double(days) * 86_400), title: "Morning",
+                             seconds: seconds, distanceKM: meters / 1000, effort: .moderate,
+                             capture: capture, training: TrainingFeedback(stage: 2, plannedSeconds: plan.totalSeconds, plan: plan))
+    }
+
+    @Test static func recapCountsOnlyCompleteRepeats() throws {
+        var workout = run(seconds: 420)
+        workout.seconds = 600 // Edited duration must not extend the recorded climb.
+        let partial = try #require(TrainingRecap(workout))
+        #expect(partial.completed == 1)
+        #expect(partial.total == 2)
+        #expect(partial.workSeconds == 180)
+        #expect(partial.fraction == 0.7)
+        workout.capture?.recordedSeconds = nil
+        #expect(TrainingRecap(workout) == nil)
+        #expect(TrainingRecap(run())?.fraction == 1)
+        #expect(TrainingRecap(run(seconds: 90))?.completed == 0)
+    }
+
+    @Test static func hardWalkingGetsItsOwnRecap() throws {
+        var phases = steps
+        phases[2].intensity = .hard
+        let recap = try #require(TrainingRecap(run(seconds: 280, phases: phases)))
+        #expect(recap.workSeconds == 40)
+        #expect(recap.completed == 0)
+        #expect(recap.total == 1)
+        #expect(recap.focus == "hard efforts")
+    }
+
+    @Test static func coachSettingsSurviveUpdates() throws {
+        for json in [#"{"coachVoice":"pedro_es","voice":false}"#,
+                     #"{"coachVoice":"pedro_es","voice":false,"focus":"future"}"#] {
+            var options = try JSONDecoder().decode(WorkoutOptions.self, from: Data(json.utf8))
+            #expect(options.focus == .adaptive)
+            #expect(options.selectedCoach == .pedroSpanish)
+            #expect(!options.voice)
+            options.focus = .breathing
+            let data = try JSONEncoder().encode(options)
+            let decoded = try JSONDecoder().decode(WorkoutOptions.self, from: data)
+            #expect(decoded == options)
+        }
+    }
+
+    @Test static func coachHonorsContextAndHardEfforts() {
+        var hard = steps[1]
+        hard.intensity = .hard
+        for focus in CoachFocus.allCases {
+            #expect(focus.cues(for: hard, adjustment: .increase, mode: .outdoor, uphill: true, recovering: false).isEmpty)
+        }
+        let adaptive = CoachFocus.adaptive
+        #expect(adaptive.cues(for: steps[1], adjustment: .hold, mode: .outdoor, uphill: true, recovering: false) == [.hill])
+        #expect(adaptive.cues(for: steps[2], adjustment: .hold, mode: .outdoor, uphill: true, recovering: true) == [.formBreath, .easyReminder])
+        #expect(adaptive.cues(for: steps[1], adjustment: .returning, mode: .indoor, uphill: true, recovering: false).contains(.talkTest))
+        #expect(!CoachFocus.form.cues(for: steps[2], adjustment: nil, mode: .indoor, uphill: false, recovering: false).contains(.formStrides))
+        #expect(CoachFocus.breathing.cues(for: steps[1], adjustment: nil, mode: .indoor, uphill: false, recovering: false).contains(.formBreath))
+    }
+
+    @Test static func rangeRequiresExistingRewardsInOrder() throws {
+        var vault = RunnerVault()
+        let canyon = try #require(MountainRange.canyon.unlock)
+        #expect(canyon.activityDays == 9)
+        #expect(MountainRange.pine.unlock?.activityDays == 3)
+        #expect(MountainRange.glacier.unlock?.activityDays == 21)
+        vault.record(canyon)
+        #expect(!MountainRange.canyon.available(in: vault))
+        for step in RunnerUnlockPath.all.prefix(3) { vault.record(step) }
+        #expect(MountainRange.selection("canyon", vault: vault, isDemo: false) == .canyon)
+        #expect(MountainRange.selection("glacier", vault: vault, isDemo: false) == .ember)
+        #expect(MountainRange.selection("pine", vault: vault, isDemo: true) == .ember)
+        #expect(MountainRange.selection("unknown", vault: vault, isDemo: false) == .ember)
+        for step in RunnerUnlockPath.all.prefix(7) { vault.record(step) }
+        #expect(MountainRange.glacier.available(in: vault))
+    }
+
+    @Test static func lightUsesComparableReadingsOnly() {
+        let profile = RunnerProfile.fresh
+        let first = FitnessResult(date: now.addingTimeInterval(-600), vo2max: 34.4, source: "A")
+        var second = FitnessResult(date: now, vo2max: 38.4, source: "A")
+        #expect(SummitLight.current([first, second], profile: profile, isDemo: false) == .sunrise)
+        second.vo2max = 40
+        #expect(SummitLight.current([first, second], profile: profile, isDemo: false) == .aurora)
+        #expect(SummitLight.current([first, second], profile: profile, isDemo: true) == .normal)
+        #expect(SummitLight.current([second, first], profile: profile, isDemo: false) == .normal)
+        second.source = "B"
+        #expect(SummitLight.current([first, second], profile: profile, isDemo: false) == .normal)
+        #expect(SummitLight.current([first], profile: profile, isDemo: false) == .normal)
+    }
+
+    @Test static func historicalSkyCannotUseLaterReadings() {
+        let history = [
+            FitnessResult(date: now.addingTimeInterval(-120), vo2max: 34.4, source: "A"),
+            FitnessResult(date: now.addingTimeInterval(-60), vo2max: 38.4, source: "A"),
+            FitnessResult(date: now, vo2max: 40, source: "A")
+        ]
+        #expect(SummitLight.current(history, profile: .fresh, isDemo: false, through: history[0].id) == .normal)
+        #expect(SummitLight.current(history, profile: .fresh, isDemo: false, through: history[1].id) == .sunrise)
+        #expect(SummitLight.current(history, profile: .fresh, isDemo: false) == .aurora)
+        #expect(SummitLight.current(history, profile: .fresh, isDemo: false, through: UUID()) == .normal)
+    }
+
+    @Test static func loweredConfidenceKeepsOrdinarySky() throws {
+        var profile = RunnerProfile.fresh
+        profile.referenceSex = .male
+        let test = FieldTestPerformance(kind: .cooper, age: 35, maleStudyGroup: true, weightKG: 70,
+                                        elapsedSeconds: 720, measuredMeters: 2700, lowerConfidence: true)
+        let estimate = try #require(test.estimate)
+        let first = FitnessResult(date: now.addingTimeInterval(-60), vo2max: 35, source: test.sourceKey)
+        let second = FitnessResult(date: now, vo2max: estimate, source: test.sourceKey, fieldTest: test)
+        #expect(second.isReliable)
+        #expect(SummitLight.current([first, second], profile: profile, isDemo: false) == .normal)
+    }
+
+    @Test static func trendsRespectCalendarAndCountEachDayOnce() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let workouts = [run(), run(), run(days: 27, seconds: 800), run(days: 26, seconds: 100),
+                        run(days: 28), run(days: 55), run(days: 56), run(days: -1)]
+        let windows = TrainingWindows(workouts, now: now, calendar: calendar)
+        #expect(windows.recent.days == 2)
+        #expect(windows.recent.active == 2100)
+        #expect(windows.recent.longest == 800)
+        #expect(windows.previous.days == 2)
+        #expect(windows.previous.active == 1200)
+    }
+
+    @Test static func paceNeedsTwoMatchingPlansPerWindowAndWeightsByDistance() throws {
+        let three = [run(days: 34), run(days: 32), run(days: 2)]
+        #expect(TrainingWindows(three, now: now).pace == nil)
+        let fourth = run(days: 1, meters: 1400)
+        let pace = try #require(TrainingWindows(three + [fourth], now: now).pace)
+        #expect(pace.count == 4)
+        #expect(pace.previous == 0.6)
+        #expect(pace.recent == 0.5)
+        var invalid = fourth
+        invalid.distanceWasEdited = true
+        #expect(TrainingWindows(three + [invalid], now: now).pace == nil)
+        invalid = fourth
+        invalid.capture?.gaps = 1
+        #expect(TrainingWindows(three + [invalid], now: now).pace == nil)
+        invalid = fourth
+        invalid.training?.plan?.phases[1].intensity = .hard
+        #expect(TrainingWindows(three + [invalid], now: now).pace == nil)
+        invalid = fourth
+        invalid.capture?.mode = .indoor
+        #expect(TrainingWindows(three + [invalid], now: now).pace == nil)
+        #expect(TrainingWindows(three + [run(days: 1, seconds: 599.6)], now: now).pace == nil)
+    }
+
+    static func route(_ length: Int = 100, rate: Double = 0.5) -> WorkoutCapture {
+        var capture = WorkoutCapture(mode: .outdoor, recordedSeconds: Double(length) * rate, distanceMeters: Double(length))
+        for meter in stride(from: 0, through: length, by: 5) {
+            let m = Double(meter)
+            let date = now.addingTimeInterval((m - Double(length)) * rate)
+            let point = RoutePoint(latitude: m / 111_195, longitude: 0, accuracy: 4, date: date,
+                                   elapsed: m * rate, segment: 0, phase: "Walk", cumulativeDistanceMeters: m)
+            capture.points.append(point)
+        }
+        return capture
+    }
+    static func ghost() throws -> RouteGhost {
+        try #require(RouteGhost(workout: run(meters: 100, seconds: 50), capture: route()))
+    }
+
+    @Test static func ghostComparesActiveClockAtEqualDistance() throws {
+        let reference = try ghost()
+        #expect(reference.reading(route(30), at: now) == .matching)
+        #expect(reference.reading(route(50), at: now) == .gap(0))
+        #expect(reference.reading(route(50, rate: 0.4), at: now) == .gap(-5))
+        #expect(reference.reading(route(50, rate: 0.6), at: now) == .gap(5))
+        #expect(reference.reading(route(105), at: now) == .pastEnd)
+        var live = route(50)
+        live.points[10].cumulativeDistanceMeters = 48
+        live.points[10].latitude = 48 / 111_195
+        #expect(reference.reading(live, at: now) == .gap(1))
+    }
+
+    @Test static func ghostHidesForCrossingsAndReverseDirection() throws {
+        let reference = try ghost()
+        var live = route(50)
+        live.points[0].longitude = 0.001
+        #expect(reference.reading(live, at: now) == .offCourse)
+        live = route(50)
+        live.points[10].longitude = 0.001
+        #expect(reference.reading(live, at: now) == .offCourse)
+        live = route(50)
+        for index in 5...10 { live.points[index].latitude = Double(45 - (index - 5) * 3) / 111_195 }
+        #expect(reference.reading(live, at: now) == .offCourse)
+    }
+
+    @Test static func ghostSuspendsForPauseMissingOrWeakFix() throws {
+        let reference = try ghost()
+        var live = route(50)
+        #expect(reference.reading(live, at: now.addingTimeInterval(9)) == .waiting)
+        live.pauses = [.init(start: now.addingTimeInterval(-10), end: now)]
+        #expect(reference.reading(live, at: now) == .waiting)
+        live = route(50)
+        live.points[7].accuracy = 55
+        #expect(reference.reading(live, at: now) == .waiting)
+        live = route(50)
+        live.points[10].segment = 1
+        #expect(reference.reading(live, at: now) == .waiting)
+        #expect(reference.reading(nil, at: now) == .waiting)
+    }
+
+    @Test static func ghostStartsFreshAfterPause() throws {
+        let reference = try ghost()
+        var live = route(80, rate: 0.5)
+        for index in 9..<live.points.count { live.points[index].segment = 1 }
+        live.pauses = [.init(start: now.addingTimeInterval(-120), end: now.addingTimeInterval(-18))]
+        #expect(reference.reading(live, at: now) == .gap(0))
+        var saved = route()
+        for index in 9..<saved.points.count { saved.points[index].segment = 1 }
+        let resumed = try #require(RouteGhost(workout: run(meters: 100, seconds: 50), capture: saved))
+        #expect(resumed.reading(route(50), at: now) == .waiting)
+        #expect(resumed.reading(route(80), at: now) == .gap(0))
+    }
+
+    @Test static func ghostRejectsUnusableReferenceData() {
+        var original = run(meters: 100, seconds: 50)
+        var track = route()
+        original.distanceWasEdited = true
+        #expect(RouteGhost(workout: original, capture: track) == nil)
+        original.distanceWasEdited = false
+        track.points[10].cumulativeDistanceMeters = 1
+        #expect(RouteGhost(workout: original, capture: track) == nil)
+        track = route()
+        track.mode = .indoor
+        #expect(RouteGhost(workout: original, capture: track) == nil)
+    }
+
+    @Test static func wristUsesOrderAndPausesClock() throws {
+        let session = ActiveSession(startedAt: now, kind: .walkRun, plan: run().training?.plan)
+        let plan = try #require(session.wristPlan(for: steps[1]))
+        #expect(plan.index == 2)
+        #expect(plan.count == 5)
+        #expect(plan.next == "Walk")
+        #expect(session.wristPlan(for: steps[4])?.next == nil)
+        var status = WatchLink.Status(phase: "Easy jog", style: .jog, phaseNumber: 3,
+                                      phaseSecondsLeft: 110, elapsed: 130, paused: false,
+                                      canPause: true, target: nil, haptics: true, sentAt: now)
+        let legacy = try #require(WatchLink.encode(.status(status)))
+        #expect(WatchLink.decode(legacy) == .status(status))
+        let old = status
+        status.plan = plan
+        #expect(!status.showsSame(as: old))
+        let current = try #require(WatchLink.encode(.status(status)))
+        #expect(WatchLink.decode(current) == .status(status))
+        let later = now.addingTimeInterval(20)
+        #expect(plan.fraction(elapsed: status.elapsed(at: later)) == 0.25)
+        status.paused = true
+        #expect(status.elapsed(at: later) == 130)
+        #expect(plan.fraction(elapsed: 1000) == 1)
+        #expect(WatchLink.tap(from: old, to: status) == .none)
+    }
+}

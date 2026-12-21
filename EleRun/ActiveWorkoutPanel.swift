@@ -25,6 +25,17 @@ struct ActiveWorkoutPanel: View {
                     WorkoutPhaseHero(session: session, date: date, focus: focus,
                                      paceDifference: trace?.difference(units: stats.units))
                     Spacer(minLength: Space.x8)
+                    if !journal.safetyHold, !stats.completed, let reading = runtime.ghostReading(at: max(date, stats.now)) {
+                        let label = session.isPaused ? "Paused" : reading.label
+                        HStack(spacing: Space.x8) {
+                            Image(systemName: "figure.run").foregroundStyle(RunStyle.accentText)
+                            Text("Ghost · \(label)").font(RunType.subheadline).monospacedDigit()
+                            Spacer(minLength: 0)
+                            Button { runtime.removeGhost() } label: {
+                                Image(systemName: "xmark.circle").frame(width: 44, height: 44)
+                            }.accessibilityLabel("Remove Ghost comparison")
+                        }.accessibilityIdentifier("workout.ghostGap")
+                    }
                     metrics(readings, completed: stats.completed)
                     coachLine.padding(.top, Space.x16)
                     effortTarget

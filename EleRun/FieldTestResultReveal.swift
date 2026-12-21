@@ -50,7 +50,10 @@ struct CardioAgeReveal: View {
     @ViewBuilder private var page: some View {
         if let reading {
             let shown = reduceMotion || counted ? reading.age : counting ?? reading.previous ?? reading.age
-            ClimbPage(scene: ClimbScene(time: time, age: shown), label: spoken(reading)) {
+            let sky = SummitLight.current(store.fitnessResults, profile: store.profile, isDemo: store.state.isDemo,
+                                          through: reading.id, actualAge: reading.actualAge)
+            ClimbPage(scene: ClimbScene(time: time, age: shown, mountain: store.mountain,
+                                        summitLight: sky), label: spoken(reading)) {
                 ClimbHeading(title: reading.heading, detail: reading.previousLine)
             } summit: {
                 if reading.kind == .goalZone, !reduceMotion {

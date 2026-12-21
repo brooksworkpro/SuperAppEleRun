@@ -12,6 +12,9 @@ struct CoachVoiceSection: View {
         Section {
             ForEach(CoachRecordingLibrary.availableVoices) { voice in voiceRow(voice) }
             chattyControl
+            if journal.workoutOptions.chatty && journal.workoutOptions.voice {
+                CoachFocusPicker(focus: option(\.focus))
+            }
             Toggle(isOn: option(\.voice)) {
                 SettingsRow(title: "Spoken phase cues", icon: "speaker.wave.2")
             }

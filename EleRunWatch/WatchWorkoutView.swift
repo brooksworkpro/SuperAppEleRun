@@ -79,6 +79,17 @@ private struct WatchWorkoutScreen: View {
                         .accessibilityLabel(status.phaseSecondsLeft == nil ? "Time" : "Time left in this phase")
                     heartRateRow
                     if let target = status.target { targetRow(target) }
+                    if let plan = status.plan, status.style != .done, manager.iPhoneInReach(at: now),
+                       let left = status.secondsLeft(at: now), left > 0 {
+                        let next = plan.next.map { "Next \($0)" } ?? "Finish"
+                        ProgressView(value: plan.fraction(elapsed: status.elapsed(at: now)))
+                            .progressViewStyle(.linear).tint(WatchTheme.dot(status.style))
+                            .accessibilityLabel("Workout progress")
+                        Text("\(plan.index)/\(plan.count) · \(next)")
+                            .font(.caption2).monospacedDigit().foregroundStyle(WatchTheme.primaryText)
+                            .lineLimit(2)
+                            .accessibilityLabel("Phase \(plan.index) of \(plan.count). \(next)")
+                    }
                     if status.phaseSecondsLeft != nil {
                         Text("\(Self.clock(status.elapsed(at: now), roundingUp: false)) elapsed")
                             .font(.footnote).foregroundStyle(WatchTheme.secondaryText)

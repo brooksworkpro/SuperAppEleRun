@@ -20,12 +20,13 @@ struct WorkoutOptions: Codable, Equatable {
     var voiceIdentifier: String?
     var voiceVolume: Double = 1
     var coachVoice: CoachVoice?
+    var focus: CoachFocus = .adaptive
     var selectedCoach: CoachVoice { coachVoice ?? .sarah }
 }
 
 extension WorkoutOptions {
     enum CodingKeys: String, CodingKey {
-        case mode, voice, autoPause, encouragement, voiceIdentifier, voiceVolume, coachVoice
+        case mode, voice, autoPause, encouragement, voiceIdentifier, voiceVolume, coachVoice, focus
     }
 
     init(from decoder: any Decoder) throws {
@@ -38,6 +39,8 @@ extension WorkoutOptions {
         voiceVolume = try values.decodeIfPresent(Double.self, forKey: .voiceVolume) ?? 1
         let savedCoach = try values.decodeIfPresent(String.self, forKey: .coachVoice)
         coachVoice = savedCoach.flatMap(CoachVoice.init(rawValue:))
+        let savedFocus = try values.decodeIfPresent(String.self, forKey: .focus)
+        focus = savedFocus.flatMap(CoachFocus.init(rawValue:)) ?? .adaptive
     }
 }
 

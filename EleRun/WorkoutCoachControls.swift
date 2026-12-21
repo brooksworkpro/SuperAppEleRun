@@ -19,6 +19,10 @@ struct WorkoutCoachControls: View {
             coachPicker
             Divider()
             chattyToggle
+            if chatty.wrappedValue, store.state.activeSession?.options?.voice == true {
+                CoachFocusPicker(focus: Binding(get: { store.state.activeSession?.options?.focus ?? .adaptive },
+                                                set: { store.setSessionFocus($0) }))
+            }
         }
     }
 
@@ -79,6 +83,18 @@ extension CoachVoice {
         switch self {
         case .pedroSpanish, .oliviaSpanish: "\(name) ES"
         default: name
+        }
+    }
+}
+
+struct CoachFocusPicker: View {
+    @Binding var focus: CoachFocus
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.x4) {
+            Picker("Coaching focus", selection: $focus) {
+                ForEach(CoachFocus.allCases, id: \.self) { Text($0.title).tag($0) }
+            }.pickerStyle(.menu).accessibilityIdentifier("coach.focus")
+            Text(focus.detail).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
         }
     }
 }

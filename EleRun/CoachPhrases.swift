@@ -80,3 +80,41 @@ enum CoachPhrases {
         return [context] + encouragement.filter { mode == .outdoor || $0 != .encourage9 }
     }
 }
+
+/// Choose only original recordings. No inference about form or breathing
+/// from the runner's speed or heart rate.
+enum CoachFocus: String, CaseIterable, Codable, Sendable {
+    case adaptive, form, breathing, variety
+    var title: String { rawValue.capitalized }
+    var detail: String {
+        switch self {
+        case .adaptive: "Adjusts tips to your plan, terrain and current interval."
+        case .form: "Posture, relaxed arms and stride reminders."
+        case .breathing: "Breathing and conversational pace reminders."
+        case .variety: "A mix of tips and encouragement."
+        }
+    }
+
+    func cues(for phase: WorkoutPhase, adjustment: TrainingAdjustment?, mode: RecordingMode,
+              uphill: Bool, recovering: Bool) -> [CoachCue] {
+        guard !phase.isHard else { return [] }
+        if phase.resolvedKind == .warmUp { return [.warmupEncouragement, .formPosture, .formArms] }
+        if phase.resolvedKind == .coolDown { return [.cooldownEncouragement, .formBreath] }
+        let easy: [CoachCue] = [.formBreath, .talkTest, .easyReminder]
+        let form: [CoachCue] = phase.resolvedKind == .jog
+            ? [.formPosture, .formArms, .formStrides, .formLook] : [.formPosture, .formArms, .formLook]
+        switch self {
+        case .breathing: return easy
+        case .form: return form
+        case .variety: return CoachPhrases.encouragement(phase: phase.title, mode: mode, uphill: uphill)
+        case .adaptive:
+            if recovering { return [.formBreath, .easyReminder] }
+            if uphill && mode == .outdoor { return [.hill] }
+            switch adjustment {
+            case .returning, .recoveryWalk, .easier, .symptoms: return easy
+            case .increase: return phase.resolvedKind == .jog ? form : easy
+            default: return phase.resolvedKind == .jog ? [.jogEncouragement] + form : [.walkEncouragement] + easy
+            }
+        }
+    }
+}
