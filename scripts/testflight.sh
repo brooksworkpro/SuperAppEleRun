@@ -49,11 +49,6 @@ if [[ $UPLOAD -eq 1 ]] && ! git diff --quiet HEAD -- project.yml EleRun.xcodepro
   fail "project.yml or EleRun.xcodeproj has uncommitted changes; commit them before uploading"
 fi
 
-# A retry reuses the build number, so clear what an earlier attempt left behind.
-OUT="$ROOT/build/testflight/$VERSION-$BUILD_NUMBER"
-ARCHIVE="$OUT/EleRun.xcarchive"
-rm -rf "$OUT" && mkdir -p "$OUT"
-
 # Archiving needs full Xcode, not the Command Line Tools (Homebrew's installer can
 # switch xcode-select to those). Use Xcode.app unless DEVELOPER_DIR is already set.
 if [[ -z "${DEVELOPER_DIR:-}" && "$(xcode-select -p)" != *.app/Contents/Developer ]]; then
@@ -72,10 +67,17 @@ step "Regenerating EleRun.xcodeproj from project.yml"
 
 if [[ $TESTS -eq 1 ]]; then
   step "Running the tests"
-  scripts/test.sh || fail "the tests failed, so nothing was archived or uploaded"
+  scripts/test.sh || fail "the test run did not pass or could not start. Nothing was archived or uploaded."
 else
   step "Skipping the tests (--skip-tests)"
 fi
+
+# A later retry or upload must preserve earlier signed exports and their logs.
+BASE="$ROOT/build/testflight/$VERSION-$BUILD_NUMBER"
+mkdir -p "$BASE"
+OUT="$(mktemp -d "$BASE/$(date +%Y%m%d-%H%M%S).XXXXXX")"
+ARCHIVE="$OUT/EleRun.xcarchive"
+printf 'Release files in %s\n' "$OUT"
 
 step "Archiving EleRun $VERSION ($BUILD_NUMBER)"
 xcodebuild \
@@ -116,7 +118,7 @@ xcodebuild -exportArchive \
 
 step "Verifying the exported app"
 IPA="$(ls "$OUT"/export/*.ipa)"
-rm -rf "$OUT/inspect" && mkdir "$OUT/inspect"
+mkdir "$OUT/inspect"
 unzip -q "$IPA" -d "$OUT/inspect"
 APP="$OUT/inspect/Payload/EleRun.app"
 WIDGET="$APP/PlugIns/EleRunWidgets.appex"

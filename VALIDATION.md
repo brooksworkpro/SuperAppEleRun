@@ -6,8 +6,9 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 
 ### Before the beta
 
-- [ ] Double-click `Test-EleRun.command` in this checkout. The launcher prefers a booted iPhone and prints a separate results folder for this revision. Check `run.txt` for the correct revision and all suites, then review the number of tests run, failures, known issues and skips. If CoreSimulator is unavailable, restore the Xcode simulator service and rerun. Leave previous results intact.
-- [ ] Use `scripts/testflight.sh --no-upload` to run the tests, build the signed archive and verify the export. Confirm the embedded Watch and widget use the same version and build as the phone, and that the Watch includes the offline cues.
+- [x] Verified revision `c8be324` on December 21, 2026 with iPhone 18 Pro, iOS 27.2 Simulator. All 217 tests across 26 suites passed with zero failures, known issues or skips. Xcode reported no runtime warnings. All 3,245 phone MP3s and three Watch cues in the simulator app matched their source files. The phone, widget and Watch reported 1.2.0 (27).
+- [ ] For a new revision, double-click `Test-EleRun.command` in this checkout. The launcher prefers a booted iPhone and prints a separate results folder for this revision. Check `run.txt` for the correct revision and all suites, then review the number of tests run, failures, known issues and skips. If CoreSimulator is unavailable, restore the Xcode simulator service and rerun. Leave previous results intact.
+- [ ] Double-click `Verify-EleRun.command` (or run `scripts/testflight.sh --no-upload`) to repeat the tests, build the signed archive and verify the export. Each archive attempt has a separate folder under `build/testflight/`. This step stops before upload. Confirm the embedded Watch and widget use the same version and build as the phone, and that the Watch includes the offline cues.
 - [ ] After a successful preflight, use `scripts/testflight.sh` for the authorized upload. Check the processing result and install the same build on iPhone and Watch. Never count a local executable as a TestFlight install.
 
 ### 1. Protect the run
