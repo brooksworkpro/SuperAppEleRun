@@ -10,7 +10,7 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
 - `EleRun/` app target (SwiftUI, Swift 6, iOS 17+, iPhone only, portrait).
 - `EleRunWidgets/` widget extension: Live Activity with lock-screen pause/resume, and the small and medium Home Screen widget.
 - `WorkoutShared/` sources compiled into the app and widgets (ActivityKit attributes, pause intent).
-- `EleRunWatch/` Apple Watch app (watchOS 10+, bundle `app.rork.7j5j2p2uu7hr0fcg8wx53.watchkitapp`), embedded in the iPhone app: live heart rate, wrist taps and an at-a-glance screen for workouts and checks started on iPhone. The iPhone stays in charge of the plan, GPS, coaching and saving.
+- `EleRunWatch/` Apple Watch app (watchOS 10+, bundle `app.rork.7j5j2p2uu7hr0fcg8wx53.watchkitapp`), embedded in the iPhone app: iPhone-mirrored sessions, Quick Workout and single-use plans sent to the Watch. See coaching-and-summary.md for independent recording and delivery.
 - `WidgetShared/` sources compiled into the app and widgets (the widget's file format and what it says each day).
 - `WatchShared/` sources compiled into the app and the watch app (message format, heart rate zone, discard-only builder closing).
 - `EleRunTests/` unit tests (Swift Testing): the regression checks for training, cardio-age phases, weeks, Today's wording, the climb's trail and sky, reminders, the widget, awards, elevation, live heart rate, the watch link, workout files and the coach recordings.
@@ -55,7 +55,7 @@ This file is the short guide. The detailed, authoritative notes live in `.supera
   - `health-journal-v1.json`: the journal, with each workout's summary;
   - `workouts/<workout id>`: one compressed file per workout with its route points and heart rate readings;
   - `active-session.json`: the workout in progress.
-  The one exception is the widget's file in the App Group folder: session names and minutes for 4 weeks, the state, the cardio age label, the next check date and the colorway's colors. Never workouts, routes or heart rate.
+  The Watch also holds explicitly prepared plans and independent recordings locally. A paired-device transfer uses WatchConnectivity. The widget's file in the App Group folder contains session names and minutes for 4 weeks, the state, the cardio age label, the next check date and the colorway's colors. Never workouts, routes or heart rate.
 - The plan, awards, Today and Progress read only the journal; only the workout summary screen, Health export and backups open workout files. Saving, including the workout-in-progress checkpoints, runs off the main thread.
 - You › Data has Export backup file (one `.elerun` archive), Restore from file (`.elerun` or older `.json`, safety copy first) and Erase all data and start over.
 - Reminders (You › Training, last first-run step) are off until turned on, local, silent and at most one per planned day. The toggle and time stay on this phone, not in the saved data. `UpcomingDays` is the one list of days ahead and `refreshUpcoming()` the one place that rebuilds reminders and the widget's file from it. Details: `data.md`.

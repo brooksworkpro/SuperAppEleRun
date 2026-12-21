@@ -59,3 +59,16 @@ extension WatchLink.Status {
         return expedition
     }
 }
+
+extension WatchLink.Expedition {
+    static func snapshot(total: Double, live: Double?, imperial: Bool) -> Self {
+        guard let next = ExpeditionPeak.allCases.first(where: { $0.meters > total }) else {
+            return .init(summit: ExpeditionPeak.everest.id, remainingMeters: 0, liveGain: nil, imperial: imperial)
+        }
+        let estimate = total + (live ?? 0)
+        // Hold the highest new flag until the phone confirms the workout.
+        let peak = ExpeditionPeak.allCases.last { $0.meters > total && $0.meters <= estimate } ?? next
+        return .init(summit: peak.id, remainingMeters: max(0, peak.meters - estimate),
+                     liveGain: live, imperial: imperial)
+    }
+}

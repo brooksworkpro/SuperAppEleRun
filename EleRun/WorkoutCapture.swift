@@ -44,32 +44,6 @@ extension WorkoutOptions {
     }
 }
 
-struct RoutePoint: Codable, Equatable, Identifiable, Sendable {
-    // Location fixes have distinct timestamps. Legacy UUID keys are ignored by Codable.
-    var id: Date { date }
-    var latitude: Double
-    var longitude: Double
-    var altitude: Double?
-    var accuracy: Double
-    var date: Date
-    var elapsed: Double
-    var speed: Double?
-    var segment: Int
-    var phase: String
-    var cumulativeDistanceMeters: Double?
-    var verticalAccuracy: Double?
-    var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
-    var location: CLLocation {
-        CLLocation(coordinate: coordinate, altitude: altitude ?? 0, horizontalAccuracy: accuracy,
-                   verticalAccuracy: altitude == nil ? -1 : (verticalAccuracy ?? 10), timestamp: date)
-    }
-}
-
-struct WorkoutSplit: Codable, Equatable, Identifiable {
-    var id: Int
-    var seconds: Double
-}
-
 struct WorkoutCapture: Codable, Equatable {
     var mode: RecordingMode
     var startedAt: Date?
@@ -102,16 +76,6 @@ struct WorkoutCapture: Codable, Equatable {
         guard !heartRate.isEmpty else { return nil }
         return heartRate.reduce(0) { $0 + $1.bpm } / Double(heartRate.count)
     }
-}
-
-struct WorkoutPause: Codable, Equatable {
-    var start: Date
-    var end: Date?
-}
-
-struct HeartReading: Codable, Equatable {
-    var date: Date
-    var bpm: Double
 }
 
 struct TrainingFeedback: Codable, Equatable {

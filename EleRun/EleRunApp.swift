@@ -36,7 +36,11 @@ struct EleRunApp: App {
                 .task {
                     if let session = store.state.activeSession { store.runtime.attach(to: session) }
                 }
-                .onChange(of: store.planVersion, initial: true) { store.refreshUpcoming() }
+                .onChange(of: store.eraseCount) { _, _ in WatchWorkoutLink.shared.revokeOffline(erase: true) }
+                .onChange(of: store.planVersion, initial: true) {
+                    store.refreshUpcoming()
+                    WatchWorkoutLink.shared.applyWatchPolicy(store)
+                }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active {
                         store.refreshCurrentDate()

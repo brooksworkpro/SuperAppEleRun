@@ -90,8 +90,8 @@ final class WatchWorkoutLink: NSObject {
     }
 
     private(set) var policy = WatchLinkPolicy()
-    /// Whether the paired Apple Watch has EleRun. Read through WatchConnectivity; nothing is
-    /// sent through it.
+    var transferNote: String?
+    /// Whether a companion app is installed. Only offline plans and results use WatchConnectivity.
     private(set) var watchAppInstalled = false
     /// The short note while the watch didn't start or dropped.
     var status: String? { policy.status }
@@ -274,12 +274,18 @@ extension WatchWorkoutLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
                              error: (any Error)?) {
         let installed = Self.watchAppInstalled(session)
-        Task { @MainActor in self.watchAppInstalled = installed }
+        Task { @MainActor in
+            self.watchAppInstalled = installed
+            if installed { self.applyWatchPolicy(.shared) }
+        }
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
         let installed = Self.watchAppInstalled(session)
-        Task { @MainActor in self.watchAppInstalled = installed }
+        Task { @MainActor in
+            self.watchAppInstalled = installed
+            if installed { self.applyWatchPolicy(.shared) }
+        }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) { }

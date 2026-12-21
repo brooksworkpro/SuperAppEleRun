@@ -180,6 +180,9 @@ struct WorkoutFlowView: View {
             if !store.safetyHold {
                 // Keep the optional readiness check before Start in reading and scroll order.
                 if screening { startButton }
+                if !screening, repeatSource == nil, !store.needsProfileSetup {
+                    SendWorkoutToWatch(plan: preview)
+                }
                 if repeatSource == nil, let last = store.workouts.first {
                     Button { prepareRepeat(last) } label: {
                         Label("Go again · last workout", systemImage: "arrow.clockwise")

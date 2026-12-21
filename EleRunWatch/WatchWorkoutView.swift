@@ -36,7 +36,9 @@ struct WatchWorkoutView: View {
 
     var body: some View {
         Group {
-            if manager.active {
+            if OfflineRun.shared.run != nil {
+                OfflineWorkoutScreen()
+            } else if manager.active && !manager.independent {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     WatchWorkoutScreen(manager: manager, now: context.date)
                 }
@@ -48,16 +50,7 @@ struct WatchWorkoutView: View {
         .task { await manager.requestAccessIfNeeded() }
     }
 
-    private var idle: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "figure.run").font(.title2).foregroundStyle(WatchTheme.ember)
-                .accessibilityHidden(true)
-            Text("EleRun").font(.headline).foregroundStyle(WatchTheme.primaryText)
-            Text("Start a workout or fitness check on your iPhone.")
-                .font(.footnote).foregroundStyle(WatchTheme.secondaryText).multilineTextAlignment(.center)
-        }
-        .padding(.horizontal, 4)
-    }
+    private var idle: some View { OfflineStartScreen() }
 }
 
 private struct WatchWorkoutScreen: View {

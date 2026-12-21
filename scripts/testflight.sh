@@ -129,6 +129,11 @@ plist() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist"; }
 [[ "$(plist "$WATCH" WKCompanionAppBundleIdentifier)" == "$APP_ID" ]] || fail "watch app doesn't name the iPhone app as its companion"
 [[ "$(plist "$WATCH" WKApplication)" == "true" ]] || fail "watch app is not a watchOS app bundle"
 plist "$WATCH" WKBackgroundModes | grep -q "workout-processing" || fail "watch app is missing the workout background mode"
+[[ "$(plist "$WATCH" WKRunsIndependentlyOfCompanionApp)" == "true" ]] || fail "watch app is missing independent launch support"
+plist "$WATCH" NSLocationWhenInUseUsageDescription >/dev/null || fail "watch app is missing its GPS usage text"
+for cue in 5cd2f723d31a06da6fcded07 80a57cc4188755afddc40c5c 92b3a2729992c7c3edc87c33; do
+  [[ -s "$WATCH/sarah_v3_$cue.mp3" ]] || fail "watch app is missing a Quick Workout cue"
+done
 plist "$WATCH" NSHealthShareUsageDescription >/dev/null || fail "watch app is missing its Health usage text"
 plist "$WATCH" NSHealthUpdateUsageDescription >/dev/null || fail "watch app is missing its Health usage text"
 for bundle in "$APP" "$WIDGET" "$WATCH"; do

@@ -100,16 +100,9 @@ extension ExpeditionProgress {
     func wristExpedition(capture: WorkoutCapture?, units: RunUnits) -> WatchLink.Expedition? {
         guard !isDemo, let capture, capture.mode == .outdoor else { return nil }
         let imperial = units == .imperial
-        guard let next else {
-            return .init(summit: ExpeditionPeak.everest.id, remainingMeters: 0, liveGain: nil, imperial: imperial)
-        }
         let live = capture.elevationTotals.flatMap {
             capture.reliableGain($0.ascentMeters, covered: $0.observedDistanceMeters)
         }
-        let estimate = total + (live ?? 0)
-        // Hold the highest new flag until the phone confirms the workout.
-        let peak = ExpeditionPeak.allCases.last { $0.meters > total && $0.meters <= estimate } ?? next
-        return .init(summit: peak.id, remainingMeters: max(0, peak.meters - estimate),
-                     liveGain: live, imperial: imperial)
+        return .snapshot(total: total, live: live, imperial: imperial)
     }
 }

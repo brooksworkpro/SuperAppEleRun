@@ -18,6 +18,7 @@ final class WatchWorkoutManager: NSObject {
     private(set) var heartRate: WatchLink.Reading?
     /// A session is running (or starting).
     private(set) var active = false
+    private(set) var independent = false
 
     @ObservationIgnored private var session: HKWorkoutSession?
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
@@ -36,8 +37,10 @@ final class WatchWorkoutManager: NSObject {
         catch { NSLog("EleRun watch workout access was not granted.") }
     }
 
-    func start(_ configuration: HKWorkoutConfiguration) async {
+    func start(_ configuration: HKWorkoutConfiguration, offline: Bool = false) async {
+        guard offline || OfflineRun.shared.run == nil else { return }
         if let session {
+            guard !independent, !offline else { return }
             // A start while this session runs is the iPhone reconnecting: mirror it again.
             do { try await session.startMirroringToCompanionDevice() }
             catch { NSLog("EleRun watch couldn't reconnect to iPhone.") }
@@ -63,8 +66,9 @@ final class WatchWorkoutManager: NSObject {
             status = nil
             heartRate = nil
             statusReceivedAt = .now
+            independent = offline
             active = true
-            try await session.startMirroringToCompanionDevice()
+            if !offline { try await session.startMirroringToCompanionDevice() }
             let start = Date.now
             session.startActivity(with: start)
             collecting = true
@@ -98,6 +102,10 @@ final class WatchWorkoutManager: NSObject {
         self.builder = nil
         self.collecting = false
         active = false
+        if independent {
+            independent = false
+            OfflineRun.shared.sessionEnded()
+        }
         status = nil
         statusReceivedAt = nil
         heartRate = nil
@@ -124,7 +132,8 @@ final class WatchWorkoutManager: NSObject {
 
     private func measured(_ reading: WatchLink.Reading) {
         heartRate = reading
-        send(.heartRate([reading]))
+        if independent { OfflineRun.shared.add(reading) }
+        else { send(.heartRate([reading])) }
     }
 
     private func send(_ message: WatchLink.Message) {

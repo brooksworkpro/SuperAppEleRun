@@ -23,9 +23,11 @@
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>EleRun reads your heart rate during workouts and fitness checks you start on iPhone.</string>
+	<string>EleRun reads your heart rate during workouts started on Apple Watch or iPhone and fitness checks started on iPhone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>EleRun runs a workout session on your watch for live heart rate. It never saves that workout; saving to Health stays your choice on iPhone.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>EleRun records your route, distance and pace when you start an outdoor workout on Apple Watch.</string>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>
@@ -35,6 +37,6 @@
 	<key>WKCompanionAppBundleIdentifier</key>
 	<string>app.rork.7j5j2p2uu7hr0fcg8wx53</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>
-	<false/>
+	<true/>
 </dict>
 </plist>
