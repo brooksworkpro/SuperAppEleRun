@@ -22,28 +22,11 @@ fi
 # A missing simulator service is different from a failed assertion. Check
 # before starting a run or resolving dependencies. Prefer an already running
 # iPhone, even when a newer but unused runtime is installed.
-if ! DEVICES="$(xcrun simctl list devices available --json)"; then
+if ! DEVICES="$(xcrun simctl list --json)"; then
   fail "CoreSimulator is unavailable. Run Test-EleRun.command on your Mac with Xcode installed. Previous test results were preserved."
 fi
 if [[ -z "${SIMULATOR:-}" && -z "${SIMULATOR_ID:-}" ]]; then
-  SIMULATOR_ID="$(printf '%s' "$DEVICES" | python3 -c '
-import json, sys
-choices = []
-for runtime, devices in json.load(sys.stdin)["devices"].items():
-    if ".iOS-" not in runtime:
-        continue
-    version = tuple(map(int, runtime.split(".iOS-")[1].split("-")))
-    for phone in devices:
-        name = phone["name"]
-        if name.startswith("iPhone") and version >= (17,) and phone.get("isAvailable", True):
-            running = phone.get("state") == "Booted"
-            choices.append((running, version, name == "iPhone 18 Pro", name.endswith(" Pro"), name, phone["udid"]))
-if not choices:
-    sys.exit("Install an iOS 17 or later iPhone Simulator in Xcode.")
-running, version, _, _, name, udid = max(choices)
-print(name, "iOS", ".".join(map(str, version)), "(booted)" if running else "", file=sys.stderr)
-print(udid)
-')" || fail "No usable iPhone Simulator was found."
+  SIMULATOR_ID="$(printf '%s' "$DEVICES" | python3 scripts/select_simulator.py)" || exit 1
 fi
 SIMULATOR="${SIMULATOR:-iPhone 18 Pro}"
 DESTINATION="platform=iOS Simulator,name=$SIMULATOR"
