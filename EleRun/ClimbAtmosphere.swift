@@ -53,6 +53,7 @@ struct ClimbSkyDetails: View {
     let time: ClimbTime
     let range: MountainRange
     var seconds = 0.0
+    var season: ClimbSeason = .at()
 
     private static func scatter(_ i: Int, _ layer: Int) -> Double {
         let value = sin(Double(i * 193 + layer * 359)) * 43758.5453
@@ -64,6 +65,12 @@ struct ClimbSkyDetails: View {
         let width = trail.space[0]
         let horizon = Double(trail.summit.y)
         let night = time == .night
+        let seasonLight: Color = switch season {
+        case .winter: Color(hex: 0x89C7FF)
+        case .spring: Color(hex: 0xFFBCD1)
+        case .summer: Color(hex: 0xFCE598)
+        case .autumn: Color(hex: 0xFF8A38)
+        }
         let tint: Color = switch time {
         case .morning: Color(hex: 0xFFE0AD)
         case .day: Color(hex: 0xD3EDFF)
@@ -105,14 +112,32 @@ struct ClimbSkyDetails: View {
                 bank.fill(Path(ellipseIn: bounds), with: .radialGradient(mist, center: .zero,
                                                                        startRadius: 0, endRadius: radius))
             }
-            if range == .glacier {
-                for i in 0..<55 {
+            let band = Path(CGRect(x: 0, y: 0, width: width, height: horizon + 80))
+            context.fill(band, with: .linearGradient(Gradient(colors: [.clear, seasonLight.opacity(night ? 0.07 : 0.15), .clear]),
+                                                     startPoint: CGPoint(x: 0, y: horizon * 0.35),
+                                                     endPoint: CGPoint(x: 0, y: horizon + 80)))
+            if range == .glacier || season == .winter {
+                for i in 0..<(range == .glacier ? 55 : 25) {
                     let depth = Self.scatter(i, 12)
                     let y = (Self.scatter(i, 13) * horizon + seconds * (5 + depth * 9))
                         .truncatingRemainder(dividingBy: horizon + 40)
                     let x = Self.scatter(i, 14) * width + 3 * sin(seconds + Double(i)) + seconds * depth
                     let flake = CGRect(x: x, y: y, width: 0.7 + depth, height: 0.9 + depth * 1.4)
                     context.fill(Path(ellipseIn: flake), with: .color(.white.opacity(0.22 + 0.50 * depth)))
+                }
+            } else {
+                // Small petals, summer points of light and copper leaves above the tree line.
+                for i in 0..<17 {
+                    let drift = Self.scatter(i, 17)
+                    let summer = season == .summer
+                    let y = (Self.scatter(i, 18) * horizon + seconds * (summer ? -1.5 : 4 + drift * 4) + horizon)
+                        .truncatingRemainder(dividingBy: horizon)
+                    let x = Self.scatter(i, 19) * width + 6 * sin(seconds * 0.7 + Double(i))
+                    var fleck = context
+                    fleck.translateBy(x: x, y: y)
+                    fleck.rotate(by: .degrees(Double(i * 41) + seconds * 16))
+                    let shape = Path(ellipseIn: CGRect(x: 0, y: 0, width: summer ? 1.7 : 2 + drift * 3, height: 1 + drift))
+                    fleck.fill(shape, with: .color(seasonLight.opacity(0.28 + drift * 0.35)))
                 }
             }
         }

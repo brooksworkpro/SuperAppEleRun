@@ -157,6 +157,13 @@ struct WorkoutSummaryView: View {
                 }.buttonStyle(.plain).accessibilityIdentifier("workout.ghost")
             }
             WorkoutSummaryStats(workout: workout, units: units)
+            if let receipt, !store.state.isDemo, !store.safetyHold, workout.capture != nil {
+                let moment = CoachMoment.finish(workout, highlight: highlight,
+                    summit: !store.expeditions.earned(by: workout.id).isEmpty,
+                    reward: !receipt.unlocks.isEmpty || !receipt.medals.isEmpty,
+                    history: store.state.workouts)
+                CoachNote(moment: moment).emberCard()
+            }
             if !store.state.isDemo, (1...86_400).contains(workout.seconds) {
                 Button { sharing = true } label: {
                     Label("Share your climb", systemImage: "square.and.arrow.up")

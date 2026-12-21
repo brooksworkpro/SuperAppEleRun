@@ -192,3 +192,9 @@
 ## Expeditions on the wrist
 
 - WatchShared contains the same landmark catalogue, unit rendering and illustrated scene for both targets. Increase the trail weight on the wrist, keep the clock outside the artwork and avoid repainting the landscape on every tick. For large text move the summit name above the landscape. The artwork is decorative and the card has a combined VoiceOver label and value.
+
+## Seasons and performance
+
+- The calendar palette moves from cool winter light and snow to spring petals, summer flecks and copper autumn leaves. Use Gregorian months in local time. This is a stylized northern-season cycle independent of location or weather. Preserve the existing motion limits.
+- Progress → Your week on the mountain or Compare weeks → selected week. The weekly report uses the existing matched Monday cutoffs, unweighted active time, active days, fully timed jogs and completed plans. Compare average pace with matching complete GPS plans in both weeks. List lifetime bests through the selected period with links to their source workouts.
+- Compare average heart rates for two adjacent 28-day periods, with at least two covered workouts per period on the same plan, source label, live flag and speed within 5% of the reference. Do not infer fitness changes. Only Check Apple Health requests recovery readings, for the latest five recorded sessions. Use a matching source label at the last active instant and approximately a minute later. Show the exact separation and both readings. Results stay in memory.

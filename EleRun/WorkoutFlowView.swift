@@ -147,7 +147,9 @@ struct WorkoutFlowView: View {
                         .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                     let memory = CoachMemory(plan: preview, history: store.state.workouts,
                                              before: .now, isDemo: store.state.isDemo)
-                    if let reminder = memory.reminder {
+                    if memory.approach == .returning, !store.safetyHold {
+                        CoachNote(moment: .returning)
+                    } else if let reminder = memory.reminder {
                         Label(reminder, systemImage: "clock.arrow.circlepath")
                             .font(RunType.footnote).foregroundStyle(RunStyle.primaryText)
                             .fixedSize(horizontal: false, vertical: true)
@@ -168,6 +170,7 @@ struct WorkoutFlowView: View {
                     } else if store.workoutOptions.mode != .outdoor {
                         Text("Select Outdoor GPS below to compare. Indoor starts without Ghost.")
                     } else {
+                        CoachNote(moment: .ghost)
                         Text("Start at the same place and follow the same direction. The time gap appears after \(store.preferences.units.courseDistance(0.035)) when both routes match.")
                     }
                     Button("Remove Ghost") { self.ghost = nil }.frame(minHeight: 44)

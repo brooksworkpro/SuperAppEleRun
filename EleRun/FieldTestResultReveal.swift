@@ -64,6 +64,9 @@ struct CardioAgeReveal: View {
                 VStack(spacing: Space.x16) {
                     message(reading)
                     stats(reading)
+                    if let milestone, milestone.currentAge < milestone.previousAge, !store.state.isDemo {
+                        CoachNote(moment: .fitness)
+                    }
                     VStack(spacing: Space.x8) {
                         actions
                         notes(reading)

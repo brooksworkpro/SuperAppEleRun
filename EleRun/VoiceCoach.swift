@@ -128,6 +128,7 @@ final class VoiceCoach: NSObject, AVAudioPlayerDelegate {
     }
 
     func preview() { play(.sample, priority: true) }
+    func playNote(_ url: URL) { play(.done, priority: true, recording: url) }
 
     @discardableResult
     func progress(_ cue: CoachCue) -> Bool {

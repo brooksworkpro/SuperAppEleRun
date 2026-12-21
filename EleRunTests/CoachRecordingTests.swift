@@ -13,7 +13,17 @@ struct CoachRecordingTests {
         let url = try #require(Bundle.main.url(forResource: "CoachLibrary", withExtension: "json")
             ?? Bundle.main.url(forResource: "CoachLibrary", withExtension: "json", subdirectory: "Resources"))
         let library = try JSONDecoder().decode(Library.self, from: Data(contentsOf: url))
-        return Set(library.voices.flatMap { voice, lines in lines.recordings.map { "\(voice)_\($0.id).mp3" } })
+        var names = Set(library.voices.flatMap { voice, lines in lines.recordings.map { "\(voice)_\($0.id).mp3" } })
+        for voice in CoachVoice.allCases {
+            for moment in CoachMoment.allCases {
+                if let url = moment.recording(voice) {
+                    names.insert("\(voice.rawValue)_moment_\(moment.rawValue).mp3")
+                    let audio = try CoachAudio.enhancedRecording(at: url, coach: voice)
+                    #expect((0.4...20).contains(Double(audio.count - 44) / 2 / 44_100))
+                }
+            }
+        }
+        return names
     }
 
     @Test func allEightCoachesAreAvailable() {

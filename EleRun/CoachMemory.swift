@@ -85,6 +85,7 @@ struct ClimbHighlight: Equatable {
     let title: String
     let detail: String
     let symbol: String
+    var moment: CoachMoment? = nil
 
     static func earned(_ workout: WorkoutRecord, recap: TrainingRecap,
                        history: [WorkoutRecord], isDemo: Bool) -> Self? {
@@ -98,7 +99,7 @@ struct ClimbHighlight: Equatable {
             }
             for (threshold, label) in [(5.0, "5K"), (1.609344, "mile")] where km >= threshold && previous < threshold {
                 return Self(title: "First recorded \(label)", detail: "Your first saved GPS session to cover at least \(label == "5K" ? "5 km" : "one mile").",
-                            symbol: "flag.checkered")
+                            symbol: "flag.checkered", moment: label == "5K" ? .fiveK : .mile)
             }
         }
         let current = longestJog(recap)
@@ -116,7 +117,7 @@ struct ClimbHighlight: Equatable {
             let detail = best == 0 ? "You finished a full \(clock) jog interval." :
                 "\(clock) in a completed jog interval, up from \(WorkoutRecord.clock(Double(best)))."
             return Self(title: best == 0 ? "First full jog interval" : "Longest jog interval",
-                        detail: detail, symbol: "figure.run")
+                        detail: detail, symbol: "figure.run", moment: best == 0 ? .firstJog : .record)
         }
         if let previous = match?.recap, recap.total > 1, recap.completed > previous.completed {
             return Self(title: "More intervals finished",

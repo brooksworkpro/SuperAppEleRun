@@ -209,12 +209,12 @@ struct TrainingWindows {
         let count: Int
     }
 
-    private struct Block: Hashable {
+    struct Block: Hashable {
         let kind: PhaseKind
         let hard: Bool
         let seconds: Double
     }
-    private struct Sample {
+    struct Sample {
         let structure: [Block]
         let meters: Double
         let seconds: Double
