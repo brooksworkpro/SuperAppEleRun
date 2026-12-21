@@ -3,15 +3,17 @@ import SwiftUI
 struct PerformanceLink: View {
     @Environment(EleRunStore.self) private var store
     var week: Date?
+    var recap = false
     var body: some View {
         NavigationLink {
-            PerformanceView(week: week)
+            PerformanceView(week: week, recap: recap)
         } label: {
             HStack(spacing: Space.x12) {
                 Image(systemName: "mountain.2.fill").foregroundStyle(RunStyle.accentText).font(.title2)
                 VStack(alignment: .leading, spacing: Space.x4) {
-                    Text("Your week on the mountain").font(RunType.headline)
-                    Text("Endurance, heart rate and personal records").font(RunType.footnote)
+                    Text(recap ? "Sunday recap" : "Your week on the mountain").font(RunType.headline)
+                    Text(recap ? PerformanceReport.recapSunday(at: store.currentDate).formatted(date: .abbreviated, time: .omitted) :
+                         "Endurance, heart rate and personal records").font(RunType.footnote)
                         .foregroundStyle(RunStyle.secondaryText)
                 }
                 Spacer(minLength: 0)
@@ -23,32 +25,54 @@ struct PerformanceLink: View {
 
 private struct PerformanceView: View {
     let week: Date?
+    let recap: Bool
     @Environment(EleRunStore.self) private var store
     @State private var selected: WorkoutRecord?
     private var units: RunUnits { store.preferences.units }
 
     var body: some View {
         let now = Date.now
-        let report = PerformanceReport(store.state.workouts, weekOf: week ?? now, now: now)
+        let sunday = PerformanceReport.recapSunday(at: store.currentDate)
+        let isSunday = Calendar.current.isDate(sunday, inSameDayAs: now)
+        let anchor = recap ? sunday : (week ?? now)
+        let report = PerformanceReport(store.state.workouts, weekOf: anchor, now: now)
         ScrollView {
             VStack(alignment: .leading, spacing: Space.x16) {
                 if store.state.isDemo { Chip(title: "Sample data") }
+                if recap || week != nil || isSunday {
+                    recapCard(report, live: Calendar.current.isDate(report.week, inSameDayAs: MondayWeek.containing(now, calendar: .current).start))
+                }
                 overview(report)
+                if !recap, week == nil, !isSunday { PerformanceLink(recap: true) }
                 endurance(report)
                 heart(report)
-                if !store.state.isDemo {
+                if !store.state.isDemo, week == nil, !recap {
                     RecoveryReadings(workouts: store.state.workouts).id(store.planVersion)
                 }
                 records(report)
-                if week == nil, !store.state.isDemo {
+                if week == nil, !recap, !store.state.isDemo {
                     ExpeditionLink()
                     RunnerUnlockProgress()
                 }
             }.padding(Space.x20).background(alignment: .top) { AmbientGlow() }
         }
-        .navigationTitle("Weekly report").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(recap ? "Sunday recap" : "Weekly report").navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible, for: .navigationBar).emberScreen()
         .sheet(item: $selected) { WorkoutSummarySheet(workoutID: $0.id) }
+    }
+
+    @ViewBuilder private func recapCard(_ report: PerformanceReport, live: Bool) -> some View {
+        let lines = report.recap(units: units)
+        if !lines.isEmpty {
+            VStack(alignment: .leading, spacing: Space.x8) {
+                Label(live ? "Week so far" : "Week in review", systemImage: "mountain.2.fill")
+                    .font(RunType.headline).foregroundStyle(RunStyle.accentText)
+                ForEach(lines, id: \.self) { line in
+                    Text(line).font(RunType.subheadline).fixedSize(horizontal: false, vertical: true)
+                }
+                if live { caption("Compared through the same local time last week.") }
+            }.emberCard().accessibilityIdentifier("progress.recap")
+        }
     }
 
     private func overview(_ r: PerformanceReport) -> some View {
@@ -59,7 +83,7 @@ private struct PerformanceView: View {
             Text("Week of \(r.week.formatted(date: .abbreviated, time: .omitted))")
                 .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
             if current.records.isEmpty {
-                Text("Save a workout to start this week’s report.").font(RunType.body)
+                Text(week == nil && !recap ? "Save a workout to start this week’s report." : "No workouts were saved this week.").font(RunType.body)
             } else {
                 Text(WeekComparison.Metric.time.format(current.seconds, units: units))
                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
@@ -77,7 +101,7 @@ private struct PerformanceView: View {
                     }
                 }
                 Text("\(current.days) active \(current.days == 1 ? "day" : "days") · \(comparison == 0 ? "Same as last week" : "\(Int(abs(comparison))) \(comparison > 0 ? "more" : "fewer") than last week")")
-                caption("A day counts with a workout of 10 minutes or more. The current week is compared through the same local time last week.")
+                caption("A day counts with a workout of 10 minutes or more. Weeks in progress compare through the same local time.")
             }
         }.font(RunType.subheadline).emberCard(accentTop: true)
     }
@@ -86,11 +110,11 @@ private struct PerformanceView: View {
         VStack(alignment: .leading, spacing: Space.x12) {
             Text("Endurance and pace").font(RunType.headline)
             if let jog = r.current.longestJog {
-                Text("Longest completed jog interval · \(WorkoutRecord.clock(jog))")
+                Text("Longest jog interval without a recorded pause · \(WorkoutRecord.clock(jog))")
                 if let prior = r.previous.longestJog {
                     caption("Last week · \(WorkoutRecord.clock(prior))")
                 }
-            } else { caption("A full timed jog interval will appear here once recorded.") }
+            } else { caption("Finish a full timed jog interval without a recorded pause to see it here.") }
             if r.current.planned > 0 {
                 Text("\(r.current.completed) of \(r.current.planned) recorded plans completed")
                 caption("Last week · \(r.previous.completed) of \(r.previous.planned)")

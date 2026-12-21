@@ -76,6 +76,7 @@ struct TrainingRecap {
     let total: Int
     let workSeconds: Double
     let focus: String
+    let longestFinishedJog: Double?
     var fraction: Double { min(1, timeline.duration / plan.totalSeconds) }
 
     init?(_ workout: WorkoutRecord) {
@@ -85,6 +86,7 @@ struct TrainingRecap {
         self.plan = plan
         let recorded = SessionTimeline(plan.phases, through: seconds)
         timeline = recorded
+        longestFinishedJog = Self.unpausedJog(in: recorded, capture: workout.capture)
         let intervals = plan.isInterval, jogs = plan.jogSeconds > 0
         func selected(_ phase: WorkoutPhase) -> Bool {
             intervals ? phase.isHard : phase.resolvedKind == (jogs ? .jog : .walk)
@@ -94,6 +96,36 @@ struct TrainingRecap {
         total = plan.phases.filter(selected).count
         workSeconds = efforts.reduce(0) { $0 + $1.duration }
         focus = intervals ? "hard efforts" : jogs ? "jogs" : "walks"
+    }
+
+    /// Only time a full jog instruction without a recorded interruption.
+    /// Project pauses onto active seconds. Pauses exactly between steps are OK.
+    private static func unpausedJog(in timeline: SessionTimeline, capture: WorkoutCapture?) -> Double? {
+        guard let capture else { return nil }
+        var offsets: [TimeInterval] = []
+        if !capture.pauses.isEmpty {
+            guard var cursor = capture.startedAt else { return nil }
+            var seconds = 0.0
+            for (index, pause) in capture.pauses.enumerated() {
+                guard pause.start >= cursor else { return nil }
+                seconds += pause.start.timeIntervalSince(cursor)
+                if let end = pause.end {
+                    guard end >= pause.start else { return nil }
+                    cursor = end
+                    if end == pause.start { continue }
+                } else if index != capture.pauses.count - 1 { return nil }
+                offsets.append(seconds)
+            }
+        }
+        var index = 0
+        var best: Double?
+        for step in timeline.steps where step.phase.resolvedKind == .jog && step.duration + 0.0001 >= step.phase.seconds {
+            while index < offsets.count, offsets[index] <= step.start + 0.0001 { index += 1 }
+            if index == offsets.count || offsets[index] >= step.end - 0.0001 {
+                best = max(best ?? 0, step.duration)
+            }
+        }
+        return best
     }
 
     var summary: String {

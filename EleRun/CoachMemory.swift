@@ -161,8 +161,6 @@ struct ClimbHighlight: Equatable {
     }
 
     private static func longestJog(_ recap: TrainingRecap) -> Int {
-        recap.timeline.steps.filter {
-            $0.phase.resolvedKind == .jog && $0.duration + 0.0001 >= $0.phase.seconds
-        }.map { Int($0.phase.seconds.rounded(.down)) }.max() ?? 0
+        Int((recap.longestFinishedJog ?? 0).rounded(.down))
     }
 }

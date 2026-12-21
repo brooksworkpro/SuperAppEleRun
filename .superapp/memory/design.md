@@ -203,3 +203,8 @@
 
 - Awards → Mountain expeditions → Medals, gear and history. Each leg has three camps, rounded to whole metres at quarter intervals from the previous target, then a summit. Saving an outdoor workout can cross multiple stops. Links open the first saved workout to reach each one.
 - All 32 stops, including the 8 summit medals, are derived from the qualifying history. A lamp color can be selected only for an earned summit. A missing or unknown selection, a history change that removes eligibility, or sample mode displays the original ember light. Trail lights are cosmetic on the iPhone expedition illustrations. The Watch preview stays provisional.
+
+## Sunday recap and endurance
+
+- On Sunday, Progress → Your week on the mountain shows the current local recap through now. After Monday rolls over the last Sunday remains one tap away. Week comparisons also expose older recaps. Compute locally when opened from recorded history. No notifications, scheduled jobs or saved copies. Historical reports omit live recovery queries.
+- Count a fully timed jog as uninterrupted only if no recorded pause falls inside that instruction. Project stops onto the active clock, ignore exact boundaries, reject ambiguous pause histories. Do not infer actual gait. Pausing does not erase completed interval credit or change training prescriptions.

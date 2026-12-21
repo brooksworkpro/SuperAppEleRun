@@ -120,4 +120,43 @@ import Testing
         record.capture?.points[20].longitude = 1
         #expect(ghost.leadAtLastFix(record) == nil)
     }
+
+    @Test static func aPauseInsideAJogCountsAsTrainingButNotAsUninterrupted() throws {
+        var run = ElevationExperienceChecks.run(seconds: 300)
+        run.capture?.startedAt = start
+        run.capture?.pauses = [.init(start: at(60), end: at(90)), .init(start: at(200), end: at(230))]
+        let recap = try #require(TrainingRecap(run))
+        #expect(recap.completed == 1)
+        #expect(recap.longestFinishedJog == nil)
+        #expect(ClimbHighlight.earned(run, recap: recap, history: [], isDemo: false) == nil)
+        run.capture?.pauses = [.init(start: at(60), end: at(90)), .init(start: at(150), end: at(170)),
+                               .init(start: at(290), end: nil)]
+        #expect(TrainingRecap(run)?.longestFinishedJog == 120)
+        run.capture?.startedAt = nil
+        #expect(TrainingRecap(run)?.longestFinishedJog == nil)
+    }
+
+    @Test static func sundayRecapSurvivesMidnightAndUsesLocalCalendar() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+        let sunday = try #require(cal.date(from: .init(year: 2026, month: 3, day: 8)))
+        let monday = try #require(cal.date(byAdding: .day, value: 1, to: sunday))
+        #expect(PerformanceReport.recapSunday(at: sunday, calendar: cal) == sunday)
+        #expect(PerformanceReport.recapSunday(at: monday, calendar: cal) == sunday)
+        #expect(PerformanceReport.recapSunday(at: sunday.addingTimeInterval(-1), calendar: cal) < sunday)
+        var first = ElevationExperienceChecks.run(meters: 1000)
+        first.date = sunday
+        var previous = ElevationExperienceChecks.run(meters: 950)
+        previous.date = try #require(cal.date(byAdding: .day, value: -7, to: sunday))
+        var next = ElevationExperienceChecks.run(meters: 2000)
+        next.date = monday
+        let r = PerformanceReport([first, first, previous, next], weekOf: sunday, now: monday, calendar: cal)
+        let report = r.recap(units: .metric)
+        #expect(r.current.records.count == 1)
+        #expect(report.count == 3 && report[0].contains("1 workout."))
+        #expect(report[2].contains("32 sec/km faster"))
+        let sparse = PerformanceReport([first], weekOf: sunday, now: monday, calendar: cal)
+        #expect(!sparse.recap(units: .metric).joined().contains("faster"))
+        #expect(PerformanceReport([], weekOf: sunday, now: monday, calendar: cal).recap(units: .imperial).isEmpty)
+    }
 }

@@ -131,10 +131,43 @@ struct PerformanceReport {
     }
 }
 
-extension TrainingRecap {
-    var longestFinishedJog: Double? {
-        timeline.steps.filter { $0.phase.resolvedKind == .jog && $0.duration + 0.0001 >= $0.phase.seconds }
-            .map(\.duration).max()
+extension PerformanceReport {
+    /// Sunday shows the live recap. After midnight it remains accessible as
+    /// the previous completed week. Rebuild from history after saves or edits.
+    static func recapSunday(at now: Date, calendar: Calendar = .current) -> Date {
+        let week = MondayWeek.containing(now, calendar: calendar)
+        let sunday = calendar.date(byAdding: .day, value: -1, to: week.end) ?? now
+        if now >= sunday { return sunday }
+        return calendar.date(byAdding: .day, value: -1, to: week.start) ?? now
+    }
+
+    func recap(units: RunUnits) -> [String] {
+        guard !current.records.isEmpty else { return [] }
+        let count = current.records.count
+        let duration = WeekComparison.Metric.time.format(current.seconds, units: units)
+        var result = ["You logged \(duration) across \(count) \(count == 1 ? "workout" : "workouts")."]
+        if let currentJog = current.longestJog {
+            let longest = WorkoutRecord.clock(currentJog)
+            if let before = previous.longestJog, Int(before) != Int(currentJog) {
+                result.append("Your longest full jog interval without a recorded pause went from \(WorkoutRecord.clock(before)) to \(longest).")
+            } else {
+                result.append("Your longest full jog interval without a recorded pause was \(longest).")
+            }
+        }
+        if let pace {
+            let before = (pace.before * units.metersPerDistance).rounded()
+            let after = (pace.after * units.metersPerDistance).rounded()
+            let change = Int(abs(before - after))
+            if change == 0 {
+                result.append("Average pace was unchanged on matching plans.")
+            } else {
+                result.append("On matching plans, you averaged \(change) sec/\(units.distanceSymbol) \(after < before ? "faster" : "slower").")
+            }
+        } else if previous.days > 0, current.days != previous.days {
+            let difference = abs(current.days - previous.days)
+            result.append("You logged \(difference) \(current.days > previous.days ? "more" : "fewer") active \(difference == 1 ? "day" : "days") than last week.")
+        }
+        return result
     }
 }
 
