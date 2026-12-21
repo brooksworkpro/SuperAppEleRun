@@ -239,10 +239,10 @@ final class OfflineRun: NSObject {
     }
 
     private func tick() {
-        guard !saving, !interrupted, let plan = run?.plan, let clock = run?.clock else { return }
+        guard !saving, !interrupted, let plan = run?.plan, let clock = run?.clock,
+              clock.current == nil else { return }
         let now = Date.now
         run?.through = now
-        guard clock.current == nil else { return }
         let elapsed = clock.elapsed(at: now)
         if let step = plan.phase(at: elapsed) {
             if lastPhase != step.index {
@@ -265,15 +265,22 @@ final class OfflineRun: NSObject {
     }
 
     func setPaused(_ pause: Bool, automatic: Bool = false) {
-        guard !interrupted, !saving, let clock = run?.clock, pause == (clock.current == nil) else { return }
+        guard !interrupted, !saving, let clock = run?.clock, let plan = run?.plan else { return }
         let now = Date.now
         if pause {
+            guard clock.current == nil || (!automatic && clock.current?.automatic == true) else { return }
             run?.clock.pause(at: now, automatic: automatic)
             if player != nil { releaseAudio() }
-            boundary()
+            if clock.current == nil { boundary() }
+            if !automatic && plan.outdoor { gps.stopUpdatingLocation() }
         } else {
-            guard let plan = run?.plan, clock.elapsed(at: now) < plan.duration else { return }
+            guard let stop = clock.current, !automatic || stop.automatic,
+                  clock.elapsed(at: now) < plan.duration else { return }
             run?.clock.resume(at: now)
+            if plan.outdoor && !stop.automatic {
+                gpsNote = "Finding GPS…"
+                gps.startUpdatingLocation()
+            }
             lastResume = now
             audioNote = nil
         }
@@ -395,7 +402,8 @@ final class OfflineRun: NSObject {
     func fix(_ location: CLLocation) {
         guard !saving, !interrupted, let plan = run?.plan, plan.outdoor, let clock = run?.clock else { return }
         let date = location.timestamp
-        guard date >= lastResume, date <= .now, date.timeIntervalSinceNow >= -15,
+        guard clock.current?.automatic != false, date >= (clock.current?.start ?? lastResume),
+              date <= .now, date.timeIntervalSinceNow >= -15,
               location.horizontalAccuracy >= 0, location.horizontalAccuracy <= 35,
               CLLocationCoordinate2DIsValid(location.coordinate) else { return }
         guard date > (lastFix ?? .distantPast) else { return }
@@ -447,7 +455,11 @@ extension OfflineRun: CLLocationManagerDelegate {
         Task { @MainActor in for location in locations { self.fix(location) } }
     }
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        Task { @MainActor in self.gap() }
+        Task { @MainActor in
+            guard self.run?.plan.outdoor == true, self.run?.clock.current == nil,
+                  !self.saving, !self.interrupted else { return }
+            self.gap()
+        }
     }
 }
 

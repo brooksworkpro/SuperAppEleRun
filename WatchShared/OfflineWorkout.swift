@@ -55,7 +55,13 @@ struct OfflineClock: Codable, Sendable {
     }
     var current: Break? { breaks.last.flatMap { $0.end == nil ? $0 : nil } }
     mutating func pause(at date: Date, automatic: Bool) {
-        guard current == nil, date >= (breaks.last?.end ?? started) else { return }
+        if let current {
+            if !automatic, current.automatic, date >= current.start {
+                breaks[breaks.count - 1] = Break(start: current.start, automatic: false)
+            }
+            return
+        }
+        guard date >= (breaks.last?.end ?? started) else { return }
         breaks.append(Break(start: date, automatic: automatic))
     }
     mutating func resume(at date: Date) {

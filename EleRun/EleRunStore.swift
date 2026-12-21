@@ -953,16 +953,9 @@ final class EleRunStore {
     }
 
     func setSessionPaused(_ paused: Bool, automatic: Bool) {
-        guard var session = state.activeSession, session.isPaused != paused,
-              paused || !safetyHold else { return }
-        let now = Date.now
+        guard var session = state.activeSession, paused || !safetyHold,
+              session.changePause(paused, automatic: automatic, at: .now) else { return }
         session.capture = runtime.capture ?? session.capture
-        if paused {
-            session.accumulated = session.elapsed(at: now)
-            session.resumedAt = nil
-        } else { session.resumedAt = now }
-        session.autoPaused = automatic && paused
-        session.checkpoint = now
         guard checkpointSession(session) else { return }
         runtime.pauseChanged(session, manual: !automatic)
     }

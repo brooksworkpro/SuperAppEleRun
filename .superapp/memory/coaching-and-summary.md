@@ -98,3 +98,8 @@
 - The phone’s local random pairing scope separates imports across erases. WatchConnectivity sends completed files when available. Leave the Watch outbox file in place until iPhone confirms a successful journal write. Deduplicate by workout ID and acknowledge retries without re-awarding or resurrecting deleted records. Do not log route points or pulse values. Test real transfers, permission prompts, interruptions, battery and route accuracy on paired hardware.
 
 - The plan file and iPhone policy can arrive in either order. Retain a newer file while awaiting the matching ID and paired profile. Check both again after authorization. The iPhone sets the cancellation cutoff using its own clock. Block reuse of the consumed plan. Retry a transfer only to its original profile. An acknowledgement retry never reinserts an accepted workout or shows a second success note. Watch-only files never enter the transfer queue.
+
+## Pause and sensor boundaries
+
+- A manual pause, interruption or headphone loss during an automatic pause keeps the original stop time and requires explicit resume. The Watch keeps GPS for automatic stops and releases it during a manual hold. New iPhone segments reject stale GPS and live heart readings from previous segments. Activity updates recheck the workout ID and latest pause state after awaiting Health.
+- Verify headphone loss during auto-pause on the iPhone and independent Watch. Start moving while still paused, reconnect, tap Resume and compare elapsed time and the first route point against the true resume point.

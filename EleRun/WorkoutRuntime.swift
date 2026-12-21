@@ -86,6 +86,9 @@ final class WorkoutRuntime {
         stop()
         backgroundSession = prepared
         sessionID = session.id
+        lastCheckpoint = .distantPast
+        lastHeartQuery = .distantPast
+        manualGraceUntil = .distantPast
         recorder = RouteRecorder(capture: session.capture ?? WorkoutCapture(mode: session.options?.mode ?? .indoor))
         distanceMeters = recorder?.capture.distanceMeters ?? 0
         liveHeartRate = recorder?.capture.liveHeartRate == true
@@ -258,11 +261,14 @@ final class WorkoutRuntime {
     func pauseChanged(_ session: ActiveSession, manual: Bool) {
         guard session.id == sessionID else { attach(to: session); return }
         recorder?.gap(qualityIssue: false)
+        currentSpeed = nil
+        lastLocation = nil
+        currentHR = nil
         stationarySince = nil
         movingSince = nil
         if session.isPaused {
             if recorder?.capture.pauses.last?.end != nil || recorder?.capture.pauses.isEmpty == true {
-                recorder?.capture.pauses.append(.init(start: .now))
+                recorder?.capture.pauses.append(.init(start: session.checkpoint ?? .now))
             }
             if session.autoPaused != true { gps.stop(); motion.stop() }
             if !ended {
@@ -271,7 +277,7 @@ final class WorkoutRuntime {
         } else {
             if session.elapsed(at: .now) < session.totalSeconds { ended = false }
             if let last = recorder?.capture.pauses.indices.last, recorder?.capture.pauses[last].end == nil {
-                recorder?.capture.pauses[last].end = .now
+                recorder?.capture.pauses[last].end = session.resumedAt ?? .now
             }
             if manual { manualGraceUntil = .now.addingTimeInterval(5); coach.resumePermission(); status = nil }
             startSensors(session)
@@ -287,10 +293,13 @@ final class WorkoutRuntime {
 
     private func received(_ location: CLLocation) {
         guard let journal, let session = journal.state.activeSession, session.id == sessionID else { return }
+        guard !session.isPaused || session.autoPaused == true,
+              location.timestamp >= (session.resumedAt ?? recorder?.capture.pauses.last?.start ?? session.startedAt),
+              location.timestamp <= .now, location.timestamp > (lastLocation?.timestamp ?? .distantPast) else { return }
         lastLocation = location
         detectStop()
-        guard let updated = journal.state.activeSession, !updated.isPaused,
-              updated.elapsed(at: .now) < updated.totalSeconds else { return }
+        guard let updated = journal.state.activeSession, updated.id == session.id,
+              updated.acceptsLiveSample(at: location.timestamp, now: .now) else { return }
         recorder?.accept(location, elapsed: updated.elapsed(at: location.timestamp), phase: updated.phase(at: location.timestamp).0.title)
         distanceMeters = recorder?.capture.distanceMeters ?? 0
         currentSpeed = recorder?.speed
@@ -345,16 +354,16 @@ final class WorkoutRuntime {
             } else { cue(session) }
             if journal.preferences.healthRequested == true && Date.now.timeIntervalSince(lastHeartQuery) >= 15 {
                 lastHeartQuery = .now
-                if let reading = await journal.health.currentHeartRate(), journal.state.activeSession?.id == sessionID,
-                   journal.state.activeSession?.isPaused == false {
-                    if liveHeartRate { record(reading) } else {
-                        currentHR = reading
-                        if recorder?.capture.heartRate.last?.date != reading.date { recorder?.capture.heartRate.append(reading) }
-                    }
+                if let reading = await journal.health.currentHeartRate(),
+                   let active = journal.state.activeSession, active.id == session.id, active.id == sessionID,
+                   active.acceptsLiveSample(at: reading.date, now: .now), (30...240).contains(reading.bpm) {
+                    record(reading)
                 }
             }
         }
-        if let watchToken { WatchWorkoutLink.shared.update(watchStatus(session, at: .now), token: watchToken) }
+        guard !Task.isCancelled, let latest = journal.state.activeSession,
+              latest.id == session.id, latest.id == sessionID else { return }
+        if let watchToken { WatchWorkoutLink.shared.update(watchStatus(latest, at: .now), token: watchToken) }
         persist(force: false)
         await updateActivity(force: false)
     }
@@ -364,7 +373,7 @@ final class WorkoutRuntime {
     func receiveLiveHeartRate(_ reading: HeartReading) {
         guard let session = journal?.state.activeSession, session.id == sessionID, !session.isPaused,
               session.elapsed(at: .now) < session.totalSeconds,
-              reading.date >= session.startedAt, reading.date <= Date.now.addingTimeInterval(1),
+              session.acceptsLiveSample(at: reading.date, now: .now),
               reading.bpm.isFinite, (30...240).contains(reading.bpm) else { return }
         liveHeartRate = true
         recorder?.capture.liveHeartRate = true
@@ -450,17 +459,20 @@ final class WorkoutRuntime {
         guard let journal, let session = journal.state.activeSession else { return nil }
         if !ended { ended = true; coach.finish() }
         journal.pauseSession()
+        guard let stopped = journal.state.activeSession, stopped.id == session.id, stopped.isPaused else { return nil }
+        let end = Date.now
+        let activeSeconds = stopped.elapsed(at: end)
         endWatch()
         recorder?.finishElevation()
         persist(force: true)
         var capture = recorder?.capture ?? session.capture
         capture?.startedAt = session.startedAt
-        capture?.finishedAt = .now
-        capture?.recordedSeconds = session.elapsed(at: .now)
+        capture?.finishedAt = end
+        capture?.recordedSeconds = activeSeconds
         var record = WorkoutRecord(id: session.id, date: session.startedAt, title: session.plan?.title ?? session.kind.rawValue,
-            seconds: session.elapsed(at: .now), distanceKM: capture?.recordedDistanceKM, effort: .moderate)
+            seconds: activeSeconds, distanceKM: capture?.recordedDistanceKM, effort: .moderate)
         record.capture = capture
-        record.endedAt = .now
+        record.endedAt = end
         if let plan = session.plan {
             record.training = TrainingFeedback(stage: plan.stage, plannedSeconds: plan.totalSeconds, plan: plan)
         }
