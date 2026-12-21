@@ -6,7 +6,7 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 
 ### Before the beta
 
-- [ ] Double-click `Test-EleRun.command` in this checkout. Review the number of tests run, failures, and skipped tests. If CoreSimulator is unavailable, restore the Xcode simulator service and rerun. Leave previous results intact.
+- [ ] Double-click `Test-EleRun.command` in this checkout. The launcher prefers a booted iPhone and prints a separate results folder for this revision. Check `run.txt` for the correct revision and all suites, then review the number of tests run, failures, known issues and skips. If CoreSimulator is unavailable, restore the Xcode simulator service and rerun. Leave previous results intact.
 - [ ] Use `scripts/testflight.sh --no-upload` to run the tests, build the signed archive and verify the export. Confirm the embedded Watch and widget use the same version and build as the phone, and that the Watch includes the offline cues.
 - [ ] After a successful preflight, use `scripts/testflight.sh` for the authorized upload. Check the processing result and install the same build on iPhone and Watch. Never count a local executable as a TestFlight install.
 
@@ -21,7 +21,7 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 
 ### 2. The premium experience
 
-- [ ] On Today, check the mountain and trail before starting, mid-session and after saving. Confirm the time of day and seasonal details. Repeat with Reduce Motion, VoiceOver, large text and Low Power Mode. Confirm there is a readable static version.
+- [ ] On Today, check the mountain and trail before starting, mid-session and after saving. Confirm the time of day and seasonal details. Dawn and dusk lighting follows the local clock around 5 am and 9 pm. Check that motion settles after 21 seconds. Repeat with Reduce Motion, VoiceOver, large text and Low Power Mode. Confirm there is a readable static version.
 - [ ] Save a planned session and review the finish, one relevant coach note, rewards and next workout. Check the first mile or jog with disposable history. Try a previous route with Ghost. The cue should refer to the correct prior workout.
 - [ ] Preview a share image, cancel, then preview with distance hidden. Confirm route, dates and health readings are absent. Only use the Share button when you intend to send an image.
 - [ ] Enable Voice, Chatty and Adaptive. Repeat the same completed easy interval plan. Confirm one warm-up cue with no overlap. A matching new recording should recall the previous jog count. Missing audio should retain the familiar warm-up. Try a short or different prior plan and confirm no unsupported count. Repeat with a plan sent to Watch.

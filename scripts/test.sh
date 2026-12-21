@@ -20,7 +20,8 @@ if [[ -z "${DEVELOPER_DIR:-}" && "$(xcode-select -p)" != *.app/Contents/Develope
 fi
 
 # A missing simulator service is different from a failed assertion. Check
-# before replacing the most recent test result or resolving dependencies.
+# before starting a run or resolving dependencies. Prefer an already running
+# iPhone, even when a newer but unused runtime is installed.
 if ! DEVICES="$(xcrun simctl list devices available --json)"; then
   fail "CoreSimulator is unavailable. Run Test-EleRun.command on your Mac with Xcode installed. Previous test results were preserved."
 fi
@@ -34,12 +35,13 @@ for runtime, devices in json.load(sys.stdin)["devices"].items():
     version = tuple(map(int, runtime.split(".iOS-")[1].split("-")))
     for phone in devices:
         name = phone["name"]
-        if name.startswith("iPhone") and version >= (17,):
-            choices.append((version, name == "iPhone 18 Pro", name.endswith(" Pro"), name, phone["udid"]))
+        if name.startswith("iPhone") and version >= (17,) and phone.get("isAvailable", True):
+            running = phone.get("state") == "Booted"
+            choices.append((running, version, name == "iPhone 18 Pro", name.endswith(" Pro"), name, phone["udid"]))
 if not choices:
     sys.exit("Install an iOS 17 or later iPhone Simulator in Xcode.")
-version, _, _, name, udid = max(choices)
-print(name, "iOS", ".".join(map(str, version)), file=sys.stderr)
+running, version, _, _, name, udid = max(choices)
+print(name, "iOS", ".".join(map(str, version)), "(booted)" if running else "", file=sys.stderr)
 print(udid)
 ')" || fail "No usable iPhone Simulator was found."
 fi
@@ -48,9 +50,15 @@ DESTINATION="platform=iOS Simulator,name=$SIMULATOR"
 if [[ -n "${SIMULATOR_ID:-}" ]]; then
   DESTINATION="platform=iOS Simulator,id=$SIMULATOR_ID"
 fi
-OUT="$ROOT/build/tests"
+# Preserve prior runs, including the last complete bundle when a new build
+# fails to start. Separate folders also keep targeted reruns distinguishable.
+mkdir -p "$ROOT/build/tests"
+REVISION="$(git rev-parse --short HEAD 2>/dev/null || printf 'local')"
+if ! git diff --quiet HEAD -- 2>/dev/null; then REVISION="$REVISION-modified"; fi
+OUT="$(mktemp -d "$ROOT/build/tests/$(date +%Y%m%d-%H%M%S)-$REVISION.XXXXXX")"
 RESULT="$OUT/EleRunTests.xcresult"
-rm -rf "$OUT" && mkdir -p "$OUT"
+printf 'Results for %s in %s\n' "$REVISION" "$OUT"
+printf 'Revision %s\nDestination %s\nSuites %s\n' "$REVISION" "$DESTINATION" "${*:-all}" > "$OUT/run.txt"
 
 ONLY=()
 for suite in "$@"; do ONLY+=("-only-testing:EleRunTests/$suite"); done
