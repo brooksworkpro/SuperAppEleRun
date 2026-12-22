@@ -45,6 +45,7 @@ final class WorkoutRuntime {
     @ObservationIgnored private var announcedHalfway = false
     @ObservationIgnored private var announcedLastMinute = false
     @ObservationIgnored private var lastHeartQuery = Date.distantPast
+    @ObservationIgnored private var heartQuery: Task<Void, Never>?
     @ObservationIgnored private var warned: Set<Int> = []
     @ObservationIgnored private var ended = false
     @ObservationIgnored private var stationarySince: Date?
@@ -153,12 +154,19 @@ final class WorkoutRuntime {
         }
         // Heart rate source order: the Apple Watch, then the iOS 26+ session's sensor, then the
         // Apple Health lookup. While the watch runs, the iPhone's own session waits, prepared.
-        if watchToken == nil, journal?.preferences.healthRequested != false {
+        updateWatch(session)
+        if watchToken == nil || watchFallback { startPhoneSession(session) }
+    }
+
+    /// A paired Watch may finish activating after the runner has already tapped Start.
+    private func updateWatch(_ session: ActiveSession) {
+        if watchToken == nil, !session.isPaused, !ended, journal?.preferences.healthRequested != false,
+           WatchWorkoutLink.shared.watchAppInstalled {
             watchToken = WatchWorkoutLink.shared.begin(walking: session.kind == .walk,
                                                        outdoor: session.options?.mode == .outdoor,
                                                        handlers: watchHandlers(session.id))
         }
-        if watchToken == nil || watchFallback { startPhoneSession(session) }
+        if let watchToken { WatchWorkoutLink.shared.update(watchStatus(session, at: .now), token: watchToken) }
     }
 
     private func startPhoneSession(_ session: ActiveSession) {
@@ -269,6 +277,7 @@ final class WorkoutRuntime {
         // The checkpoint already contains the clock and its matching boundary.
         if let pauses = session.capture?.pauses { recorder?.capture.pauses = pauses }
         if session.isPaused {
+            updateWatch(session)
             if session.autoPaused != true { gps.stop(); motion.stop() }
             if !ended {
                 coach.pause(automatic: session.autoPaused == true)
@@ -348,18 +357,25 @@ final class WorkoutRuntime {
                     journal.pauseSession()
                 }
             } else { cue(session) }
-            if journal.preferences.healthRequested == true && Date.now.timeIntervalSince(lastHeartQuery) >= 15 {
-                lastHeartQuery = .now
-                if let reading = await journal.health.currentHeartRate(),
-                   let active = journal.state.activeSession, active.id == session.id, active.id == sessionID,
-                   active.acceptsLiveSample(at: reading.date, now: .now), (30...240).contains(reading.bpm) {
-                    record(reading)
-                }
-            }
         }
         guard !Task.isCancelled, let latest = journal.state.activeSession,
               latest.id == session.id, latest.id == sessionID else { return }
-        if let watchToken { WatchWorkoutLink.shared.update(watchStatus(latest, at: .now), token: watchToken) }
+        updateWatch(latest)
+        // A slow or locked Health store must not hold up the watch, timer or cues.
+        if !latest.isPaused, journal.preferences.healthRequested == true,
+           heartQuery == nil, Date.now.timeIntervalSince(lastHeartQuery) >= 15 {
+            lastHeartQuery = .now
+            let id = latest.id
+            heartQuery = Task { [weak self, weak journal] in
+                let reading = await journal?.health.currentHeartRate()
+                guard !Task.isCancelled, let self, sessionID == id else { return }
+                heartQuery = nil
+                guard let reading, let active = journal?.state.activeSession, active.id == id,
+                      active.acceptsLiveSample(at: reading.date, now: .now), (30...240).contains(reading.bpm)
+                else { return }
+                record(reading)
+            }
+        }
         persist(force: false)
         await updateActivity(force: false)
     }
@@ -480,6 +496,8 @@ final class WorkoutRuntime {
     func stop() {
         loop?.cancel()
         loop = nil
+        heartQuery?.cancel()
+        heartQuery = nil
         gps.stop()
         motion.stop()
         lastLocation = nil

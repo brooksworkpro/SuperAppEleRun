@@ -2,6 +2,7 @@ import Foundation
 import HealthKit
 import Observation
 import WatchConnectivity
+import os
 
 /// When the iPhone uses the Apple Watch for live heart rate, and what it does when the watch
 /// doesn't start within 10 seconds or drops: the iPhone's own sources take over, a short note
@@ -91,7 +92,7 @@ final class WatchWorkoutLink: NSObject {
 
     private(set) var policy = WatchLinkPolicy()
     var transferNote: String?
-    /// Whether a companion app is installed. Only offline plans and results use WatchConnectivity.
+    /// WatchConnectivity also answers read-only live screen requests when mirroring is quiet.
     private(set) var watchAppInstalled = false
     /// The short note while the watch didn't start or dropped.
     var status: String? { policy.status }
@@ -104,7 +105,11 @@ final class WatchWorkoutLink: NSObject {
     @ObservationIgnored private var token: UUID?
     @ObservationIgnored private var mirrored: HKWorkoutSession?
     @ObservationIgnored private var attempt = 0
-    @ObservationIgnored private var latest: WatchLink.Status?
+    // WCSession calls its reply handler on a background queue. Take one
+    // consistent snapshot there without moving the callback across actors.
+    nonisolated private let screens = OSAllocatedUnfairLock(
+        initialState: (latest: WatchLink.Status?.none, ended: UUID?.none))
+    private var latest: WatchLink.Status? { screens.withLock { $0.latest } }
     @ObservationIgnored private var lastSent: WatchLink.Status?
 
     /// At every launch: watch for mirrored sessions and learn whether the watch has EleRun.
@@ -139,7 +144,9 @@ final class WatchWorkoutLink: NSObject {
     /// The latest screen for the watch. Sent when it changes and every 10 seconds.
     func update(_ status: WatchLink.Status, token: UUID) {
         guard token == self.token else { return }
-        latest = status
+        var status = status
+        status.linkID = token
+        screens.withLock { [status] in $0.latest = status }
         guard connected, let mirrored else { return }
         if let lastSent, lastSent.showsSame(as: status),
            status.sentAt.timeIntervalSince(lastSent.sentAt) < WatchLink.statusInterval { return }
@@ -151,9 +158,9 @@ final class WatchWorkoutLink: NSObject {
     func end(_ token: UUID) {
         guard token == self.token else { return }
         perform(policy.handle(.end))
+        screens.withLock { $0 = (nil, token) }
         self.token = nil
         handlers = nil
-        latest = nil
         lastSent = nil
         attempt += 1
     }
@@ -223,6 +230,10 @@ final class WatchWorkoutLink: NSObject {
                 for reading in readings { handlers.reading(HeartReading(date: reading.date, bpm: reading.bpm)) }
             case .setPaused(let paused):
                 handlers.setPaused(paused)
+            case .requestStatus(let requested):
+                if let latest, requested == nil || requested == token {
+                    send(.status(latest), to: session)
+                }
             case .status, .end:
                 break
             }
@@ -271,6 +282,15 @@ extension WatchWorkoutLink: HKWorkoutSessionDelegate {
 }
 
 extension WatchWorkoutLink: WCSessionDelegate {
+    /// WatchConnectivity delivers a live reply even when the HealthKit mirror
+    /// is not delivering screens. It cannot pause a workout or insert samples.
+    nonisolated func session(_ session: WCSession, didReceiveMessageData data: Data,
+                             replyHandler: @escaping (Data) -> Void) {
+        let snapshot = screens.withLock { $0 }
+        let reply = WatchLink.screenReply(to: data, latest: snapshot.latest, ended: snapshot.ended, now: .now)
+        replyHandler(reply ?? Data())
+    }
+
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState,
                              error: (any Error)?) {
         let installed = Self.watchAppInstalled(session)

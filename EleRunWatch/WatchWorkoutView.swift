@@ -62,7 +62,8 @@ private struct WatchWorkoutScreen: View {
     @State private var page = 0
 
     private var expedition: WatchLink.Expedition? {
-        manager.status?.visibleExpedition(at: now, receivedAt: manager.statusReceivedAt)
+        guard !manager.screen.isStale(at: now) else { return nil }
+        return manager.status?.visibleExpedition(at: now, receivedAt: manager.statusReceivedAt)
     }
 
     var body: some View {
@@ -99,7 +100,7 @@ private struct WatchWorkoutScreen: View {
     private func metrics(showSummit: Bool) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 4) {
-                if let status = manager.status {
+                if let status = manager.status, !manager.screen.isStale(at: now) {
                     header(status)
                     Text(status.secondsLeft(at: now).map { Self.clock($0, roundingUp: true) }
                          ?? Self.clock(status.elapsed(at: now), roundingUp: false))
@@ -124,9 +125,11 @@ private struct WatchWorkoutScreen: View {
                         Text("\(Self.clock(status.elapsed(at: now), roundingUp: false)) elapsed")
                             .font(.footnote).foregroundStyle(WatchTheme.secondaryText)
                     }
-                    if status.canPause {
+                    if manager.screen.canControl(at: now) {
                         Button(status.paused ? "Resume" : "Pause") { manager.requestPause(!status.paused) }
                             .tint(WatchTheme.ember).padding(.top, 6)
+                    } else if manager.screen.usingBackup && status.canPause {
+                        Text("Controls on iPhone").font(.footnote).foregroundStyle(WatchTheme.secondaryText)
                     }
                     if showSummit {
                         Button { page = 1 } label: {
@@ -143,11 +146,17 @@ private struct WatchWorkoutScreen: View {
                         .accessibilityHint("View your virtual summit and elevation gain")
                     }
                 } else {
-                    Text("Connecting to iPhone…").font(.headline).foregroundStyle(WatchTheme.secondaryText)
+                    Text(manager.status == nil ? "Connecting to iPhone…" : "Reconnecting…")
+                        .font(.headline).foregroundStyle(WatchTheme.secondaryText)
                     heartRateRow
+                    if manager.screen.needsRefresh(at: now) {
+                        Text("Keep EleRun open on iPhone.").font(.footnote).foregroundStyle(WatchTheme.secondaryText)
+                        Button("Retry connection") { manager.refreshScreen(manual: true) }
+                            .disabled(!manager.screen.canRetry(at: now)).tint(WatchTheme.ember)
+                    }
                 }
                 if !manager.iPhoneInReach(at: now) {
-                    Text("iPhone not connected. The workout continues on iPhone.")
+                    Text("Check your workout on iPhone before ending here.")
                         .font(.footnote).foregroundStyle(WatchTheme.secondaryText).padding(.top, 6)
                     Button("End on watch", role: .destructive) { manager.end() }
                 }

@@ -14,6 +14,16 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 
 For the next candidate, double-click `Test-EleRun.command` for simulator tests alone or `Verify-EleRun.command` for tests followed by a signed export without upload. Check the revision, destination and suite selection in `build/tests/` and the archive in `build/testflight/`. For a fresh authorized upload, `scripts/testflight.sh` runs the tests, archives, verifies and uploads, then advances the build number. Avoid repeating an upload already completed in Organizer.
 
+### Watch connection regression for 1.2.0 (28)
+
+A phone-started run on build 27 can leave the Watch on “Connecting to iPhone…” with only the local heart rate. The iPhone can still save the workout with heart rate. Repeat the check with the fix on both devices before marking this resolved.
+
+- [x] December 22, 2026. Xcode ran 222 tests across 26 suites on the iPhone 18 Pro simulator with iOS 27.2. All passed, including five new Watch recovery tests. No skips, expected failures or runtime warnings. The physical connection still needs verification.
+- [ ] Launch EleRun on iPhone and immediately start a short interval workout with the Watch as a companion. Check the first phase, countdown and elapsed time on the Watch, then lock the phone. Start only one recording.
+- [ ] Repeat with a cold Watch launch. If the first screen goes missing, check automatic recovery or tap Retry connection. A backup screen should show the current interval and Controls on iPhone. It must not change the phone timer or start an independent workout.
+- [ ] Briefly take the Watch out of range. After two missed updates, check that stale controls disappear. Pause on iPhone, bring the devices together and verify the Watch catches up to Paused. Confirm that a restored mirror brings back Resume, with no duplicate taps or timer jumps.
+- [ ] End and save on iPhone. Confirm one workout, the recorded route and any available heart rate samples. Start another session and verify no stale status, pause or end from the previous run. Repeat with a Watch-only Quick Workout and verify the phone recovery screen never appears.
+
 ### 1. Protect the run
 
 - [ ] Back up test history under You → Data. With disposable test data on a spare installation, restore the backup and compare workout count, dates, routes, heart rate graphs, units, progress and reminders. Never erase a live profile for this test.

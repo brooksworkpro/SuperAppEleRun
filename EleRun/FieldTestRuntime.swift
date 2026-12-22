@@ -229,6 +229,7 @@ final class FieldTestRuntime {
         lastLocation = location
         hasAccurateFix = true
         phase = .running
+        updateWatch()
     }
     private func processLocations() {
         guard processing == nil, !pending.isEmpty else { return }

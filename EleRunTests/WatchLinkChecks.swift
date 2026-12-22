@@ -46,6 +46,101 @@ enum WatchLinkChecks {
         #expect(WatchLink.decode(Data(#"{"version":1,"message":{"unknown":{}}}"#.utf8)) == nil, "Unknown kinds are ignored")
     }
 
+    @Test static func lostFirstScreenRecoversTheCurrentPhaseWithoutASecondWorkout() throws {
+        let now = start.addingTimeInterval(4)
+        var screen = WatchLink.Screen(startedAt: start)
+        #expect(screen.request(at: start.addingTimeInterval(3)) == nil)
+        let initial = screen.request(at: now)
+        let request = try #require(initial)
+        #expect(request == .requestStatus(nil))
+        var current = status("Jog", style: .jog, left: 45, elapsed: 120, at: 4)
+        current.linkID = UUID()
+        current.plan = .init(index: 2, count: 5, total: 600, next: "Walk")
+        let data = try #require(WatchLink.encode(request))
+        let reply = try #require(WatchLink.screenReply(to: data, latest: current, ended: nil, now: now))
+        guard case .status(let fresh)? = WatchLink.decode(reply) else {
+            Issue.record("No live screen returned")
+            return
+        }
+        #expect(screen.accept(fresh, backup: true, at: now) == WatchLink.Tap.none)
+        #expect(screen.status?.plan?.next == "Walk")
+        #expect(screen.status?.secondsLeft(at: now.addingTimeInterval(2)) == 43)
+        #expect(!screen.canControl(at: now))
+        #expect(screen.request(at: now.addingTimeInterval(9)) == nil)
+        #expect(screen.request(at: now.addingTimeInterval(10)) == .requestStatus(current.linkID))
+        // A duplicate on the real mirror restores wrist controls, without another tap.
+        #expect(screen.accept(fresh, backup: false, at: now.addingTimeInterval(10)) == WatchLink.Tap.none)
+        #expect(screen.canControl(at: now.addingTimeInterval(10)))
+    }
+
+    @Test static func healthyScreensDoNotPollAndSilenceHidesStaleControls() {
+        var screen = WatchLink.Screen(startedAt: start)
+        var live = status()
+        live.linkID = UUID()
+        for t in stride(from: 0, through: 60, by: 10) {
+            let date = start.addingTimeInterval(Double(t))
+            live.sentAt = date
+            #expect(screen.accept(live, backup: false, at: date) != nil)
+            #expect(screen.request(at: date.addingTimeInterval(9)) == nil)
+            #expect(screen.canControl(at: date.addingTimeInterval(9)))
+        }
+        let stale = live.sentAt.addingTimeInterval(20)
+        #expect(screen.isStale(at: stale))
+        #expect(!screen.canControl(at: stale))
+        #expect(screen.request(at: stale) == .requestStatus(live.linkID))
+        #expect(screen.nextCheck(at: stale) == WatchLink.statusInterval)
+        #expect(screen.request(at: stale.addingTimeInterval(2), manual: true) == nil)
+        #expect(screen.request(at: stale.addingTimeInterval(3), manual: true) != nil)
+        #expect(!screen.outOfReach(at: stale))
+        #expect(screen.outOfReach(at: live.sentAt.addingTimeInterval(61)))
+    }
+
+    @Test static func lateResponsesCannotRewindResumeOrRepeatAWristTap() {
+        var screen = WatchLink.Screen(startedAt: start)
+        var first = status()
+        first.linkID = UUID()
+        _ = screen.accept(first, backup: false, at: start)
+        var next = status("Walk", style: .walk, number: 4, paused: true, at: 5)
+        next.linkID = first.linkID
+        #expect(screen.accept(next, backup: true, at: next.sentAt) == .hardEffort)
+        #expect(screen.accept(first, backup: false, at: next.sentAt) == nil)
+        #expect(screen.accept(next, backup: true, at: next.sentAt) == nil)
+        var different = status(at: 6)
+        different.linkID = UUID()
+        #expect(screen.accept(different, backup: true, at: different.sentAt) == nil)
+        #expect(screen.status == next)
+        #expect(screen.receivedAt == next.sentAt)
+        #expect(screen.accept(next, backup: false, at: next.sentAt) == WatchLink.Tap.none)
+        #expect(screen.status?.paused == true)
+    }
+
+    @Test static func backupIsReadOnlyAndEndsOnlyTheMatchingWatchSession() throws {
+        let id = UUID()
+        var live = status()
+        live.linkID = id
+        let request = try #require(WatchLink.encode(.requestStatus(id)))
+        let unknown = try #require(WatchLink.encode(.requestStatus(nil)))
+        let old = try #require(WatchLink.encode(.requestStatus(UUID())))
+        #expect(WatchLink.screenReply(to: request, latest: live, ended: nil, now: start.addingTimeInterval(21)) == nil)
+        #expect(WatchLink.screenReply(to: old, latest: live, ended: nil, now: start) == nil)
+        #expect(WatchLink.screenReply(to: unknown, latest: nil, ended: id, now: start) == nil)
+        #expect(WatchLink.screenReply(to: old, latest: nil, ended: id, now: start) == nil)
+        #expect(WatchLink.screenReply(to: request, latest: nil, ended: id, now: start).flatMap(WatchLink.decode) == .end)
+        for message in [WatchLink.Message.setPaused(true), .end, .heartRate([]), .status(live)] {
+            let data = try #require(WatchLink.encode(message))
+            #expect(WatchLink.screenReply(to: data, latest: live, ended: nil, now: start) == nil)
+        }
+    }
+
+    @Test static func priorPhonesStillDriveTheWatchAndLateFirstScreensAreIgnored() {
+        var screen = WatchLink.Screen(startedAt: start)
+        let oldFormat = status()
+        #expect(screen.accept(oldFormat, backup: false, at: start.addingTimeInterval(24)) == nil)
+        #expect(screen.accept(oldFormat, backup: true, at: start) == nil)
+        #expect(screen.accept(oldFormat, backup: false, at: start) == WatchLink.Tap.none)
+        #expect(screen.canControl(at: start))
+    }
+
     /// The watch counts on from the last status; pauses and Done hold still; time left stops at 0.
     @Test static func statusClocks() {
         let running = status(left: 95, elapsed: 600)

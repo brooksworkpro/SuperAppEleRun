@@ -2,6 +2,7 @@ import Foundation
 import HealthKit
 import Observation
 import WatchKit
+import WatchConnectivity
 
 /// The watch's primary workout session, mirrored to the iPhone. It collects heart rate only and
 /// never saves: when the session ends, the builder's workout is discarded. Saving to Apple
@@ -13,8 +14,10 @@ final class WatchWorkoutManager: NSObject {
 
     let store = HKHealthStore()
     /// The latest screen from the iPhone.
-    private(set) var status: WatchLink.Status?
-    private(set) var statusReceivedAt: Date?
+    private(set) var screen = WatchLink.Screen(startedAt: .distantPast)
+    var status: WatchLink.Status? { screen.status }
+    var statusReceivedAt: Date? { screen.receivedAt }
+    @ObservationIgnored private var refreshLoop: Task<Void, Never>?
     private(set) var heartRate: WatchLink.Reading?
     /// A session is running (or starting).
     private(set) var active = false
@@ -63,12 +66,23 @@ final class WatchWorkoutManager: NSObject {
             builder.delegate = self
             self.session = session
             self.builder = builder
-            status = nil
+            screen = WatchLink.Screen(startedAt: .now)
             heartRate = nil
-            statusReceivedAt = .now
             independent = offline
             active = true
-            if !offline { try await session.startMirroringToCompanionDevice() }
+            if !offline {
+                try await session.startMirroringToCompanionDevice()
+                guard self.session === session else { return }
+                refreshLoop = Task { [weak self] in
+                    var delay = WatchLink.Screen.firstRequestDelay
+                    while !Task.isCancelled {
+                        do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+                        guard let self, self.session === session else { return }
+                        self.refreshScreen()
+                        delay = self.screen.nextCheck(at: .now)
+                    }
+                }
+            }
             let start = Date.now
             session.startActivity(with: start)
             collecting = true
@@ -81,6 +95,7 @@ final class WatchWorkoutManager: NSObject {
 
     /// Pause and Resume send a request; the iPhone pauses its workout and the screen follows it.
     func requestPause(_ paused: Bool) {
+        guard !independent, screen.canControl(at: .now) else { return }
         send(.setPaused(paused))
     }
 
@@ -93,7 +108,28 @@ final class WatchWorkoutManager: NSObject {
     }
 
     func iPhoneInReach(at date: Date) -> Bool {
-        statusReceivedAt.map { date.timeIntervalSince($0) <= WatchLink.silenceLimit } ?? false
+        !screen.outOfReach(at: date)
+    }
+
+    /// Ask for the same live screen on both transports. Only HealthKit carries
+    /// sensor readings and pause requests. No requests are queued for later.
+    func refreshScreen(manual: Bool = false) {
+        guard active, !independent, let session, screen.needsRefresh(at: .now),
+              let request = screen.request(at: .now, manual: manual),
+              let data = WatchLink.encode(request) else { return }
+        send(request)
+        guard WCSession.isSupported() else { return }
+        let link = WCSession.default
+        guard link.activationState == .activated, link.isReachable else { return }
+        link.sendMessageData(data, replyHandler: { [weak self] reply in
+            guard let message = WatchLink.decode(reply) else { return }
+            Task { @MainActor in
+                guard let self, self.session === session, !self.independent else { return }
+                self.received(message, backup: true)
+            }
+        }, errorHandler: { _ in
+            // Recheck on the next scheduled request, without creating a second workout.
+        })
     }
 
     private func close(at date: Date) {
@@ -106,18 +142,18 @@ final class WatchWorkoutManager: NSObject {
             independent = false
             OfflineRun.shared.sessionEnded()
         }
-        status = nil
-        statusReceivedAt = nil
+        refreshLoop?.cancel()
+        refreshLoop = nil
+        screen = WatchLink.Screen(startedAt: .distantPast)
         heartRate = nil
         if let builder { Task { await WorkoutBuilderClosing.close(builder, collecting: collecting, at: date) } }
     }
 
-    private func received(_ message: WatchLink.Message) {
+    private func received(_ message: WatchLink.Message, backup: Bool = false) {
+        guard !independent else { return }
         switch message {
         case .status(let new):
-            let tap = WatchLink.tap(from: status, to: new)
-            status = new
-            statusReceivedAt = .now
+            guard let tap = screen.accept(new, backup: backup, at: .now) else { return }
             switch tap {
             case .none: break
             case .phase: WKInterfaceDevice.current().play(.directionUp)
@@ -125,7 +161,7 @@ final class WatchWorkoutManager: NSObject {
             }
         case .end:
             end()
-        case .heartRate, .setPaused:
+        case .heartRate, .setPaused, .requestStatus:
             break
         }
     }

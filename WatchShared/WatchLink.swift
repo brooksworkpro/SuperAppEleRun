@@ -61,6 +61,8 @@ enum WatchLink {
         var sentAt: Date
         var plan: PlanProgress? = nil
         var expedition: Expedition? = nil
+        /// Random for each live phone link. Never a stored workout or user identifier.
+        var linkID: UUID? = nil
 
         /// Time left in the phase and active time at `date`, counted on from `sentAt` unless paused.
         func secondsLeft(at date: Date) -> Double? {
@@ -92,6 +94,82 @@ enum WatchLink {
         case heartRate([Reading])
         /// Watch → iPhone: the person tapped Pause or Resume on the watch.
         case setPaused(Bool)
+        /// A live request only. Older versions ignore this case.
+        case requestStatus(UUID?)
+    }
+
+    /// A one-shot, read-only reply. No stored context, past workouts or sensor data.
+    static func screenReply(to data: Data, latest: Status?, ended: UUID?, now: Date) -> Data? {
+        guard case .requestStatus(let requested)? = decode(data) else { return nil }
+        if let requested, requested == ended { return encode(.end) }
+        guard let latest, let active = latest.linkID,
+              requested == nil || requested == active,
+              abs(now.timeIntervalSince(latest.sentAt)) <= 2 * statusInterval else { return nil }
+        return encode(.status(latest))
+    }
+
+    /// A healthy mirror never polls. Allow the first screen four seconds, then
+    /// request a fresh screen at most once per normal update interval.
+    struct Screen: Equatable, Sendable {
+        private(set) var status: Status?
+        private(set) var receivedAt: Date?
+        private(set) var usingBackup = false
+        private(set) var requestedAt: Date?
+        let startedAt: Date
+        static let firstRequestDelay: TimeInterval = 4
+
+        /// Sleep until the next possible refresh, even during a prolonged outage.
+        func nextCheck(at now: Date) -> TimeInterval {
+            let cooldown = requestedAt.map { statusInterval - now.timeIntervalSince($0) } ?? 0
+            let silence = receivedAt.map { (usingBackup ? statusInterval : 2 * statusInterval) - now.timeIntervalSince($0) } ?? 0
+            return max(1, cooldown, silence)
+        }
+
+        func isStale(at now: Date) -> Bool {
+            guard let receivedAt, let status else { return true }
+            return now.timeIntervalSince(receivedAt) >= 2 * statusInterval
+                || now.timeIntervalSince(status.sentAt) >= 2 * statusInterval
+        }
+
+        func needsRefresh(at now: Date) -> Bool {
+            guard let receivedAt else { return now.timeIntervalSince(startedAt) >= Self.firstRequestDelay }
+            return isStale(at: now) || (usingBackup && now.timeIntervalSince(receivedAt) >= statusInterval)
+        }
+
+        func canRetry(at now: Date) -> Bool {
+            requestedAt.map { now.timeIntervalSince($0) >= 3 } ?? true
+        }
+
+        func canControl(at now: Date) -> Bool {
+            status?.canPause == true && !usingBackup && !needsRefresh(at: now)
+        }
+
+        func outOfReach(at now: Date) -> Bool {
+            now.timeIntervalSince(receivedAt ?? startedAt) > silenceLimit
+        }
+
+        mutating func request(at now: Date, manual: Bool = false) -> Message? {
+            guard needsRefresh(at: now), canRetry(at: now) else { return nil }
+            if !manual, let requestedAt, now.timeIntervalSince(requestedAt) < statusInterval { return nil }
+            requestedAt = now
+            return .requestStatus(status?.linkID)
+        }
+
+        /// A delayed reply must never undo a pause, rewind a timer or retrigger a tap.
+        mutating func accept(_ new: Status, backup: Bool, at now: Date) -> Tap? {
+            guard abs(now.timeIntervalSince(new.sentAt)) <= 2 * statusInterval,
+                  !backup || new.linkID != nil else { return nil }
+            if let status {
+                guard status.linkID == new.linkID,
+                      new.sentAt > status.sentAt ||
+                        (usingBackup && !backup && new == status) else { return nil }
+            }
+            let tap = WatchLink.tap(from: status, to: new)
+            status = new
+            receivedAt = now
+            usingBackup = backup
+            return tap
+        }
     }
 
     private struct Envelope: Codable {
