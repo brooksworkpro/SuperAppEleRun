@@ -24,7 +24,7 @@ struct FirstRunWelcome: View {
             VStack(alignment: .leading, spacing: Space.x24) {
                 VStack(alignment: .leading, spacing: Space.x8) {
                     Text("Find your cardio age.").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                    Text("Two minutes of questions. Then a plan that brings it down, one easy session at a time.")
+                    Text("Two minutes of questions. Then a plan built around it, one easy session at a time.")
                         .font(.body).lineSpacing(2).foregroundStyle(RunStyle.climbText)
                 }.fixedSize(horizontal: false, vertical: true)
                 VStack(spacing: 10) {

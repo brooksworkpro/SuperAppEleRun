@@ -83,6 +83,8 @@ private struct FAQItem: Identifiable {
             answer: "Tap End Workout, review it, then tap Finished."),
         FAQItem(id: "colors", category: "Results & progress", title: "What do the route colors mean?",
             answer: "Blue: slower. Green: usual. Orange: faster. Compared within this workout."),
+        FAQItem(id: "method", category: "Results & progress", title: "How is my cardio age worked out?",
+            answer: "It’s the age at which the average person of your sex is as fit as you, estimated from your profile or a fitness check. You → How EleRun works explains the method, the sources and how close it is."),
         FAQItem(id: "age", category: "Results & progress", title: "Do I need to know my VO2 max?",
             answer: "No. Complete your profile for an estimate."),
         FAQItem(id: "checks", category: "Results & progress", title: "What do fitness checks change in my plan?",
