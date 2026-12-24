@@ -61,7 +61,10 @@ private struct WorkoutLockScreen: View {
                     .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 HStack {
                     ActivityClock(state: context.state).font(.title2.monospacedDigit())
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    // The running clock takes all the width it's offered, so the distance goes first.
                     Text(context.state.distance).font(.caption.monospacedDigit()).foregroundStyle(.gray)
+                        .lineLimit(1).minimumScaleFactor(0.7).layoutPriority(1)
                 }
             }
             Spacer(minLength: 0)
@@ -74,8 +77,7 @@ private struct ActivityClock: View {
     let state: WorkoutActivityAttributes.ContentState
     var body: some View {
         if state.paused {
-            let seconds = max(0, Int(state.elapsed))
-            Text(String(format: "%02d:%02d", seconds / 60, seconds % 60))
+            Text(state.pausedClock)
         } else {
             Text(timerInterval: state.clockStart...max(state.clockStart, state.clockEnd), countsDown: false)
         }

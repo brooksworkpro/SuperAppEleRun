@@ -36,7 +36,7 @@ struct PlanScheduleRow: View {
             } else {
                 Text(PlanPhasePresentation.summary(plan.phases)).font(.footnote)
                     .foregroundStyle(RunStyle.secondaryText)
-                    .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }.padding(16)
             .background {

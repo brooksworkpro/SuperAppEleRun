@@ -421,3 +421,20 @@ import Testing
         #expect(WatchLink.tap(from: old, to: status) == .none)
     }
 }
+
+@Suite struct LockScreenClockTests {
+    /// The Lock Screen's running clock is Apple's timer text. Pausing must not change how it's written.
+    @Test func pausedClockReadsLikeTheRunningOne() {
+        func clock(_ elapsed: Double) -> String {
+            WorkoutActivityAttributes.ContentState(phase: "Easy jog", paused: true, autoPaused: false, elapsed: elapsed,
+                                                   clockStart: .now, clockEnd: .now, distance: "").pausedClock
+        }
+        #expect(clock(0) == "0:00")
+        #expect(clock(22.9) == "0:22")
+        #expect(clock(754) == "12:34")
+        #expect(clock(3599) == "59:59")
+        #expect(clock(3600) == "1:00:00")
+        #expect(clock(3900) == "1:05:00")
+        #expect(clock(-3) == "0:00")
+    }
+}

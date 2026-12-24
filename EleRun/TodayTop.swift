@@ -92,7 +92,7 @@ struct TodayTop: View {
                                                                    tx: 7 * tan(14 * .pi / 180), ty: 0))
                         }
                     }.accessibilityHidden(true)
-                    Text(short ? "\(sessions.done) of \(sessions.planned)" : sessions.week)
+                    Text(short ? "\(sessions.done) of \(sessions.planned)" : sessions.week).fixedSize()
                     Image(systemName: "chevron.down").font(.caption2.bold()).accessibilityHidden(true)
                 }.minimumTapTarget()
             }.buttonStyle(.plain).accessibilityLabel("\(sessions.text) this week").accessibilityHint("Shows This week")
