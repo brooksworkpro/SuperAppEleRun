@@ -47,7 +47,10 @@ struct WatchWorkoutView: View {
             }
         }
         .background(Color.black)
-        .task { await manager.requestAccessIfNeeded() }
+        // Health access is for workouts, so it's asked once workouts are open here.
+        .task(id: OfflineRun.shared.subscribed) {
+            if OfflineRun.shared.subscribed { await manager.requestAccessIfNeeded() }
+        }
     }
 
     private var idle: some View { OfflineStartScreen() }

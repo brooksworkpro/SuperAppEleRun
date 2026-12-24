@@ -21,8 +21,9 @@ struct OfflineStartScreen: View {
                 } else {
                     Button("Quick workout") { quickStart = true }.tint(WatchTheme.ember)
                 }
-                TimelineView(.everyMinute) { clock in
-                    if !offline.blocked, let plan = offline.prepared, plan.isUsable(at: clock.date),
+                // Not the timeline's date: that's the start of the minute, before a plan sent just now.
+                TimelineView(.everyMinute) { _ in
+                    if !offline.blocked, let plan = offline.prepared, plan.isUsable(at: .now),
                        offline.allowed(plan) {
                         Text(plan.title).font(.headline)
                         Text("\(Int(plan.duration / 60)) min · \(plan.outdoor ? "Outdoor GPS" : "Indoor")")
