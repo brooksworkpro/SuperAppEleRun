@@ -21,6 +21,8 @@ final class BackgroundWorkoutSession: NSObject, HKWorkoutSessionDelegate, HKLive
     private var setup: Setup?
     private var started = false
     private var collecting = false
+    /// Whether this launch has opened a session. A new one replaces whatever was left behind.
+    private static var hasOpened = false
     var onFailure: (() -> Void)?
     var onHeartRate: ((HeartReading) -> Void)?
     /// A started session that collects heart rate.
@@ -55,6 +57,7 @@ final class BackgroundWorkoutSession: NSObject, HKWorkoutSessionDelegate, HKLive
                 builder.delegate = self
                 self.builder = builder
             }
+            Self.hasOpened = true
             self.session = session
             self.setup = setup
             session.prepare()
@@ -115,6 +118,18 @@ final class BackgroundWorkoutSession: NSObject, HKWorkoutSessionDelegate, HKLive
         self.collecting = false
         session?.end()
         if let builder { Task { await LiveHeartRate.close(builder, collecting: collecting, at: date) } }
+    }
+
+    /// iOS keeps the session of an app that was closed without ending it, and goes on showing a
+    /// workout in progress. Each launch ends what the last one left; nothing is saved. The
+    /// workout itself is EleRun's own checkpoint and opens a new session when it resumes.
+    static func endLeftover(health: HKHealthStore) async {
+        guard isAuthorized(health), !hasOpened,
+              let session = try? await health.recoverActiveWorkoutSession(),
+              !hasOpened, session.type == .primary else { return }
+        let builder = session.associatedWorkoutBuilder(), collecting = session.startDate != nil
+        session.end()
+        await LiveHeartRate.close(builder, collecting: collecting, at: .now)
     }
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState,

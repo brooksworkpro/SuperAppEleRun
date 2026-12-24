@@ -4,6 +4,7 @@ struct WorkoutFlowView: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.scenePhase) private var scenePhase
     @State private var kind: WorkoutKind = .walkRun
     @State private var review: WorkoutRecord?
     @State private var discard = false
@@ -15,6 +16,8 @@ struct WorkoutFlowView: View {
     @State private var optionsPresented = false
     @State private var discardAfterOptions = false
     @State private var keepScreening = false
+    /// The prepared session ended because EleRun left the screen.
+    @State private var preparesOnReturn = false
     private var matchingRepeatPlan: TrainingPlan? {
         guard let plan = repeatSource?.repeatPlan, plan.workoutKind == kind else { return nil }
         // A readiness concern stops interval sessions, repeats included.
@@ -69,6 +72,12 @@ struct WorkoutFlowView: View {
                     if store.state.activeSession == nil { store.runtime.prepareLiveSession(kind: kind) }
                 }
                 .onDisappear { if store.state.activeSession == nil { store.runtime.endPreparedLiveSession() } }
+                .onChange(of: scenePhase) { _, phase in
+                    // Nothing runs in the background before Start.
+                    guard store.state.activeSession == nil else { return }
+                    if phase == .background { preparesOnReturn = store.runtime.endPreparedLiveSession() }
+                    if phase == .active, preparesOnReturn { store.runtime.prepareLiveSession(kind: kind) }
+                }
                 .onChange(of: store.state.activeSession?.id) { _, _ in touchLocked = false }
         }.emberScreen()
     }

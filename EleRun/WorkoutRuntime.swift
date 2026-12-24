@@ -137,10 +137,12 @@ final class WorkoutRuntime {
         backgroundSession = background
     }
 
-    func endPreparedLiveSession() {
-        guard sessionID == nil else { return }
-        if #available(iOS 26, *), let background = backgroundSession as? BackgroundWorkoutSession { background.end() }
-        backgroundSession = nil
+    /// True when there was one to end.
+    @discardableResult
+    func endPreparedLiveSession() -> Bool {
+        guard sessionID == nil, backgroundSession != nil else { return false }
+        endPhoneSession()
+        return true
     }
 
     @available(iOS 26, *)

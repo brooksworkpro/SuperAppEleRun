@@ -10,6 +10,9 @@ struct EleRunApp: App {
         LegacyCloudCleanup.runIfNeeded()
         // Every launch: the Apple Watch app mirrors its workout session here.
         WatchWorkoutLink.shared.configure(health: EleRunStore.shared.health.store)
+        if #available(iOS 26, *) {
+            Task { await BackgroundWorkoutSession.endLeftover(health: EleRunStore.shared.health.store) }
+        }
         UIWindow.appearance().backgroundColor = .black
     }
     /// Saving runs in the background; ask iOS for time to finish it before suspending.
