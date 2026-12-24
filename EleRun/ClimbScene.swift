@@ -145,6 +145,12 @@ struct ClimbScene: View {
                     ClimbDimming(scroll: scroll, blurred: reduceMotion ? nil : blurred, lift: lift, scale: scale,
                                  x: x, window: geometry.size.width)
                 }
+                // In a window taller than the picture (iPhone apps on iPad) it ends above the bottom too.
+                let bottom = ClimbTrail.shared.space[1] * scale
+                if lift == 0, bottom < geometry.size.height {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 160 * scale).offset(y: bottom - 160 * scale)
+                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading).clipped()
         }

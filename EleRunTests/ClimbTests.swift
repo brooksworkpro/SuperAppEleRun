@@ -186,6 +186,10 @@ import Testing
                 == "Cardio age 54, 12 years above your age. Goal 42.")
         #expect(TodayReading.spokenAge(42, comparison: .init(cardioAge: 42, realAge: 42), isEstimate: true, goal: nil)
                 == "Cardio age 42, profile estimate, right at your age.")
+        // The scale stops at ≤25 and 75+, which cover every age beyond them.
+        func years(_ age: Double, _ real: Int) -> Int { CardioComparison(cardioAge: age, realAge: real).difference }
+        #expect(years(25, 20) == 0 && years(75, 80) == 0)
+        #expect(years(25, 30) == -5 && years(30, 20) == 10 && years(75, 60) == 15 && years(60, 80) == -20)
     }
 
     /// Digits only, with what shows of them centered on the summit at both ends of the range too.

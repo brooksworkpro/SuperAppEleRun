@@ -24,22 +24,20 @@ struct FirstRunResult: View {
     private var age: Double? { store.cardioAge.flatMap { $0.isFinite ? $0 : nil } }
     private var instant: Bool { reduceMotion || voiceOver }
     private var finalState: Bool { alreadyRevealed || instant || age == nil }
-    private var difference: Int { Int((age ?? Double(store.profile.age)).rounded()) - store.profile.age }
-    private var comparison: String {
-        CardioComparison(cardioAge: age ?? Double(store.profile.age), realAge: store.profile.age).text
-    }
+    private var difference: Int { store.cardioComparison?.difference ?? 0 }
+    private var comparison: String { store.cardioComparison?.text ?? "" }
     private var spoken: String {
         guard let age else { return "Cardio age unavailable. You're \(store.profile.age). Complete your profile for an estimate." }
         return "Cardio age \(FitnessScience.ageLabel(age)). You're \(store.profile.age). \(comparison)."
     }
     private var explanation: String {
         guard let age else { return "Check your waist and resting heart rate in Profile." }
-        if age <= 25 { return "Your heart and lungs are as fit as an average 25-year-old’s, or better." }
-        if age >= 75 { return "Your heart and lungs work like an average 75-year-old’s or older. Your plan starts gently and builds from here." }
-        let start = "Your heart and lungs work like an average \(Int(age.rounded()))-year-old’s."
-        if difference > 0 { return start + " Your plan is built to bring that number down." }
-        if difference == 0 { return start + " Your plan helps you get below it." }
-        return start + " Your plan helps you keep it there."
+        if age <= 25 { return "You’re about as fit as an average 25-year-old, or fitter." }
+        if age >= 75 { return "You’re about as fit as an average 75-year-old or older. Your plan starts gently and builds from here." }
+        let start = "You’re about as fit as an average \(Int(age.rounded()))-year-old."
+        if difference > 0 { return start + " Your plan aims to bring that number down." }
+        if difference == 0 { return start + " Your plan aims to get you below it." }
+        return start + " Your plan aims to keep it there."
     }
     /// The sunrise: the number starts behind the mountain and rises as it counts to the cardio age.
     private var scene: ClimbScene {
@@ -58,7 +56,7 @@ struct FirstRunResult: View {
         } panel: {
             VStack(spacing: Space.x16) {
                 headline.revealItem(visible: finalState || headlineVisible)
-                // “47-year-old’s” stays on one line.
+                // “47-year-old” stays on one line.
                 Text(explanation.replacingOccurrences(of: "-", with: "\u{2011}")).accessibilityLabel(explanation)
                     .font(RunType.subheadline).foregroundStyle(RunStyle.climbText).multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

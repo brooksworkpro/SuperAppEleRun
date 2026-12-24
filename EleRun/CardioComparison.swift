@@ -5,7 +5,12 @@ struct CardioComparison: Equatable {
     /// Whole years, as shown. Above their age is positive.
     let difference: Int
 
-    init(cardioAge: Double, realAge: Int) { difference = Int(cardioAge.rounded()) - realAge }
+    /// “≤25” and “75+” cover every age beyond them, so someone of 22 at ≤25, or of 80 at 75+, is
+    /// right at their age: the scale can't say how far they are from it.
+    init(cardioAge: Double, realAge: Int) {
+        let covered = cardioAge <= 25 && realAge < 25 || cardioAge >= 75 && realAge > 75
+        difference = covered ? 0 : Int(cardioAge.rounded()) - realAge
+    }
 
     var text: String {
         if difference == 0 { return "Right at your age" }

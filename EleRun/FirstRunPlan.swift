@@ -13,7 +13,8 @@ struct FirstRunPlan: View {
     @State private var loaded = false
     @State private var error: String?
     @AccessibilityFocusState private var errorFocused: Bool
-    private var younger: Bool { (store.cardioAge?.rounded() ?? Double(store.profile.age)) < Double(store.profile.age) }
+    /// Already under their age, or at the bottom of the scale: nothing left to lower.
+    private var keeps: Bool { (store.cardioComparison?.difference ?? 0) < 0 || (store.cardioAge ?? 75) <= 25 }
     private var nextDay: Date {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
@@ -42,7 +43,7 @@ struct FirstRunPlan: View {
         FirstRunPage {
             VStack(alignment: .leading, spacing: 24) {
                 HStack { FirstRunBackButton(action: back); Spacer() }
-                FirstRunHeading(title: younger ? "Your plan to keep it there" : "Your plan to lower it",
+                FirstRunHeading(title: keeps ? "Your plan to keep it there" : "Your plan to lower it",
                                 subtitle: "Pick days that fit your week. You can change anything later.")
                 schedule
                 choices
