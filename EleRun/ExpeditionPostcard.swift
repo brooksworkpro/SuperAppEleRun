@@ -19,7 +19,7 @@ struct ExpeditionPostcard: View {
                                startPoint: .top, endPoint: .bottom)
                     .frame(height: 88)
                 HStack(spacing: 6) {
-                    Image(systemName: "mountain.2.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(ember)
+                    SprintMark(height: 17)
                     Text("EleRun").font(.system(size: 20, weight: .heavy, design: .rounded)).italic()
                     Spacer()
                     small(String(format: "SUMMIT  %02d / %02d", peak.position, ExpeditionPeak.allCases.count))

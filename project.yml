@@ -104,11 +104,16 @@ targets:
         NSMotionUsageDescription: Motion enables optional workout auto-pause and resume
           and helps estimate distance during fitness-test GPS gaps. Carry your iPhone
           to detect movement.
-        NSHealthShareUsageDescription: EleRun uses the measurements and heart-rate
-          readings you share. You can keep individual fields manual.
+        NSHealthShareUsageDescription: EleRun reads your height, weight, waist, resting heart
+          rate, heart rate, VO₂ max and date of birth to estimate your cardio age and build your
+          plan. For example, your resting heart rate is part of the estimate. You can type
+          everything in by hand instead.
         NSHealthUpdateUsageDescription: Workout access supports locked-screen coaching
           and live heart rate. EleRun saves workouts, distance, routes and heart rate
           to Health only when you export.
+        # Save Image in the share sheet of the workout and summit cards.
+        NSPhotoLibraryAddUsageDescription: EleRun saves a workout or summit picture to your
+          photos when you choose Save Image.
         CFBundleURLTypes:
           - CFBundleURLName: EleRun Workout
             CFBundleURLSchemes: [elerun]
@@ -138,6 +143,7 @@ targets:
       - path: EleRunWidgets
       - path: WorkoutShared
       - path: WidgetShared
+      - path: WatchShared/SprintMark.swift # the logo beside the name on the Live Activity
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.rork.7j5j2p2uu7hr0fcg8wx53.widgets

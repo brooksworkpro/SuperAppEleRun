@@ -24,6 +24,7 @@
 - Plan previews call the unchanged TrainingEngine on a state copy with selected days/minutes/kind. saveFirstRunPlan commits only sorted profile.runDays, profile.sessionMinutes and preferences.preferredWorkout together, never saveProfile/Health opt-outs. Saved starter profile survives quitting on reveal/plan and never reopens first run.
 
 ## Signature and Colorway (dark only)
+- The logo is always the Sprint mark (`SprintMark.swift`, in `WatchShared` so the app, the watch app and the widgets share it). Never put an Apple symbol beside the EleRun name: Apple doesn't allow SF Symbols in logos.
 - The app always uses `.preferredColorScheme(.dark)` and pure-black launch/window/canvas backgrounds. You has no Appearance section. Retain `SavedState.appearance` and its legacy values for backups, but ignore them for rendering.
 - Ember is always owned/default and uses the Signature look. Other owned Sunrise/Ocean/Forest/Midnight Gold/Rose/Twilight selections use the single-hue Colorway look. Resolve the saved theme against the existing RunnerVault ownership, falling back visually to Ember without rewriting the saved selection. Do not change unlock/ownership/customizer rules or add debug unlocks. Palette observation updates the entire interface live.
 

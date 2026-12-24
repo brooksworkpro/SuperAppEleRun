@@ -59,7 +59,7 @@ struct ClimbPostcard: View {
             ], startPoint: .top, endPoint: .bottom)
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
-                    Image(systemName: "mountain.2.fill").font(.system(size: 20, weight: .bold)).foregroundStyle(ember)
+                    SprintMark(height: 18)
                     Text("EleRun").font(.system(size: 21, weight: .heavy, design: .rounded)).italic()
                     Spacer()
                     label(range.name, size: 10)

@@ -21,7 +21,10 @@ struct EleRunLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("EleRun", systemImage: "figure.run").foregroundStyle(orange)
+                    HStack(spacing: 6) {
+                        SprintMark(height: 14)
+                        Text("EleRun").foregroundStyle(orange)
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) { ActivityClock(state: context.state).font(.title3.monospacedDigit()) }
                 DynamicIslandExpandedRegion(.center) { Text(context.isStale ? "Open EleRun for latest phase" : context.state.phase).font(.headline) }
@@ -50,7 +53,10 @@ private struct WorkoutLockScreen: View {
     var body: some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Label("ELERUN", systemImage: "figure.run").font(.caption.bold()).foregroundStyle(.orange)
+                HStack(spacing: 5) {
+                    SprintMark(height: 11)
+                    Text("ELERUN").font(.caption.bold()).foregroundStyle(.orange)
+                }
                 Text(context.isStale ? "Open EleRun for latest phase" : context.state.autoPaused ? "Auto-paused" : context.state.phase)
                     .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 HStack {

@@ -5,12 +5,15 @@ struct OfflineStartScreen: View {
     @Environment(\.scenePhase) private var phase
     @State private var quickStart = false
     @State private var history = false
+    @ScaledMetric(relativeTo: .headline) private var markHeight = 15
 
     var body: some View {
         ScrollView {
             VStack(spacing: 7) {
-                Label("EleRun", systemImage: "mountain.2.fill")
-                    .font(.headline).foregroundStyle(WatchTheme.emberText)
+                HStack(spacing: 6) {
+                    SprintMark(height: markHeight)
+                    Text("EleRun").font(.headline).foregroundStyle(WatchTheme.emberText)
+                }
                 if offline.blocked {
                     Text("Review your active workout or readiness on iPhone.").font(.footnote)
                 } else {
