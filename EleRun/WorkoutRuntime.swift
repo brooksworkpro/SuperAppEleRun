@@ -469,7 +469,9 @@ final class WorkoutRuntime {
 
     private func updateActivity(force: Bool) async {
         guard let journal, let session = journal.state.activeSession, session.id == sessionID else { return }
-        let distance = session.options?.mode == .outdoor ? journal.preferences.units.distance(distanceMeters / 1000) : "Indoor · manual distance"
+        let distance = session.options?.mode == .outdoor
+            ? WorkoutDistanceReading(kilometers: distanceMeters / 1000, units: journal.preferences.units).text
+            : "Indoor · manual distance"
         await activity.synchronize(session, distance: distance, force: force)
     }
 

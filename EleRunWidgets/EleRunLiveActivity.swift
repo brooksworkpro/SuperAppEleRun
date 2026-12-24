@@ -12,6 +12,7 @@ struct EleRunWidgets: WidgetBundle {
 
 struct EleRunLiveActivity: Widget {
     private let orange = Color(red: 1, green: 0.353, blue: 0.122)
+    private static let cornerRoom: CGFloat = 8
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WorkoutActivityAttributes.self) { context in
             WorkoutLockScreen(context: context)
@@ -26,7 +27,12 @@ struct EleRunLiveActivity: Widget {
                         Text("EleRun").foregroundStyle(orange)
                     }
                 }
-                DynamicIslandExpandedRegion(.trailing) { ActivityClock(state: context.state).font(.title3.monospacedDigit()) }
+                // The running clock fills its space; without this it stands beside the phase name.
+                // The padding keeps the last digit clear of the rounded corner.
+                DynamicIslandExpandedRegion(.trailing) {
+                    ActivityClock(state: context.state).font(.title3.monospacedDigit())
+                        .multilineTextAlignment(.trailing).padding(.trailing, Self.cornerRoom)
+                }
                 DynamicIslandExpandedRegion(.center) { Text(context.isStale ? "Open EleRun for latest phase" : context.state.phase).font(.headline) }
                 DynamicIslandExpandedRegion(.bottom) {
                     HStack {
@@ -38,7 +44,7 @@ struct EleRunLiveActivity: Widget {
             } compactLeading: {
                 Image(systemName: context.state.paused ? "pause.fill" : "figure.run").foregroundStyle(orange)
             } compactTrailing: {
-                ActivityClock(state: context.state).monospacedDigit().frame(maxWidth: 60)
+                if #available(iOS 27, *) { RoomyClock(state: context.state) } else { CompactClock(state: context.state) }
             } minimal: {
                 Image(systemName: context.state.paused ? "pause.fill" : "figure.run").foregroundStyle(orange)
             }
@@ -49,7 +55,12 @@ struct EleRunLiveActivity: Widget {
 }
 
 private struct WorkoutLockScreen: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let context: ActivityViewContext<WorkoutActivityAttributes>
+    /// Large text puts the distance under the clock: "Indoor · manual distance" would cover it.
+    private var numbers: AnyLayout {
+        typeSize >= .xLarge ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout())
+    }
     var body: some View {
         HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
@@ -59,7 +70,7 @@ private struct WorkoutLockScreen: View {
                 }
                 Text(context.isStale ? "Open EleRun for latest phase" : context.state.autoPaused ? "Auto-paused" : context.state.phase)
                     .font(.headline).lineLimit(1).minimumScaleFactor(0.7)
-                HStack {
+                numbers {
                     ActivityClock(state: context.state).font(.title2.monospacedDigit())
                         .lineLimit(1).minimumScaleFactor(0.7)
                     // The running clock takes all the width it's offered, so the distance goes first.
@@ -81,6 +92,24 @@ private struct ActivityClock: View {
         } else {
             Text(timerInterval: state.clockStart...max(state.clockStart, state.clockEnd), countsDown: false)
         }
+    }
+}
+
+private struct CompactClock: View {
+    let state: WorkoutActivityAttributes.ContentState
+    var body: some View {
+        ActivityClock(state: state).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: 60)
+    }
+}
+
+/// iPhone Duo, landscape, and iPhone 18 Pro beside another activity have no room for a clock: it
+/// would be cut off, so the running figure stands alone.
+@available(iOS 27, *)
+private struct RoomyClock: View {
+    @Environment(\.isDynamicIslandLimitedInWidth) private var limited
+    let state: WorkoutActivityAttributes.ContentState
+    var body: some View {
+        if !limited { CompactClock(state: state) }
     }
 }
 

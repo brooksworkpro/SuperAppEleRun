@@ -6,6 +6,8 @@ struct WorkoutDistanceReading {
     let unit: String
     let alternate: String?
     let full: String
+    /// On one line, for the Lock Screen: the same number as the workout screen.
+    var text: String { "\(value) \(unit)" }
 
     init(kilometers: Double?, units: RunUnits) {
         full = units.completedDistance(kilometers)

@@ -437,4 +437,15 @@ import Testing
         #expect(clock(3900) == "1:05:00")
         #expect(clock(-3) == "0:00")
     }
+
+    /// The Lock Screen shows the distance as the workout screen does, not rounded to whole miles.
+    @Test func distanceReadsLikeTheWorkoutScreen() {
+        func text(_ meters: Double, _ units: RunUnits) -> String {
+            WorkoutDistanceReading(kilometers: meters / 1000, units: units).text
+        }
+        #expect(text(0, .imperial) == "0.0 mi")
+        #expect(text(60, .imperial) == "<0.1 mi")
+        #expect(text(2414, .imperial) == "1.5 mi")
+        #expect(text(2414, .metric) == "2.4 km")
+    }
 }
