@@ -9,7 +9,7 @@ settings:
     PRODUCT_NAME: EleRun
     SWIFT_VERSION: 6.0
     MARKETING_VERSION: 1.2.0
-    CURRENT_PROJECT_VERSION: 28
+    CURRENT_PROJECT_VERSION: 29
     CODE_SIGN_STYLE: Automatic
     DEVELOPMENT_TEAM: DXUVM4ZPS6
     # Set here because the watch target makes the project multi-platform (XcodeGen then
