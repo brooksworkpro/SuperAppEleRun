@@ -133,4 +133,17 @@ import Testing
         #expect(local.hasSuffix(".local"))
         #expect(OfflineRecording.deliveryID(local, to: p.owner) == nil)
     }
+
+    /// iOS deletes the watch app's folder with the app, so a reinstalled one is told everything again.
+    @Test @MainActor static func reinstalledWatchAppGetsANewMark() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = try #require(WatchWorkoutLink.installMark(in: folder))
+        #expect(WatchWorkoutLink.installMark(in: folder) == first)
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        #expect(try #require(WatchWorkoutLink.installMark(in: folder)) != first)
+        #expect(WatchWorkoutLink.installMark(in: nil) == nil)
+    }
 }

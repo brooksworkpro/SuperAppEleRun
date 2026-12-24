@@ -137,6 +137,17 @@ extension WatchWorkoutLink {
         }
     }
 
+    /// iOS only sends news that changed, and a reinstalled watch app starts with none. iOS deletes
+    /// this folder together with the watch app, so the mark changes and everything is sent again.
+    static func installMark(in folder: URL?) -> String? {
+        guard let folder else { return nil }
+        let file = folder.appending(path: "install")
+        if let mark = try? String(contentsOf: file, encoding: .utf8) { return mark }
+        let mark = UUID().uuidString
+        try? mark.write(to: file, atomically: true, encoding: .utf8)
+        return mark
+    }
+
     @discardableResult
     func applyWatchPolicy(_ store: EleRunStore) -> Bool {
         // Saved data that couldn’t be read may hold the workout, so don’t call the iPhone idle then.
@@ -152,6 +163,7 @@ extension WatchWorkoutLink {
         ]
         context["cancelledThrough"] = defaults.object(forKey: Self.cancelledKey) as? Date
         context[WatchLink.subscribedUntil] = SubscriptionStore.shared.record?.watchAccessEnds
+        context["install"] = Self.installMark(in: WCSession.default.watchDirectoryURL)
         if !store.needsProfileSetup, !store.state.isDemo, store.preferences.healthRequested != false {
             let owner = defaults.string(forKey: Self.ownerKey) ?? UUID().uuidString
             defaults.set(owner, forKey: Self.ownerKey)
