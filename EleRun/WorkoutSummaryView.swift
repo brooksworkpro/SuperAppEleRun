@@ -111,6 +111,8 @@ struct WorkoutSummaryView: View {
                     }
                 }
                 .frame(height: 320)
+                // The map ignores touches so it can't pan here; the whole picture still opens it.
+                .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel("Expand workout route")
     }
 

@@ -33,7 +33,10 @@ struct ProgressAgeChart: View {
                     .foregroundStyle(RunStyle.orange).symbolSize(point.id == points.last?.id ? 65 : 30)
             }
             latestAndNext
-        }.chartXScale(domain: start...next).chartYScale(domain: lowerBound...upperBound)
+        }
+            // The next check's “?” stays inside the graph, clear of the ages beside it.
+            .chartXScale(domain: start...next, range: .plotDimension(startPadding: 0, endPadding: 14))
+            .chartYScale(domain: lowerBound...upperBound)
             .chartXAxis { AxisMarks(preset: .aligned, values: monthTicks) { value in
                 AxisValueLabel(anchor: value.index == monthTicks.count - 1 ? .topTrailing : .top, collisionResolution: .disabled) {
                     if let date = value.as(Date.self) {
@@ -51,8 +54,7 @@ struct ProgressAgeChart: View {
             .accessibilityRepresentation { Text(accessibilitySummary) }
     }
     @ChartContentBuilder private var goalBand: some ChartContent {
-        RectangleMark(xStart: .value("Start", start), xEnd: .value("End", next),
-                      yStart: .value("Lower", lowerBound), yEnd: .value("Your age", Double(store.profile.age)))
+        RectangleMark(yStart: .value("Lower", lowerBound), yEnd: .value("Your age", Double(store.profile.age)))
             .foregroundStyle(RunStyle.goal.opacity(0.10))
         RuleMark(y: .value("Your age", store.profile.age)).foregroundStyle(RunStyle.goal.opacity(0.7))
             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))

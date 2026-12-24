@@ -91,9 +91,12 @@ struct CoachFocusPicker: View {
     @Binding var focus: CoachFocus
     var body: some View {
         VStack(alignment: .leading, spacing: Space.x4) {
-            Picker("Coaching focus", selection: $focus) {
-                ForEach(CoachFocus.allCases, id: \.self) { Text($0.title).tag($0) }
-            }.pickerStyle(.menu).accessibilityIdentifier("coach.focus")
+            // A menu picker drops its label outside a form.
+            LabeledContent("Coaching focus") {
+                Picker("Coaching focus", selection: $focus) {
+                    ForEach(CoachFocus.allCases, id: \.self) { Text($0.title).tag($0) }
+                }.pickerStyle(.menu).labelsHidden().accessibilityIdentifier("coach.focus")
+            }
             Text(focus.detail).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
         }
     }

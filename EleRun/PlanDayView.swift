@@ -21,7 +21,7 @@ struct PlanDayView: View {
                 } else {
                     Text("Keep a conversational pace.").font(.subheadline).foregroundStyle(RunStyle.primaryText)
                 }
-            }.padding(20).padding(.bottom, 12)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(20).padding(.bottom, 12)
                 .background(alignment: .top) { AmbientGlow() }
         }.emberScreen()
             .navigationTitle("").navigationBarTitleDisplayMode(.inline)
