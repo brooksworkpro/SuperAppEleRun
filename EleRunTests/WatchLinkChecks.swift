@@ -133,6 +133,16 @@ enum WatchLinkChecks {
     }
 
     /// EleRun closed on iPhone during a workout and opened again: the same watch session, a new link.
+    /// The iPhone's answer reaches the watch on WatchConnectivity's own queue, never the main one.
+    @Test @MainActor static func answersFromABackgroundQueueReachTheMainActor() async throws {
+        let end = try #require(WatchLink.encode(.end))
+        let message = await withCheckedContinuation { continuation in
+            let answer = WatchLink.answer { continuation.resume(returning: $0) }
+            DispatchQueue.global().async { answer(Data()); answer(end) }
+        }
+        #expect(message == .end, "An unreadable answer is ignored")
+    }
+
     @Test static func aReopenedIPhoneTakesOverTheScreen() {
         var screen = WatchLink.Screen(startedAt: start)
         var before = status()

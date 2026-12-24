@@ -195,6 +195,15 @@ enum WatchLink {
         return envelope.message
     }
 
+    /// WatchConnectivity answers on its own queue. A closure written inside main-actor code would
+    /// close the app there, so the answer is read here and then taken to the main actor.
+    static func answer(_ received: @escaping @MainActor @Sendable (Message) -> Void) -> @Sendable (Data) -> Void {
+        { reply in
+            guard let message = decode(reply) else { return }
+            Task { @MainActor in received(message) }
+        }
+    }
+
     enum Tap: Equatable, Sendable {
         case none
         /// Every phase switch.

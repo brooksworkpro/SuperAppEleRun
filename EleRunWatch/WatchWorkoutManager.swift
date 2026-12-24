@@ -134,13 +134,10 @@ final class WatchWorkoutManager: NSObject {
         guard WCSession.isSupported() else { return }
         let link = WCSession.default
         guard link.activationState == .activated, link.isReachable else { return }
-        link.sendMessageData(data, replyHandler: { [weak self] reply in
-            guard let message = WatchLink.decode(reply) else { return }
-            Task { @MainActor in
-                guard let self, self.session === session, !self.independent else { return }
-                self.received(message, backup: true)
-            }
-        }, errorHandler: { _ in
+        link.sendMessageData(data, replyHandler: WatchLink.answer { [weak self] message in
+            guard let self, self.session === session, !self.independent else { return }
+            self.received(message, backup: true)
+        }, errorHandler: { @Sendable _ in
             // Recheck on the next scheduled request, without creating a second workout.
         })
     }
