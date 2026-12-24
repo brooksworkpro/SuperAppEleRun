@@ -2,6 +2,10 @@ import CoreLocation
 import Foundation
 import Observation
 
+/// iOS 17 only has the old name, which the current SDK marks as deprecated everywhere.
+private protocol StationaryBeforeiOS18 { var isStationary: Bool { get } }
+extension CLLocationUpdate: StationaryBeforeiOS18 {}
+
 @MainActor @Observable
 final class WorkoutGPS {
     var status = "GPS starts with your outdoor workout"
@@ -55,7 +59,7 @@ final class WorkoutGPS {
                             continue
                         }
                     }
-                    let still = if #available(iOS 18, *) { update.stationary } else { update.isStationary }
+                    let still = if #available(iOS 18, *) { update.stationary } else { (update as any StationaryBeforeiOS18).isStationary }
                     guard let location = update.location,
                           location.horizontalAccuracy >= 0, location.horizontalAccuracy <= 35,
                           abs(location.timestamp.timeIntervalSinceNow) <= 10 else {
