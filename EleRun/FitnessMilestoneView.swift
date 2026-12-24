@@ -18,8 +18,9 @@ struct FitnessProgressCard: View {
             }
             Text(progress.detail).font(.caption).foregroundStyle(.secondary)
             if store.fitnessResults.isEmpty {
-                Button(store.isProfileEstimate ? "Update profile estimate" : "Complete profile for an estimate") { showProfile = true }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(.primary).frame(minHeight: 44)
+                Button { showProfile = true } label: {
+                    Text(store.isProfileEstimate ? "Update profile estimate" : "Complete profile for an estimate").minimumTapTarget()
+                }.font(.subheadline.weight(.semibold)).foregroundStyle(.primary).frame(minHeight: 44)
             }
             if !store.state.isDemo, let pending = store.state.fitnessJourney?.pending {
                 Button { milestone = pending } label: {

@@ -113,7 +113,7 @@ struct ActivityHistoryCard: View {
                     Text("Activity").font(RunType.headline)
                     Spacer(minLength: Space.x8)
                     if index != last {
-                        Button("This week") { select(last) }
+                        Button { select(last) } label: { Text("This week").minimumTapTarget() }
                             .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
                     } else {
                         Text("12 weeks").font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)

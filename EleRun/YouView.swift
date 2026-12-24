@@ -68,7 +68,7 @@ struct YouView: View {
             Text("You").font(.largeTitle.bold())
             Spacer()
             if store.state.isDemo {
-                Button("Set up profile") { sheet = .fresh }
+                Button { sheet = .fresh } label: { Text("Set up profile").minimumTapTarget() }
                     .font(RunType.footnote).foregroundStyle(RunStyle.accentText).frame(minHeight: 44)
             }
         }

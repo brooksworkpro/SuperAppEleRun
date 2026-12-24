@@ -13,7 +13,7 @@ struct CardioAgeCard: View {
                 HStack {
                     Text("Cardio age").font(RunType.headline).accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button("Change goal") { open(.goal) }
+                    Button { open(.goal) } label: { Text("Change goal").minimumTapTarget() }
                         .font(RunType.footnote).foregroundStyle(RunStyle.onGlass(RunStyle.accentText))
                         .frame(minHeight: 44).accessibilityIdentifier("cardio.changeGoal")
                 }

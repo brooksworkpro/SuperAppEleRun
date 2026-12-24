@@ -107,6 +107,7 @@ struct WorkoutEditor: View {
             HStack {
                 TextField("Optional", text: $draft.distance).keyboardType(.decimalPad)
                     .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                    .accessibilityLabel("Edit distance")
                     .accessibilityIdentifier("workout.distanceInput")
                     .formFieldError(draft.distanceValidation, value: draft.distance)
                 Text(draft.units.distanceSymbol).foregroundStyle(.secondary)

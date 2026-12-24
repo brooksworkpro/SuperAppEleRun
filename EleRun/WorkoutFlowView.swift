@@ -173,7 +173,7 @@ struct WorkoutFlowView: View {
                         CoachNote(moment: .ghost)
                         Text("Start at the same place and follow the same direction. The time gap appears after \(store.preferences.units.courseDistance(0.035)) when both routes match.")
                     }
-                    Button("Remove Ghost") { self.ghost = nil }.frame(minHeight: 44)
+                    Button { self.ghost = nil } label: { Text("Remove Ghost").minimumTapTarget() }.frame(minHeight: 44)
                 }.font(RunType.subheadline).emberCard()
             }
             recordingOptions
@@ -245,8 +245,8 @@ struct WorkoutFlowView: View {
             if #available(iOS 26, *) {
                 LiveWorkoutAccessPrompt(mode: options.mode)
             } else if options.mode == .indoor {
-                Button("Allow locked-screen coaching (optional)") {
-                    Task { await store.runtime.prepareBackgroundCoaching() }
+                Button { Task { await store.runtime.prepareBackgroundCoaching() } } label: {
+                    Text("Allow locked-screen coaching (optional)").minimumTapTarget()
                 }.font(.subheadline)
                 Text("You can start without this. Keep the app open if needed.")
                     .font(.caption).foregroundStyle(.secondary)
