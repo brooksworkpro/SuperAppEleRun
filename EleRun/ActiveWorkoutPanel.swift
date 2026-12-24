@@ -59,11 +59,13 @@ struct ActiveWorkoutPanel: View {
                 Text(session.autoPaused == true ? "Auto-paused" : "Paused")
             }
             if session.options?.mode == .outdoor, !runtime.gps.hasFix {
-                Label(runtime.gps.status(units: journal.preferences.units), systemImage: "location")
-                if runtime.gps.denied {
+                let needsSettings = runtime.gps.denied || !runtime.gps.hasPreciseLocation
+                Label(session.isPaused && !needsSettings ? "GPS distance paused"
+                      : runtime.gps.status(units: journal.preferences.units), systemImage: "location")
+                if needsSettings {
                     Button("Open iPhone Settings") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-                    }
+                    }.foregroundStyle(RunStyle.accentText).minimumTapTarget()
                 }
             }
             if let message = runtime.activityMessage { Text(message) }

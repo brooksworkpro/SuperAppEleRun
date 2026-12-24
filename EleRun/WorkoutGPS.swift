@@ -29,6 +29,18 @@ final class WorkoutGPS {
 
     var denied: Bool { manager.authorizationStatus == .denied || manager.authorizationStatus == .restricted }
 
+    /// GPS that had no permission can start once the person allows it in Settings.
+    static func canStart(afterRefusal refused: Bool, now status: CLAuthorizationStatus) -> Bool {
+        refused && status != .denied && status != .restricted
+    }
+
+    /// Called every second of an outdoor workout, so coming back from Settings is enough.
+    func startIfAllowedNow() {
+        guard Self.canStart(afterRefusal: needsLocationSettings, now: manager.authorizationStatus) else { return }
+        stop()
+        start()
+    }
+
     func start(recordInBackground: Bool = true) {
         guard task == nil else { return }
         failed = false
@@ -65,7 +77,8 @@ final class WorkoutGPS {
                           abs(location.timestamp.timeIntervalSinceNow) <= 10 else {
                         if still, let onStandstill = self.onStandstill { onStandstill(); continue }
                         self.hasFix = false
-                        self.status = "Weak GPS · distance may be incomplete; timer continues"
+                        self.status = self.hasPreciseLocation ? "Weak GPS · distance may be incomplete; timer continues"
+                            : "Precise Location is off · timer continues, add distance later"
                         self.onGap?()
                         continue
                     }

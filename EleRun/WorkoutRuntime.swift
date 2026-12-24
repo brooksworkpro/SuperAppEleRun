@@ -351,6 +351,7 @@ final class WorkoutRuntime {
         let elapsed = session.elapsed(at: .now)
         if let reading = currentHR, Date.now.timeIntervalSince(reading.date) > 60 { currentHR = nil }
         if !session.isPaused {
+            if session.options?.mode == .outdoor { gps.startIfAllowedNow() }
             if elapsed >= session.totalSeconds {
                 if !ended {
                     ended = true

@@ -69,6 +69,15 @@ enum RouteSignalTests {
         #expect(walk.capture.gaps == 1)
     }
 
+    /// Location refused before the workout, then allowed in Settings: GPS starts without a pause and resume.
+    @Test static func gpsStartsOnceLocationIsAllowed() {
+        #expect(WorkoutGPS.canStart(afterRefusal: true, now: .authorizedWhenInUse))
+        #expect(WorkoutGPS.canStart(afterRefusal: true, now: .notDetermined), "Ask Next Time asks again")
+        #expect(!WorkoutGPS.canStart(afterRefusal: true, now: .denied))
+        #expect(!WorkoutGPS.canStart(afterRefusal: true, now: .restricted))
+        #expect(!WorkoutGPS.canStart(afterRefusal: false, now: .authorizedWhenInUse), "Running GPS is left alone")
+    }
+
     /// iOS reports a still phone once, then sends nothing until it moves again.
     @Test static func silenceWhileThePhoneIsStillIsNotLostGPS() {
         var walk = Walk()
