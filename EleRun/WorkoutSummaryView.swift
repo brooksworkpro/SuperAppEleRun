@@ -36,7 +36,8 @@ struct WorkoutSummaryView: View {
     private var hasRoute: Bool { capture.map { $0.mode == .outdoor && $0.points.count > 1 } ?? false }
 
     var body: some View {
-        Group {
+        // A stack keeps its sheets while empty, so deleting the workout from the editor can close it.
+        ZStack {
             if let workout { summary(workout) }
         }
         .navigationTitle("").navigationBarTitleDisplayMode(.inline)
