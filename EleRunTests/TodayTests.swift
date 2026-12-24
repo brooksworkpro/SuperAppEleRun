@@ -214,4 +214,16 @@ import Testing
         #expect(CheckSkips.leads(skips, due: day(35), now: day(36)))
         #expect(CheckSkips.skipping(skips, due: day(35), now: day(36)).count == 1)
     }
+
+    // MARK: Units
+
+    @Test(arguments: [("en_US", RunUnits.imperial), ("en_GB", .metric), ("en_CA", .metric), ("en_AU", .metric),
+                      ("en_NZ", .metric), ("en_SG", .metric)])
+    static func newProfilesStartInTheRegionsUnits(_ region: (id: String, units: RunUnits)) {
+        let locale = Locale(identifier: region.id)
+        #expect(RunnerPreferences.unsaved(isNew: true, locale: locale).units == region.units)
+        // A profile from before units were saved keeps miles and pounds anywhere.
+        #expect(RunnerPreferences.unsaved(isNew: false, locale: locale) == RunnerPreferences())
+        #expect(RunnerPreferences().units == .imperial)
+    }
 }

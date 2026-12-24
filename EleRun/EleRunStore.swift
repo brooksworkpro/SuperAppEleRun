@@ -689,7 +689,7 @@ final class EleRunStore {
         next.profile = savedProfile
         if startFresh {
             next.appearance = state.appearance
-            var initialPreferences = state.preferences ?? RunnerPreferences()
+            var initialPreferences = preferences
             initialPreferences.expeditionMeasure = .time
             initialPreferences.healthPreferredFields?.removeAll { $0 == HealthBirthDate.preferenceKey }
             if let startingWorkout { initialPreferences.preferredWorkout = startingWorkout }

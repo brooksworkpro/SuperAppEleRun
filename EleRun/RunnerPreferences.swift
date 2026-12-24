@@ -12,6 +12,10 @@ enum RunUnits: String, Codable, CaseIterable, Identifiable {
     var weightScale: Double { self == .imperial ? 1 / 0.45359237 : 1 }
     var waistScale: Double { self == .imperial ? 1 : 2.54 }
     var elevationScale: Double { self == .imperial ? 1 / 0.3048 : 1 }
+    /// What the region uses, by the same rule as the watch.
+    static func regional(_ locale: Locale = .current) -> RunUnits {
+        locale.measurementSystem == .us ? .imperial : .metric
+    }
     func distanceValue(_ km: Double) -> Double { km * 1000 / metersPerDistance }
     func distance(_ km: Double) -> String {
         let value = distanceValue(km)
@@ -91,6 +95,14 @@ struct RunnerPreferences: Codable, Equatable {
     var intervalScreening: IntervalScreening?
     /// Hides the heart rate target in interval efforts; missing means off.
     var medicationAffectsHeartRate: Bool?
+
+    /// Before anything is saved: setup and the sample start in the region's units. A profile
+    /// from before units were saved keeps miles and pounds.
+    static func unsaved(isNew: Bool, locale: Locale = .current) -> RunnerPreferences {
+        var preferences = RunnerPreferences()
+        if isNew { preferences.units = .regional(locale) }
+        return preferences
+    }
 }
 
 extension WorkoutKind {
@@ -105,7 +117,7 @@ extension WorkoutKind {
 }
 
 extension EleRunStore {
-    var preferences: RunnerPreferences { state.preferences ?? RunnerPreferences() }
+    var preferences: RunnerPreferences { state.preferences ?? .unsaved(isNew: state.isDemo) }
     var runDays: [Int] { profile.runDays ?? [2, 4, 6] }
     var sessionMinutes: Int { profile.sessionMinutes ?? 20 }
     var preferredWorkout: WorkoutKind {
