@@ -37,23 +37,12 @@ struct ExpeditionRouteCard: View {
                 }
             }
             ForEach(stops) { stop in
-                Button {
-                    if let id = stop.crossing?.id { open(id) }
-                } label: {
-                    HStack(spacing: Space.x12) {
-                        Image(systemName: stop.stage.symbol).dynamicTypeSize(...DynamicTypeSize.xLarge)
-                            .foregroundStyle(stop.crossing == nil ? RunStyle.secondaryText : RunStyle.positiveText)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(stop.stage.name).font(RunType.headline)
-                            let target = progress.measure.format(stop.target, units: store.preferences.units)
-                            let date = stop.crossing.map { " · " + $0.date.formatted(date: .abbreviated, time: .omitted) } ?? ""
-                            Text(target + date).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
-                        }
-                        Spacer(minLength: 0)
-                        if stop.crossing != nil { Image(systemName: "chevron.forward").font(.footnote) }
-                    }.contentShape(Rectangle()).frame(minHeight: 44)
-                }.buttonStyle(.plain).disabled(stop.crossing == nil)
+                if let id = stop.crossing?.id {
+                    Button { open(id) } label: { row(stop) }.buttonStyle(.plain)
+                } else {
+                    // Text, not a disabled button: those are dimmed too far to read.
+                    row(stop).accessibilityElement(children: .combine)
+                }
             }
             Text(progress.measure == .time
                  ? "Each camp marks a quarter of this leg. Times add up across recorded workouts."
@@ -61,6 +50,24 @@ struct ExpeditionRouteCard: View {
                 .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
         }.emberCard()
+    }
+
+    private func row(_ stop: ExpeditionStop) -> some View {
+        let reached = stop.crossing != nil
+        let target = progress.measure.format(stop.target, units: store.preferences.units)
+        let date = stop.crossing.map { " · " + $0.date.formatted(date: .abbreviated, time: .omitted) } ?? ""
+        return HStack(spacing: Space.x12) {
+            Image(systemName: stop.stage.symbol).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                .foregroundStyle(reached ? RunStyle.positiveText : RunStyle.secondaryText)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(stop.stage.name).font(RunType.headline)
+                    .foregroundStyle(reached ? RunStyle.primaryText : RunStyle.secondaryText)
+                Text(target + date).font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
+            }
+            Spacer(minLength: 0)
+            if reached { Image(systemName: "chevron.forward").font(.footnote) }
+        }.contentShape(Rectangle()).frame(minHeight: 44)
     }
 
     private func guidance(_ stage: ExpeditionStop.Stage, measure: ExpeditionMeasure) -> String {
@@ -132,7 +139,7 @@ struct ExpeditionCabinet: View {
                                 Label(lamp == item ? "In use" : crossing == nil ? "Locked" : "Use light",
                                       systemImage: lamp == item ? "checkmark.circle.fill" : "flashlight.on.fill")
                                     .font(RunType.footnote)
-                                    .foregroundStyle(crossing == nil ? RunStyle.secondaryText : Color(hex: item.lampColor))
+                                    .foregroundStyle(crossing == nil ? RunStyle.primaryText : Color(hex: item.lampColor))
                             }
                             .frame(maxWidth: .infinity).emberCard(padding: Space.x12, accentTop: lamp == item)
                         }.buttonStyle(.plain).disabled(crossing == nil)

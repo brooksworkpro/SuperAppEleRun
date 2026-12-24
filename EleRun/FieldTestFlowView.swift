@@ -154,7 +154,7 @@ struct FieldTestFlowView: View {
                 .accessibilityIdentifier("fitnessTest.liveDistance")
             Text(kind == .cooper ? "Recorded distance" : "Recorded distance · goal 1 mile")
                 .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
-        }.emberCard()
+        }.frame(maxWidth: .infinity).emberCard()
     }
     private var liveDistanceLabel: String {
         let units = store.preferences.units

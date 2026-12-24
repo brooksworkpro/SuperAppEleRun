@@ -2,13 +2,13 @@ import SwiftUI
 
 struct WorkoutSettingsView: View {
     @Environment(EleRunStore.self) private var journal
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var pendingLevel: JogLevel?
     var body: some View {
         Form {
             Section("Recording") {
-                Picker("Default workout", selection: option(\.mode).selectionFeedback()) {
-                    ForEach(RecordingMode.allCases) { Text($0.rawValue).tag($0) }
-                }
+                // A menu shortens "Outdoor GPS" in the largest text sizes; a list of both choices wraps.
+                if typeSize.isAccessibilitySize { modePicker.pickerStyle(.inline) } else { modePicker }
                 Text("Outdoor uses GPS. Indoor uses a timer; enter distance afterward.")
                     .font(.caption).foregroundStyle(.secondary)
                 if journal.workoutOptions.mode == .outdoor {
@@ -32,6 +32,11 @@ struct WorkoutSettingsView: View {
             }.emberSection()
         }.emberList().navigationTitle("Workout & coaching").navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
+    }
+    private var modePicker: some View {
+        Picker("Default workout", selection: option(\.mode).selectionFeedback()) {
+            ForEach(RecordingMode.allCases) { Text($0.rawValue).tag($0) }
+        }
     }
     private var heartRateSection: some View {
         Section("Heart rate") {

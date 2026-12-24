@@ -77,7 +77,7 @@ struct FieldTestReviewView: View {
                     .formFieldError(validation?.hasPrefix("Enter your heart") == true ? validation : nil, value: pulseValue)
                     .onSubmit(applyResult)
                 Text("bpm").foregroundStyle(.secondary)
-            }
+            }.alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             if let liveSample {
                 Text("\(liveSample.sourceTitle)\(pulseEdited ? " suggestion" : "") · \(liveSample.reading.date.formatted(date: .omitted, time: .standard))")
                     .font(.caption).foregroundStyle(.secondary)
@@ -102,6 +102,7 @@ struct FieldTestReviewView: View {
         Section {
             Button("Show result", action: applyResult).buttonStyle(PrimaryButtonStyle())
                 .accessibilityIdentifier("fitnessTest.calculate")
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             if let validation { FormErrorMessage(message: validation, attempt: validationAttempt, font: .footnote) }
         }
     }

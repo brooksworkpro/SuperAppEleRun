@@ -9,12 +9,12 @@ struct TierScreen: View {
             VStack(alignment: .leading, spacing: 24) {
                 hero
                 Text("Moving time or distance.").font(.title2.bold())
-                Text("Walks and runs count. Tiers use saved moving time or entered distance.")
+                Text("Walks and runs count. Tiers use the moving time or distance of your saved workouts.")
                     .font(.subheadline).foregroundStyle(.secondary).lineSpacing(4)
                 SettingsGroup {
                     ForEach(RewardJourney.tiers) { tier in tierRow(tier) }
                 }
-                Text("No deadline or speed requirement. Distance is entered, not GPS-verified.")
+                Text("No deadline or speed requirement.")
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding(20).padding(.bottom, 20)
         }.emberScreen().navigationTitle("Your tier").navigationBarTitleDisplayMode(.inline)
