@@ -1,6 +1,6 @@
 # EleRun · Elevate Your Run
 
-## Release checks for 1.2.0 (27)
+## Release checks for 1.2.0 (28)
 
 Record the build shown in TestFlight for each pass. Results from build 26 are a useful baseline. Repeat the checks below on the new candidate before treating these changes as verified. A compiler check or a rendered preview cannot validate the paired devices.
 
@@ -10,7 +10,11 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 - [x] On December 21, 2026, revision `a25ac7a` passed all 217 tests again, then archived and exported a signed 1.2.0 (27) build. The app, widget and Watch executables matched their archived UUIDs. The IPA contained all 3,245 original iPhone recordings, including the 168 personalized clips, and all three Watch cues. Bundle IDs, version, HealthKit, App Group and independent Watch settings passed the export checks.
 - [x] On December 21, 2026, Xcode Organizer confirmed the upload of EleRun 1.2.0 (27) to App Store Connect for TestFlight. The upload used the verified archive with automatic distribution signing and no build renumbering. The next local build is 1.2.0 (28). No public App Store submission was made.
 - [x] App Store Connect marked the December 21 upload of 1.2.0 (27) Complete. TestFlight lists the build under both existing internal testing groups.
-- [ ] Install 1.2.0 (27) through TestFlight on iPhone and the paired Apple Watch. Confirm the version on both devices before starting the AirPods 3 and workout checks below.
+- [x] On December 24, 2026, revision `3d7e368` passed all 231 tests across 27 suites on the iPhone 18 Pro simulator with iOS 27.3. No failures, known issues, skips or runtime warnings.
+- [x] On December 24, 2026, the same code ran on the Apple Watch Series 12 (46mm) simulator with watchOS 27.3. An outdoor Quick workout started, recorded without a break for 80 seconds in the background, paused, resumed, finished and saved. The app never closed by itself. Standing still for 46 seconds with auto-pause off added no GPS gap. Finishing a sent plan asked how it felt and saved the answer. That recording was placed on the simulator by hand, because the paired iPhone simulator didn't offer Send to Apple Watch. Sending a plan, syncing the answer and reconnecting after iPhone reopens still need real devices.
+- [x] On December 24, 2026, `scripts/testflight.sh` tested, archived, checked and uploaded EleRun 1.2.0 (28) to App Store Connect for TestFlight. The signed Watch app has the workout, location and audio background modes and its privacy file. The next local build is 1.2.0 (29). No public App Store submission was made.
+- [ ] Confirm that App Store Connect finished processing 1.2.0 (28) and that TestFlight lists it.
+- [ ] Install 1.2.0 (28) through TestFlight on iPhone and the paired Apple Watch. Confirm the version on both devices before starting the AirPods 3 and workout checks below.
 
 For the next candidate, double-click `Test-EleRun.command` for simulator tests alone or `Verify-EleRun.command` for tests followed by a signed export without upload. Check the revision, destination and suite selection in `build/tests/` and the archive in `build/testflight/`. For a fresh authorized upload, `scripts/testflight.sh` runs the tests, archives, verifies and uploads, then advances the build number. Avoid repeating an upload already completed in Organizer.
 
