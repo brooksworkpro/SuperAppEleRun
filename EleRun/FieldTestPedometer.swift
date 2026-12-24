@@ -4,7 +4,8 @@ import Foundation
 /// Test-only distance fallback. Core Motion objects never cross the callback's queue.
 @MainActor
 final class FieldTestPedometer {
-    private let pedometer = CMPedometer()
+    /// Created when a check starts: creating it can already make iOS ask for Motion access.
+    private var pedometer: CMPedometer?
     private var pending: CheckedContinuation<Double?, Never>?
     private var requestID: UUID?
     private var timeout: Task<Void, Never>?
@@ -12,12 +13,14 @@ final class FieldTestPedometer {
     func start() {
         guard CMPedometer.isDistanceAvailable() else { return }
         // Start in context so Motion permission is requested before a gap needs it.
+        let pedometer = pedometer ?? CMPedometer()
+        self.pedometer = pedometer
         pedometer.startUpdates(from: .now) { @Sendable _, _ in }
     }
 
     /// Zero is a valid covered reading; the runtime keeps at least the GPS straight line.
     func distance(from start: Date, to end: Date) async -> Double? {
-        guard !Task.isCancelled, CMPedometer.isDistanceAvailable(), end > start else { return nil }
+        guard !Task.isCancelled, CMPedometer.isDistanceAvailable(), let pedometer, end > start else { return nil }
         resolve(nil)
         let token = UUID()
         return await withCheckedContinuation { continuation in
@@ -44,7 +47,7 @@ final class FieldTestPedometer {
     }
 
     func stop() {
-        pedometer.stopUpdates()
+        pedometer?.stopUpdates()
         resolve(nil)
     }
 

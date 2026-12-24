@@ -13,8 +13,12 @@ final class WorkoutMotion {
     var lastStepAt: Date?
     var pedometerPaused = false
     var onChange: (() -> Void)?
-    private let activity = CMMotionActivityManager()
-    private let pedometer = CMPedometer()
+    struct Sensors {
+        let activity = CMMotionActivityManager()
+        let pedometer = CMPedometer()
+    }
+    /// Created when a workout first needs them: creating them can already make iOS ask for access.
+    @ObservationIgnored private(set) var sensors: Sensors?
     private var running = false
     private var steps = 0
     private var generation = UUID()
@@ -49,11 +53,13 @@ final class WorkoutMotion {
         startedAt = .now
         generation = UUID()
         let token = generation
+        let sensors = self.sensors ?? Sensors()
+        self.sensors = sensors
         status = "Waiting for motion · carry your iPhone"
         if CMMotionActivityManager.isActivityAvailable() {
             // Hardware callbacks must enter Sendable, not an implicitly isolated
             // closure. Only scalar snapshots cross into the main actor.
-            activity.startActivityUpdates(to: .main) { @Sendable [weak self] value in
+            sensors.activity.startActivityUpdates(to: .main) { @Sendable [weak self] value in
                 guard let value, value.confidence != .low else { return }
                 let still = value.stationary && !value.automotive && !value.cycling
                 let foot = (value.walking || value.running) && !value.automotive
@@ -69,7 +75,7 @@ final class WorkoutMotion {
             }
         }
         if CMPedometer.isStepCountingAvailable() {
-            pedometer.startUpdates(from: .now) { @Sendable [weak self] value, error in
+            sensors.pedometer.startUpdates(from: .now) { @Sendable [weak self] value, error in
                 let count = value?.numberOfSteps.intValue
                 let errorCode = (error as NSError?)?.code
                 Task { @MainActor in
@@ -86,7 +92,7 @@ final class WorkoutMotion {
             }
         }
         if CMPedometer.isPedometerEventTrackingAvailable() {
-            pedometer.startEventUpdates { @Sendable [weak self] event, error in
+            sensors.pedometer.startEventUpdates { @Sendable [weak self] event, error in
                 let paused = event.map { $0.type == .pause }
                 let errorCode = (error as NSError?)?.code
                 Task { @MainActor in
@@ -107,7 +113,7 @@ final class WorkoutMotion {
     /// Called by the existing workout clock. A rolling query supplies explicit
     /// zero-step evidence even when event-based callbacks never report a stop.
     func refresh() {
-        guard running, let startedAt else { return }
+        guard running, let startedAt, let sensors else { return }
         let now = Date.now
         let permission = CMMotionActivityManager.authorizationStatus()
         if permission == .denied || permission == .restricted {
@@ -124,7 +130,7 @@ final class WorkoutMotion {
         queryInFlight = true
         lastQueryAt = now
         let token = generation
-        pedometer.queryPedometerData(from: now.addingTimeInterval(-4), to: now) { @Sendable [weak self] value, error in
+        sensors.pedometer.queryPedometerData(from: now.addingTimeInterval(-4), to: now) { @Sendable [weak self] value, error in
             let count = value?.numberOfSteps.intValue
             let end = value?.endDate
             let errorCode = (error as NSError?)?.code
@@ -173,9 +179,9 @@ final class WorkoutMotion {
     func stop() {
         running = false
         generation = UUID()
-        activity.stopActivityUpdates()
-        pedometer.stopUpdates()
-        pedometer.stopEventUpdates()
+        sensors?.activity.stopActivityUpdates()
+        sensors?.pedometer.stopUpdates()
+        sensors?.pedometer.stopEventUpdates()
         stationary = false; moving = false; changedAt = nil; lastStepAt = nil
         pedometerPaused = false; steps = 0; startedAt = nil
         confirmedNoStepsAt = nil; receivedEvidence = false; queryInFlight = false

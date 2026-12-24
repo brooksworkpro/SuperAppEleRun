@@ -78,6 +78,15 @@ enum RouteSignalTests {
         #expect(!WorkoutGPS.canStart(afterRefusal: false, now: .authorizedWhenInUse), "Running GPS is left alone")
     }
 
+    /// Finishing setup stops a workout that never started. Creating its motion sensors there made
+    /// iOS ask for Motion access on top of the first cardio age.
+    @MainActor @Test static func motionSensorsWaitForAWorkout() {
+        let motion = WorkoutMotion()
+        motion.stop()
+        motion.refresh()
+        #expect(motion.sensors == nil)
+    }
+
     /// iOS reports a still phone once, then sends nothing until it moves again.
     @Test static func silenceWhileThePhoneIsStillIsNotLostGPS() {
         var walk = Walk()
