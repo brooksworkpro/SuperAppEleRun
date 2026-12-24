@@ -1,7 +1,7 @@
 # EleRun
 
 ## Product contract
-Native iPhone running/walking app named EleRun. Exact bundle identifier: `app.rork.7j5j2p2uu7hr0fcg8wx53`. Neon orange heartbeat/runner branding from the attached image; native Apple-like light/dark UI. Free, no active purchases or paywall. Research transparency and editable user data are central.
+Native iPhone running/walking app named EleRun. Exact bundle identifier: `app.rork.7j5j2p2uu7hr0fcg8wx53`. Neon orange heartbeat/runner branding from the attached image; native Apple-like light/dark UI. A monthly subscription with a one-week trial since December 2026 (`memory/payments.md`). Research transparency and editable user data are central.
 
 ### Blueprint received
 - Rork manifest with JustRun / EleRun and EleRun Legal entries.
@@ -35,9 +35,7 @@ Build a complete local first experience without Cloud or third-party dependencie
 - Hundreds of evidence-safe post-workout fact variations; expanded unique badge art, single-day/lifetime milestones, holiday/calendar badges, character/level progression, and significant cardio-age milestone celebration that does not reward overtraining.
 - Help FAQ expansion, Share email, Send Feedback with developer-supplied email plus version, device, OS and consented app-specific support ID.
 - Dedicated legal website with thorough terms/privacy/consent, minimal in-app legal presence and required disclosures. Requires developer legal entity/contact/jurisdiction and professional legal review; do not claim lawyer-reviewed protection.
-- Add inactive RevenueCat integration only when connected/approved; no dependency, products, prices, payment flow, subscriptions, or pretend Pro UI in the initial slice. Keep every feature free now.
 - If sync/accounts/shared data are added after the first build, connect Cloud. Local-only health data for Now.
 
 ## Later
-- Activate subscriptions only on explicit instruction and after business/legal setup, actual RevenueCat connection, products, and entitlement testing.
 - External clinical/exercise-physiology review of coaching and fitness estimation, original source rechecks when PDFs are supplied, broader real-device accessibility and background reliability validation.
