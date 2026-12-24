@@ -72,6 +72,18 @@ import Testing
         #expect(copy.expedition?.state == .saved)
     }
 
+    @Test static func theWatchRatingTravelsAndOlderRecordingsStillOpen() throws {
+        var run = OfflineRecording(plan: plan(), start: start)
+        run.through = at(75)
+        run.feeling = .hard
+        let data = try JSONEncoder().encode(run)
+        #expect(try JSONDecoder().decode(OfflineRecording.self, from: data).feeling == .hard)
+        var fields = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(fields.removeValue(forKey: "feeling") != nil)
+        let older = try JSONDecoder().decode(OfflineRecording.self, from: JSONSerialization.data(withJSONObject: fields))
+        #expect(older.feeling == nil && older.valid(at: at(80)))
+    }
+
     @Test static func invalidTransfersDoNotQualifyForImport() {
         var run = OfflineRecording(plan: plan(), start: start)
         #expect(!run.valid(at: start))

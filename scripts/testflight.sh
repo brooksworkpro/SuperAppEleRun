@@ -134,6 +134,12 @@ python3 scripts/check-coach-scripts.py --bundle "$APP"
 [[ "$(plist "$WATCH" WKCompanionAppBundleIdentifier)" == "$APP_ID" ]] || fail "watch app doesn't name the iPhone app as its companion"
 [[ "$(plist "$WATCH" WKApplication)" == "true" ]] || fail "watch app is not a watchOS app bundle"
 plist "$WATCH" WKBackgroundModes | grep -q "workout-processing" || fail "watch app is missing the workout background mode"
+for mode in location audio; do
+  plist "$WATCH" UIBackgroundModes | grep -qw "$mode" || fail "watch app is missing the $mode background mode"
+done
+for bundle in "$APP" "$WATCH"; do
+  [[ -s "$bundle/PrivacyInfo.xcprivacy" ]] || fail "$(basename "$bundle") is missing its privacy file"
+done
 [[ "$(plist "$WATCH" WKRunsIndependentlyOfCompanionApp)" == "true" ]] || fail "watch app is missing independent launch support"
 plist "$WATCH" NSLocationWhenInUseUsageDescription >/dev/null || fail "watch app is missing its GPS usage text"
 for cue in 5cd2f723d31a06da6fcded07 80a57cc4188755afddc40c5c 92b3a2729992c7c3edc87c33; do

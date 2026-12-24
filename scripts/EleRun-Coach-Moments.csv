@@ -1,7 +1,7 @@
 Voice,Language,Filename,Line
 alice,English,alice_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 alice,English,alice_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
-alice,English,alice_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
+alice,English,alice_moment_fiveK.mp3,Five kilometers in one outing. That’s a first for your saved GPS workouts.
 alice,English,alice_moment_record.mp3,You held a longer jog interval than before. Compare today’s effort with your last one.
 alice,English,alice_moment_consistency.mp3,Three active days this week. Take a look at how they fit together in Progress.
 alice,English,alice_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
@@ -13,7 +13,7 @@ alice,English,alice_moment_returning.mp3,Welcome back. Start with an easy walk a
 alice,English,alice_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.
 james,English,james_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 james,English,james_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
-james,English,james_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
+james,English,james_moment_fiveK.mp3,Five kilometers in one outing. That’s a first for your saved GPS workouts.
 james,English,james_moment_record.mp3,You held a longer jog interval than before. Compare today’s effort with your last one.
 james,English,james_moment_consistency.mp3,Three active days this week. Take a look at how they fit together in Progress.
 james,English,james_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
@@ -25,7 +25,7 @@ james,English,james_moment_returning.mp3,Welcome back. Start with an easy walk a
 james,English,james_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.
 olivia,English,olivia_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 olivia,English,olivia_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
-olivia,English,olivia_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
+olivia,English,olivia_moment_fiveK.mp3,Five kilometers in one outing. That’s a first for your saved GPS workouts.
 olivia,English,olivia_moment_record.mp3,You held a longer jog interval than before. Compare today’s effort with your last one.
 olivia,English,olivia_moment_consistency.mp3,Three active days this week. Take a look at how they fit together in Progress.
 olivia,English,olivia_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
@@ -49,7 +49,7 @@ olivia_es,Spanish,olivia_es_moment_returning.mp3,Qué bueno tenerte de vuelta. E
 olivia_es,Spanish,olivia_es_moment_completion.mp3,Tu entrenamiento está guardado. Tómate un momento para recordar cómo te sentiste.
 pedro,English,pedro_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 pedro,English,pedro_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
-pedro,English,pedro_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
+pedro,English,pedro_moment_fiveK.mp3,Five kilometers in one outing. That’s a first for your saved GPS workouts.
 pedro,English,pedro_moment_record.mp3,You held a longer jog interval than before. Compare today’s effort with your last one.
 pedro,English,pedro_moment_consistency.mp3,Three active days this week. Take a look at how they fit together in Progress.
 pedro,English,pedro_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
@@ -73,7 +73,7 @@ pedro_es,Spanish,pedro_es_moment_returning.mp3,Qué bueno tenerte de vuelta. Emp
 pedro_es,Spanish,pedro_es_moment_completion.mp3,Tu entrenamiento está guardado. Tómate un momento para recordar cómo te sentiste.
 roger,English,roger_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 roger,English,roger_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
-roger,English,roger_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
+roger,English,roger_moment_fiveK.mp3,Five kilometers in one outing. That’s a first for your saved GPS workouts.
 roger,English,roger_moment_record.mp3,You held a longer jog interval than before. Compare today’s effort with your last one.
 roger,English,roger_moment_consistency.mp3,Three active days this week. Take a look at how they fit together in Progress.
 roger,English,roger_moment_unlock.mp3,You earned a new reward. You can see it in Awards.
@@ -85,7 +85,7 @@ roger,English,roger_moment_returning.mp3,Welcome back. Start with an easy walk a
 roger,English,roger_moment_completion.mp3,Your workout is saved. Take a moment to look back at how it felt.
 sarah,English,sarah_moment_firstJog.mp3,You finished your first full jog interval. Remember how that pace felt.
 sarah,English,sarah_moment_mile.mp3,"Your first recorded mile is in the books. The whole distance counts, walks included."
-sarah,English,sarah_moment_fiveK.mp3,Five kilometres in one outing. That’s a first for your saved GPS workouts.
+sarah,English,sarah_moment_fiveK.mp3,Five kilometers in one outing. That’s a first for your saved GPS workouts.
 sarah,English,sarah_moment_record.mp3,You held a longer jog interval than before. Compare today’s effort with your last one.
 sarah,English,sarah_moment_consistency.mp3,Three active days this week. Take a look at how they fit together in Progress.
 sarah,English,sarah_moment_unlock.mp3,You earned a new reward. You can see it in Awards.

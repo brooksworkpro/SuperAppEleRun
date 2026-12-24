@@ -8,7 +8,7 @@ enum CoachMoment: String, CaseIterable {
         switch self {
         case .firstJog: "You finished your first full jog interval. Remember how that pace felt."
         case .mile: "Your first recorded mile is in the books. The whole distance counts, walks included."
-        case .fiveK: "Five kilometres in one outing. That’s a first for your saved GPS workouts."
+        case .fiveK: "Five kilometers in one outing. That’s a first for your saved GPS workouts."
         case .record: "You held a longer jog interval than before. Compare today’s effort with your last one."
         case .consistency: "Three active days this week. Take a look at how they fit together in Progress."
         case .unlock: "You earned a new reward. You can see it in Awards."

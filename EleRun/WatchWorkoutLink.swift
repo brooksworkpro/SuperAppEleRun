@@ -108,7 +108,7 @@ final class WatchWorkoutLink: NSObject {
     // WCSession calls its reply handler on a background queue. Take one
     // consistent snapshot there without moving the callback across actors.
     nonisolated private let screens = OSAllocatedUnfairLock(
-        initialState: (latest: WatchLink.Status?.none, ended: UUID?.none))
+        initialState: (latest: WatchLink.Status?.none, ended: UUID?.none, idle: false))
     private var latest: WatchLink.Status? { screens.withLock { $0.latest } }
     @ObservationIgnored private var lastSent: WatchLink.Status?
 
@@ -158,12 +158,15 @@ final class WatchWorkoutLink: NSObject {
     func end(_ token: UUID) {
         guard token == self.token else { return }
         perform(policy.handle(.end))
-        screens.withLock { $0 = (nil, token) }
+        screens.withLock { $0.latest = nil; $0.ended = token }
         self.token = nil
         handlers = nil
         lastSent = nil
         attempt += 1
     }
+
+    /// Whether no workout is open on this iPhone, for a watch that asks about an old one.
+    func noteIdle(_ idle: Bool) { screens.withLock { $0.idle = idle } }
 
     private func perform(_ actions: [WatchLinkPolicy.Action]) {
         for action in actions {
@@ -287,7 +290,8 @@ extension WatchWorkoutLink: WCSessionDelegate {
     nonisolated func session(_ session: WCSession, didReceiveMessageData data: Data,
                              replyHandler: @escaping (Data) -> Void) {
         let snapshot = screens.withLock { $0 }
-        let reply = WatchLink.screenReply(to: data, latest: snapshot.latest, ended: snapshot.ended, now: .now)
+        let reply = WatchLink.screenReply(to: data, latest: snapshot.latest, ended: snapshot.ended,
+                                          idle: snapshot.idle, now: .now)
         replyHandler(reply ?? Data())
     }
 

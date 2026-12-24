@@ -60,6 +60,7 @@ final class WorkoutRuntime {
             self?.recorder?.gap()
             self?.lastLocation = nil
         }
+        gps.onStandstill = { [weak self] in self?.recorder?.standstill() }
         motion.onChange = { [weak self] in self?.detectStop() }
         coach.onFailure = { [weak self] error in
             NSLog("EleRun workout cue failed: %@", error as NSError)

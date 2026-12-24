@@ -28,6 +28,11 @@
 	<string>EleRun runs a workout session on your watch for live heart rate. It never saves that workout; saving to Health stays your choice on iPhone.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>EleRun records your route, distance and pace when you start an outdoor workout on Apple Watch.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>audio</string>
+	</array>
 	<key>WKApplication</key>
 	<true/>
 	<key>WKBackgroundModes</key>

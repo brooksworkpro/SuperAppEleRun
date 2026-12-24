@@ -132,6 +132,33 @@ enum WatchLinkChecks {
         }
     }
 
+    /// EleRun closed on iPhone during a workout and opened again: the same watch session, a new link.
+    @Test static func aReopenedIPhoneTakesOverTheScreen() {
+        var screen = WatchLink.Screen(startedAt: start)
+        var before = status()
+        before.linkID = UUID()
+        _ = screen.accept(before, backup: false, at: start)
+        var after = status("Walk", style: .walk, number: 4, at: 90)
+        after.linkID = UUID()
+        #expect(screen.accept(after, backup: true, at: after.sentAt) == nil, "A backup reply can't change the link")
+        #expect(screen.accept(after, backup: false, at: after.sentAt) == WatchLink.Tap.none)
+        #expect(screen.status == after && screen.canControl(at: after.sentAt))
+        before.sentAt = after.sentAt.addingTimeInterval(-1)
+        #expect(screen.accept(before, backup: false, at: after.sentAt) == nil, "The old link can't come back")
+    }
+
+    /// The workout was finished on iPhone after EleRun reopened: the watch session it left behind ends.
+    @Test static func anIPhoneWithoutAWorkoutEndsAnOldWatchSession() throws {
+        let old = try #require(WatchLink.encode(.requestStatus(UUID())))
+        let first = try #require(WatchLink.encode(.requestStatus(nil)))
+        var live = status()
+        live.linkID = UUID()
+        #expect(WatchLink.screenReply(to: old, latest: nil, ended: nil, idle: true, now: start).flatMap(WatchLink.decode) == .end)
+        #expect(WatchLink.screenReply(to: old, latest: nil, ended: nil, idle: false, now: start) == nil, "Paused after reopening")
+        #expect(WatchLink.screenReply(to: old, latest: live, ended: nil, idle: true, now: start) == nil, "A fitness check is running")
+        #expect(WatchLink.screenReply(to: first, latest: nil, ended: nil, idle: true, now: start) == nil, "A session still starting")
+    }
+
     @Test static func priorPhonesStillDriveTheWatchAndLateFirstScreensAreIgnored() {
         var screen = WatchLink.Screen(startedAt: start)
         let oldFormat = status()

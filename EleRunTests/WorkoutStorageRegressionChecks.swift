@@ -10,7 +10,8 @@ import Testing
 @Suite("Workout storage")
 enum WorkoutStorageRegressionChecks {
     @Test static func aYearMovesToWorkoutFiles() throws {
-        let legacy = year()
+        // Ends at noon yesterday, so the time of day the tests run never drops a workout.
+        let legacy = year(now: Calendar.current.startOfDay(for: .now).addingTimeInterval(-12 * 3600))
         let pointCount = legacy.workouts.reduce(0) { $0 + ($1.capture?.points.count ?? 0) }
         let routes = legacy.workouts.filter { $0.capture?.mode == .outdoor }
         #expect(routes.count == 180 && routes.allSatisfy { $0.capture?.points.count == 1000 }, "180 routes of 1,000 points")

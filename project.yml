@@ -166,6 +166,10 @@ targets:
     deploymentTarget: '10.0'
     sources:
       - path: EleRunWatch
+        excludes:
+          - PrivacyInfo.xcprivacy
+      - path: EleRunWatch/PrivacyInfo.xcprivacy
+        buildPhase: resources
       - path: WatchShared
       - path: EleRun/Resources/Voice/sarah_v3_5cd2f723d31a06da6fcded07.mp3
         buildPhase: resources
@@ -206,6 +210,7 @@ targets:
         WKRunsIndependentlyOfCompanionApp: true
         NSLocationWhenInUseUsageDescription: EleRun records your route, distance and pace when you start an outdoor workout on Apple Watch.
         WKBackgroundModes: [workout-processing]
+        UIBackgroundModes: [location, audio] # GPS, spoken cues and taps with the wrist down
         NSHealthShareUsageDescription: EleRun reads your heart rate during workouts started on Apple Watch or iPhone and fitness checks started on iPhone.
         NSHealthUpdateUsageDescription: EleRun runs a workout session on your watch for live heart
           rate. It never saves that workout; saving to Health stays your choice on iPhone.

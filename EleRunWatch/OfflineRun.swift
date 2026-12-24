@@ -46,6 +46,7 @@ final class OfflineRun: NSObject {
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private let gps = CLLocationManager()
     @ObservationIgnored private var anchor: CLLocation?
+    @ObservationIgnored private var signal = RouteSignal()
     @ObservationIgnored private var segment = 0
     @ObservationIgnored private var elevation = RouteElevationTracker()
     @ObservationIgnored private var movement = WristMotion()
@@ -216,12 +217,13 @@ final class OfflineRun: NSObject {
         movement = WristMotion()
         elevation = RouteElevationTracker()
         anchor = nil
+        signal = RouteSignal()
         segment = 0
         message = nil
         audioNote = nil
         muted = false
         gpsNote = plan.outdoor ? "Finding GPS…" : nil
-        if plan.outdoor { gps.startUpdatingLocation() }
+        if plan.outdoor { followRoute(true) }
         loop = Task { [weak self] in
             while !Task.isCancelled {
                 self?.tick()
@@ -274,14 +276,14 @@ final class OfflineRun: NSObject {
             run?.clock.pause(at: now, automatic: automatic)
             if player != nil { releaseAudio() }
             if clock.current == nil { boundary() }
-            if !automatic && plan.outdoor { gps.stopUpdatingLocation() }
+            if !automatic && plan.outdoor { followRoute(false) }
         } else {
             guard let stop = clock.current, !automatic || stop.automatic,
                   clock.elapsed(at: now) < plan.duration else { return }
             run?.clock.resume(at: now)
             if plan.outdoor && !stop.automatic {
                 gpsNote = "Finding GPS…"
-                gps.startUpdatingLocation()
+                followRoute(true)
             }
             lastResume = now
             audioNote = nil
@@ -307,19 +309,20 @@ final class OfflineRun: NSObject {
     func sessionEnded() {
         guard run != nil, !saving else { return }
         setPaused(true)
-        gps.stopUpdatingLocation()
+        followRoute(false)
         loop?.cancel()
         interrupted = true
         message = "Watch session ended. Save your recorded activity."
     }
 
-    func finish(discard: Bool) async {
+    func finish(discard: Bool, feeling: WorkoutFeeling? = nil) async {
         guard !saving, run != nil else { return }
         if !interrupted { setPaused(true) }
         guard var record = run else { return }
         saving = true
         defer { saving = false }
         record.clock.resume(at: record.through)
+        record.feeling = feeling
         if !discard, !record.valid(at: .now) {
             message = "Couldn’t verify this recording. It’s still on your Watch."
             return
@@ -341,7 +344,7 @@ final class OfflineRun: NSObject {
             }
         } catch { message = "Couldn’t finish saving. Your workout is still here."; return }
         loop?.cancel()
-        gps.stopUpdatingLocation()
+        followRoute(false)
         player?.stop()
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         WatchWorkoutManager.shared.end()
@@ -388,8 +391,16 @@ final class OfflineRun: NSObject {
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 
+    /// GPS goes on with the wrist down, only while an outdoor workout records. Without the watch
+    /// app's location background mode in project.yml, turning this on stops the app.
+    private func followRoute(_ on: Bool) {
+        gps.allowsBackgroundLocationUpdates = on
+        if on { gps.startUpdatingLocation() } else { gps.stopUpdatingLocation() }
+    }
+
     private func boundary() {
         lastFix = nil
+        signal.reset()
         anchor = nil
         segment += 1
         elevation.gap()
@@ -423,10 +434,9 @@ final class OfflineRun: NSObject {
         let before = run?.distance ?? 0
         var total = before
         if let anchor {
-            let dt = date.timeIntervalSince(anchor.timestamp)
-            let meters = location.distance(from: anchor)
-            if dt > 15 || dt <= 0 || meters / dt >= 8 || (speed ?? 0) >= 8 { gap(); lastFix = date }
+            if signal.check(location, from: anchor) != .follows || (speed ?? 0) >= 8 { gap(); lastFix = date }
             else {
+                let meters = location.distance(from: anchor)
                 guard meters >= max(2, (location.horizontalAccuracy + anchor.horizontalAccuracy) * 0.15) else { return }
                 total += meters
             }

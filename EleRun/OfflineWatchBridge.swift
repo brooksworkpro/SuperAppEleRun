@@ -137,6 +137,8 @@ extension WatchWorkoutLink {
 
     @discardableResult
     func applyWatchPolicy(_ store: EleRunStore) -> Bool {
+        // Saved data that couldn’t be read may hold the workout, so don’t call the iPhone idle then.
+        noteIdle(store.canSaveJournal && store.state.activeSession == nil)
         guard WCSession.isSupported(), WCSession.default.activationState == .activated, watchAppInstalled else { return false }
         let defaults = UserDefaults.standard
         let blocked = store.safetyHold || store.state.activeSession != nil
@@ -175,7 +177,8 @@ extension WatchWorkoutLink {
         if !run.plan.quickStart {
             guard let original = try? JSONDecoder().decode(TrainingPlan.self, from: run.plan.original),
                   Self.steps(original) == run.plan.steps, original.title == run.plan.title else { return }
-            feedback = TrainingFeedback(stage: original.stage, plannedSeconds: original.totalSeconds, plan: original)
+            feedback = TrainingFeedback(stage: original.stage, plannedSeconds: original.totalSeconds,
+                                        feeling: run.feeling, plan: original)
         }
         if action != .acknowledge {
             if action == .save {

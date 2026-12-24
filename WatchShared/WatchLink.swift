@@ -98,10 +98,11 @@ enum WatchLink {
         case requestStatus(UUID?)
     }
 
-    /// A one-shot, read-only reply. No stored context, past workouts or sensor data.
-    static func screenReply(to data: Data, latest: Status?, ended: UUID?, now: Date) -> Data? {
+    /// A one-shot, read-only reply. No stored context, past workouts or sensor data. `idle` means no
+    /// workout is open on iPhone: a watch still following an old link is told to stop.
+    static func screenReply(to data: Data, latest: Status?, ended: UUID?, idle: Bool = false, now: Date) -> Data? {
         guard case .requestStatus(let requested)? = decode(data) else { return nil }
-        if let requested, requested == ended { return encode(.end) }
+        if let requested, requested == ended || (idle && latest == nil) { return encode(.end) }
         guard let latest, let active = latest.linkID,
               requested == nil || requested == active,
               abs(now.timeIntervalSince(latest.sentAt)) <= 2 * statusInterval else { return nil }
@@ -160,7 +161,9 @@ enum WatchLink {
             guard abs(now.timeIntervalSince(new.sentAt)) <= 2 * statusInterval,
                   !backup || new.linkID != nil else { return nil }
             if let status {
-                guard status.linkID == new.linkID,
+                // The mirror carries one iPhone link at a time: a new one there means EleRun was
+                // reopened. A backup reply must come from the link already on screen.
+                guard status.linkID == new.linkID || !backup,
                       new.sentAt > status.sentAt ||
                         (usingBackup && !backup && new == status) else { return nil }
             }

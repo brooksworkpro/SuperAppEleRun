@@ -16,6 +16,8 @@ final class WorkoutGPS {
     }
     var onLocation: ((CLLocation) -> Void)?
     var onGap: (() -> Void)?
+    /// The phone is still: iOS may send nothing until it moves again. That silence isn't lost GPS.
+    var onStandstill: (() -> Void)?
     private let manager = CLLocationManager()
     private var task: Task<Void, Never>?
     private var background: CLBackgroundActivitySession?
@@ -53,9 +55,11 @@ final class WorkoutGPS {
                             continue
                         }
                     }
+                    let still = if #available(iOS 18, *) { update.stationary } else { update.isStationary }
                     guard let location = update.location,
                           location.horizontalAccuracy >= 0, location.horizontalAccuracy <= 35,
                           abs(location.timestamp.timeIntervalSinceNow) <= 10 else {
+                        if still, let onStandstill = self.onStandstill { onStandstill(); continue }
                         self.hasFix = false
                         self.status = "Weak GPS · distance may be incomplete; timer continues"
                         self.onGap?()
@@ -65,6 +69,7 @@ final class WorkoutGPS {
                     self.accuracyMeters = location.horizontalAccuracy
                     self.status = "GPS recording"
                     self.onLocation?(location)
+                    if still { self.onStandstill?() }
                 }
             } catch {
                 guard !Task.isCancelled else { return }
@@ -95,6 +100,9 @@ struct RouteRecorder {
     var anchor: CLLocation?
     var segment = 0
     var isGap = false
+    private var signal = RouteSignal()
+    /// iOS went quiet because the phone was still.
+    private var still = false
     private var elevation: RouteElevationTracker
     var lastSplitElapsed: Double = 0
     var speed: Double?
@@ -119,11 +127,16 @@ struct RouteRecorder {
             segment += 1
         }
         isGap = true
+        still = false
+        signal.reset()
         anchor = nil
         speed = nil
         elevation.gap()
         storeElevation()
     }
+
+    /// The next fix may come much later. It starts a new stretch, without counting as lost GPS.
+    mutating func standstill() { still = anchor != nil }
 
     mutating func finishElevation() {
         elevation.gap()
@@ -142,11 +155,14 @@ struct RouteRecorder {
         let altitude = location.altitude.isFinite && location.verticalAccuracy >= 0 && location.verticalAccuracy <= 10
             ? location.altitude : nil
         if let anchor {
-            let seconds = location.timestamp.timeIntervalSince(anchor.timestamp)
-            guard seconds > 0 else { return }
-            guard seconds <= 15 else { gap(); accept(location, elapsed: elapsed, phase: phase); return }
+            switch signal.check(location, from: anchor) {
+            case .older: return
+            case .lost: gap(qualityIssue: !still); accept(location, elapsed: elapsed, phase: phase); return
+            case .jumped: gap(); return
+            case .follows: still = false
+            }
+            guard (freshSpeed ?? 0) < 8 else { gap(); return }
             let meters = location.distance(from: anchor)
-            guard meters / seconds < 8, (freshSpeed ?? 0) < 8 else { gap(); return }
             // Avoid accumulating stationary GPS drift; retain the anchor until measurable displacement.
             let floor = max(2, (anchor.horizontalAccuracy + location.horizontalAccuracy) * 0.15)
             if meters < floor { return }

@@ -44,7 +44,36 @@ struct RecordedElevation: Codable, Sendable, Equatable {
     var observedDistanceMeters: Double = 0
 }
 
-/// One streaming filter for ascent and descent. Only accepted moving route points enter it.
+/// Tells lost GPS from standing still, for both recorders. Distance is measured from an anchor
+/// that stays put until someone moves a couple of meters, so the anchor's age says nothing about
+/// the signal. Only the time since the last usable fix does.
+struct RouteSignal {
+    /// Longer than this without a usable fix is lost GPS.
+    static let silenceLimit: TimeInterval = 15
+    private static let speedLimit = 8.0
+
+    enum Fix { case follows, older, lost, jumped }
+    private var last: CLLocation?
+
+    mutating func reset() { last = nil }
+
+    /// How a fix continues a route whose distance was last measured at `anchor`.
+    mutating func check(_ fix: CLLocation, from anchor: CLLocation) -> Fix {
+        let last = last ?? anchor
+        let silence = fix.timestamp.timeIntervalSince(last.timestamp)
+        guard silence > 0 else { return .older }
+        guard silence <= Self.silenceLimit else { return .lost }
+        // After a standstill the anchor is old and a sudden jump would look slow from there.
+        let start = fix.timestamp.timeIntervalSince(anchor.timestamp) <= Self.silenceLimit ? anchor : last
+        guard fix.distance(from: start) / fix.timestamp.timeIntervalSince(start.timestamp) < Self.speedLimit
+        else { return .jumped }
+        self.last = fix
+        return .follows
+    }
+}
+
+/// One streaming filter for ascent and descent. Only accepted moving route points enter it. A
+/// recorder starts a new segment when GPS is lost, so time between points alone isn't a gap.
 struct RouteElevationTracker {
     var totals: RecordedElevation
     private var window: [Sample] = []
@@ -98,7 +127,7 @@ struct RouteElevationTracker {
                             date: point.date, segment: point.segment)
         if let lastInput {
             let seconds = sample.date.timeIntervalSince(lastInput.date)
-            if lastInput.segment != sample.segment || seconds <= 0 || seconds > 15 || distance < lastInput.distance {
+            if lastInput.segment != sample.segment || seconds <= 0 || distance < lastInput.distance {
                 gap()
             }
         }

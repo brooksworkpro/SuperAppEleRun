@@ -27,6 +27,8 @@ final class WatchWorkoutManager: NSObject {
     @ObservationIgnored private var builder: HKLiveWorkoutBuilder?
     @ObservationIgnored private var collecting = false
     @ObservationIgnored private var starting = false
+    /// HealthKit dropped the mirror and nothing has replaced it yet.
+    @ObservationIgnored private var mirrorLost = false
 
     private static let shareTypes: Set<HKSampleType> = [HKObjectType.workoutType()]
     private static let readTypes: Set<HKObjectType> = [HKQuantityType(.heartRate)]
@@ -44,9 +46,10 @@ final class WatchWorkoutManager: NSObject {
         guard offline || OfflineRun.shared.run == nil else { return }
         if let session {
             guard !independent, !offline else { return }
-            // A start while this session runs is the iPhone reconnecting: mirror it again.
-            do { try await session.startMirroringToCompanionDevice() }
-            catch { NSLog("EleRun watch couldn't reconnect to iPhone.") }
+            // A start while this session runs is the iPhone reconnecting: mirror it again. EleRun
+            // may have been reopened there, so take whichever screen it sends next.
+            screen = WatchLink.Screen(startedAt: .now)
+            await mirrorAgain(session)
             return
         }
         guard !starting else { return }
@@ -67,6 +70,7 @@ final class WatchWorkoutManager: NSObject {
             self.session = session
             self.builder = builder
             screen = WatchLink.Screen(startedAt: .now)
+            mirrorLost = false
             heartRate = nil
             independent = offline
             active = true
@@ -90,6 +94,15 @@ final class WatchWorkoutManager: NSObject {
         } catch {
             NSLog("EleRun watch workout did not start.")
             end()
+        }
+    }
+
+    private func mirrorAgain(_ session: HKWorkoutSession) async {
+        mirrorLost = false
+        do { try await session.startMirroringToCompanionDevice() }
+        catch {
+            NSLog("EleRun watch couldn't reconnect to iPhone.")
+            if self.session === session { mirrorLost = true }
         }
     }
 
@@ -144,6 +157,7 @@ final class WatchWorkoutManager: NSObject {
         }
         refreshLoop?.cancel()
         refreshLoop = nil
+        mirrorLost = false
         screen = WatchLink.Screen(startedAt: .distantPast)
         heartRate = nil
         if let builder { Task { await WorkoutBuilderClosing.close(builder, collecting: collecting, at: date) } }
@@ -154,6 +168,10 @@ final class WatchWorkoutManager: NSObject {
         switch message {
         case .status(let new):
             guard let tap = screen.accept(new, backup: backup, at: .now) else { return }
+            // Mirror again only once the iPhone answers with a live workout: mirroring opens
+            // EleRun there, and without a workout it would end this session.
+            if !backup { mirrorLost = false }
+            else if mirrorLost, let session { Task { await mirrorAgain(session) } }
             switch tap {
             case .none: break
             case .phase: WKInterfaceDevice.current().play(.directionUp)
@@ -202,6 +220,7 @@ extension WatchWorkoutManager: HKWorkoutSessionDelegate {
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: (any Error)?) {
         // The session keeps running; the screen shows the iPhone as out of reach after a minute.
+        Task { @MainActor in if self.session === workoutSession { self.mirrorLost = true } }
     }
 }
 

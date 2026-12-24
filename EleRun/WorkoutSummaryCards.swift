@@ -108,7 +108,7 @@ struct WorkoutSummaryDetails: View {
                 .accessibilityIdentifier("workout.terrainEffort")
         }
         if capture.gaps > 0 {
-            Text("\(capture.gaps) GPS gaps. Distance and elevation may be incomplete.")
+            Text("\(capture.gaps) GPS \(capture.gaps == 1 ? "gap" : "gaps"). Distance and elevation may be incomplete.")
                 .font(RunType.caption).foregroundStyle(.secondary)
         }
     }

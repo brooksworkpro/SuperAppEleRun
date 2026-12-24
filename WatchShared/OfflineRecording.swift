@@ -9,6 +9,8 @@ struct OfflineRecording: Codable, Sendable {
     var splits: [WorkoutSplit] = []
     var elevation = RecordedElevation()
     var gaps = 0
+    /// Asked on the watch for a planned session. Missing when skipped and in older recordings.
+    var feeling: WorkoutFeeling?
     var distance: Double { points.last?.cumulativeDistanceMeters ?? 0 }
     var elapsed: Double { min(plan.duration, clock.elapsed(at: through)) }
 

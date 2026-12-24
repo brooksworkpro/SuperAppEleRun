@@ -54,6 +54,10 @@ A phone-started run on build 27 can leave the Watch on â€œConnecting to iPhoneâ€
 
 - [ ] Try Quick workout on Watch with sync off. Finish without a phone and review Watch history. Turn sync on for a new session and confirm only that session reaches iPhone.
 - [ ] From iPhone setup choose Send to Apple Watch. Wait for Start on Watch. Leave the phone behind and check GPS, heart rate, elapsed time, pace, countdown, coach audio, wrist taps and auto-pause. Check manual pause separately.
+- [ ] Outdoors, start a workout on the Watch alone and walk 10 minutes with your wrist down. Distance, coach audio and wrist taps should keep going, with no GPS gaps in the summary.
+- [ ] Stand still for 30 seconds twice during an outdoor workout, once on iPhone and once on the Watch alone. The summary should show no GPS gaps, and any climb should count toward the GPS mountain.
+- [ ] During an iPhone workout, close EleRun on iPhone, reopen it and tap Resume. The Watch should show the workout again within a few seconds. Repeat, but finish without Resume: the Watch should return to its start screen.
+- [ ] Finish a sent plan on the Watch. It should ask how the session felt. After syncing, the answer should appear on the workout in iPhone history. A Quick workout should not ask.
 - [ ] Save offline, reopen both apps, and allow transfer to complete. Check that the pending count clears and exactly one workout appears. Retry sync, relaunch both apps and confirm totals stay the same.
 - [ ] Test a changed or cancelled plan before starting. Interrupt an offline test and check the partial save/discard prompt. On a mirrored workout, swipe to the mountain then check Pause. Verify a provisional summit counts only after saving.
 

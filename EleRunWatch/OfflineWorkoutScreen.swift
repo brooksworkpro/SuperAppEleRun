@@ -50,6 +50,7 @@ struct OfflineStartScreen: View {
 struct OfflineWorkoutScreen: View {
     private let offline = OfflineRun.shared
     @State private var discard = false
+    @State private var rating = false
 
     var body: some View {
         if let run = offline.run {
@@ -96,7 +97,9 @@ struct OfflineWorkoutScreen: View {
                         }
                     }
                     if run.clock.current != nil || offline.interrupted || phase == nil {
-                        Button("Finish & save") { Task { await offline.finish(discard: false) } }
+                        Button("Finish & save") {
+                            if run.plan.quickStart { finish() } else { rating = true }
+                        }
                             .tint(WatchTheme.positive).disabled(run.elapsed < 1)
                         Button("Discard", role: .destructive) { discard = true }
                     }
@@ -105,13 +108,27 @@ struct OfflineWorkoutScreen: View {
                     } else if !run.plan.quickStart, let climb = run.expedition, let peak = climb.peak {
                         WatchExpeditionCard(peak: peak, expedition: climb).equatable()
                     }
-                }.disabled(offline.saving)
+                }
+                .disabled(offline.saving)
+                .confirmationDialog("How did the session feel?", isPresented: $rating, titleVisibility: .visible) {
+                    ForEach(WorkoutFeeling.allCases) { feeling in
+                        Button(feeling.title) { finish(feeling) }
+                    }
+                    Button("Skip") { finish() }
+                } message: {
+                    let intervals = run.plan.steps.contains { $0.style == .hard }
+                    Text((intervals ? "The efforts are meant to feel hard. Choose Hard or Too much only if the session felt harder than that. " : "")
+                         + "Skipping counts as Just right.")
+                }
             }
             .confirmationDialog("Discard this workout?", isPresented: $discard) {
                 Button("Discard workout", role: .destructive) { Task { await offline.finish(discard: true) } }
                 Button("Keep workout", role: .cancel) {}
             }
         }
+    }
+    private func finish(_ feeling: WorkoutFeeling? = nil) {
+        Task { await offline.finish(discard: false, feeling: feeling) }
     }
     private func clock(_ value: Double) -> String {
         let s = Int(max(0, min(value, 9_999_999)))
