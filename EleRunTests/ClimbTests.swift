@@ -235,3 +235,26 @@ import Testing
         #expect(next(state, 1) == "No workout planned today.")
     }
 }
+
+@Suite struct ClimbWindowTests {
+    /// Every upright iPhone fills its width with the scene, however short it is.
+    @Test(arguments: [CGSize(width: 320, height: 465), CGSize(width: 375, height: 564), CGSize(width: 402, height: 732),
+                      CGSize(width: 440, height: 811), CGSize(width: 382, height: 678)])
+    func anUprightPhoneFillsItsWidth(_ size: CGSize) {
+        let layout = ClimbLayout(size: size, statusBar: 20, panel: 230, header: 96)
+        #expect(layout.width == size.width && layout.x == 0)
+        #expect(layout.scale == size.width / 402)
+        #expect(layout.goal.x == 289 * layout.scale)
+    }
+
+    /// iPhone Duo, open: wider than it's tall. The number, the goal and the panel still fit, in the middle.
+    @Test func aWideWindowKeepsThePanelOnScreen() {
+        let size = CGSize(width: 867, height: 649)
+        let layout = ClimbLayout(size: size, statusBar: 0, leading: 12, panel: 230, header: 96)
+        #expect(layout.panelTop + 230 + ClimbLayout.gap <= size.height + 0.5, "Today's panel is above the bottom edge")
+        #expect(layout.goal.y + 14 < layout.panelTop, "The goal is above the panel")
+        #expect(layout.numberTop >= 96, "The lines over the number have their room")
+        #expect(abs(layout.x - 12 + layout.width / 2 - size.width / 2) < 0.5, "The scene is centered on the page")
+        #expect(layout.x > 12 && layout.width < size.width)
+    }
+}

@@ -60,7 +60,8 @@ struct ClimbCardsFade: ViewModifier {
 /// Today, the welcome and the result screens; it knows only what it's given.
 ///
 /// Everything is placed in the pictures' 402 × 874 space and scaled by the screen's width. It
-/// starts at the very top of the screen and runs behind the bars.
+/// starts at the very top of the screen and runs behind the bars. In a window wider than the
+/// scene, its mirror image carries the range on to both edges.
 struct ClimbScene: View {
     var time: ClimbTime
     /// Nil shows a question mark.
@@ -79,6 +80,9 @@ struct ClimbScene: View {
     /// The trail fills with light from the panel up, then `filled` is called.
     var fill = ClimbFill.none
     var filled: () -> Void = { }
+    /// The scene's own width and left edge, in points; nil fills the view.
+    var width: CGFloat? = nil
+    var x: CGFloat = 0
     /// Points the scene moves up to make room on a short screen.
     var lift: CGFloat = 0
     /// Points the number waits below its place, behind the mountain, and how much of it shows.
@@ -113,23 +117,34 @@ struct ClimbScene: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let scale = geometry.size.width / ClimbTrail.shared.space[0]
+            let width = width ?? geometry.size.width
+            let scale = width / ClimbTrail.shared.space[0]
+            let art = Art(shown: shown, light: light, earlier: earlier, unfilled: unfilled)
             ZStack(alignment: .topLeading) {
                 Color.black
-                layers(scale: scale, art: Art(shown: shown, light: light, earlier: earlier, unfilled: unfilled),
-                       numberScroll: reduceMotion ? nil : scroll)
-                    .frame(width: geometry.size.width, height: ClimbTrail.shared.space[1] * scale, alignment: .topLeading)
-                    .compositingGroup()
-                    .overlay(alignment: .bottom) {
-                        // Moved up, the picture ends above the bottom of the screen: no hard edge there.
-                        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                            .frame(height: lift * 2)
+                ZStack(alignment: .topLeading) {
+                    ClimbSides(x: x, width: width, window: geometry.size.width) {
+                        ZStack(alignment: .topLeading) { distance(scale: scale, art: art); foreground(scale: scale, art: art) }
+                            .compositingGroup()
                     }
-                    .offset(y: -lift)
-                    // Never half drawn: the scene shows once its pictures and its light are ready.
-                    // An unlit trail fades in a moment later instead of holding the scene back.
-                    .opacity(isReady ? 1 : 0).animation(.easeOut(duration: 0.25), value: isReady)
-                if let scroll { ClimbDimming(scroll: scroll, blurred: reduceMotion ? nil : blurred, lift: lift, scale: scale) }
+                    layers(scale: scale, art: art, numberScroll: reduceMotion ? nil : scroll)
+                        .frame(width: width, height: ClimbTrail.shared.space[1] * scale, alignment: .topLeading)
+                        .compositingGroup()
+                        .overlay(alignment: .bottom) {
+                            // Moved up, the picture ends above the bottom of the screen: no hard edge there.
+                            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                                .frame(height: lift * 2)
+                        }
+                        .offset(x: x)
+                }
+                .offset(y: -lift)
+                // Never half drawn: the scene shows once its pictures and its light are ready.
+                // An unlit trail fades in a moment later instead of holding the scene back.
+                .opacity(isReady ? 1 : 0).animation(.easeOut(duration: 0.25), value: isReady)
+                if let scroll {
+                    ClimbDimming(scroll: scroll, blurred: reduceMotion ? nil : blurred, lift: lift, scale: scale,
+                                 x: x, window: geometry.size.width)
+                }
             }
             .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading).clipped()
         }
@@ -192,21 +207,13 @@ struct ClimbScene: View {
     }
 
     func layers(scale: CGFloat, art: Art, numberScroll: ClimbScroll? = nil) -> some View {
-        let trail = ClimbTrail.shared
-        let width = trail.space[0] * scale
-        return ZStack(alignment: .topLeading) {
-            art.crossfade { Image(uiImage: $0.sky).resizable().scaledToFit().frame(width: width) }
-            art.crossfade { pair in
-                ClimbAtmosphere(time: pair.time, range: mountain, animate: animateSky && isReady, scroll: scroll,
-                                twilight: twilight)
-                    .frame(width: width, height: trail.space[1] * scale)
-            }
-            art.crossfade { ClimbRidges(time: $0.time, mountain: mountain, light: summitLight).frame(width: width, height: trail.space[1] * scale) }
+        ZStack(alignment: .topLeading) {
+            distance(scale: scale, art: art)
             art.crossfade {
                 ClimbNumberLayer(value: age, time: $0.time, scale: scale, drop: numberDrop, pops: numberPops,
                                  scroll: numberScroll).opacity(numberOpacity)
             }
-            art.crossfade { Image(uiImage: $0.mountain).resizable().frame(width: width, height: trail.space[1] * scale) }
+            foreground(scale: scale, art: art)
             ClimbTrailLight(light: art.light, unfilled: art.unfilled, fill: fill, lighting: lighting,
                             runningInterval: runningInterval, scale: scale, filled: filled)
             ClimbSummit(color: palette.goal, base: lighting.start, lit: lighting.finish, runs: runs, scale: scale)
@@ -218,6 +225,44 @@ struct ClimbScene: View {
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
                 .position(x: 289 * scale, y: 365 * scale)
             }
+        }
+    }
+
+    /// Everything behind the number: the sky, its light and the ridges.
+    @ViewBuilder private func distance(scale: CGFloat, art: Art) -> some View {
+        let width = ClimbTrail.shared.space[0] * scale, height = ClimbTrail.shared.space[1] * scale
+        art.crossfade { Image(uiImage: $0.sky).resizable().scaledToFit().frame(width: width) }
+        art.crossfade { pair in
+            ClimbAtmosphere(time: pair.time, range: mountain, animate: animateSky && isReady, scroll: scroll,
+                            twilight: twilight)
+                .frame(width: width, height: height)
+        }
+        art.crossfade { ClimbRidges(time: $0.time, mountain: mountain, light: summitLight).frame(width: width, height: height) }
+    }
+
+    private func foreground(scale: CGFloat, art: Art) -> some View {
+        art.crossfade {
+            Image(uiImage: $0.mountain).resizable()
+                .frame(width: ClimbTrail.shared.space[0] * scale, height: ClimbTrail.shared.space[1] * scale)
+        }
+    }
+}
+
+/// What the window shows beside the scene: its mirror image, again and again, so the edges meet.
+/// Nothing on a screen the scene fills.
+private struct ClimbSides<Content: View>: View {
+    let x: CGFloat
+    let width: CGFloat
+    let window: CGFloat
+    @ViewBuilder let content: Content
+    private var tiles: [Int] {
+        guard width > 1 else { return [] }
+        let left = Int(max(0, (x - 0.5) / width).rounded(.up)), right = Int(max(0, (window - x - width - 0.5) / width).rounded(.up))
+        return Array(-left..<0) + Array(1..<(right + 1))
+    }
+    var body: some View {
+        ForEach(tiles, id: \.self) { tile in
+            content.scaleEffect(x: tile.isMultiple(of: 2) ? 1 : -1).offset(x: x + CGFloat(tile) * width)
         }
     }
 }
@@ -252,11 +297,17 @@ private struct ClimbDimming: View {
     let blurred: CGImage?
     let lift: CGFloat
     let scale: CGFloat
+    let x: CGFloat
+    let window: CGFloat
     var body: some View {
         if let blurred {
-            Image(decorative: blurred, scale: 1).resizable()
-                .frame(width: ClimbTrail.shared.space[0] * scale, height: ClimbTrail.shared.space[1] * scale)
-                .offset(y: -lift).opacity(scroll.progress)
+            let width = ClimbTrail.shared.space[0] * scale
+            let picture = Image(decorative: blurred, scale: 1).resizable()
+                .frame(width: width, height: ClimbTrail.shared.space[1] * scale)
+            ZStack(alignment: .topLeading) {
+                ClimbSides(x: x, width: width, window: window) { picture }
+                picture.offset(x: x)
+            }.offset(y: -lift).opacity(scroll.progress)
         }
         Color.black.opacity(0.62 * scroll.progress)
     }

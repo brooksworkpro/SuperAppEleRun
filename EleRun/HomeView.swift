@@ -44,7 +44,7 @@ struct HomeView: View {
         NavigationStack {
             GeometryReader { geometry in
                 let layout = ClimbLayout(size: geometry.size, statusBar: geometry.safeAreaInsets.top,
-                                         panel: panelHeight, header: headerHeight)
+                                         leading: geometry.safeAreaInsets.leading, panel: panelHeight, header: headerHeight)
                 ScrollViewReader { reader in
                     ScrollView { content(layout, reader: reader) }
                         .background { scene(layout).ignoresSafeArea() }
@@ -91,7 +91,8 @@ struct HomeView: View {
                           runningInterval: interval, goal: store.cardioGoals.map(TodayReading.goal),
                           runs: moving && store.todayCard == .planned, animateSky: moving,
                           twilight: ClimbTwilight(at: now), fill: fill,
-                          filled: { ControlFeedback.reading(); fill = .none }, lift: layout.lift, scroll: scroll)
+                          filled: { ControlFeedback.reading(); fill = .none }, width: layout.width, x: layout.x,
+                          lift: layout.lift, scroll: scroll)
     }
 
     private var lighting: ClimbLighting {

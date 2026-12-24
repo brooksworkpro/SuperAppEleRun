@@ -48,7 +48,8 @@ struct FirstRunWelcome: View {
         LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.72), location: 0.2),
                                .init(color: .black.opacity(0.9), location: 0.4), .init(color: .black.opacity(0.96), location: 1)],
                        startPoint: .top, endPoint: .bottom)
-            .padding(.top, -96).padding(.horizontal, -Space.x12).padding(.bottom, -120)
+            // Out past both edges, also where the system keeps a strip of the screen (iPhone Duo).
+            .padding(.top, -96).padding(.horizontal, -600).padding(.bottom, -120)
             .allowsHitTesting(false).accessibilityHidden(true)
     }
 }

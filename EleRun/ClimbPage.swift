@@ -5,6 +5,8 @@ struct ClimbLayout: Equatable {
     /// The room between the top and bottom safe areas, and the top one's own height.
     var size: CGSize
     var statusBar: CGFloat
+    /// The room at the left that belongs to the system: nothing, except on iPhone Duo.
+    var leading: CGFloat = 0
     /// The panel, with nothing opened in it.
     var panel: CGFloat
     /// The lines over the number, with the room they need under them.
@@ -18,7 +20,15 @@ struct ClimbLayout: Equatable {
     private static let clear: CGFloat = 392
     private static let number: (top: CGFloat, bottom: CGFloat) = (181, 337)
 
-    var scale: CGFloat { size.width / 402 }
+    /// The scene fills the page. In a window that's wider than it's tall (iPhone Duo, open) it keeps
+    /// a phone's proportions in the middle, so the number and the panel still fit.
+    var width: CGFloat { size.width > size.height ? size.height / Self.wideWindow : size.width }
+    private static let wideWindow: CGFloat = 1.6
+    /// The scene's left edge, on the page and in the window.
+    private var side: CGFloat { (size.width - width) / 2 }
+    var x: CGFloat { leading + side }
+
+    var scale: CGFloat { width / 402 }
     private var room: CGFloat { size.height - gap - panel }
     /// On a short screen the scene moves up, as far as the lines over the number allow.
     var lift: CGFloat {
@@ -29,10 +39,10 @@ struct ClimbLayout: Equatable {
     var panelTop: CGFloat { max(room, onPage(Self.clear)) }
     var numberTop: CGFloat { onPage(Self.number.top) }
     var numberHeight: CGFloat { (Self.number.bottom - Self.number.top) * scale }
-    var goal: CGPoint { CGPoint(x: 289 * scale, y: onPage(365)) }
+    var goal: CGPoint { CGPoint(x: side + 289 * scale, y: onPage(365)) }
     var summit: CGPoint {
         let summit = ClimbTrail.shared.summit
-        return CGPoint(x: summit.x * scale, y: onPage(summit.y))
+        return CGPoint(x: side + summit.x * scale, y: onPage(summit.y))
     }
 
     private func onPage(_ y: CGFloat) -> CGFloat { y * scale - lift - statusBar }
@@ -58,7 +68,8 @@ struct ClimbPage<Heading: View, Summit: View, Panel: View>: View {
         GeometryReader { geometry in
             let bottom = geometry.safeAreaInsets.bottom
             // Over a tab bar as on Today; otherwise down to the safe area, or a little above a plain edge.
-            let layout = ClimbLayout(size: geometry.size, statusBar: geometry.safeAreaInsets.top, panel: panelHeight,
+            let layout = ClimbLayout(size: geometry.size, statusBar: geometry.safeAreaInsets.top,
+                                     leading: geometry.safeAreaInsets.leading, panel: panelHeight,
                                      header: headingHeight + 22, gap: bottom > 60 ? ClimbLayout.gap : bottom > 0 ? 0 : 12)
             ScrollView {
                 VStack(spacing: 0) {
@@ -68,14 +79,16 @@ struct ClimbPage<Heading: View, Summit: View, Panel: View>: View {
                 }
                 .onGeometryChange(for: CGFloat.self) { -$0.frame(in: .scrollView).minY } action: { scroll.moved(to: $0) }
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .background { placed(layout.lift).opacity(sceneOpacity).ignoresSafeArea() }
+            .scrollBounceBehavior(.basedOnSize).scrollClipDisabled()
+            .background { placed(layout).opacity(sceneOpacity).ignoresSafeArea() }
         }.emberScreen()
     }
 
-    private func placed(_ lift: CGFloat) -> ClimbScene {
+    private func placed(_ layout: ClimbLayout) -> ClimbScene {
         var scene = scene
-        scene.lift = lift
+        scene.width = layout.width
+        scene.x = layout.x
+        scene.lift = layout.lift
         scene.scroll = scroll
         return scene
     }
