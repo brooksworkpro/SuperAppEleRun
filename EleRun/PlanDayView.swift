@@ -5,7 +5,7 @@ struct PlanDayView: View {
     let date: Date
     let scheduled: Bool
     @State private var workout = false
-    private var plan: TrainingPlan { store.trainingPlan(at: date) }
+    private var plan: TrainingPlan { store.state.finishedPlan(on: date) ?? store.trainingPlan(at: date) }
     private var today: Bool { Calendar.current.isDateInToday(date) }
 
     var body: some View {

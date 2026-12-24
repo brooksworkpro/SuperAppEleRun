@@ -503,6 +503,24 @@ enum CardioPlanChecks {
         return state
     }
 
+    /// A finished day on Plan keeps the session that was done, not the plan's next step.
+    @Test static func aFinishedDayKeepsItsSession() {
+        let calendar = Calendar.current
+        let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_780_000_000))!
+        var state = SavedState(profile: .sample)
+        #expect(state.finishedPlan(on: noon) == nil)
+        let first = TrainingEngine.plan(state: state, at: noon)
+        var record = finished(first, at: noon, feeling: .tooMuch)
+        state.workouts = [record]
+        #expect(state.finishedPlan(on: noon)?.phases == first.phases)
+        #expect(TrainingEngine.plan(state: state, at: noon).phases != first.phases, "Too much eases the plan right away")
+        #expect(state.finishedPlan(on: noon.addingTimeInterval(86_400)) == nil)
+        // Logged by hand: there was no session plan to show.
+        record.training = nil
+        state.workouts = [record]
+        #expect(state.finishedPlan(on: noon) == nil)
+    }
+
     /// The VO2 max with this cardio age for the sample profile (female reference).
     private static func vo2max(cardioAge: Double) -> Double {
         var low = 20.0, high = 60.0

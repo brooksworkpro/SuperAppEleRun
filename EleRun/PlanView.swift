@@ -16,7 +16,10 @@ struct PlanView: View {
     }
     private var scheduledCount: Int { dates.filter { isScheduled($0) }.count }
     private var plannedMinutes: Int {
-        dates.filter { isScheduled($0) }.reduce(0) { $0 + store.trainingPlan(at: $1).minutes }
+        dates.filter { isScheduled($0) }.reduce(0) { $0 + plan(on: $1).minutes }
+    }
+    private func plan(on date: Date) -> TrainingPlan {
+        store.state.finishedPlan(on: date) ?? store.trainingPlan(at: date)
     }
     var body: some View {
         NavigationStack {
@@ -97,7 +100,7 @@ struct PlanView: View {
                 NavigationLink {
                     PlanDayView(date: date, scheduled: isScheduled(date))
                 } label: {
-                    PlanScheduleRow(date: date, scheduled: isScheduled(date), plan: store.trainingPlan(at: date),
+                    PlanScheduleRow(date: date, scheduled: isScheduled(date), plan: plan(on: date),
                                     doneToday: Calendar.current.isDateInToday(date) && store.workouts.contains { Calendar.current.isDateInToday($0.date) })
                 }.buttonStyle(.feedbackPlain)
             }
@@ -144,5 +147,14 @@ private struct PlanWeekDay: View {
         }.frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(date.formatted(.dateTime.weekday(.wide).day())), \(scheduled ? "session" : "rest day")\(today ? ", today" : "")")
+    }
+}
+
+extension SavedState {
+    /// What was planned for the latest session finished that day. The plan moves on as soon as a
+    /// workout is saved, so a finished day keeps its own.
+    func finishedPlan(on date: Date, calendar: Calendar = .current) -> TrainingPlan? {
+        workouts.filter { calendar.isDate($0.date, inSameDayAs: date) && $0.training?.plan != nil }
+            .max { $0.date < $1.date }?.training?.plan
     }
 }
