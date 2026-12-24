@@ -230,10 +230,10 @@ struct CardioOutlook: Equatable {
     func line(for plan: TrainingPlan) -> String {
         let activity = (plan.configuration?.kind ?? plan.workoutKind) == .walk ? "walking" : "jogging"
         let phase = plan.cardioPhase ?? phase
-        if phase == .build { return "Build: regular easy \(activity) lowers cardio age most when you're starting out." }
+        if phase == .build { return "Build: when you're starting out, regular easy \(activity) can be enough to lower cardio age." }
         if plan.isInterval {
-            return phase == .raise ? "Raise: hard intervals lift VO₂max, which lowers cardio age."
-                : "Keep: weekly intervals hold your VO₂max while you aim for the next goal."
+            return phase == .raise ? "Raise: hard intervals can lift VO₂max, and that lowers cardio age."
+                : "Keep: weekly intervals help hold your VO₂max while you aim for the next goal."
         }
         if intervalsOff { return "\(phase.title): interval sessions are off until you get medical advice." }
         return "\(phase.title): easy sessions keep your base between interval sessions."

@@ -44,7 +44,7 @@ struct MeasurementsView: View {
                         if field != MeasurementField.fields.last { Divider().overlay(RunStyle.hairline(scheme)) }
                     }
                 }
-                Text("Estimates use age, waist, resting pulse, and exercise habits. Edit habits in My profile.")
+                Text("Estimates use age, waist, resting pulse, and exercise habits. Edit habits in your profile, at the top of You.")
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 10)
             }.padding(20)
         }.emberScreen().navigationTitle("My measurements").navigationBarTitleDisplayMode(.inline)
