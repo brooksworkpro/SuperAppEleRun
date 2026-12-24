@@ -16,6 +16,11 @@ extension View {
                         onRestored: (() -> Void)? = nil) -> some View {
         modifier(JournalRestoreModifier(isPresented: isPresented, confirmSuccess: confirmSuccess, onRestored: onRestored))
     }
+
+    /// Asks first and offers a backup file, then erases everything EleRun saved on this phone.
+    func eraseAllData(isPresented: Binding<Bool>) -> some View {
+        modifier(EraseAllDataModifier(isPresented: isPresented))
+    }
 }
 
 private struct ExportFile: Identifiable {
@@ -130,6 +135,35 @@ private struct JournalRestoreModifier: ViewModifier {
                 problem = store.errorMessage ?? "Your backup couldn’t be restored. Nothing on this phone was changed."
                 store.errorMessage = nil
             }
+        }
+    }
+}
+
+private struct EraseAllDataModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(EleRunStore.self) private var store
+    @State private var exporting = false
+    @State private var problem: String?
+
+    func body(content: Content) -> some View {
+        content
+            // Export first, then return to the question.
+            .journalExport(isPresented: $exporting) { isPresented = true }
+            .alert("Erase everything EleRun saved on this phone?", isPresented: $isPresented) {
+                Button("Export backup file") { exporting = true }
+                Button("Erase", role: .destructive, action: erase)
+                Button("Cancel", role: .cancel) { }
+            } message: { Text("Apple Health data isn't affected.") }
+            .alert("Couldn’t erase", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("OK", role: .cancel) { }
+            } message: { Text(problem ?? "") }
+    }
+
+    private func erase() {
+        Task {
+            guard !(await store.eraseAllData()) else { return }
+            problem = store.errorMessage ?? "EleRun couldn’t erase its data. Please try again."
+            store.errorMessage = nil
         }
     }
 }

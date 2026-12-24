@@ -3,6 +3,7 @@ import UIKit
 
 struct FieldTestFlowView: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(SubscriptionStore.self) private var subscription
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
@@ -43,7 +44,8 @@ struct FieldTestFlowView: View {
                         runtime.refreshClock()
                     }
                 }
-                .onDisappear { runtime.cleanup() }
+                .onAppear { store.checkIsOpen = true }
+                .onDisappear { runtime.cleanup(); store.checkIsOpen = false }
         }
     }
     @ViewBuilder private var content: some View {
@@ -180,6 +182,8 @@ struct FieldTestFlowView: View {
             showStartIssue = true
             return
         }
+        // Set up from this screen, or ended while it was open: closing it leads to the paywall.
+        guard subscription.hasAccess else { dismiss(); return }
         validation = nil
         testProfile = store.profile
         runtime.start(health: store.health.isAvailable ? store.health.store : nil,

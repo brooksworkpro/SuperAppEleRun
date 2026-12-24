@@ -3,9 +3,13 @@ import SwiftUI
 @main
 struct EleRunApp: App {
     @State private var store = EleRunStore.shared
-    @State private var tips = TipJarStore()
+    @State private var tips: TipJarStore
+    @State private var subscription = SubscriptionStore.shared
     @Environment(\.scenePhase) private var scenePhase
     init() {
+        let tips = TipJarStore()
+        _tips = State(initialValue: tips)
+        Task { await followAppStorePurchases(subscription: .shared, tips: tips) }
         // Once, after updating: remove what the retired cloud account left on this phone.
         LegacyCloudCleanup.runIfNeeded()
         // Every launch: the Apple Watch app mirrors its workout session here.
@@ -28,7 +32,7 @@ struct EleRunApp: App {
         WindowGroup {
             SprintLaunchGate(skip: store.state.activeSession != nil) { startupReady in
                 RootView(startupReady: startupReady)
-            }.environment(store).environment(tips)
+            }.environment(store).environment(tips).environment(subscription)
                 .preferredColorScheme(.dark).tint(RunStyle.orange)
                 .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
                 .monospacedDigit()
@@ -41,6 +45,10 @@ struct EleRunApp: App {
                 }
                 .onChange(of: store.eraseCount) { _, _ in WatchWorkoutLink.shared.revokeOffline(erase: true) }
                 .onChange(of: store.planVersion, initial: true) {
+                    store.refreshUpcoming()
+                    WatchWorkoutLink.shared.applyWatchPolicy(store)
+                }
+                .onChange(of: subscription.record) { _, _ in
                     store.refreshUpcoming()
                     WatchWorkoutLink.shared.applyWatchPolicy(store)
                 }
@@ -87,6 +95,8 @@ private enum RootSheet: String, Identifiable {
 struct RootView: View {
     var startupReady = true
     @Environment(EleRunStore.self) private var store
+    @Environment(SubscriptionStore.self) private var subscription
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("firstRunSampleChosen-v1") private var sampleChosen = false
     @State private var selection = 0
     @State private var sheet: RootSheet?
@@ -96,12 +106,21 @@ struct RootView: View {
     private var tabSelection: Binding<Int> {
         Binding(get: { selection }, set: { selection = $0 })
     }
+    /// The sample is open to everyone; someone's own plan needs the subscription.
+    private var locked: Bool { subscription.isLocked && !store.state.isDemo }
     var body: some View {
-        tabs
-            .environment(firstRun)
+        ZStack { if locked { SubscribeView() } else { tabs } }
             .sheet(item: $sheet, content: sheetContent)
             .fullScreenCover(item: Binding(get: { firstRun.entry }, set: { firstRun.entry = $0 })) { entry in
                 FirstRunFlow(entry: entry) { firstRun.entry = nil; selection = 0 }
+            }
+            .onChange(of: store.state.isDemo, initial: true) { _, _ in lockIfNeeded() }
+            .onChange(of: store.checkIsOpen) { _, _ in lockIfNeeded() }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active { Task { await subscription.refresh(); lockIfNeeded() } }
+            }
+            .onChange(of: locked) { _, locked in
+                if locked { sheet = nil } else { selection = 0; if startupReady { offerSetup() } }
             }
             .task(id: startupReady) { if startupReady { offerSetup() } }
             .onChange(of: selection) { _, tab in
@@ -117,6 +136,7 @@ struct RootView: View {
             )) { Button("OK") { store.errorMessage = nil } }
             message: { Text(store.errorMessage ?? "") }
             .environment(\.progressRequest, $progressRequest)
+            .environment(firstRun)
             .onChange(of: progressRequest) { _, _ in sheet = nil; selection = 2 }
             .onChange(of: store.eraseCount) { _, _ in startOver() }
     }
@@ -137,8 +157,13 @@ struct RootView: View {
         case .setup: ProfileSetupPrompt()
         }
     }
+    /// Only between things: never during a workout, its review or a fitness check.
+    private func lockIfNeeded() {
+        guard !store.state.isDemo, store.state.activeSession == nil, !store.checkIsOpen else { return }
+        subscription.lock()
+    }
     private func offerSetup() {
-        guard !offeredSetup else { return }
+        guard !offeredSetup, !locked else { return }
         offeredSetup = true
         guard store.state.activeSession == nil, store.errorMessage == nil, sheet == nil else { return }
         if store.state.isDemo {
@@ -156,7 +181,7 @@ struct RootView: View {
     /// From the Live Activity, the widget or the shortcut.
     private func openWorkout() {
         // Until someone sets up EleRun or chooses the sample, the welcome comes first.
-        guard firstRun.entry == nil, sampleChosen || !store.state.isDemo else { return }
+        guard !locked, firstRun.entry == nil, sampleChosen || !store.state.isDemo else { return }
         selection = 0
         sheet = .workout
     }

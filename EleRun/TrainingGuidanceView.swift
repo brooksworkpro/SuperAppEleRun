@@ -48,7 +48,7 @@ struct TrainingGuidanceView: View {
                 Text("Moving or missing a session never resets your progress. A week or more off steps back a little. Go again repeats saved intervals as a separate workout.")
                 Text("Distance doesn’t set pace. No fitness or recovery score is calculated.")
             }.emberSection()
-            Section("Free and offline") {
+            Section("Works offline") {
                 Text("Plans work offline. Accounts and Health access are optional. Source links need internet.")
             }.emberSection()
         }

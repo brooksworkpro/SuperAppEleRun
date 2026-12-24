@@ -52,7 +52,10 @@ enum UpcomingDays {
 }
 
 extension EleRunStore {
-    var upcomingDays: [UpcomingDay] { UpcomingDays.list(state, cardio: cardioStatus, nextCheck: nextCheck) }
+    /// Up to where the subscription reaches.
+    var upcomingDays: [UpcomingDay] {
+        UpcomingDays.list(state, cardio: cardioStatus, nextCheck: nextCheck, before: SubscriptionStore.shared.planEnds)
+    }
     /// The next planned session, for a rest day. Nil while the plan is paused or stopped.
     var nextSession: UpcomingDay? { UpcomingDays.list(state, cardio: cardioStatus, limit: 1).first }
 
@@ -63,6 +66,6 @@ extension EleRunStore {
         guard canSaveJournal else { return }
         let days = upcomingDays
         reminders.rebuild(for: days)
-        widgetFile.update(widgetSnapshot(days))
+        widgetFile.update(widgetSnapshot(days, before: SubscriptionStore.shared.planEnds))
     }
 }

@@ -130,8 +130,10 @@ extension WatchWorkoutLink {
         defaults.removeObject(forKey: Self.sentKey)
         transferNote = nil
         if erase, WCSession.isSupported(), WCSession.default.activationState == .activated {
-            try? WCSession.default.updateApplicationContext(["offlinePlan": "", "erase": true,
-                "cancelledThrough": defaults.object(forKey: Self.cancelledKey) as? Date ?? .now])
+            var context: [String: Any] = ["offlinePlan": "", "erase": true,
+                "cancelledThrough": defaults.object(forKey: Self.cancelledKey) as? Date ?? .now]
+            context[WatchLink.subscribedUntil] = SubscriptionStore.shared.record?.watchAccessEnds
+            try? WCSession.default.updateApplicationContext(context)
         }
     }
 
@@ -149,6 +151,7 @@ extension WatchWorkoutLink {
             "blocked": blocked, "haptics": store.preferences.hapticsEnabled ?? true
         ]
         context["cancelledThrough"] = defaults.object(forKey: Self.cancelledKey) as? Date
+        context[WatchLink.subscribedUntil] = SubscriptionStore.shared.record?.watchAccessEnds
         if !store.needsProfileSetup, !store.state.isDemo, store.preferences.healthRequested != false {
             let owner = defaults.string(forKey: Self.ownerKey) ?? UUID().uuidString
             defaults.set(owner, forKey: Self.ownerKey)

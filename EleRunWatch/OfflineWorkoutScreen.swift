@@ -16,6 +16,8 @@ struct OfflineStartScreen: View {
                 }
                 if offline.blocked {
                     Text("Review your active workout or readiness on iPhone.").font(.footnote)
+                } else if !offline.subscribed {
+                    Text(OfflineRun.subscribeText).font(.footnote)
                 } else {
                     Button("Quick workout") { quickStart = true }.tint(WatchTheme.ember)
                 }
@@ -29,7 +31,7 @@ struct OfflineStartScreen: View {
                             .disabled(offline.starting).tint(WatchTheme.ember)
                         Text(plan.clips.isEmpty ? "Voice off" : "Coach ready · Connect your headphones")
                             .font(.footnote).foregroundStyle(WatchTheme.secondaryText)
-                    } else {
+                    } else if offline.subscribed {
                         Text("Start a workout or fitness check on iPhone. To go without your phone, choose Send to Apple Watch before you leave.")
                             .font(.footnote).foregroundStyle(WatchTheme.secondaryText)
                     }

@@ -53,8 +53,12 @@ private struct FAQItem: Identifiable {
     let answer: String
     static let categories = ["Getting started", "Workouts & coaching", "Results & progress", "Profile & data"]
     static let all: [FAQItem] = [
-        FAQItem(id: "free", category: "Getting started", title: "Is EleRun free?",
-            answer: "All features are free. Tips are optional. No subscriptions."),
+        FAQItem(id: "subscription", category: "Getting started", title: "How does the subscription work?",
+            answer: "One monthly subscription includes everything, on iPhone and Apple Watch. New subscribers start with a trial. It renews every month until you cancel. The App Store checks it when you’re online; workouts don’t need a connection."),
+        FAQItem(id: "cancel", category: "Getting started", title: "How do I cancel or change my subscription?",
+            answer: "Tap You → EleRun Monthly, or open Settings on your iPhone, tap your name, then Subscriptions. Cancel at least 24 hours before it renews. EleRun works until the time you paid for ends, and your data stays on your phone after that."),
+        FAQItem(id: "tips", category: "Getting started", title: "What are tips?",
+            answer: "An optional, one-time thank-you in You → Support EleRun. Tips are separate from your subscription and unlock nothing."),
         FAQItem(id: "demo", category: "Getting started", title: "Why are there already workouts?",
             answer: "Sample workouts. Tap Make it yours to set up your profile."),
         FAQItem(id: "plan", category: "Getting started", title: "How do I choose my plan and schedule?",

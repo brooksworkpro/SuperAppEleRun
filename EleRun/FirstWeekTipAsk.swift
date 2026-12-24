@@ -62,7 +62,7 @@ struct FirstWeekTipAsk: View {
                     .background(RadialGradient(colors: [RunStyle.goal.opacity(0.22), .clear], center: .center, startRadius: 8, endRadius: 36), in: Circle())
                     .accessibilityHidden(true)
                 Text("First full week done").font(.title2.bold())
-                Text("You finished every planned session this week. EleRun is free. If it's helping, a tip keeps it going.")
+                Text("You finished every planned session this week. If EleRun is helping, you can leave a tip.")
                     .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Leave a tip", action: leaveTip).buttonStyle(PrimaryButtonStyle())

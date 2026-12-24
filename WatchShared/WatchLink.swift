@@ -13,6 +13,8 @@ enum WatchLink {
     /// A phase switch taps the wrist only when the previous status is this recent: a status that
     /// arrives after a reconnect doesn't tap for a switch that happened while disconnected.
     static let tapWindow: TimeInterval = 15
+    /// Sent with the iPhone's other settings: how far the subscription reaches.
+    static let subscribedUntil = "subscribedUntil"
 
     struct Reading: Codable, Equatable, Sendable {
         var date: Date

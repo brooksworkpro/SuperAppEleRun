@@ -1,10 +1,11 @@
+import StoreKit
 import SwiftUI
-import RevenueCat
 
 struct TipJarView: View {
     @Environment(TipJarStore.self) private var tips
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.purchase) private var purchase
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -40,7 +41,7 @@ struct TipJarView: View {
         VStack(spacing: 16) {
             TipHeart()
             Text("Support EleRun").font(.largeTitle.bold()).multilineTextAlignment(.center)
-            Text("EleRun is free for every step. A tip helps keep it that way.")
+            Text("Tips are optional. They’re a thank-you and unlock nothing.")
                 .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }.padding(.top, 12)
@@ -64,7 +65,7 @@ struct TipJarView: View {
             } else if tips.products.isEmpty {
                 unavailable
             } else {
-                ForEach(tips.products, id: \.productIdentifier) { product in tipButton(product) }
+                ForEach(tips.products) { product in tipButton(product) }
                 if !tips.hasAllAmounts {
                     Text("Some tip amounts aren’t available from the App Store right now.")
                         .font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
@@ -72,23 +73,23 @@ struct TipJarView: View {
             }
         }
     }
-    @ViewBuilder private func tipButton(_ product: StoreProduct) -> some View {
-        if let presentation = TipPresentation(productID: product.productIdentifier) {
-            Button { Task { await tips.purchase(product) } } label: {
-                TipOptionCard(tip: presentation, price: product.localizedPriceString,
-                              purchasing: tips.purchasingID == product.productIdentifier)
+    @ViewBuilder private func tipButton(_ product: Product) -> some View {
+        if let presentation = TipPresentation(productID: product.id) {
+            Button { Task { await tips.purchase(product) { try await purchase($0) } } } label: {
+                TipOptionCard(tip: presentation, price: product.displayPrice,
+                              purchasing: tips.purchasingID == product.id)
             }.buttonStyle(.plain)
                 .disabled(tips.isPurchasing || scenePhase != .active)
-                .accessibilityLabel("\(presentation.name), \(product.localizedPriceString), one-time tip")
+                .accessibilityLabel("\(presentation.name), \(product.displayPrice), one-time tip")
                 .accessibilityHint("Opens Apple’s purchase confirmation. Does not unlock features.")
-                .accessibilityIdentifier(product.productIdentifier)
+                .accessibilityIdentifier(product.id)
         }
     }
     private var unavailable: some View {
         VStack(spacing: 14) {
             Label("Tips are unavailable right now", systemImage: "storefront")
                 .font(.headline).multilineTextAlignment(.center)
-            Text("The App Store hasn’t returned any tip options. You can try again later. Every feature is still free.")
+            Text("The App Store hasn’t returned any tip options. You can try again later.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             Button("Try again") { Task { await tips.load() } }
                 .buttonStyle(.feedbackBordered).disabled(scenePhase != .active).accessibilityIdentifier("tips.retry")
@@ -103,7 +104,7 @@ struct TipJarView: View {
         }.emberCard().accessibilityElement(children: .contain)
     }
     private var reassurance: some View {
-        Text("One-time tips through the App Store. No subscription. Every feature stays free.")
+        Text("One-time tips through the App Store, separate from your subscription.")
             .font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
             .multilineTextAlignment(.center).frame(maxWidth: .infinity)
     }

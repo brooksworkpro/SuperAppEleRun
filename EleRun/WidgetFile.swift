@@ -16,7 +16,8 @@ final class WidgetFile {
         self.reload = reload
     }
 
-    /// Nil deletes the file: sample data and Erase leave the widget asking to open EleRun.
+    /// Nil deletes the file: sample data, Erase and an ended subscription leave the widget
+    /// asking to open EleRun.
     func update(_ snapshot: WidgetSnapshot?) {
         guard let url, written != .some(snapshot) else { return }
         written = .some(snapshot)
@@ -54,14 +55,16 @@ final class WidgetFile {
 }
 
 extension WidgetSnapshot {
-    /// Nil on sample data. `upcoming` is the list reminders use (`UpcomingDays`).
+    /// Nil on sample data, or once the subscription is over. `upcoming` is the list reminders
+    /// use (`UpcomingDays`); `end` is when a subscription that won't renew ends.
     init?(state: SavedState, upcoming: [UpcomingDay], cardioAge: Double?, isEstimate: Bool, nextCheck: Date?,
-          colors: Colors = .ember, now: Date = .now, calendar: Calendar = .current) {
-        guard !state.isDemo else { return nil }
+          colors: Colors = .ember, before end: Date? = nil, now: Date = .now, calendar: Calendar = .current) {
+        guard !state.isDemo, end.map({ now < $0 }) ?? true else { return nil }
         func key(_ date: Date) -> String { Self.key(date, timeZone: calendar.timeZone) }
         let today = calendar.startOfDay(for: now)
         firstDay = key(today)
-        lastDay = key(calendar.date(byAdding: .day, value: UpcomingDays.length - 1, to: today) ?? today)
+        let last = calendar.date(byAdding: .day, value: UpcomingDays.length - 1, to: today) ?? today
+        lastDay = key(end.map { min($0, last) } ?? last)
         days = upcoming.map { Day(day: key($0.date), name: $0.name, minutes: $0.minutes) }
         stop = switch UpcomingDays.stop(state, now: now) {
         case .safetyHold: .safetyHold
@@ -100,8 +103,8 @@ extension EleRunStore {
         guard let colorway = AppColorway.all.first(where: { $0.name == name }), runnerVault.owns(colorway) else { return "Ember" }
         return name
     }
-    func widgetSnapshot(_ upcoming: [UpcomingDay]) -> WidgetSnapshot? {
+    func widgetSnapshot(_ upcoming: [UpcomingDay], before end: Date?) -> WidgetSnapshot? {
         WidgetSnapshot(state: state, upcoming: upcoming, cardioAge: cardioAge, isEstimate: isProfileEstimate,
-                       nextCheck: nextCheck, colors: BrandPalette.widgetColors(ownedColorway))
+                       nextCheck: nextCheck, colors: BrandPalette.widgetColors(ownedColorway), before: end)
     }
 }

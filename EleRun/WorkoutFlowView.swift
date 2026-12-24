@@ -2,6 +2,8 @@ import SwiftUI
 
 struct WorkoutFlowView: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(SubscriptionStore.self) private var subscription
+    @Environment(FirstRunPresentation.self) private var firstRun
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
@@ -217,7 +219,13 @@ struct WorkoutFlowView: View {
         }
     }
 
-    private var startButton: some View {
+    @ViewBuilder private var startButton: some View {
+        if store.state.isDemo, !subscription.hasAccess {
+            Button("Set up your own plan to start", action: setUp)
+                .buttonStyle(ClimbButtonStyle()).accessibilityIdentifier("workout.setUp")
+        } else { ownStartButton }
+    }
+    private var ownStartButton: some View {
         let outdoor = store.workoutOptions.mode == .outdoor
         let title = matchingRepeatPlan != nil && outdoor && ghost != nil ? "Start with Ghost"
             : matchingRepeatPlan != nil ? "Start same workout again"
@@ -316,7 +324,15 @@ struct WorkoutFlowView: View {
         if store.state.activeSession == nil && repeatSource == nil { dismiss() }
     }
 
+    /// The sample shows the plan; doing it takes a profile, then the subscription.
+    private func setUp() {
+        dismiss()
+        firstRun.present(.about, store: store)
+    }
+
     private func startWorkout() {
+        // The subscription ended since the app was last opened: the paywall takes over.
+        guard subscription.hasAccess else { dismiss(); subscription.lock(); return }
         // Commit a fresh timer immediately. Optional permissions never gate Start.
         let started: Bool
         if let source = repeatSource, matchingRepeatPlan != nil {

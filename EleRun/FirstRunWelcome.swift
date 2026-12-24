@@ -5,6 +5,7 @@ struct FirstRunWelcome: View {
     /// “I already use EleRun” restores an exported backup file.
     let restore: () -> Void
     let close: () -> Void
+    @Environment(SubscriptionStore.self) private var subscription
     @AppStorage("firstRunSampleChosen-v1") private var sampleChosen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -34,6 +35,7 @@ struct FirstRunWelcome: View {
                         Text("Look around with sample data").minimumTapTarget()
                     }.font(.subheadline).foregroundStyle(RunStyle.primaryText).buttonStyle(.plain)
                         .frame(maxWidth: .infinity).padding(.top, Space.x8)
+                    if !subscription.hasAccess { price }
                 }
             }.padding(.horizontal, Space.x12).padding(.bottom, Space.x4)
                 .background { fade }
@@ -42,6 +44,14 @@ struct FirstRunWelcome: View {
         .animation(instant ? nil : .easeOut(duration: 0.55).delay(0.45), value: entered)
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { entered = true }
+        .task { await subscription.loadOffer() }
+    }
+    /// Before the first question, so the paywall after the last one is no surprise.
+    private var price: some View {
+        Text(subscription.offer?.summary ?? "EleRun is a monthly subscription.")
+            .font(.footnote).foregroundStyle(RunStyle.climbText).multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity)
+            .accessibilityIdentifier("welcome.price")
     }
     /// Keeps the words readable over the trail, under every sky.
     private var fade: some View {

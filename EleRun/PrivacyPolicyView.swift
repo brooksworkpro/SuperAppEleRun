@@ -5,7 +5,7 @@ struct PrivacyPolicyView: View {
     var body: some View {
         List {
             Section {
-                Text("Effective date: December 23, 2026")
+                Text("Effective date: December 24, 2026")
                     .font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
                 Text("EleRun keeps your data on your iPhone and, if you use EleRun there, your Apple Watch. There are no accounts, and EleRun doesn’t send your profile, workouts, routes, fitness tests or check-ins to any server.")
             }.emberSection()
@@ -14,7 +14,7 @@ struct PrivacyPolicyView: View {
             policySection("Backup files", text: "Export backup file in You › Data creates a file you save or send wherever you choose, such as the Files app. That file and its copies belong to you; EleRun can’t see or delete them. Restore from file loads a file you pick, after saving a safety copy of this phone’s data.")
             policySection("Apple Health", text: "With your permission, EleRun reads height, weight, waist, resting heart rate, heart rate, VO₂ max and date of birth to estimate cardio age and support workouts and fitness tests. EleRun writes workouts, distance, routes and heart rate to Apple Health only when you choose to export. Apple may save the heart rate it measures during a workout to Apple Health itself. You control permissions in Apple Health and can use manual entries instead.")
             policySection("Location and motion", text: "EleRun uses location and motion during workouts and fitness tests for routes, distance and auto-pause. Workout location can continue while the screen is locked or your wrist is down. These readings stay on your iPhone and Apple Watch and are not used for advertising or tracking.")
-            policySection("Optional tips", text: "Apple processes in-app tips, and RevenueCat manages purchase status. EleRun does not share health data, workout routes or profile details with RevenueCat. Tips are optional and do not unlock features.")
+            policySection("Subscription and tips", text: "Apple handles payments for the subscription and for optional tips. EleRun only sees whether your subscription is active and when it renews or ends, and keeps that on your iPhone and Apple Watch. It never sees your name, card or Apple Account.")
             policySection("No ads or tracking", text: "EleRun has no ads, does not track you across apps or websites, and does not sell your data. Health data is never used for marketing.")
             policySection("Deleting your data", text: "Erase all data and start over in You › Data removes your profile, workouts, routes, fitness tests, check-ins and awards from this phone. Watch workouts still waiting to sync are deleted when your Apple Watch next connects. Delete Watch history on the watch itself. Deleting EleRun from a device also removes its data from that device. None of this affects Apple Health or backup files you exported.")
             contact

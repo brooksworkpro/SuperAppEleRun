@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import UIKit
 import Darwin
@@ -10,6 +11,7 @@ private enum YouPage { case fitness, science, faq, tips, voice, measurements, he
 
 struct YouView: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(SubscriptionStore.self) private var subscription
     @Environment(\.openURL) private var openURL
     @State private var sheet: YouSheet?
     @State private var page: YouPage?
@@ -20,9 +22,8 @@ struct YouView: View {
     @State private var exporting = false
     @State private var restoring = false
     @State private var confirmErase = false
-    @State private var exportingBeforeErase = false
-    @State private var eraseProblem: String?
-    private let shareText = "EleRun is a free walking and running app with workout plans, recorded coaching and workout history. Thought you might enjoy it!"
+    @State private var managingSubscription = false
+    private let shareText = "EleRun is a walking and running app with workout plans, recorded coaching and workout history. Thought you might enjoy it!"
 
     var body: some View {
         NavigationStack {
@@ -33,6 +34,7 @@ struct YouView: View {
                     training
                     coaching
                     data
+                    subscriptionGroup
                     support
                     about
                     footer
@@ -48,19 +50,13 @@ struct YouView: View {
                 .alert("Mail isn't available", isPresented: $feedbackMailUnavailable) {
                     Button("OK", role: .cancel) { }
                 } message: { Text("Set up an email app, then try again.") }
-                .journalExport(isPresented: $exporting) {
-                    // Export first, then return to the erase question.
-                    if exportingBeforeErase { exportingBeforeErase = false; confirmErase = true }
-                }
+                .journalExport(isPresented: $exporting)
                 .journalRestore(isPresented: $restoring)
-                .alert("Erase everything EleRun saved on this phone?", isPresented: $confirmErase) {
-                    Button("Export backup file") { exportingBeforeErase = true; exporting = true }
-                    Button("Erase", role: .destructive, action: erase)
-                    Button("Cancel", role: .cancel) { }
-                } message: { Text("Apple Health data isn't affected.") }
-                .alert("Couldn’t erase", isPresented: Binding(get: { eraseProblem != nil }, set: { if !$0 { eraseProblem = nil } })) {
-                    Button("OK", role: .cancel) { }
-                } message: { Text(eraseProblem ?? "") }
+                .eraseAllData(isPresented: $confirmErase)
+                .manageSubscriptionsSheet(isPresented: $managingSubscription)
+                .onChange(of: managingSubscription) { _, managing in
+                    if !managing { Task { await subscription.refresh() } }
+                }
         }
     }
     private var header: some View {
@@ -173,11 +169,13 @@ struct YouView: View {
         guard let date = store.exportRecord.lastExported else { return "Never exported" }
         return "Last exported: \(date.formatted(date: .abbreviated, time: .omitted))"
     }
-    private func erase() {
-        Task {
-            guard !(await store.eraseAllData()) else { return }
-            eraseProblem = store.errorMessage ?? "EleRun couldn’t erase its data. Please try again."
-            store.errorMessage = nil
+    @ViewBuilder private var subscriptionGroup: some View {
+        if let record = subscription.record, record.hasAccess() {
+            YouGroup(title: "Subscription", footer: record.note()) {
+                Button { managingSubscription = true } label: {
+                    YouRow(title: "EleRun Monthly", value: record.status(), icon: "creditcard")
+                }.accessibilityHint("Opens Apple’s page to change or cancel it.").accessibilityIdentifier("you.subscription")
+            }.buttonStyle(.plain)
         }
     }
     private var support: some View {
@@ -190,7 +188,7 @@ struct YouView: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Support EleRun").font(RunType.headline).foregroundStyle(RunStyle.primaryText)
-                        Text("Every feature is free. Tips are optional.").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
+                        Text("Leave a tip. Always optional.").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                     }
                     Spacer(minLength: 0)
                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(RunStyle.tertiaryText)
@@ -204,7 +202,7 @@ struct YouView: View {
         YouGroup(title: "About") {
             Button { page = .privacy } label: { neutralRow("Privacy Policy", icon: "hand.raised") }
             divider
-            Link(destination: URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!) {
+            Link(destination: SubscribeView.termsURL) {
                 neutralRow("Terms of Use", icon: "doc.text")
             }
             divider

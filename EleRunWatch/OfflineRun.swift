@@ -25,12 +25,15 @@ final class OfflineRun: NSObject {
     private var cancelledThrough: Date?
     private let consumedKey = "EleRun.Watch.consumedPlan"
     func allowed(_ plan: OfflinePlan) -> Bool {
-        !blocked && !plan.cancelled(through: cancelledThrough) &&
+        !blocked && subscribed && !plan.cancelled(through: cancelledThrough) &&
             plan.allowed(expectedID: expectedID, pairedOwner: owner,
                          consumed: UserDefaults.standard.string(forKey: consumedKey))
     }
     var owner: UUID?
     var blocked = false
+    /// Counts only at the start: a workout under way always finishes and saves.
+    var subscribed: Bool { subscribedUntil.map { .now < $0 } ?? false }
+    private var subscribedUntil: Date?
     var haptics = true
     var localFiles: [URL] = []
     var hasVoice: Bool { !clips.isEmpty }
@@ -141,6 +144,7 @@ final class OfflineRun: NSObject {
         expectedID = context["offlinePlan"] as? String
         owner = (context["owner"] as? String).flatMap(UUID.init(uuidString:))
         blocked = context["blocked"] as? Bool ?? false
+        subscribedUntil = context[WatchLink.subscribedUntil] as? Date
         haptics = context["haptics"] as? Bool ?? true
         if context["erase"] as? Bool == true {
             for transfer in session.outstandingFileTransfers { transfer.cancel() }
@@ -170,7 +174,10 @@ final class OfflineRun: NSObject {
         }
     }
 
+    static let subscribeText = "Workouts here need your EleRun subscription. Open EleRun on your iPhone."
+
     func start(quick: OfflinePlan? = nil) async {
+        guard subscribed else { message = Self.subscribeText; return }
         guard !starting, !blocked, run == nil, let plan = quick ?? prepared, plan.isUsable(at: .now),
               allowed(plan), !WatchWorkoutManager.shared.active,
               !FileManager.default.fileExists(atPath: checkpoint.path) else {
@@ -301,7 +308,7 @@ final class OfflineRun: NSObject {
             do {
                 try JSONEncoder().encode(snapshot).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             } catch {
-                Task { @MainActor in OfflineRun.shared.message = "Watch checkpoint failed. Check free storage." }
+                Task { @MainActor in OfflineRun.shared.message = "Watch checkpoint failed. Check storage space." }
             }
         }
     }

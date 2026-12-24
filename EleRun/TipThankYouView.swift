@@ -20,7 +20,7 @@ struct TipThankYouView: View {
                 VStack(spacing: 12) {
                     Text(firstName.isEmpty ? "Thank you." : "Thank you, \(firstName).")
                         .font(.largeTitle.bold()).foregroundStyle(RunStyle.primaryText)
-                    Text("Your tip helps keep EleRun free for every step.")
+                    Text("Your tip helps EleRun keep going.")
                         .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
                 }.multilineTextAlignment(.center)
                 Label("\(tip.name) · \(tip.price)", systemImage: "checkmark")

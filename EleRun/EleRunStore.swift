@@ -43,6 +43,8 @@ final class EleRunStore {
     /// checkpoints of a workout in progress; reminders and the widget follow it (`refreshUpcoming`).
     private(set) var planVersion = 0
     private(set) var checkingWorkoutHeartRate: Set<UUID> = []
+    /// A guided fitness check is on screen.
+    var checkIsOpen = false
     @ObservationIgnored private let disk: JournalDisk
     @ObservationIgnored private let fileURL: URL
     @ObservationIgnored private let activeSessionURL: URL
