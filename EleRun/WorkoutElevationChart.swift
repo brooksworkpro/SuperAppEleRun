@@ -42,14 +42,14 @@ struct WorkoutElevationChart: View {
                     Text("Elevation").font(RunType.headline)
                     Spacer()
                 }
-                HStack(spacing: 16) {
+                AdaptiveRow(spacing: 16) {
                     if let ascent { Text("↑ \(units.elevation(ascent))") }
                     if let descent { Text("↓ \(units.elevation(descent))") }
                 }.font(RunType.subheadline).monospacedDigit()
-                chart.frame(height: 240)
-                HStack {
+                chart.frame(height: 240).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                AdaptiveRow {
                     Text("Min \(Int(minimum.rounded())) \(symbol)")
-                    Spacer()
+                    Spacer(minLength: 0)
                     Text("Max \(Int(maximum.rounded())) \(symbol)")
                 }.font(.caption).monospacedDigit().foregroundStyle(.secondary)
             }.emberCard()

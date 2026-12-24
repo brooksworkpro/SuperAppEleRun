@@ -101,6 +101,7 @@ struct WorkoutIntervalLegend: View {
             HStack(spacing: 16) { items }
             VStack(alignment: .leading, spacing: 8) { items }
         }.font(RunType.footnote).foregroundStyle(RunStyle.primaryText)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge) // It sits on the map; larger would be wider than the screen.
     }
     @ViewBuilder private var items: some View {
         if kinds.contains(.jog) { entry("Jog", kind: .jog, width: 5) }

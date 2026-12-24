@@ -20,10 +20,12 @@ struct ActiveWorkoutPanel: View {
             ScrollView {
                 VStack(spacing: 0) {
                     WorkoutSessionBar(session: session, date: date, pace: trace, units: stats.units)
-                    status.padding(.top, Space.x12)
+                    // Large text fills the screen, so the countdown comes before the notes.
+                    if !typeSize.isAccessibilitySize { status.padding(.top, Space.x12) }
                     Spacer(minLength: Space.x8)
                     WorkoutPhaseHero(session: session, date: date, focus: focus,
                                      paceDifference: trace?.difference(units: stats.units))
+                    if typeSize.isAccessibilitySize { status.padding(.vertical, Space.x12) }
                     Spacer(minLength: Space.x8)
                     if !journal.safetyHold, !stats.completed, let reading = runtime.ghostReading(at: max(date, stats.now)) {
                         let label = session.isPaused ? "Paused" : reading.label

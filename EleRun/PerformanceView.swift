@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PerformanceLink: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     var week: Date?
     var recap = false
     var body: some View {
@@ -9,7 +10,9 @@ struct PerformanceLink: View {
             PerformanceView(week: week, recap: recap)
         } label: {
             HStack(spacing: Space.x12) {
-                Image(systemName: "mountain.2.fill").foregroundStyle(RunStyle.accentText).font(.title2)
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: "mountain.2.fill").foregroundStyle(RunStyle.accentText).font(.title2)
+                }
                 VStack(alignment: .leading, spacing: Space.x4) {
                     Text(recap ? "Sunday recap" : "Your week on the mountain").font(RunType.headline)
                     Text(recap ? PerformanceReport.recapSunday(at: store.currentDate).formatted(date: .abbreviated, time: .omitted) :
@@ -99,7 +102,7 @@ private struct PerformanceView: View {
                                 .foregroundStyle(active ? RunStyle.positiveText : RunStyle.secondaryText)
                         }.frame(maxWidth: .infinity).accessibilityHidden(true)
                     }
-                }
+                }.dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 Text("\(current.days) active \(current.days == 1 ? "day" : "days") · \(comparison == 0 ? "Same as last week" : "\(Int(abs(comparison))) \(comparison > 0 ? "more" : "fewer") than last week")")
                 caption("A day counts with a workout of 10 minutes or more. Weeks in progress compare through the same local time.")
             }

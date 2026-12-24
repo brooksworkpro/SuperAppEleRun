@@ -49,6 +49,38 @@ extension View {
     }
 }
 
+/// Side by side; one above the other at accessibility text sizes, where each part needs the width.
+struct AdaptiveRow<Content: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    var alignment = VerticalAlignment.center
+    var spacing = Space.x12
+    @ViewBuilder let content: Content
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.x8))
+            : AnyLayout(HStackLayout(alignment: alignment, spacing: spacing))
+        // Its own height when stacked, so a spacer between the parts adds nothing.
+        layout { content }.fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
+    }
+}
+
+/// A label beside its value, or above it at accessibility text sizes. Lists already do this.
+struct AdaptiveLabeledStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View { Row(configuration: configuration) }
+    private struct Row: View {
+        @Environment(\.dynamicTypeSize) private var typeSize
+        let configuration: LabeledContentStyleConfiguration
+        var body: some View {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Space.x4) { configuration.label; configuration.content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                LabeledContent(configuration).labeledContentStyle(.automatic)
+            }
+        }
+    }
+}
+
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration: Configuration) -> some View {
@@ -138,7 +170,7 @@ struct SettingsRow: View {
     private var row: some View {
         HStack(spacing: Space.x12) {
             Image(systemName: icon).font(RunType.body).foregroundStyle(RunStyle.primaryText)
-                .frame(width: 30, height: 30)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge).frame(width: 30, height: 30)
                 .background(RunStyle.elevated, in: RoundedRectangle(cornerRadius: Radius.icon, style: .continuous))
                 .accessibilityHidden(true)
             Text(title).font(RunType.body).foregroundStyle(RunStyle.primaryText)
@@ -241,9 +273,10 @@ struct NumberWithUnit: View {
     var unit = ""
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.x4) {
-            Text(value).font(RunType.stat).monospacedDigit().foregroundStyle(RunStyle.primaryText)
+            Text(value).font(RunType.stat).monospacedDigit().foregroundStyle(RunStyle.primaryText).layoutPriority(1)
             if !unit.isEmpty { Text(unit).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText) }
-        }.fixedSize(horizontal: false, vertical: true)
+        }.lineLimit(1).minimumScaleFactor(0.5) // “30:00 min:sec” never breaks across lines.
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 struct HeroNumber: View {

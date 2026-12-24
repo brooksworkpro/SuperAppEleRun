@@ -10,7 +10,7 @@ struct CardioGoalRow: View {
     var body: some View {
         if let goals = store.cardioGoals {
             VStack(alignment: .leading, spacing: Space.x12) {
-                HStack(alignment: .top, spacing: Space.x12) {
+                AdaptiveRow(alignment: .top) {
                     if let next = goals.next {
                         stat("Next step", value: FitnessScience.ageLabel(Double(next)))
                     }
@@ -49,7 +49,7 @@ struct CardioGoalSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: Space.x20) {
+            ScrollView { VStack(alignment: .leading, spacing: Space.x20) {
                 Text("Your main goal is the cardio age you aim for. Once reached, the next goals are 5 and 10 years below it, never under 25.")
                     .font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)
                 Stepper(value: $goal, in: CardioGoals.bottom...CardioGoals.top) {
@@ -60,8 +60,7 @@ struct CardioGoalSheet: View {
                 }.accessibilityLabel("Main goal").accessibilityValue("\(goal) years")
                 Button("Use my age (\(store.profile.age))") { goal = CardioGoals.clamped(store.profile.age) }
                     .buttonStyle(SecondaryButtonStyle())
-                Spacer(minLength: 0)
-            }.padding(Space.x20)
+            }.padding(Space.x20) }.scrollBounceBehavior(.basedOnSize)
                 .navigationTitle("Cardio age goal").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

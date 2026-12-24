@@ -7,6 +7,11 @@ struct PlanScheduleRow: View {
     let plan: TrainingPlan
     var doneToday = false
     private var today: Bool { Calendar.current.isDateInToday(date) }
+    /// The date beside the session; above it at accessibility sizes, where it needs the width.
+    private var row: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: scheduled ? .top : .center, spacing: 12))
+    }
 
     var body: some View {
         Group {
@@ -16,17 +21,18 @@ struct PlanScheduleRow: View {
     }
     private var restRow: some View {
         HStack(spacing: 12) {
-            dateColumn
-            Text("Rest day").font(.subheadline).foregroundStyle(RunStyle.tertiaryText)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            row {
+                dateColumn
+                Text("Rest day").font(.subheadline).foregroundStyle(RunStyle.tertiaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             chevron
         }.padding(.horizontal, 16).padding(.vertical, 8)
     }
     private var sessionCard: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
-                dateColumn
-                sessionHeading
+                row { dateColumn; sessionHeading }
                 chevron.padding(.top, 8)
             }
             SessionProfile(timeline: SessionTimeline(plan.phases)).frame(height: 28)
@@ -51,7 +57,9 @@ struct PlanScheduleRow: View {
                 .strokeBorder(today ? RunStyle.accentText.opacity(0.35) : RunStyle.border, lineWidth: 1))
     }
     private var dateColumn: some View {
-        VStack(spacing: 4) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 8))
+            : AnyLayout(VStackLayout(spacing: 4))
+        return layout {
             Text(date.formatted(.dateTime.weekday(.abbreviated)))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(scheduled && today ? RunStyle.accentText : RunStyle.tertiaryText)
@@ -59,7 +67,7 @@ struct PlanScheduleRow: View {
             Text(date.formatted(.dateTime.day()))
                 .font(scheduled ? .title2.bold() : .headline.weight(.semibold))
                 .foregroundStyle(scheduled ? RunStyle.primaryText : RunStyle.tertiaryText)
-        }.frame(width: 44)
+        }.frame(width: typeSize.isAccessibilitySize ? nil : 44)
     }
     private var sessionHeading: some View {
         let layout = typeSize.isAccessibilitySize

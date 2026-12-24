@@ -82,7 +82,8 @@ struct RunnerCustomizer: View {
                 }.buttonStyle(.feedbackPlain).accessibilityLabel("\(value.rawValue), tab")
                     .accessibilityAddTraits(section == value ? .isSelected : [])
             }
-        }.padding(4).background(RunStyle.elevated, in: Capsule())
+        }.dynamicTypeSize(...DynamicTypeSize.xxxLarge) // Four tabs share one row.
+            .padding(4).background(RunStyle.elevated, in: Capsule())
             .overlay(Capsule().strokeBorder(.white.opacity(0.08), lineWidth: 1))
             .accessibilityElement(children: .contain).accessibilityLabel("Runner sections")
     }
@@ -161,9 +162,11 @@ struct RunnerCustomizer: View {
     private var revealButton: some View {
         Button { reveal = RunnerRevealBatch(items: vault.pending) } label: {
             HStack {
-                Image(systemName: "checkmark.seal")
+                if !typeSize.isAccessibilitySize { Image(systemName: "checkmark.seal") }
                 Text("\(vault.pending.count) new \(vault.pending.count == 1 ? "piece" : "pieces") earned")
-                Spacer(); Text("View").font(.caption); Image(systemName: "chevron.right").font(.caption2)
+                Spacer()
+                if !typeSize.isAccessibilitySize { Text("View").font(.caption) }
+                Image(systemName: "chevron.right").font(.caption2)
             }.font(RunType.subheadline)
         }.buttonStyle(SecondaryButtonStyle())
     }

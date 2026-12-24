@@ -51,6 +51,7 @@ struct ProgressAgeChart: View {
                     .foregroundStyle(RunStyle.secondaryText)
             } }
             .frame(height: 210).padding(.top, 8)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge) // Larger labels would cover each other.
             .accessibilityRepresentation { Text(accessibilitySummary) }
     }
     @ChartContentBuilder private var goalBand: some ChartContent {
@@ -99,6 +100,7 @@ struct ActivityHistoryCard: View {
     @State private var expanded = false
     @State private var workout: WorkoutRecord?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var maximum: Double { max(200, (weeks.map(\.minutes).max() ?? 0) + 20) }
     private var last: Int { weeks.count - 1 }
     private var index: Int { weeks.firstIndex { $0.id == selected } ?? last }
@@ -107,7 +109,7 @@ struct ActivityHistoryCard: View {
         if weeks.indices.contains(index) {
             let week = weeks[index]
             VStack(alignment: .leading, spacing: Space.x12) {
-                HStack {
+                AdaptiveRow {
                     Text("Activity").font(RunType.headline)
                     Spacer(minLength: Space.x8)
                     if index != last {
@@ -138,7 +140,9 @@ struct ActivityHistoryCard: View {
                     WeeklyClimbView(startingWeek: week.id)
                 } label: {
                     HStack(spacing: Space.x12) {
-                        Image(systemName: "chart.xyaxis.line").font(.title2).foregroundStyle(RunStyle.accentText)
+                        if !typeSize.isAccessibilitySize {
+                            Image(systemName: "chart.xyaxis.line").font(.title2).foregroundStyle(RunStyle.accentText)
+                        }
                         VStack(alignment: .leading, spacing: Space.x4) {
                             Text("Compare weeks").font(RunType.headline)
                             Text("Active time, distance and elevation gain")
@@ -218,7 +222,8 @@ struct ActivityHistoryCard: View {
                     }
                 }
             }.padding(.trailing, 30)
-        }.accessibilityElement(children: .ignore)
+        }.dynamicTypeSize(...DynamicTypeSize.xLarge)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Weekly activity. \(weeks.filter { $0.minutes >= 150 }.count) of the last 12 weeks reached 150 minutes.")
             .accessibilityValue("\(period(weeks[index])), \(Int(weeks[index].minutes)) activity minutes.")
             .accessibilityAdjustableAction { direction in
@@ -307,7 +312,7 @@ struct TrainingWindowCard: View {
                     Text(format(prior)).foregroundStyle(RunStyle.secondaryText)
                     Image(systemName: "arrow.right").font(.caption)
                     Text(format(current)).foregroundStyle(RunStyle.accentText)
-                }.font(RunType.headline).monospacedDigit()
+                }.font(RunType.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
             }
             GeometryReader { geo in
                 VStack(alignment: .leading, spacing: 3) {

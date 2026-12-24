@@ -41,7 +41,7 @@ struct ExpeditionRouteCard: View {
                     if let id = stop.crossing?.id { open(id) }
                 } label: {
                     HStack(spacing: Space.x12) {
-                        Image(systemName: stop.stage.symbol)
+                        Image(systemName: stop.stage.symbol).dynamicTypeSize(...DynamicTypeSize.xLarge)
                             .foregroundStyle(stop.crossing == nil ? RunStyle.secondaryText : RunStyle.positiveText)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 3) {

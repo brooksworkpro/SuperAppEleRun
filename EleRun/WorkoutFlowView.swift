@@ -364,6 +364,7 @@ struct WorkoutSessionControls: View {
                 circleButton(title: "Options", symbol: "slider.horizontal.3", accent: false,
                              identifier: "workout.options", action: options)
             }.fixedSize(horizontal: false, vertical: true)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1) // “Resume” still fits under its button.
         }
     }
 

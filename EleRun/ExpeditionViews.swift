@@ -226,7 +226,7 @@ struct MountainExpeditions: View {
         return HStack(spacing: Space.x12) {
             Image(systemName: crossed != nil ? "checkmark.circle.fill" : item == goal ? "flag.fill" : "circle")
                 .font(.title3).foregroundStyle(crossed != nil ? RunStyle.positiveText : RunStyle.accentText)
-                .frame(width: 24).accessibilityHidden(true)
+                .dynamicTypeSize(...DynamicTypeSize.xLarge).frame(width: 24).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.x4) {
                 Text(item.name).font(RunType.headline)
                 let caption = crossed.map { "Reached " + $0.date.formatted(date: .abbreviated, time: .omitted) }

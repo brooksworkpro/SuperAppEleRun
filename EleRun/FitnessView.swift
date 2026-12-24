@@ -129,10 +129,12 @@ struct FitnessView: View {
     }
     private func resultRow(_ result: FitnessResult) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            HStack {
-                Text(String(format: "%.0f", result.vo2max)).font(.title3.bold())
-                Text("mL/kg/min").font(.caption).foregroundStyle(.secondary)
-                Spacer()
+            AdaptiveRow {
+                HStack {
+                    Text(String(format: "%.0f", result.vo2max)).font(.title3.bold())
+                    Text("mL/kg/min").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
                 Text(result.date, style: .date).font(.caption).foregroundStyle(.secondary)
             }
             Text(result.source).font(.caption).foregroundStyle(.secondary)

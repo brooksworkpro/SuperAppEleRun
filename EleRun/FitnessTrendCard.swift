@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FitnessTrendCard: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .largeTitle) private var numberSize = 64.0
     let action: () -> Void
     let profileAction: () -> Void
@@ -56,7 +57,7 @@ struct FitnessTrendCard: View {
             .overlay(Capsule().strokeBorder(latest == nil ? RunStyle.border : .clear, lineWidth: 1))
     }
     private var reading: some View {
-        HStack(alignment: .center, spacing: Space.x12) {
+        AdaptiveRow {
             HStack(alignment: .firstTextBaseline, spacing: Space.x4) {
                 Text(store.cardioAge.map(FitnessScience.ageLabel) ?? "—").font(.system(size: numberSize, weight: .light))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
@@ -64,7 +65,7 @@ struct FitnessTrendCard: View {
                 Text("years").font(RunType.footnote).foregroundStyle(RunStyle.secondaryText)
             }
             Spacer(minLength: 0)
-            VStack(alignment: .trailing, spacing: Space.x4) {
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: Space.x4) {
                 Text("VO₂max").font(RunType.caption).foregroundStyle(RunStyle.secondaryText)
                 Text(store.currentVO2.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—")
                     .font(.title2.weight(.medium)).monospacedDigit()

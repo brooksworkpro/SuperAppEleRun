@@ -137,10 +137,13 @@ struct RunnerThemePreview: View {
 
 struct MountainCollectionLink: View {
     @Environment(EleRunStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         NavigationLink { MountainCollection() } label: {
             HStack(spacing: Space.x12) {
-                Image(systemName: "mountain.2.fill").font(.title2).foregroundStyle(RunStyle.accentText)
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: "mountain.2.fill").font(.title2).foregroundStyle(RunStyle.accentText)
+                }
                 VStack(alignment: .leading, spacing: Space.x4) {
                     Text("Mountains").font(RunType.headline)
                     Text(store.mountain.name).font(RunType.subheadline).foregroundStyle(RunStyle.secondaryText)

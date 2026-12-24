@@ -138,7 +138,7 @@ struct YouView: View {
             })) { warmRow("Haptics", icon: "waveform.path", chevron: false) }
                 .accessibilityIdentifier("you.haptics")
             divider
-            HStack(spacing: 8) {
+            AdaptiveRow(spacing: 8) {
                 warmRow("Units", icon: "ruler", chevron: false)
                 Picker("Units", selection: Binding(get: { store.preferences.units }, set: setUnits).selectionFeedback()) {
                     ForEach(RunUnits.allCases) { Text($0.title).tag($0) }

@@ -7,6 +7,7 @@ struct TipJarView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Group {
@@ -25,10 +26,14 @@ struct TipJarView: View {
             VStack(spacing: 24) {
                 introduction
                 content
+                // Large text would fill half the screen if it stayed at the bottom.
+                if typeSize.isAccessibilitySize { reassurance }
             }.padding(24).frame(maxWidth: 560).frame(maxWidth: .infinity)
                 .background(alignment: .top) { AmbientGlow() }
         }.safeAreaInset(edge: .bottom, spacing: 0) {
-            reassurance.padding(.horizontal, 24).padding(.vertical, 20).background(RunStyle.canvas(scheme))
+            if !typeSize.isAccessibilitySize {
+                reassurance.padding(.horizontal, 24).padding(.vertical, 20).background(RunStyle.canvas(scheme))
+            }
         }.emberScreen()
     }
     private var introduction: some View {

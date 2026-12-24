@@ -4,6 +4,7 @@ import SwiftUI
 struct WorkoutTouchLockView: View {
     let session: ActiveSession
     let unlock: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var unlockStartedAt: Date?
     private static let unlockHoldDuration: TimeInterval = 1.2
 
@@ -14,8 +15,10 @@ struct WorkoutTouchLockView: View {
                     VStack(spacing: 24) {
                         WorkoutSessionBar(session: session, date: context.date)
                         Spacer(minLength: 16)
-                        Image(systemName: "lock.fill").font(RunType.title)
-                            .foregroundStyle(RunStyle.accentText).accessibilityHidden(true)
+                        if !typeSize.isAccessibilitySize {
+                            Image(systemName: "lock.fill").font(RunType.title)
+                                .foregroundStyle(RunStyle.accentText).accessibilityHidden(true)
+                        }
                         WorkoutPhaseHero(session: session, date: context.date, showsNext: false)
                         recordingLabels(at: context.date)
                         Spacer(minLength: 16)
@@ -24,7 +27,11 @@ struct WorkoutTouchLockView: View {
                 }
             }.scrollBounceBehavior(.basedOnSize)
         }
-        .safeAreaInset(edge: .bottom) { unlockControl.padding(24) }
+        .safeAreaInset(edge: .bottom) {
+            unlockControl.padding(24).dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                // Large text can scroll under the button.
+                .background { if typeSize.isAccessibilitySize { CanvasBarBackground() } }
+        }
         .accessibilityIdentifier("workout.lockedScreen")
     }
 

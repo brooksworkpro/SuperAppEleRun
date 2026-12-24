@@ -19,7 +19,7 @@ struct ExerciseHabitsEditor: View {
             Picker("How often", selection: $habits.frequency.selectionFeedback()) {
                 Text("Choose an answer").tag(nil as ExerciseFrequency?)
                 ForEach(ExerciseFrequency.allCases) { value in Text(value.title).tag(Optional(value)) }
-            }.labelsHidden().pickerStyle(.menu)
+            }.labelsHidden().pickerStyle(.menu).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("profile.exerciseFrequency")
         }
     }
@@ -29,7 +29,7 @@ struct ExerciseHabitsEditor: View {
             Picker("Usual effort", selection: $habits.intensity.selectionFeedback()) {
                 Text("Choose an answer").tag(nil as ExerciseIntensity?)
                 ForEach(ExerciseIntensity.allCases) { value in Text(value.title).tag(Optional(value)) }
-            }.labelsHidden().pickerStyle(.menu)
+            }.labelsHidden().pickerStyle(.menu).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("profile.exerciseIntensity")
         }
     }
@@ -39,7 +39,7 @@ struct ExerciseHabitsEditor: View {
             Picker("Usual session length", selection: $habits.duration.selectionFeedback()) {
                 Text("Choose an answer").tag(nil as ExerciseDuration?)
                 ForEach(ExerciseDuration.allCases) { value in Text(value.title).tag(Optional(value)) }
-            }.labelsHidden().pickerStyle(.menu)
+            }.labelsHidden().pickerStyle(.menu).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("profile.exerciseDuration")
         }
     }
@@ -67,6 +67,6 @@ struct ProfileEstimatePreview: View {
             } else {
                 Text(unavailableReason).font(.subheadline).foregroundStyle(.secondary)
             }
-        }.runCard()
+        }.labeledContentStyle(AdaptiveLabeledStyle()).runCard()
     }
 }

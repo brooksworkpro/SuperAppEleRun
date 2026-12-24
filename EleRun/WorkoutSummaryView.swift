@@ -13,6 +13,7 @@ struct WorkoutSummaryView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     let workoutID: UUID
     var receipt: WorkoutSaveReceipt? = nil
     var goAgain: ((WorkoutRecord) -> Void)? = nil
@@ -90,7 +91,7 @@ struct WorkoutSummaryView: View {
             }
             .background(alignment: .top) { if !hasRoute { AmbientGlow() } }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .scrollBounceBehavior(.basedOnSize).labeledContentStyle(AdaptiveLabeledStyle())
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomActions(workout) }
         .emberScreen()
     }
@@ -149,7 +150,9 @@ struct WorkoutSummaryView: View {
                     } else { ghostUnavailable = true }
                 } label: {
                     HStack(spacing: Space.x12) {
-                        Image(systemName: "figure.run").font(.title2).foregroundStyle(RunStyle.accentText)
+                        if !typeSize.isAccessibilitySize {
+                            Image(systemName: "figure.run").font(.title2).foregroundStyle(RunStyle.accentText)
+                        }
                         VStack(alignment: .leading, spacing: Space.x4) {
                             Text("Run with Ghost").font(RunType.headline)
                             Text("Repeat this route and compare active time at the same distance.")
@@ -206,8 +209,9 @@ struct WorkoutSummaryView: View {
             if let capture { replay = WorkoutReplay(workout: workout, capture: capture) }
         } label: {
             VStack(spacing: Space.x12) {
-                HStack(spacing: Space.x12) {
+                AdaptiveRow {
                     Image(systemName: "play.fill").font(RunType.subheadline).foregroundStyle(RunStyle.actionLabel)
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
                         .frame(width: 40, height: 40).background(RunStyle.orange, in: Circle())
                     Text("Replay workout").font(RunType.headline)
                     Spacer(minLength: 0)

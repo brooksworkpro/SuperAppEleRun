@@ -6,7 +6,7 @@ struct AwardsView: View {
     @State private var filter = "All"
     @State private var colorway: AppColorway?
     private var columns: [GridItem] {
-        Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize.isAccessibilitySize ? 2 : 3)
+        Array(repeating: GridItem(.flexible(), spacing: 12), count: typeSize >= .accessibility3 ? 1 : typeSize.isAccessibilitySize ? 2 : 3)
     }
     var body: some View {
         let badges = RunBadge.badges(store: store)
@@ -52,7 +52,7 @@ struct AwardsView: View {
         NavigationLink { RunnerCustomizer() } label: {
             VStack(alignment: .leading, spacing: 16) {
                 RunnerStage(interactive: false).frame(height: 250).frame(maxWidth: .infinity).background(RunnerStageGlow()).allowsHitTesting(false)
-                HStack(alignment: .center) {
+                AdaptiveRow {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Level \(store.level)").font(.subheadline.weight(.semibold)).foregroundStyle(RunStyle.accentText)
                         Text(store.levelName).font(.title2.bold())
@@ -86,13 +86,14 @@ struct AwardsView: View {
                 TierEmblem(tier: journey.tier).frame(width: 64, height: 64)
                     .background(Circle().fill(journey.tier.color.opacity(0.2)).blur(radius: 15))
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack {
+                    AdaptiveRow {
                         Text("\(journey.tier.name) tier").font(.headline)
-                        Spacer()
+                        Spacer(minLength: 0)
                         if let next = journey.next { Text("Next: \(next.name)").font(.caption).foregroundStyle(RunStyle.secondaryText) }
                     }
                     JourneyBar(fraction: journey.fraction, colors: [journey.tier.color])
                     Text(tierProgress(journey)).font(.caption).foregroundStyle(RunStyle.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }.runCard()
         }.buttonStyle(.feedbackPlain).foregroundStyle(RunStyle.primaryText).accessibilityIdentifier("awards.yourTier")

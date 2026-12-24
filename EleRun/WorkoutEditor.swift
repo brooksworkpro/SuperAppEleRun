@@ -3,6 +3,7 @@ import SwiftUI
 struct WorkoutEditor: View {
     @Environment(EleRunStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var draft: WorkoutSaveDraft
     @State private var validation: String?
     @State private var validationAttempt = 0
@@ -78,13 +79,15 @@ struct WorkoutEditor: View {
             .formFieldError(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? validation : nil, value: draft.title)
             DatePicker("Date", selection: $draft.date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
             WorkoutClockTimes(workout: draft.reviewedTiming, includesDate: false)
-            HStack {
+            AdaptiveRow {
                 Text("Active time")
-                Spacer()
-                TextField("Minutes", value: $draft.minutes, format: .number.precision(.fractionLength(0)))
-                    .keyboardType(.numberPad).multilineTextAlignment(.trailing)
-                    .formFieldError(!draft.minutes.isFinite || draft.minutes < 1.0 / 60 || draft.minutes > 1440 ? validation : nil, value: String(draft.minutes))
-                Text("min").foregroundStyle(.secondary)
+                Spacer(minLength: 0)
+                HStack {
+                    TextField("Minutes", value: $draft.minutes, format: .number.precision(.fractionLength(0)))
+                        .keyboardType(.numberPad).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                        .formFieldError(!draft.minutes.isFinite || draft.minutes < 1.0 / 60 || draft.minutes > 1440 ? validation : nil, value: String(draft.minutes))
+                    Text("min").foregroundStyle(.secondary)
+                }
             }
             distanceFields
         }.emberSection()
@@ -98,13 +101,16 @@ struct WorkoutEditor: View {
                 LabeledContent("Average pace", value: draft.units.pace(seconds: draft.minutes * 60, kilometers: kilometers))
             }
         }
-        HStack {
+        AdaptiveRow {
             Text("Edit distance")
-            Spacer()
-            TextField("Optional", text: $draft.distance).keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                .accessibilityIdentifier("workout.distanceInput")
-                .formFieldError(draft.distanceValidation, value: draft.distance)
-            Text(draft.units.distanceSymbol).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            HStack {
+                TextField("Optional", text: $draft.distance).keyboardType(.decimalPad)
+                    .multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
+                    .accessibilityIdentifier("workout.distanceInput")
+                    .formFieldError(draft.distanceValidation, value: draft.distance)
+                Text(draft.units.distanceSymbol).foregroundStyle(.secondary)
+            }
         }
     }
 
