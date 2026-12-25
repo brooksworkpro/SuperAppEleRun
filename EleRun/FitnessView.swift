@@ -191,6 +191,7 @@ struct FitnessEntryView: View {
             Form {
                 Section("An existing result") {
                     TextField("VO₂max · mL/kg/min", text: $value).keyboardType(.numberPad)
+                        .accessibilityLabel("VO₂max")
                         .formFieldError(validation?.hasPrefix("Enter a whole") == true ? validation : nil, value: value)
                     Picker("Result source", selection: $source.selectionFeedback()) {
                         Text("Laboratory test").tag("Laboratory test")
@@ -199,6 +200,7 @@ struct FitnessEntryView: View {
                     }
                     if source == "Field-test estimate" {
                         TextField("Test name / protocol", text: $methodName)
+                            .accessibilityLabel("Test name")
                             .formFieldError(methodName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && validation == "Enter the test name." ? validation : nil, value: methodName)
                     }
                     DatePicker("Test date", selection: $date.selectionFeedback(), in: ...Date(), displayedComponents: .date)

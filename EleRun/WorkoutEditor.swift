@@ -48,6 +48,7 @@ struct WorkoutEditor: View {
             if draft.original.training != nil { trainingSection }
             Section("Your notes") {
                 TextField("Something to remember", text: $draft.note, axis: .vertical).lineLimit(2...5)
+                    .accessibilityLabel("Your notes")
             }.emberSection()
             if existing {
                 Section { Button("Delete workout", role: .destructive) { deleteConfirmation = true } }.emberSection()
@@ -76,6 +77,7 @@ struct WorkoutEditor: View {
             TextField("Workout name", text: Binding(
                 get: { WorkoutKind.displayName(draft.title) }, set: { draft.title = $0 }
             ))
+            .accessibilityLabel("Workout name")
             .formFieldError(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? validation : nil, value: draft.title)
             DatePicker("Date", selection: $draft.date.selectionFeedback(), in: ...Date(), displayedComponents: .date)
             WorkoutClockTimes(workout: draft.reviewedTiming, includesDate: false)
@@ -85,7 +87,9 @@ struct WorkoutEditor: View {
                 HStack {
                     TextField("Minutes", value: $draft.minutes, format: .number.precision(.fractionLength(0)))
                         .keyboardType(.numberPad).multilineTextAlignment(typeSize.isAccessibilitySize ? .leading : .trailing)
-                        .formFieldError(!draft.minutes.isFinite || draft.minutes < 1.0 / 60 || draft.minutes > 1440 ? validation : nil, value: String(draft.minutes))
+                        .accessibilityLabel("Active time in minutes")
+                        .formFieldError(!draft.minutes.isFinite || draft.minutes < 1.0 / 60 || draft.minutes > 1440 ? validation : nil,
+                                        value: draft.minutes.formatted(.number.precision(.fractionLength(0))))
                     Text("min").foregroundStyle(.secondary)
                 }
             }

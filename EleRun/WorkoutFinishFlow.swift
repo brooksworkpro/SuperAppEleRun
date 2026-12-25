@@ -108,6 +108,7 @@ struct WorkoutFinishFlow: View {
             Text("How far did you go?").font(RunType.largeTitle)
             HStack {
                 TextField("Distance", text: $draft.distance).keyboardType(.decimalPad).font(RunType.title)
+                    .accessibilityLabel("Distance")
                     .accessibilityIdentifier("workout.distanceInput")
                     .formFieldError(draft.distanceValidation, value: draft.distance)
                 Text(draft.units.distanceSymbol).foregroundStyle(.secondary)

@@ -103,6 +103,7 @@ struct ProfileEditor: View {
     private var nameAndReference: some View {
         VStack(alignment: .leading, spacing: 14) {
             TextField("Your first name", text: $draft.name).textContentType(.givenName)
+                .accessibilityLabel("Your first name")
                 .accessibilityIdentifier("profile.firstName")
                 .accessibilityFocused($accessibilityFocus, equals: .name)
                 .formFieldError(draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && validationSection == .name ? validation : nil, value: draft.name)
