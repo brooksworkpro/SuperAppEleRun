@@ -17,9 +17,10 @@ final class HealthManager {
             + [HKQuantityType(.heartRate), HKCharacteristicType(.dateOfBirth)])
     }
 
-    /// Called when the user enters a Health feature, never at cold app launch.
+    /// Called when the user enters a Health feature, never at cold app launch or for the sample,
+    /// which uses no Health data.
     func prepare(journal: EleRunStore) async {
-        guard isAvailable, !busy, journal.preferences.healthRequested != false else { return }
+        guard isAvailable, !busy, !journal.state.isDemo, journal.preferences.healthRequested != false else { return }
         do {
             let status = try await store.statusForAuthorizationRequest(toShare: [], read: readTypes)
             if journal.preferences.healthRequested == nil || status == .shouldRequest {
