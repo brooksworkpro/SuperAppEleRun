@@ -317,21 +317,24 @@ struct WorkoutSummaryView: View {
         }
     }
 
-    private func bottomActions(_ workout: WorkoutRecord) -> some View {
-        VStack(spacing: 12) {
-            if store.state.activeSession == nil && !store.safetyHold {
-                Button("Go again") { prepareRepeat(workout) }.buttonStyle(SecondaryButtonStyle())
-                    .accessibilityIdentifier(justSaved ? "workout.savedGoAgain" : "workout.historyGoAgain")
-                if workout.repeatPlan == nil {
-                    Text("No saved intervals to repeat. Choose a new workout.")
-                        .font(RunType.caption).foregroundStyle(.secondary)
+    @ViewBuilder private func bottomActions(_ workout: WorkoutRecord) -> some View {
+        let canRepeat = store.state.activeSession == nil && !store.safetyHold
+        if canRepeat || justSaved { // An empty bar would still paint its background over the text.
+            VStack(spacing: 12) {
+                if canRepeat {
+                    Button("Go again") { prepareRepeat(workout) }.buttonStyle(SecondaryButtonStyle())
+                        .accessibilityIdentifier(justSaved ? "workout.savedGoAgain" : "workout.historyGoAgain")
+                    if workout.repeatPlan == nil {
+                        Text("No saved intervals to repeat. Choose a new workout.")
+                            .font(RunType.caption).foregroundStyle(.secondary)
+                    }
                 }
-            }
-            if justSaved {
-                PrimaryButton(title: "Done", symbol: "checkmark") { if let done { done() } else { dismiss() } }
-                    .accessibilityIdentifier("workout.savedContinue")
-            }
-        }.padding(.horizontal, 20).padding(.vertical, 12).background { CanvasBarBackground() }
+                if justSaved {
+                    PrimaryButton(title: "Done", symbol: "checkmark") { if let done { done() } else { dismiss() } }
+                        .accessibilityIdentifier("workout.savedContinue")
+                }
+            }.padding(.horizontal, 20).padding(.vertical, 12).background { CanvasBarBackground() }
+        }
     }
 
     private func prepareRepeat(_ workout: WorkoutRecord) {
