@@ -10,6 +10,8 @@ struct CardioRevealReading {
     let previousIsProfile: Bool
     let vo2: Double?
     let vo2Change: Double?
+    /// The plan counts a change this small as about the same.
+    let withinVariation: Bool
     let heading: String
     let lowerConfidence: Bool
     let kind: Kind
@@ -33,6 +35,9 @@ struct CardioRevealReading {
         vo2 = current?.vo2max
         let sameSource = earlier?.source == (current?.source ?? milestone?.source)
         vo2Change = sameSource ? current.flatMap { new in earlier.map { new.vo2max - $0.vo2max } } : nil
+        withinVariation = if let change = vo2Change, let test = current?.fieldTest?.kind {
+            abs(change) < FitnessChecks.margin(test)
+        } else { false }
         lowerConfidence = current?.fieldTest?.lowerConfidence == true
         if result != nil, let test = current?.fieldTest?.kind {
             heading = "\(test.title) test complete"
@@ -78,7 +83,7 @@ struct CardioRevealReading {
             if previousIsProfile, let previous { return "Replaces your profile estimate of \(FitnessScience.ageLabel(previous))." }
             return "Retest in 5 weeks to start your trend."
         case .different: return "Compare future results using the same test."
-        case .lower: return "Your training is moving the number."
+        case .lower: return withinVariation ? "Within normal day-to-day variation for this check." : "Your training is moving the number."
         case .steady: return "Steady. Your trend matters more than one test."
         case .higher: return "Results vary with sleep, heat and pacing. Your trend matters more than one test."
         }

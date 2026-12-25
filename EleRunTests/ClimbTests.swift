@@ -226,6 +226,24 @@ import Testing
         expect(reading(from: 34.4, to: 31.1), .higher, "10 years higher than your last check", over: "Was 55")
     }
 
+    /// The result screen credits the training only for a change the plan counts too.
+    @Test static func aSmallChangeIsDayToDayVariation() {
+        var profile = RunnerProfile(name: "Sam", age: 42, referenceSex: .female, heightCM: 170, weightKG: 70, waistInches: 33, restingHR: 62, homeElevationM: 0)
+        profile.ageSetAt = .now
+        func walk(daysAgo: Double, vo2max: Double) -> FitnessResult {
+            let test = FieldTestPerformance(kind: .rockport, age: 42, maleStudyGroup: false, weightKG: 70,
+                                            elapsedSeconds: 900, measuredMeters: 1609.344, finishPulse: 140)
+            return FitnessResult(date: .now.addingTimeInterval(-86_400 * daysAgo), vo2max: vo2max, source: test.sourceKey, fieldTest: test)
+        }
+        func detail(from old: Double, to new: Double) -> String? {
+            let result = walk(daysAgo: 0.01, vo2max: new)
+            return CardioRevealReading(result: result, milestone: nil, history: [walk(daysAgo: 35, vo2max: old), result], profile: profile,
+                                       previousAge: nil, previousWasProfile: false, referenceSex: .female)?.detail
+        }
+        #expect(detail(from: 34.4, to: 34.4 + FitnessChecks.margin(.rockport) - 0.1) == "Within normal day-to-day variation for this check.")
+        #expect(detail(from: 34.4, to: 34.4 + FitnessChecks.margin(.rockport)) == "Your training is moving the number.")
+    }
+
     @Test static func restDayShowsTheNextSession() {
         // Tuesday, December 1, 2026, for a Monday, Wednesday, Friday runner.
         func next(_ state: SavedState, _ offset: Int) -> String {
