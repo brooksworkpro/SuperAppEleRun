@@ -2,6 +2,7 @@
 
 - Follow the Signature/Colorway tokens in Theme.swift and components in DesignSystem.swift: dark only, contrast-safe text, units beside numbers.
 - Preserve all content, behavior, precision, calculations, consent, controls and accessibility during visual work. Owner-approved step7 replaces the old runner figure and medal artwork. Use system text styles and monospaced digits; hero numbers scale with Dynamic Type.
+- Icons must exist on iOS 17 and watchOS 10: a newer SF Symbol shows nothing there. Give newer ones an older fallback (`TodayRouteThumbnail`, `MedalFinish`). Apple's dates per symbol are on every Mac in `/System/Library/CoreServices/CoreGlyphs.bundle`, `name_availability.plist`.
 - The step-one restyle covers Plan, Awards/runner, profile setup/onboarding, check-in/measurements/profile editors, fitness-test screens, Apple Health, Workout & coaching/voice list, FAQ, How EleRun works and tips.
 - Today is redesigned in step two and opts in with emberScreen. Live workout is step three; finish, summaries and the editor are step four and own Ember scope without presentation overrides. Progress (formerly the Health tab) and the shared cardio age reveal are step five and own Ember scope. You and tips now own Ember scope with the step-six grouped layout below. App-wide canvas and the selected colorway apply.
 - No visual change may alter saved or active plan snapshots, unit formatters or missing-value rules, reward eligibility, measurements, test protocols, cardio-age calculations, backup files/restore/erase, purchases or playback.

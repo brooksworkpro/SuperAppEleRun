@@ -48,7 +48,10 @@ extension BadgeDesign {
         case "morning": set(.sun, .sunrise, .gold, "sunrise.fill")
         case "weekend": set(.octagon, .sky, .silver, "star.fill")
         case "runs-5": set(.roundedSquare, .bronze, .bronze, "", "5")
-        case "level-3": set(.diamond, .aurora, .silver, "chevron.up.2")
+        case "level-3":
+            // The double chevron came with iOS 18; before that it would show nothing.
+            let chevrons = if #available(iOS 18, *) { "chevron.up.2" } else { "chevron.up" }
+            set(.diamond, .aurora, .silver, chevrons)
         case "single-1": set(.hexagon, .gold, .platinum, "", badge.number)
         case "evening": set(.circle, .night, .gold, "moon.fill")
         case "back": set(.pennant, .sky, .silver, badge.symbol)

@@ -5,7 +5,10 @@ struct TodayRouteThumbnail: View {
     let workout: WorkoutRecord
     var size: CGFloat = 64
     private var symbol: String {
-        WorkoutKind.displayName(workout.title) == WorkoutKind.walk.rawValue ? "figure.walk.treadmill" : "figure.run.treadmill"
+        let walk = WorkoutKind.displayName(workout.title) == WorkoutKind.walk.rawValue
+        // The treadmill figures came with iOS 18; before that they would show nothing.
+        guard #available(iOS 18, *) else { return walk ? "figure.walk" : "figure.run" }
+        return walk ? "figure.walk.treadmill" : "figure.run.treadmill"
     }
     var body: some View {
         let drawable = CGSize(width: max(0, size - 18), height: max(0, size - 18))
