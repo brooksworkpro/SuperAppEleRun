@@ -15,6 +15,7 @@ struct EmberScreen: ViewModifier {
             .tint(RunStyle.accentText)
             .background(RunStyle.canvas(scheme).ignoresSafeArea())
             .presentationBackground(RunStyle.canvas(scheme))
+            .clearOfPadWindowButtons(.bottom)
     }
 }
 struct EmberList: ViewModifier {

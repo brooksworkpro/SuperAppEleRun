@@ -58,6 +58,7 @@ struct ColorwayMoment: View {
             }.scrollBounceBehavior(.basedOnSize)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { actions }
+        .clearOfPadWindowButtons(.bottom)
         .task { await arrive() }
     }
 

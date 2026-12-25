@@ -31,7 +31,7 @@ struct EleRunApp: App {
     var body: some Scene {
         WindowGroup {
             SprintLaunchGate(skip: store.state.activeSession != nil) { startupReady in
-                RootView(startupReady: startupReady).clearOfPadWindowButtons()
+                RootView(startupReady: startupReady).clearOfPadWindowButtons(.top)
             }.environment(store).environment(tips).environment(subscription)
                 .preferredColorScheme(.dark).tint(RunStyle.orange)
                 .foregroundStyle(RunStyle.primaryText, RunStyle.secondaryText, RunStyle.tertiaryText)
@@ -112,7 +112,7 @@ struct RootView: View {
         ZStack { if locked { SubscribeView() } else { tabs } }
             .sheet(item: $sheet, content: sheetContent)
             .fullScreenCover(item: Binding(get: { firstRun.entry }, set: { firstRun.entry = $0 })) { entry in
-                FirstRunFlow(entry: entry) { firstRun.entry = nil; selection = 0 }.clearOfPadWindowButtons()
+                FirstRunFlow(entry: entry) { firstRun.entry = nil; selection = 0 }.clearOfPadWindowButtons(.top)
             }
             .onChange(of: store.state.isDemo, initial: true) { _, _ in lockIfNeeded() }
             .onChange(of: store.checkIsOpen) { _, _ in lockIfNeeded() }
