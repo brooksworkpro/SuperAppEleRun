@@ -1,8 +1,8 @@
 # EleRun · Elevate Your Run
 
-## Release checks for 1.2.0 (28)
+## Release checks for 1.2.0 (29)
 
-Record the build shown in TestFlight for each pass. Results from build 26 are a useful baseline. Repeat the checks below on the new candidate before treating these changes as verified. A compiler check or a rendered preview cannot validate the paired devices.
+Record the build shown in TestFlight for each pass. Results from build 26 are a useful baseline. Don't use build 28 for the Watch checks: its Watch app closes when the iPhone answers its screen request, fixed in build 29. Repeat the checks below on the new candidate before treating these changes as verified. A compiler check or a rendered preview cannot validate the paired devices.
 
 ### Before the beta
 
@@ -13,12 +13,26 @@ Record the build shown in TestFlight for each pass. Results from build 26 are a 
 - [x] On December 24, 2026, revision `3d7e368` passed all 231 tests across 27 suites on the iPhone 18 Pro simulator with iOS 27.3. No failures, known issues, skips or runtime warnings.
 - [x] On December 24, 2026, the same code ran on the Apple Watch Series 12 (46mm) simulator with watchOS 27.3. An outdoor Quick workout started, recorded without a break for 80 seconds in the background, paused, resumed, finished and saved. The app never closed by itself. Standing still for 46 seconds with auto-pause off added no GPS gap. Finishing a sent plan asked how it felt and saved the answer. That recording was placed on the simulator by hand, because the paired iPhone simulator didn't offer Send to Apple Watch. Sending a plan, syncing the answer and reconnecting after iPhone reopens still need real devices.
 - [x] On December 24, 2026, `scripts/testflight.sh` tested, archived, checked and uploaded EleRun 1.2.0 (28) to App Store Connect for TestFlight. The signed Watch app has the workout, location and audio background modes and its privacy file. The next local build is 1.2.0 (29). No public App Store submission was made.
-- [ ] Confirm that App Store Connect finished processing 1.2.0 (28) and that TestFlight lists it.
-- [ ] Install 1.2.0 (28) through TestFlight on iPhone and the paired Apple Watch. Confirm the version on both devices before starting the AirPods 3 and workout checks below.
+- [x] App Store Connect finished processing 1.2.0 (28) on December 24, 2026, and TestFlight lists it.
+- [x] On December 25, 2026, revision `77ffac8` passed all 250 tests on the iPhone 17e simulator with iOS 27.3, and the same 250 with Thread Sanitizer and with Address Sanitizer. No failures, skips or sanitizer reports.
+- [ ] Create the subscription `app.rork.7j5j2p2uu7hr0fcg8wx53.monthly` in App Store Connect before uploading build 29. Without it nobody can subscribe, so workouts stay locked.
+- [ ] Upload 1.2.0 (29) with `scripts/testflight.sh` and confirm that TestFlight lists it.
+- [ ] Install 1.2.0 (29) through TestFlight on iPhone and the paired Apple Watch. Confirm the version on both devices before starting the AirPods 3 and workout checks below.
 
 For the next candidate, double-click `Test-EleRun.command` for simulator tests alone or `Verify-EleRun.command` for tests followed by a signed export without upload. Check the revision, destination and suite selection in `build/tests/` and the archive in `build/testflight/`. For a fresh authorized upload, `scripts/testflight.sh` runs the tests, archives, verifies and uploads, then advances the build number. Avoid repeating an upload already completed in Organizer.
 
-### Watch connection regression for 1.2.0 (28)
+### Subscription for 1.2.0 (29)
+
+TestFlight never charges. A subscription started there renews about once a day for about a week, then ends. Never delete your own copy of EleRun for these checks: that erases its data.
+
+- [ ] After the update, EleRun opens on the subscription page. Check the price, the trial and its end date. Your data → Export backup file should work before subscribing.
+- [ ] Start the trial. Today should open with your history, units and plan unchanged. With EleRun open on the iPhone, the Watch app should unlock too.
+- [ ] Open You → EleRun Monthly and cancel. EleRun should stay open until the period ends, then show the subscription page. Subscribe again.
+- [ ] On the subscription page, tap Restore purchases while subscribed with the same Apple Account.
+- [ ] With an active subscription, turn on airplane mode, close and reopen EleRun, and start a workout.
+- [ ] Open You → Support EleRun. Check the names and prices of the three tips, and that a tip unlocks nothing.
+
+### Watch connection regression for 1.2.0 (29)
 
 A phone-started run on build 27 can leave the Watch on “Connecting to iPhone…” with only the local heart rate. The iPhone can still save the workout with heart rate. Repeat the check with the fix on both devices before marking this resolved.
 
