@@ -9,6 +9,7 @@ struct ActiveWorkoutPanel: View {
     let date: Date
     private var runtime: WorkoutRuntime { journal.runtime }
     @State private var selectedMetric: String?
+    @State private var rowsHeight: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -20,11 +21,14 @@ struct ActiveWorkoutPanel: View {
             ScrollView {
                 VStack(spacing: 0) {
                     WorkoutSessionBar(session: session, date: date, pace: trace, units: stats.units)
+                        .staysBesideCountdown()
                     // Large text fills the screen, so the countdown comes before the notes.
-                    if !typeSize.isAccessibilitySize { status.padding(.top, Space.x12) }
+                    if !typeSize.isAccessibilitySize { status.padding(.top, Space.x12).staysBesideCountdown() }
                     Spacer(minLength: Space.x8)
                     WorkoutPhaseHero(session: session, date: date, focus: focus,
-                                     paceDifference: trace?.difference(units: stats.units))
+                                     paceDifference: trace?.difference(units: stats.units),
+                                     // 64 for the padding, gaps and progress line, 24 for the fade above the controls.
+                                     room: geometry.size.height - rowsHeight - 88)
                     if typeSize.isAccessibilitySize { status.padding(.vertical, Space.x12) }
                     Spacer(minLength: Space.x8)
                     if !journal.safetyHold, !stats.completed, let reading = runtime.ghostReading(at: max(date, stats.now)) {
@@ -36,15 +40,16 @@ struct ActiveWorkoutPanel: View {
                             Button { runtime.removeGhost() } label: {
                                 Image(systemName: "xmark.circle").frame(width: 44, height: 44)
                             }.accessibilityLabel("Remove Ghost comparison")
-                        }.accessibilityIdentifier("workout.ghostGap")
+                        }.accessibilityIdentifier("workout.ghostGap").staysBesideCountdown()
                     }
-                    metrics(readings, completed: stats.completed)
+                    metrics(readings, completed: stats.completed).staysBesideCountdown()
                     coachLine.padding(.top, Space.x16)
                     effortTarget
                 }
                 .frame(minHeight: max(0, geometry.size.height - 40))
                 .padding(20)
             }.scrollBounceBehavior(.basedOnSize)
+                .onPreferenceChange(CountdownNeighborsKey.self) { rowsHeight = $0 }
                 .onChange(of: session.id) { _, _ in selectedMetric = nil }
         }
     }
@@ -258,12 +263,30 @@ private struct WorkoutCountdownAnchor: PreferenceKey {
     }
 }
 
+/// The heights of the rows that share a workout screen with the countdown.
+struct CountdownNeighborsKey: PreferenceKey {
+    static var defaultValue: CGFloat { 0 }
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value += nextValue() }
+}
+
+extension View {
+    /// In a short window (iPhone SE, iPhone Duo open) the countdown gets smaller so this row stays in view.
+    func staysBesideCountdown() -> some View {
+        background {
+            GeometryReader { Color.clear.preference(key: CountdownNeighborsKey.self, value: $0.size.height) }
+        }
+    }
+}
+
 struct WorkoutPhaseHero: View {
     let session: ActiveSession
     let date: Date
     var showsNext = true
     var focus: WorkoutLiveStat? = nil
     var paceDifference: Int? = nil
+    /// The height left for the number.
+    var room: CGFloat = .infinity
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .largeTitle) private var clockSize = 136.0
 
     var body: some View {
@@ -275,12 +298,12 @@ struct WorkoutPhaseHero: View {
                 Circle().fill(dotColor(phase.0)).frame(width: 10, height: 10).accessibilityHidden(true)
                 Text(completed ? "Done" : phase.0.title).font(.title2.bold())
                     .foregroundStyle(titleColor(phase.0, completed: completed))
-            }
+            }.staysBesideCountdown()
             Group {
                 if let focus {
                     VStack(spacing: 0) {
                         Text(focusTitle(focus)).font(RunType.subheadline)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .fixedSize(horizontal: false, vertical: true).staysBesideCountdown()
                         number(focus.value, scale: 0.8)
                     }.accessibilityElement(children: .combine)
                 } else {
@@ -294,6 +317,7 @@ struct WorkoutPhaseHero: View {
             if focus != nil {
                 Text("\(remaining) left").font(.title2.bold()).monospacedDigit()
                     .accessibilityLabel("Time remaining in this phase").accessibilityValue(remaining)
+                    .staysBesideCountdown()
             }
             if !completed, showsNext {
                 let soon = !session.isPaused && phase.0.seconds - phase.1 <= 10
@@ -301,7 +325,7 @@ struct WorkoutPhaseHero: View {
                     .font(.subheadline.weight(soon ? .bold : .medium))
                     .foregroundStyle(soon ? RunStyle.primaryText : RunStyle.secondaryText)
                     .padding(.horizontal, Space.x12).padding(.vertical, Space.x4)
-                    .background(soon ? RunStyle.elevated : .clear, in: Capsule())
+                    .background(soon ? RunStyle.elevated : .clear, in: Capsule()).staysBesideCountdown()
             }
             phaseProgress(phase)
         }
@@ -326,7 +350,9 @@ struct WorkoutPhaseHero: View {
     }
 
     private func number(_ value: String, scale: Double = 1) -> some View {
-        Text(value).font(.system(size: clockSize * scale, weight: .light))
+        // A line is 1.2 times its font size. Large text scrolls instead.
+        let limit = typeSize.isAccessibilitySize ? .infinity : max(72, room / 1.2)
+        return Text(value).font(.system(size: min(clockSize * scale, limit), weight: .light))
             .monospacedDigit().lineLimit(1).minimumScaleFactor(0.24)
     }
 

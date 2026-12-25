@@ -6,6 +6,7 @@ struct WorkoutTouchLockView: View {
     let unlock: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var unlockStartedAt: Date?
+    @State private var rowsHeight: CGFloat = 0
     private static let unlockHoldDuration: TimeInterval = 1.2
 
     var body: some View {
@@ -13,19 +14,22 @@ struct WorkoutTouchLockView: View {
             ScrollView {
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     VStack(spacing: 24) {
-                        WorkoutSessionBar(session: session, date: context.date)
+                        WorkoutSessionBar(session: session, date: context.date).staysBesideCountdown()
                         Spacer(minLength: 16)
                         if !typeSize.isAccessibilitySize {
                             Image(systemName: "lock.fill").font(RunType.title)
-                                .foregroundStyle(RunStyle.accentText).accessibilityHidden(true)
+                                .foregroundStyle(RunStyle.accentText).accessibilityHidden(true).staysBesideCountdown()
                         }
-                        WorkoutPhaseHero(session: session, date: context.date, showsNext: false)
-                        recordingLabels(at: context.date)
+                        // 152 for the padding, the gaps and the progress line.
+                        WorkoutPhaseHero(session: session, date: context.date, showsNext: false,
+                                         room: geometry.size.height - rowsHeight - 152)
+                        recordingLabels(at: context.date).staysBesideCountdown()
                         Spacer(minLength: 16)
                     }
                     .frame(minHeight: max(0, geometry.size.height - 40)).padding(20)
                 }
             }.scrollBounceBehavior(.basedOnSize)
+                .onPreferenceChange(CountdownNeighborsKey.self) { rowsHeight = $0 }
         }
         .safeAreaInset(edge: .bottom) {
             unlockControl.padding(24).dynamicTypeSize(...DynamicTypeSize.accessibility1)
